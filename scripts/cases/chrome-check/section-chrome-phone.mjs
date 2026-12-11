@@ -1,0 +1,117 @@
+// Section chrome in a phone-width window (scout 3, 2026-12-10; section-chrome.js sectionChromeLayout, sectionSheetTop). At 390
+// by 844 the editor shows Mobile View with the chrome inside the canvas. Hovered by a real pointer, a section with blocks at
+// three heights in the band of the phone's width chip, and a blank one: every control shown is at least 32 by 32, none meets
+// another or the width chip, and each is what a press at its centre reaches. A real press on Edit Section opens the panel
+// as a sheet under the card: no control of the card meets it, each still reachable, the sheet inside the stage. With the
+// sheet open the lock shuts and Move Up is refused with its note, the order kept. By the keyboard: Escape closes the sheet,
+// Alt+Shift+E on the blank section focuses Edit Section, Tab goes round every control shown, each reachable, and Escape gives
+// the focus back to the canvas. At 1024 (Desktop View, the card and the panel at their oracle places), with the panel opened
+// 49 under Edit Section, the lock and the grip stay clear of it.
+import { BASE } from '../../lib/base.mjs';
+
+// The chrome's controls that show in the stage, the width chip's parts, the panel and the stage, in window coordinates.
+const READ = `(() => { const st = document.getElementById('stage').getBoundingClientRect();
+  const box = (e) => { const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom].map((v) => Math.round(v * 10) / 10); };
+  const shown = (e) => { if (!e.getClientRects().length) return false; const q = e.getBoundingClientRect(), x = (q.left + q.right) / 2, y = (q.top + q.bottom) / 2; return x > st.left && x < st.right && y > st.top && y < st.bottom; };
+  const name = (e) => e.dataset.sc || (e.classList.contains('sc-rows') ? 'rows' : e.classList.contains('sc-grip') ? 'grip' : e.className);
+  const c = document.getElementById('section-chrome'), p = document.getElementById('section-panel');
+  const controls = c.hidden ? [] : [...c.querySelectorAll('[data-sc], .sc-rows, .sc-grip')].filter(shown).map((e) => {
+    const q = e.getBoundingClientRect(), hit = document.elementFromPoint((q.left + q.right) / 2, (q.top + q.bottom) / 2);
+    return { name: name(e), box: box(e), hit: !!hit && (hit === e || e.contains(hit)), off: e.classList.contains('is-off') || e.getAttribute('aria-disabled') === 'true' }; });
+  const chip = [...document.querySelectorAll('.phone-width:not([hidden]) > *')].filter((e) => e.getClientRects().length && e.getBoundingClientRect().width).map(box);
+  return JSON.stringify({ bp: fe.bp, sid: c.hidden ? null : c.dataset.key?.split('|')[0], stage: box(document.getElementById('stage')), controls, chip,
+    panel: p.hidden ? null : box(p), sheet: p.classList.contains('is-sheet'), order: fe.model.sections.map((s) => s.id).join(''),
+    note: [...document.querySelectorAll('.lock-note')].filter((n) => !n.hidden && n.getClientRects().length).map((n) => n.textContent)[0] || null,
+    focus: c.contains(document.activeElement) ? name(document.activeElement) : document.activeElement === document.getElementById('site-frame') ? 'frame' : document.activeElement?.id || document.activeElement?.tagName }); })()`;
+const meet = (a, b) => a[0] < b[2] - 0.5 && a[2] > b[0] + 0.5 && a[1] < b[3] - 0.5 && a[3] > b[1] + 0.5;
+const inside = (a, b) => a[0] >= b[0] - 0.5 && a[2] <= b[2] + 0.5 && a[1] >= b[1] - 0.5 && a[3] <= b[3] + 0.5;
+const big = (c) => c.box[2] - c.box[0] >= 32 && c.box[3] - c.box[1] >= 32;
+const CARD = ['layers', 'lock', 'edit', 'duplicate', 'save', 'up', 'down', 'remove', 'fold'];
+
+export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browser, cleanStart, add }) => {
+  const fresh = async (w, h, ours = true) => {
+    viewport(S, w, h);
+    cleanStart(S, BASE);
+    evalJs(S, `(() => { localStorage.clear(); sessionStorage.clear(); return 1; })()`);
+    goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe && !!document.getElementById("site-frame").contentDocument?.querySelector(".fe-block"))()', 20); await pause(800);
+    if (evalJs(S, '!!document.querySelector(".draft-bar")')) browser(S, 'click', '.draft-bar button:last-of-type');
+    if (ours) evalJs(S, `(async () => { const sec = (id, blocks) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks });
+      const shape = (id) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area: [1, 2, 7, 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 7, 10], z: 1, justify: 'center', align: 'center' } } });
+      fe.load({ version: 1, title: 't', sections: [sec('s', [shape('a')]), sec('r', [shape('b')]), sec('e', []), sec('t', [shape('c')]), sec('u', [shape('d')])] }); await new Promise((r) => setTimeout(r, 300)); return 1; })()`);
+  };
+  // The section's top this far under the canvas's top, then a real pointer over its left half, away from the card.
+  // sid: an id of the page loaded above, or the demo's section at that index.
+  const hover = async (sid, under) => {
+    const at = evalJs(S, `(async () => { const f = document.getElementById('site-frame'), W = f.contentWindow, d = f.contentDocument;
+      const sec = ${typeof sid === 'number' ? `d.querySelectorAll('section.page-section')[${sid}]` : `d.querySelector('section[data-section-id="${sid}"]')`}; W.scrollTo(0, W.scrollY + sec.getBoundingClientRect().top - ${under}); await new Promise((r) => setTimeout(r, 250));
+      const fr = f.getBoundingClientRect(), q = sec.getBoundingClientRect(); return JSON.stringify([fr.left + q.left + q.width * 0.3, fr.top + q.top + Math.min(q.height - 20, 160)]); })()`);
+    mouse(S, 'move', at[0] - 6, at[1] - 6); mouse(S, 'move', at[0], at[1]); await pause(400);
+    return evalJs(S, READ);
+  };
+  await fresh(390, 844);
+  for (const [sid, under, what] of [['r', 0, 'a section with blocks, its top at the canvas top'], ['r', 20, 'a section with blocks, its top 20 under the canvas top'], ['r', 40, 'a section with blocks, its top 40 under'], ['e', 60, 'a blank section']]) {
+    const r = await hover(sid, under);
+    const c = r.controls, pairs = c.flatMap((a, i) => c.slice(i + 1).filter((b) => meet(a.box, b.box)).map((b) => `${a.name}/${b.name}`));
+    const onChip = c.filter((a) => r.chip.some((b) => meet(a.box, b))).map((a) => a.name);
+    const detail = JSON.stringify(r);
+    add(`section chrome 390, ${what}: Mobile View, the card's controls all shown`, r.bp === 'mobile' && r.sid === sid && CARD.every((n) => c.some((x) => x.name === n)), detail);
+    add(`section chrome 390, ${what}: every control shown is at least 32 by 32`, c.length > 0 && c.every(big), JSON.stringify(c.filter((x) => !big(x))));
+    add(`section chrome 390, ${what}: no control meets another, nor the width chip`, c.length > 0 && !pairs.length && !onChip.length, JSON.stringify({ pairs, onChip, chip: r.chip }));
+    add(`section chrome 390, ${what}: a press at each control's centre reaches it`, c.length > 0 && c.every((x) => x.hit), JSON.stringify(c.filter((x) => !x.hit)));
+  }
+  // A real press on Edit Section: the sheet under the card.
+  await hover('r', 40);
+  browser(S, 'click', '#section-chrome [data-sc="edit"]'); await pause(600);
+  const open = evalJs(S, READ);
+  const card = open.controls.filter((x) => CARD.includes(x.name));
+  add('section chrome 390: Edit Section opens a sheet inside the stage, at least 240 tall',
+    !!open.panel && open.sheet && inside(open.panel, open.stage) && open.panel[3] - open.panel[1] >= 240, JSON.stringify({ panel: open.panel, stage: open.stage, sheet: open.sheet }));
+  add("section chrome 390: with the sheet open, the card's controls are all shown, none under the sheet, each reachable",
+    !!open.panel && CARD.every((n) => card.some((x) => x.name === n)) && card.every((x) => !meet(x.box, open.panel) && x.hit && big(x)), JSON.stringify({ panel: open.panel, card }));
+  // The lock refusing: shut it, then Move Up is held with its note; open it again.
+  const order = open.order;
+  browser(S, 'click', '#section-chrome [data-sc="lock"]'); await pause(300);
+  browser(S, 'click', '#section-chrome [data-sc="up"]'); await pause(300);
+  const held = evalJs(S, READ);
+  add('section chrome 390: with the sheet open, the shut lock refuses Move Up with its note, the order kept',
+    held.note === 'Section locked' && held.order === order && !!held.panel, JSON.stringify({ note: held.note, order: held.order, was: order, panel: held.panel }));
+  browser(S, 'click', '#section-chrome [data-sc="lock"]'); await pause(300);
+  // Keys: Escape closes the sheet; Alt+Shift+E on the blank section across the middle, Tab round, Escape back.
+  browser(S, 'press', 'Escape'); await pause(300);
+  const shut = evalJs(S, READ);
+  add('section chrome 390: Escape closes the sheet', !shut.panel, JSON.stringify({ panel: shut.panel }));
+  evalJs(S, `(async () => { const f = document.getElementById('site-frame'), W = f.contentWindow, q = f.contentDocument.querySelector('section[data-section-id="e"]').getBoundingClientRect();
+    W.scrollTo(0, W.scrollY + q.top + q.height / 2 - W.innerHeight / 2); await new Promise((r) => setTimeout(r, 250)); fe.select(null); f.focus(); return 1; })()`);
+  const bar = evalJs(S, `(() => { const r = document.querySelector('.bar').getBoundingClientRect(); return JSON.stringify([r.left + 40, r.top + r.height / 2]); })()`);
+  mouse(S, 'move', bar[0], bar[1]); await pause(300);
+  browser(S, 'press', 'Alt+Shift+e'); await pause(300);
+  const keyed = evalJs(S, READ);
+  add('section chrome 390: Alt+Shift+E on the blank section focuses its Edit Section', keyed.sid === 'e' && keyed.focus === 'edit', JSON.stringify({ sid: keyed.sid, focus: keyed.focus }));
+  const seen = [], bad = [];
+  for (let i = 0; i < keyed.controls.length + 1; i++) {
+    browser(S, 'press', 'Tab'); await pause(120);
+    const t = evalJs(S, READ), at = t.controls.find((x) => x.name === t.focus);
+    seen.push(t.focus);
+    if (!at || !at.hit || !big(at)) bad.push({ focus: t.focus, at });
+  }
+  const want = keyed.controls.filter((x) => !x.off).map((x) => x.name);
+  add('section chrome 390: Tab goes round every control shown, each at least 32 by 32 and reachable',
+    !bad.length && want.every((n) => seen.includes(n)), JSON.stringify({ seen, want, bad }));
+  browser(S, 'press', 'Escape'); await pause(300);
+  const back = evalJs(S, READ);
+  add('section chrome 390: Escape gives the focus back to the canvas', back.focus === 'frame', JSON.stringify({ focus: back.focus, sid: back.sid }));
+  // Desktop View at 1024, the demo's second section 40 under the canvas's top: the panel opens over the card at its oracle
+  // place, 49 under Edit Section's top; the lock and the grip (ours) stay clear of it.
+  await fresh(1024, 844, false);
+  await hover(1, 40);
+  browser(S, 'click', '#section-chrome [data-sc="edit"]'); await pause(600);
+  const desk = evalJs(S, READ);
+  const ours = desk.controls.filter((x) => x.name === 'lock' || x.name === 'grip');
+  add('section chrome 1024: with Edit Section open, the lock and the grip are shown clear of the panel, each reachable',
+    desk.bp === 'desktop' && !!desk.panel && !desk.sheet && desk.panel[1] === (desk.controls.find((x) => x.name === 'edit')?.box[1] ?? NaN) + 49 && ours.length === 2 && ours.every((x) => !meet(x.box, desk.panel) && x.hit), JSON.stringify({ panel: desk.panel, ours }));
+  browser(S, 'press', 'Escape'); await pause(200);
+  viewport(S, 1600, 1000);
+  cleanStart(S, BASE);
+  evalJs(S, `(() => { localStorage.clear(); sessionStorage.clear(); return 1; })()`);
+  goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+};

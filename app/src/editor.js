@@ -65,7 +65,7 @@ import { patternColorOf, writePatternColor, wireBgPattern } from './section-bg-p
 import { footerEditing, FOOTER_ACTS, isFooterSection, sectionEditable, drawFooter, bindFooterEdit } from './footer-edit.js';
 import { bindFooterSections, footerSectionAct } from './footer-sections.js';
 import { animatedBlocks } from './section-anims.js';
-import { sectionChromeHtml, EMPTY_PAGE_HTML, sectionChromeLayout, sectionPanelTop, sectionPanelHtml, sectionPanelScrolled, sectionPanelReopenScrolls, PANEL_BAND_CLOSES_AT, layoutsOpenTop, sectionActValue, wireRowFit } from './section-chrome.js';
+import { sectionChromeHtml, EMPTY_PAGE_HTML, sectionChromeLayout, chromeInside, sectionSheetTop, sectionPanelTop, sectionPanelHtml, sectionPanelScrolled, sectionPanelReopenScrolls, PANEL_BAND_CLOSES_AT, layoutsOpenTop, sectionActValue, wireRowFit } from './section-chrome.js';
 const showActValue = (input, s) => { const v = input.type === 'text' && sectionActValue(s, input.dataset.act); if (typeof v === 'string') input.value = v; };
 import { sectionFolds } from './section-fold.js';
 import { stepSections, placeWords, viewSection } from './step-where.js';
@@ -212,7 +212,7 @@ import { newField, changeFieldKind, writeFieldText, writeFieldSet, fieldBoxText,
 import { setFields, pastedFields } from './form-field-sets.js';
 import { fieldsFromText, previewHtml as pastePreviewHtml } from './form-paste-fields.js';
 import { bindPreviewDevice } from './preview-device.js';
-import { bindPhoneWidth } from './phone-width.js'; import { bindDeskWidth } from './desk-width.js'; import { bindViewFit } from './view-fit.js'; import { bindPhoneOrder } from './phone-numbers.js'; import { bindPhonePeek } from './phone-peek.js'; import { bindOptionPaste } from './option-paste.js'; import { bindLayersPoint } from './layers-point.js';
+import { bindPhoneWidth } from './phone-width.js'; import { bindDeskWidth } from './desk-width.js'; import { bindViewFit, DESK_MIN } from './view-fit.js'; import { bindPhoneOrder } from './phone-numbers.js'; import { bindPhonePeek } from './phone-peek.js'; import { bindOptionPaste } from './option-paste.js'; import { bindLayersPoint } from './layers-point.js';
 import './code-keys.js'; import './code-pairs.js'; import { routeHint } from './key-hints.js';
 import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, draftBaseline, draftForSave, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js'; import { keepUndo, keptUndo, keptBelow } from './undo-keep.js'; import { bindSaveConflict, revisionOf } from './save-conflict.js'; import { bindMarks, markRows, setMark } from './history-marks.js'; import { keepSiteFooter, withSiteFooter } from './site-footer.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js'; import { bindSsSheet } from './ss-sheet.js';
@@ -671,11 +671,16 @@ function renderSectionDom(sid) {
 }
 
 // A section with nothing to show on a phone gets a note in the Mobile view (phone-empty.js); not the site footer's.
-const drawPhoneNote = (sid) => { const s = model.sections.find((x) => x.id === sid); drawPhoneEmpty(sectionEl(sid), s, bp === 'mobile' && !!s); };
-// Show all puts every block of the section back on mobile as one undo step; Switch to Desktop opens the section's Add Block.
-function phoneEmptyAct(sid, act) {
-  if (!S(sid)) return;
+// In a stage too narrow for Desktop View (view-fit.js) its note offers Pick a Layout in place of Switch to Desktop.
+const drawPhoneNote = (sid) => { const s = model.sections.find((x) => x.id === sid); drawPhoneEmpty(sectionEl(sid), s, bp === 'mobile' && !!s, { desk: stage.clientWidth >= DESK_MIN, editable: !!s && sectionEditable(model, sid) }); };
+// A section with no blocks on the desktop canvas says what to do in it (blank-hint.js); in the Mobile view the note above says it.
+const drawBlank = (sid) => drawBlankHint(sectionEl(sid), S(sid), bp === 'desktop' && !isFooterSection(model, sid) && sectionEditable(model, sid));
+// Show all puts every block of the section back on mobile as one undo step; Switch to Desktop opens the section's Add Block;
+// Pick a Layout opens Add a Section for the section's place, as the desktop panel's does.
+function phoneEmptyAct(sid, act, btn) {
+  if (!S(sid) || document.body.classList.contains('is-preview')) return;
   if (editing) finishTextEdit();
+  if (act === 'layout') { openAddSection(sid, false, btn, true); return; }
   if (act === 'show-all') {
     const before = JSON.stringify(model);
     if (!showAllOnMobile(S(sid))) return;
@@ -710,7 +715,7 @@ function decorate(sid) {
   }
   drawLabels(sid);
   drawPhoneNote(sid);
-  drawBlankHint(sectionEl(sid), S(sid), bp === 'desktop' && !isFooterSection(model, sid) && sectionEditable(model, sid)); // a section with no blocks says what to do in it (blank-hint.js)
+  drawBlank(sid);
   grid.redraw([sid]); // Show Grid (grid-toggle.js): a redrawn section gets its resting grid back
   hiddenShow.redraw([sid]); // Show Hidden Blocks (hidden-show.js): this view's hidden blocks as boxes
 }
@@ -9013,7 +9018,9 @@ function placeChrome(reopenFrame = 0) {
   const blockSelected = !editSid && !marquee && !keyed && ((sel?.sid === sid && !sel.more?.length && !(pressFresh && (!gesture || gesture.type === 'pending'))) || armed);
   const hasLayouts = !phone && !!sectionMix(S(sid));
   const footer = isFooterSection(model, sid);
-  const key = `${sid}|${k}|${model.sections.length}|${phone}|${blockSelected}|${hasLayouts}|${footer}|${!!S(sid)?.locked}`;
+  // Edit Section open with no room beside the phone: a sheet under the section's card (sectionSheetTop).
+  const sheet = phone && editSid === sid && chromeInside(frame.getBoundingClientRect(), stage.getBoundingClientRect());
+  const key = `${sid}|${k}|${model.sections.length}|${phone}|${blockSelected}|${hasLayouts}|${footer}|${!!S(sid)?.locked}|${sheet}`;
   const newSection = chrome.hidden || chrome.dataset.key?.split('|')[0] !== sid;
   const appears = newSection || !!chromeOut;
   // With one block selected the outline goes to the section under the pointer, on the same 0.2 s cross, and Layers
@@ -9029,7 +9036,7 @@ function placeChrome(reopenFrame = 0) {
   // A rebuild in place keeps the outline lit. Coming back during its fade, it runs back from where it is.
   // Selecting a block takes Add Section away, and letting the block go brings it back: both over 0.2 s (CAP-U9ADDFADE3.json).
   if (chrome.dataset.key !== key && !newSection) { if (blockSelected) addSectionAway(); chrome.classList.toggle('is-add-in', chrome.dataset.key?.split('|')[4] === 'true' && !blockSelected); }
-  if (chrome.dataset.key !== key) { if (!newSection) chrome.classList.remove('is-outline-in'); chrome.innerHTML = sectionChromeHtml({ first: k === 0, last: k === model.sections.length - 1, phone, blockSelected, layouts: hasLayouts, open: chromeOpen(sid), footer, locked: !!S(sid)?.locked }); chrome.dataset.key = key; }
+  if (chrome.dataset.key !== key) { if (!newSection) chrome.classList.remove('is-outline-in'); chrome.innerHTML = sectionChromeHtml({ first: k === 0, last: k === model.sections.length - 1, phone, blockSelected, layouts: hasLayouts, open: chromeOpen(sid), footer, locked: !!S(sid)?.locked, sheet }); chrome.dataset.key = key; }
   markChromeOpen();
   sectionMulti?.draw(); // the card's count chip
   changes.chrome(chrome.querySelector('[data-sc-part="card"]'), footer ? null : sid); // '3 changes' and Revert Section (changes-view.js)
@@ -9044,10 +9051,15 @@ function placeChrome(reopenFrame = 0) {
   // (parity/findings/ADDSECTIONTOP.json), so they drift off it a little further down a long page.
   const secs = [...el.parentElement.querySelectorAll(':scope > .page-section')];
   const drift = (n) => secs.slice(0, n).reduce((sum, x) => { const h = x.getBoundingClientRect().height; return sum + Math.round(h) - h; }, 0);
-  const L = sectionChromeLayout(el.getBoundingClientRect(), frame.getBoundingClientRect(), stage.getBoundingClientRect(), header ? header.getBoundingClientRect().bottom : 0, phone, grid, [drift(secs.indexOf(el)), drift(secs.indexOf(el) + 1)]);
+  // In Mobile View with the chrome inside the canvas, the phone's width chip draws over it (phone-width.js): Layers and the
+  // card stay 8 under it, and Add Section steps right of it.
+  const chipQ = phone && document.querySelector('.phone-width.is-inside:not([hidden])')?.getBoundingClientRect(), frQ = frame.getBoundingClientRect();
+  const chip = chipQ && chipQ.width ? { left: chipQ.left - frQ.left, right: chipQ.right - frQ.left, top: chipQ.top - frQ.top, bottom: chipQ.bottom - frQ.top } : null;
+  const inCanvas = { floor: Math.max(22, chip ? Math.ceil(chip.bottom + 8) : 0), chip, sheet };
+  const L = sectionChromeLayout(el.getBoundingClientRect(), frQ, stage.getBoundingClientRect(), header ? header.getBoundingClientRect().bottom : 0, phone, grid, [drift(secs.indexOf(el)), drift(secs.indexOf(el) + 1)], inCanvas);
   if (oSid !== sid) {
     const hEl = sectionEl(oSid), hHeader = model.sections[0]?.id === oSid ? doc.getElementById('header') : null;
-    L.outline = sectionChromeLayout(hEl.getBoundingClientRect(), frame.getBoundingClientRect(), stage.getBoundingClientRect(), hHeader ? hHeader.getBoundingClientRect().bottom : 0, phone, hEl.querySelector('.fluid-engine')?.getBoundingClientRect() || null, [drift(secs.indexOf(hEl)), drift(secs.indexOf(hEl) + 1)]).outline;
+    L.outline = sectionChromeLayout(hEl.getBoundingClientRect(), frame.getBoundingClientRect(), stage.getBoundingClientRect(), hHeader ? hHeader.getBoundingClientRect().bottom : 0, phone, hEl.querySelector('.fluid-engine')?.getBoundingClientRect() || null, [drift(secs.indexOf(hEl)), drift(secs.indexOf(hEl) + 1)], inCanvas).outline;
   }
   chrome.dataset.outline = oSid;
   for (const [part, box] of Object.entries(L)) {
@@ -9066,6 +9078,21 @@ function placeChrome(reopenFrame = 0) {
     const cw = el.querySelector(':scope > .content-wrapper')?.getBoundingClientRect() || q;
     const low = fr.top + cw.top + 1, high = fr.top + cw.bottom + 1 - 476;
     if (phone ? q.bottom < 0 : high < PANEL_BAND_CLOSES_AT) { closeSectionPanel(); return; }
+    sectionPanel.classList.toggle('is-under', sheet);
+    sectionPanel.classList.toggle('is-sheet', sheet && st.width < 768);
+    if (sheet) {
+      // Under the card and whatever hangs under it (Fold, the changes chip), to the stage's bottom. Read from the layout, not
+      // the boxes drawn: a card drawn again comes in on its own short animation.
+      const card = chrome.querySelector('[data-sc-part="card"]');
+      const cardBottom = st.top + L.card.top + Math.max(card.offsetHeight, ...[...card.children].filter((e) => e.offsetHeight).map((e) => card.clientTop + e.offsetTop + e.offsetHeight));
+      const { top, height } = sectionSheetTop({ cardBottom, stageBottom: st.bottom });
+      sectionPanel.style.left = st.width < 768 ? '0px' : `${st.width - 342}px`;
+      sectionPanel.style.top = `${top - st.top}px`;
+      sectionPanel.style.maxHeight = st.width < 768 ? '' : `${Math.min(476, height)}px`;
+      panelPlace = { sid: editSid, top };
+      return;
+    }
+    sectionPanel.style.maxHeight = '';
     sectionPanel.style.left = `${phone && fr.right - st.left + 195 + 320 <= st.width ? fr.right - st.left + 195 : st.width - 342}px`; // no room beside a phone in a narrow window: Desktop View's place
     const held = panelPlace?.sid === editSid ? panelPlace.top : null;
     // Opening at edit + 49 on the desktop, it starts inside that band: seen on all 9 opens of the scroll walks, not predicted;
@@ -9338,6 +9365,12 @@ function openEditSection(sid, { restore = false } = {}) {
         win.scrollTo({ top, behavior: 'instant' });
       }
     }
+  }
+  // Mobile View with no room beside the phone: the section's top comes up to the canvas's top, so the section is in the
+  // strip above the sheet, its card held there (sectionSheetTop).
+  if (!restore && bp === 'mobile' && chromeInside(frame.getBoundingClientRect(), stage.getBoundingClientRect())) {
+    const q = sectionEl(sid)?.getBoundingClientRect();
+    if (q && q.top > 0) win.scrollTo({ top: win.scrollY + q.top, behavior: 'instant' });
   }
   editSectionOpened.add(sid);
   editSid = sid; segShown = null; panelFlat = s.flat ? sid : null; heightShown = heightNaN.has(sid) && heightNaN.get(sid) === s.customHeight ? [sid, '', ''] : null; panelPlace = null; sectionTab = 'Design'; customGap = false; secView = null; secMore = {}; filterOpen = tipOpen = false; addMenu.hidden = true; renderSectionPanel(); placeChrome(reopenFrame); sectionPanel.focus({ preventScroll: true });
@@ -11967,7 +12000,7 @@ function setBp(next, keep = false, auto = false) {
   phonePeek?.draw(); // Desktop only (phone-peek.js)
   // Phones use overlay scrollbars, so the preview must not lose width to one.
   doc.documentElement.style.scrollbarWidth = bp === 'mobile' ? 'none' : '';
-  for (const sec of model.sections) { drawLabels(sec.id); drawPhoneNote(sec.id); }
+  for (const sec of model.sections) { drawLabels(sec.id); drawPhoneNote(sec.id); drawBlank(sec.id); }
   // The panel shows this view's own values (FORMFIELDS.json, phone; CAP-L6GOTO.json).
   if (sel && designOpen === sel.bid) { const top = blockPanel.scrollTop; renderBlockPanel(); blockPanel.scrollTop = top; }
   requestAnimationFrame(() => {
@@ -12037,7 +12070,7 @@ const phoneWidth = bindPhoneWidth({ stage, redraw: () => { previewDevice.draw();
 const deskWidth = bindDeskWidth({ stage, redraw: () => requestAnimationFrame(() => { placeChrome(); grid.redraw(); drawSelection(); placeToolbar(); placeBlockPanel(); }) });
 deskWidth.show(bp === 'desktop');
 // A stage under 768 px shows Mobile View, with a note, until it is wide enough for Desktop View again (view-fit.js).
-const viewFit = bindViewFit({ stage, button: $('bp-desktop'), view: () => bp, show: (next) => setBp(next, true, true) });
+const viewFit = bindViewFit({ stage, button: $('bp-desktop'), view: () => bp, show: (next) => setBp(next, true, true), changed: () => { for (const s of model.sections) drawPhoneNote(s.id); } });
 stage.querySelector('.phone-width .pw-chip').after(phoneNums.button); // the Phone order switch beside the chip (phone-numbers.js)
 // Preview's Rotate beside the chip turns the phone sideways (preview-device.js); the chrome follows as for a picked width.
 const previewDevice = bindPreviewDevice({ stage, phoneWidth, redraw: () => requestAnimationFrame(() => { placeChrome(); placePhoneLines(); drawSelection(); placeToolbar(); placeBlockPanel(); }) });

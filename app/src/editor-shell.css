@@ -786,6 +786,11 @@ body.is-preview #section-chrome, body.is-preview #block-toolbar, body.is-preview
 .tx-keys kbd { font: 10px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; padding: 2px 4px; border-radius: 3px; background: #f2f2f2; color: #6f6f6f; }
 
 .sc-card.is-phone { height: auto; }
+/* Mobile View (ours): Fold is a 32 px target, as the card's other buttons are at least. */
+.sc-card.is-phone .sc-fold { height: 32px; }
+/* Edit Section there (sectionSheetTop, ours): the panel opens under the card, so it never hides the card's buttons. In a
+   window under 768 px it is a sheet as wide as the stage, to its bottom, its rows scrolling inside. */
+.section-panel.is-sheet { right: 0; bottom: 0; width: auto; max-height: none; border-radius: 12px 12px 0 0; box-shadow: 0 -8px 32px rgba(0, 0, 0, .14), 0 0 1px rgba(0, 0, 0, .08); overscroll-behavior: contain; }
 .sc-picked { position: absolute; right: calc(100% + 8px); bottom: 0; padding: 2px 8px; border-radius: 10px; background: #027aff; color: #fff; font: 500 11px/16px system-ui, sans-serif; white-space: nowrap; pointer-events: none; }
 .so-row.is-picked { box-shadow: inset 3px 0 0 #4894ff; background: #eef5ff; }
 /* Changes (changes-view.js): the section's count and Revert Section, hung under the card so the card keeps its measured box. */

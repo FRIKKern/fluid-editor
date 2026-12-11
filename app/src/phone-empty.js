@@ -3,6 +3,10 @@
 // middle, drawn after EMPTY_PAGE_HTML's look (editor-frame.css):
 //   no blocks                     'Blocks are added in Desktop view' and Switch to Desktop, which changes the view and
 //                                 opens that section's Add Block
+//   no blocks, Desktop View shut  the window is too narrow for Desktop View (view-fit.js), so no Switch to Desktop: 'Blocks
+//                                 are added in Desktop view, which needs a wider window' and Pick a Layout, which works here
+//                                 (Add a Section for the section's place, as blank-hint.js's); a section that cannot be
+//                                 edited gets the words alone
 //   every block hidden on mobile  'Every block here is hidden on mobile' and Show all, which shows them again on mobile as
 //                                 one undo step
 // The note lives in the editor's canvas only: the model never holds it, so a published page or an export never has it.
@@ -14,20 +18,22 @@ export function phoneEmptyKind(s) {
   return s.blocks.every((b) => b.layout?.mobile?.hidden) ? 'hidden' : null;
 }
 
-export function phoneEmptyHtml(kind) {
-  const [text, act, label] = kind === 'add'
-    ? ['Blocks are added in Desktop view', 'desktop', 'Switch to Desktop']
-    : ['Every block here is hidden on mobile', 'show-all', 'Show all'];
-  return `<div class="fe-phone-empty" data-phone-empty="${kind}" role="note"><p class="fe-phone-empty-text">${text}</p><button type="button" class="fe-phone-empty-btn" data-phone-empty-act="${act}">${label}</button></div>`;
+// desk: Desktop View can be shown now; editable: the section can take a layout in its place.
+export function phoneEmptyHtml(kind, { desk = true, editable = true } = {}) {
+  const [text, act, label] = kind === 'hidden' ? ['Every block here is hidden on mobile', 'show-all', 'Show all']
+    : desk ? ['Blocks are added in Desktop view', 'desktop', 'Switch to Desktop']
+    : ['Blocks are added in Desktop view, which needs a wider window', editable ? 'layout' : null, 'Pick a Layout'];
+  const btn = act ? `<button type="button" class="fe-phone-empty-btn" data-phone-empty-act="${act}">${label}</button>` : '';
+  return `<div class="fe-phone-empty" data-phone-empty="${kind}" role="note"><p class="fe-phone-empty-text">${text}</p>${btn}</div>`;
 }
 
-// Draws or takes away the note of one section. el is the section's element in the canvas.
-export function drawPhoneEmpty(el, s, mobile) {
+// Draws or takes away the note of one section. el is the section's element in the canvas; opts: phoneEmptyHtml's.
+export function drawPhoneEmpty(el, s, mobile, opts) {
   if (!el) return;
   el.querySelector(':scope > .fe-phone-empty')?.remove();
   const kind = mobile ? phoneEmptyKind(s) : null;
   if (!kind) return;
-  el.insertAdjacentHTML('beforeend', phoneEmptyHtml(kind));
+  el.insertAdjacentHTML('beforeend', phoneEmptyHtml(kind, opts));
   const note = el.lastElementChild;
   // A press on the note is not a press on the section's grid: no box select, no double-click Add Block.
   for (const type of ['pointerdown', 'mousedown', 'dblclick']) note.addEventListener(type, (e) => e.stopPropagation());
@@ -44,7 +50,7 @@ export function showAllOnMobile(s) {
   return changed;
 }
 
-// One listener on the canvas for both buttons: act(sid, 'desktop' | 'show-all').
+// One listener on the canvas for the buttons: act(sid, 'desktop' | 'layout' | 'show-all', button).
 export function bindPhoneEmpty(doc, act) {
   doc.addEventListener('click', (e) => {
     const btn = e.target.closest?.('[data-phone-empty-act]');
@@ -53,6 +59,6 @@ export function bindPhoneEmpty(doc, act) {
     if (!sid) return;
     e.preventDefault();
     e.stopPropagation();
-    act(sid, btn.dataset.phoneEmptyAct);
+    act(sid, btn.dataset.phoneEmptyAct, btn);
   });
 }
