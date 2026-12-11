@@ -1,12 +1,14 @@
 // A stand-in for Chrome checks that launchers close the browser and remove its temporary profile.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import fs, { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startChrome, stopOwnedChrome, chromeUp, profileDir } from './lib/chrome.mjs';
 import { stopChrome } from './lib/chrome-process.mjs';
+import { assertBrowserAllowed, NO_BROWSER_MARKER } from './lib/no-browser.mjs';
 
 // A free port for each run: `npm run check` runs in every lane, and two runs on one port see each other's stand-in as up.
 const freePort = () => new Promise((r) => { const q = createServer().listen(0, '127.0.0.1', () => { const { port: n } = q.address(); q.close(() => r(n)); }); });
@@ -20,6 +22,46 @@ const gone = async (pid) => { const by = Date.now() + 10000; while (alive(pid) &
 const bad = [];
 let ran = 0;
 const is = (what, ok) => { ran++; if (!ok) bad.push(what); };
+function done(note = '') {
+  rmSync(dir, { recursive: true, force: true });
+  if (!ran) bad.push('no cases ran');
+  if (bad.length) { console.error(`start-chrome: ${bad.join('; ')}`); process.exit(1); }
+  console.log(`start-chrome ok: ${ran} cases${note}`);
+  process.exit(0);
+}
+
+// The no-browser guard (scripts/lib/no-browser.mjs): a marker file refuses before anything starts, no marker lets
+// the start go on (every case below it). The marker is only ever tested for, never read.
+const refused = (e) => e?.code === 'FLEET_NO_BROWSER' && /mac-run\.sh/.test(e.message);
+const marker = fake('no-browser', '');
+let guardError;
+try { assertBrowserAllowed(marker); } catch (e) { guardError = e; }
+is('the guard refuses when the marker exists, naming mac-run.sh', refused(guardError));
+is('and returns when it is absent', assertBrowserAllowed(join(dir, 'absent')) === undefined);
+const realExists = fs.existsSync;
+fs.existsSync = (p) => p === NO_BROWSER_MARKER || realExists(p);
+syncBuiltinESMExports();
+process.env.CHROME = fake('ran', `#!/bin/sh\ntouch ${JSON.stringify(join(dir, 'ran-file'))}\nexec sleep 60\n`);
+let startError;
+try { await startChrome(port, { waitMs: 400, stopMs: 300 }); } catch (e) { startError = e; }
+fs.existsSync = realExists;
+syncBuiltinESMExports();
+is('a marked machine makes startChrome refuse', refused(startError));
+is('before it starts a Chrome or reserves a profile', !existsSync(join(dir, 'ran-file')) && !existsSync(profileDir(port)));
+// A new launcher of a browser, simulator, screen capture or cmux tab goes through the guard, here or in startChrome.
+const LAUNCH = /--remote-debugging-port|chromium\.launch|puppeteer\.launch|launchPersistentContext|simctl|screencapture|open -a|'cmux', \['(open|browser)'/;
+const scriptFiles = execFileSync('git', ['ls-files', 'scripts/*.mjs', 'scripts/**/*.mjs'], { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8' }).trim().split('\n');
+const launchers = scriptFiles.filter((f) => LAUNCH.test(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')));
+const unguarded = launchers.filter((f) => !/assertBrowserAllowed\(|startChrome\(/.test(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')));
+is(`every launcher calls the guard (${unguarded.join(', ') || 'none missing'})`, launchers.includes('scripts/lib/chrome.mjs') && !unguarded.length);
+// On the marked machine itself the real launcher refuses too, and the start and teardown cases below run on CI.
+if (realExists(NO_BROWSER_MARKER)) {
+  const real = spawnSync(process.execPath, [fileURLToPath(new URL('headless.mjs', import.meta.url)), '--', 'true'], {
+    encoding: 'utf8', timeout: 30_000, killSignal: 'SIGKILL', env: { ...process.env, CDP_PORT: String(port) },
+  });
+  is('scripts/headless.mjs refuses on this marked machine', real.status !== 0 && real.stderr.includes('FLEET_NO_BROWSER'));
+  done(' (this machine is marked no-browser: the launcher refused, the start and teardown cases run on CI)');
+}
 // The stand-in's pid comes from the pid file while the start waits: under load a stand-in can be stopped before its own first line runs.
 const fails = async (waitMs) => {
   const t0 = Date.now();
@@ -144,7 +186,4 @@ try {
   rmSync(keptProfile, { recursive: true, force: true });
 }
 
-rmSync(dir, { recursive: true, force: true });
-if (!ran) bad.push('no cases ran');
-if (bad.length) { console.error(`start-chrome: ${bad.join('; ')}`); process.exit(1); }
-console.log(`start-chrome ok: ${ran} cases`);
+done();
