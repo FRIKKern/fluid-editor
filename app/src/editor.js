@@ -8913,9 +8913,11 @@ function sectionChange(input) {
     if (input.type === 'range') updateUi(); // the slider's let go: its steps are in, the panel and Save follow
     return;
   } else {
-    const v = Math.round(input.type === 'text' ? typedNumber(input.value) : input.value === '' ? NaN : Number(input.value)); // '': a number box's bad input
+    const comma = input.type === 'number' && !!input.dataset.comma; // see the beforeinput below
+    delete input.dataset.comma;
+    const v = comma ? NaN : Math.round(input.type === 'text' ? typedNumber(input.value) : input.value === '' ? NaN : Number(input.value)); // '': a number box's bad input
     const rowsWas = s.rows[bp], least = Number(input.min);
-    if (!Number.isFinite(v)) { showActValue(input, s); return act === 'rows' ? `Row Count takes a whole number from ${least} to 10000; it stays ${rowsWas}.` : ''; }
+    if (!Number.isFinite(v)) { showActValue(input, s); return act !== 'rows' ? '' : comma ? `Row Count takes a whole number, with no comma; it stays ${rowsWas}.` : `Row Count takes a whole number from ${least} to 10000; it stays ${rowsWas}.`; }
     if (act === 'dividerWidth') { s.dividerWidth = Math.min(150, Math.max(1, v)); if (s.dividerWidth === 100) delete s.dividerWidth; }
     if (act === 'dividerHeight') { s.dividerHeight = Math.min(150, Math.max(1, v)); if (s.dividerHeight === 6) delete s.dividerHeight; }
     if (act === 'dividerThickness') s.dividerThickness = Math.min(50, Math.max(1, v));
@@ -9015,6 +9017,10 @@ tabArrows(sectionPanel, '[data-sact="tab"]');
 choiceArrows(sectionPanel); // Background type, Gradient type and Pattern: one Tab stop each, moved by the arrows (stroke-keys.js)
 watchSectionEscape(sectionPanel, () => editSid);
 sectionPanel.addEventListener('change', onSectionChange);
+// A number box (Row Count) reads a typed comma by the browser's language, and its value can't say which: "1,5" is 15 in an
+// English Chrome and 1.5 in a Norwegian one. So a comma typed since the box took the focus refuses the value, in words.
+sectionPanel.addEventListener('beforeinput', (e) => { if (e.target.matches?.('input[type="number"][data-act]') && e.data?.includes(',')) e.target.dataset.comma = '1'; }, true);
+sectionPanel.addEventListener('focusin', (e) => { if (e.target.dataset?.comma) delete e.target.dataset.comma; });
 wireRowFit(sectionPanel);
 // A row of the Design tab's Animations group (section-anims.js) closes Edit Section, picks its block and opens the block's
 // Edit panel on the Animation tab, as a Layers row picks its block.

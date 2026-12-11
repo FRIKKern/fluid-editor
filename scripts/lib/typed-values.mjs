@@ -59,7 +59,7 @@ export async function sectionRows({ S, evalJs, goto, viewport, pause, browser, c
     const r2 = await typed('', 's8-rows-empty');
     add(`${N}: Row Count empty + Enter: the box shows 14 again, words say what it takes, the focus stays`, r2.rows === 14 && r2.value === '14' && r2.focus === 'rows' && r2.say === `Row Count takes a whole number from ${least} to 10000; it stays 14.` && r2.inside && !r2.covers.length, JSON.stringify(r2));
     const r3 = await typed('1,5', 's9-rows-comma');
-    add(`${N}: Row Count "1,5" + Enter is refused in words, the box shows 14`, r3.rows === 14 && r3.value === '14' && r3.focus === 'rows' && /^Row Count (takes a whole number|is at least)/.test(r3.say || '') && r3.inside && !r3.covers.length, JSON.stringify(r3));
+    add(`${N}: Row Count "1,5" + Enter is refused in words, the box shows 14`, r3.rows === 14 && r3.value === '14' && r3.focus === 'rows' && r3.say === 'Row Count takes a whole number, with no comma; it stays 14.' && r3.inside && !r3.covers.length, JSON.stringify(r3));
     const r4 = await typed('20', 's8-rows-20');
     add(`${N}: Row Count 20 + Enter is taken, the focus stays on Row Count, no words`, r4.rows === 20 && r4.value === '20' && r4.focus === 'rows' && r4.say === null, JSON.stringify(r4));
     evalJs(S, `(() => { fe.select(null); localStorage.clear(); sessionStorage.clear(); return '1'; })()`);
