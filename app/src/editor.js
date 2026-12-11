@@ -86,7 +86,7 @@ import { stepPreview } from './step-preview.js';
 import { bindKeyLift } from './key-lift.js'; import { bindBlockNav } from './block-nav.js';
 import { strokeArrows, choiceArrows, cornerFieldTab, backgroundKeys, bgKeysFresh, thickKeys } from './stroke-keys.js';
 import { bindReadingOrder } from './reading-order.js';
-import { blockKeyAction } from './block-keys.js'; import { nextInOrder, tabFrom } from './block-tab.js'; import { selectAllPick } from './select-all.js'; import { sameKind, selectKindLabel } from './select-kind.js';
+import { blockKeyAction } from './block-keys.js'; import { tabStep, tabFrom } from './block-tab.js'; import { selectAllPick } from './select-all.js'; import { sameKind, selectKindLabel } from './select-kind.js';
 import { zKeyStep, zEndOrder, groupArrange, arrangeEnds } from './z-keys.js'; import { keepLabel, labelOf, nameSteps, pushStep, showStepsAs, stepTimeAt, undoHistoryMenu } from './step-labels.js'; import { stepWords } from './step-words.js'; import { holdSel, keepSel, passSel, selMoved, textStepSel } from './undo-select.js';
 import { CODE_STARTER, detectMode } from './code-detect.js';
 import { foldRanges, foldRows, foldedLine, lineOf, foldsOf, fullOf, realOf, toggleFold, openFold, foldKey, foldAll, unfoldAll, dropFolds, adoptFolds, foldArrow, foldDelete, noteSelection, syncFolds, foldUndo, foldReplace, foldCopy, foldCut } from './code-fold.js';
@@ -608,6 +608,7 @@ function renderHeaderOnce() {
   if (!old) return;
   if (!model.header) { old.outerHTML = '<div id="header-slot"></div>'; return; }
   old.outerHTML = renderHeader(model.header, theme);
+  canvasKeys(doc.getElementById('header'));
   new win.Function(HEADER_SCRIPT)();
 }
 // Site Styles picks (U12): their fonts and rules sit at the end of the canvas's head.
@@ -699,6 +700,18 @@ function phoneEmptyAct(sid, act, btn) {
 }
 // Fold (section-fold.js): a folded section is drawn as a bar; its Unfold draws it again. The view only, no undo step.
 const folds = sectionFolds({ words: blockWords, unfolded: (sid) => { if (S(sid)) renderSectionDom(sid); placeChrome(); } });
+// The site header's links and a block's own fields and form buttons take no Tab while editing, so Tab goes from the top bar
+// to the blocks and a selected block's next Tab is its toolbar; canvas forms are noValidate, so Enter in a field never
+// pops the browser's bubble. Preview and the published page keep both (scout 6 slices 3 and 8; ours).
+const KEYLESS = '#header :is(a[href], button), .fe-block :is(input, select, textarea), .fe-block form :is(button, a[href])';
+function canvasKeys(root) {
+  if (!root) return;
+  const off = !document.body.classList.contains('is-preview');
+  if (off) {
+    for (const el of root.querySelectorAll(KEYLESS)) { el.tabIndex = -1; el.dataset.feKeyless = ''; }
+    for (const f of root.querySelectorAll('.fe-block form')) { if (!f.noValidate) { f.noValidate = true; f.dataset.feKeyless = ''; } }
+  } else for (const el of root.querySelectorAll('[data-fe-keyless]')) { if (el.matches('form')) el.noValidate = false; else el.removeAttribute('tabindex'); delete el.dataset.feKeyless; }
+}
 function decorate(sid) {
   markHiddenSection(sectionEl(sid), S(sid));
   markViewHidden(sectionEl(sid), S(sid), bp); // Hide on Mobile / Desktop (section-view-hide.js)
@@ -717,6 +730,7 @@ function decorate(sid) {
   drawLabels(sid);
   drawPhoneNote(sid);
   drawBlank(sid);
+  canvasKeys(sectionEl(sid));
   grid.redraw([sid]); // Show Grid (grid-toggle.js): a redrawn section gets its resting grid back
   hiddenShow.redraw([sid]); // Show Hidden Blocks (hidden-show.js): this view's hidden blocks as boxes
 }
@@ -2599,8 +2613,13 @@ function onKey(e) {
     e.preventDefault(); select({ sid, bid: t.dataset.blockId }); if (!toolbar.hidden) barKeys.open(); return;
   }
   if (sel && !gesture && !inField && isBarKey(e) && !toolbar.hidden && !document.body.classList.contains('is-preview')) { e.preventDefault(); barKeys.open(); return; }
-  // Tab and Shift+Tab on the focused selected block: the section's next or previous block in reading order, selected and focused (block-tab.js).
-  { const from = !gesture && !document.body.classList.contains('is-preview') && tabFrom(e, sel), next = from && S(sel.sid) && nextInOrder(S(sel.sid).blocks, lay, from, e.shiftKey); if (next) { e.preventDefault(); select({ sid: sel.sid, bid: next }); blockEl(next)?.focus(); return; } }
+  // Tab and Shift+Tab on the focused selected block: the section's next or previous block in reading order, selected and
+  // focused, then the next or previous section's (block-tab.js). Past the page's ends the browser's order goes on with the
+  // canvas's blocks out of it for this one press, so Shift+Tab reaches the top bar (scout 6 slice 4).
+  { const from = !gesture && !document.body.classList.contains('is-preview') && tabFrom(e, sel);
+    const to = from && tabStep([...model.sections, ...(model.footer || [])].filter((s) => s.id === sel.sid || sectionEditable(model, s.id) && sectionEl(s.id)?.getClientRects().length), lay, sel.sid, from, e.shiftKey);
+    if (to === 'out') { const held = [...doc.querySelectorAll('.fe-block[tabindex="0"]')]; for (const el of held) el.tabIndex = -1; setTimeout(() => { for (const el of held) if (el.tabIndex === -1) el.tabIndex = 0; }); }
+    else if (to) { e.preventDefault(); select(to); blockEl(to.bid)?.focus(); return; } }
   if (sel && !gesture && !inField && styleKey(e) && !e.target.closest?.('[contenteditable="true"]') && !document.body.classList.contains('is-preview') && styleTexts(styleKey(e))) { e.preventDefault(); return; } // Cmd+Alt+digit on picked Texts (group-text-style.js)
   const blockKey = !gesture && !document.body.classList.contains('is-preview') && blockKeyAction(e, sel, (bid) => B(e.target.closest('section').dataset.sectionId, bid)?.type, (sid) => sectionEditable(model, sid));
   if (blockKey) {
@@ -2684,7 +2703,11 @@ function onKey(e) {
       if (blockPanel.contains(f) && f.matches('[data-content="accTitle"], [data-content="accDescription"]')) f.blur();
       // A panel a double-click opened closes and the block stays selected (dblclick-edit.js).
       if (dblPanel && sel && dblPanel === sel.bid && designOpen === sel.bid && !blockPanel.hidden && !sel.more?.length) { dblPanel = null; accordionEscape(); designOpen = null; updateUi(); return; }
+      // The focus goes back to the block the Block Editor or its toolbar was for, not to <body> (scout 6 slice 2).
+      const back = sel && !sel.more?.length ? blockEl(sel.bid) : null;
       accordionEscape(); select(null);
+      const top = document.activeElement, lost = !top || top === document.body || top === frame && (!doc.activeElement || doc.activeElement === doc.body);
+      if (back?.isConnected && lost) back.focus({ preventScroll: true });
     }
     return;
   }
@@ -12109,6 +12132,7 @@ function setPreview(on) {
   if (on) { selectionLeft.clear(); for (const o of model.sections.flatMap((x) => x.blocks)) previewed.set(o.id, o.html); } else { stopPageMotion(); if (doc) playSiteAnim(doc, null, false); }
   document.body.classList.toggle('is-preview', on);
   doc?.body.classList.toggle('is-preview', on);
+  canvasKeys(doc); // the header's links and the blocks' fields take Tab in Preview only
   for (const s of [...model.sections, ...(model.footer || [])]) markCells(s.id); // Preview carries no grid roles; leaving gives them back (grid-aria.js)
   syncDark(); // Preview takes the dark themes when the system asks for dark (ss-dark-mode.js)
   if (on) previewScripts?.enter(model.siteStyles); else if (redraw) renderAll(); // what those scripts opened or added goes with Preview
@@ -12384,7 +12408,9 @@ function boot() {
   });
   renderAll(); setBp(viewToReopen(page)); viewFit.sync(); // a reload reopens the view the page was left in, as a press on it (model-key.js), or Mobile View in a narrow window (view-fit.js)
   reopenPlace(); // and the canvas's place, the picked block and its panel (reload-place.js)
-  if (takeMadeFocus(page)) $('pages-toggle').focus({ preventScroll: true }); // a page just made opens on its name (page-list.js), not on <body>
+  // A page just made opens on its name (page-list.js), not on <body>, with its ring drawn: focus() after a reload does not
+  // match :focus-visible, so is-made-focus draws it until the focus moves on (editor-shell.css; scout 6 slice 9).
+  if (takeMadeFocus(page)) { const name = $('pages-toggle'); name.focus({ preventScroll: true }); name.classList.add('is-made-focus'); name.addEventListener('blur', () => name.classList.remove('is-made-focus'), { once: true }); }
   // A reload that opens the page as the model its kept steps lead to gives them back, Undo's and Redo's, names and all (undo-keep.js).
   const keptSteps = keptUndo(keyFor(page), JSON.stringify(model));
   for (const [entry, name, mark] of keptSteps.undo) { pushStep(undoStack, entry, name); setMark(entry, mark); }
