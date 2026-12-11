@@ -23,7 +23,8 @@ import { shapeGroupBox } from './group-ratio.js';
 import { showSizeBadge, clearSizeBadge, flashSizeBadge, keyPlaceRegion } from './gesture-badge.js';
 import { markClipboard, readClip, writeClip } from './block-clip.js';
 import { clipHistory, earlierMenuHtml, hasEarlier } from './clip-history.js';
-import { runPropsKey, sayProps } from './props-keys.js';
+import { runPropsKey, sayProps, PROPS_NOTES } from './props-keys.js';
+import { keepClip, clipLost, drawLostVideo, lostWords } from './video-lost.js';
 import { copyDesign, pasteDesign, takesDesign, designNote, isDesignPasteKey } from './design-clip.js';
 import { removeSelection } from './block-cut.js'; import { blockTrash, placeBack } from './block-trash.js';
 import { undoToast } from './undo-toast.js';
@@ -741,9 +742,22 @@ function decorate(sid) {
   drawLabels(sid);
   drawPhoneNote(sid);
   drawBlank(sid);
+  drawLostVideos(sid);
   canvasKeys(sectionEl(sid));
   grid.redraw([sid]); // Show Grid (grid-toggle.js): a redrawn section gets its resting grid back
   hiddenShow.redraw([sid]); // Show Hidden Blocks (hidden-show.js): this view's hidden blocks as boxes
+}
+
+// A video whose clip this tab never had (a blob: address from before a reload) says so on the block, and once on screen
+// per clip in the failure line (video-lost.js, fail-line.js; scout 7 slice 3).
+const lostSaid = new Set();
+function drawLostVideos(sid) {
+  const lost = S(sid).blocks.flatMap((o) => [o, ...(o.children || [])]).filter((b) => b.type === 'video' && !b.html && clipLost(b.video?.src));
+  for (const b of lost) drawLostVideo(blockEl(b.id));
+  const fresh = lost.filter((b) => !lostSaid.has(b.video.src));
+  if (!fresh.length) return;
+  for (const b of fresh) lostSaid.add(b.video.src);
+  queueMicrotask(() => fail(lostWords(fresh.length)));
 }
 
 // The label pill of every block (U3, parity/findings/MARKS.json, labels): 22px above the block, seen
@@ -2983,6 +2997,22 @@ let shapeUi = null; // the open popup of a shape's Design tab: { kind, bid, cust
 let codeCommit = false;
 // A step taken while a range in the panel is still held leaves the panel as it is (scrolling-panel.js DRAG_PAUSE).
 let panelHeld = false;
+// A picture or video lands, or goes, from a button in the Block Editor (Add a Video, Replace, Remove): the redraw would drop the
+// focus on the body, and the next Tab would start at the top bar. The same act takes it back, or the first of its kind that is
+// left (Remove → Add a Video); a focus that went somewhere else on purpose is left alone (scout 7 slice 2; ours).
+const PRESSED = ['data-video-act', 'data-image-act'];
+const pressedAct = (panel) => {
+  const a = document.activeElement;
+  if (!panel.contains(a)) return null;
+  const attr = PRESSED.find((n) => a.hasAttribute(n));
+  return attr ? [attr, a.getAttribute(attr)] : null;
+};
+function pressedBack(panel, pressed) {
+  if (!pressed || (document.activeElement && document.activeElement !== document.body)) return;
+  const [attr, act] = pressed, open = (el) => el && !el.disabled && el.getClientRects().length;
+  const to = [...panel.querySelectorAll(`[${attr}="${act}"]`)].find(open) || [...panel.querySelectorAll(`[${attr}]`)].find(open);
+  to?.focus({ preventScroll: true });
+}
 function renderBlockPanel() {
   if (panelHeld) return;
   settleVideoColors();
@@ -3001,7 +3031,7 @@ function renderBlockPanel() {
   if (scrView && (scrView.bid !== b.id || b.type !== 'scrolling' || scrView.n >= (b.items || [0]).length)) scrView = null; // undo can take the item away
   if (scrMore !== b.id) scrMore = null;
   const content = b.type === 'button' ? { label: b.label, href: b.href, pages: siteLinkGroups() } : b.type === 'image' ? { src: b.src, href: b.href, pages: siteLinkGroups(), alt: b.alt, filename: b.filename, title: b.title, caption: b.caption, description: b.description, empty: !!b.empty, focal: b.focal, aspect: b.aspect, lightbox: !!b.lightbox, hotspots: b.hotspots, compare: !!b.compare, compareSrc: b.compareSrc, compareAlt: b.compareAlt, beforeLabel: b.beforeLabel, afterLabel: b.afterLabel, compareDir: b.compareDir, layout: b.imageLayout, posterTitle: b.posterTitle, posterSubtitle: b.posterSubtitle, posterButton: b.posterButton, posterHref: b.posterHref }
-    : b.type === 'video' && !b.html ? { kind: 'video', description: b.description, video: b.video }
+    : b.type === 'video' && !b.html ? { kind: 'video', description: b.description, video: b.video, lost: clipLost(b.video?.src) }
     : b.type === 'markdown' ? { kind: 'markdown', text: b.text || '' }
     : b.type === 'code' && b.html != null ? { kind: 'code', html: b.html, mode: b.codeMode || 'html', showSource: !!b.showSource }
     : b.type === 'accordion' ? { kind: 'accordion', items: b.items, faq: b.faq, expandFirst: b.expandFirst, multiple: b.multiple, dividers: b.dividers, showFirst: b.showFirst, showLast: b.showLast, iconSize: b.iconSize, iconThickness: b.iconThickness, iconLeft: b.iconLeft, rowPadding: b.rowPadding, icon: b.icon, titleStyle: b.titleStyle, titleAlign: b.titleAlign, descStyle: b.descStyle, descWidth: b.descWidth, descPad: b.descPad, descAlign: b.descAlign, descPlace: b.descPlace, dividerSize: b.dividerSize, dividerOpacity: b.dividerOpacity }
@@ -3036,6 +3066,7 @@ function renderBlockPanel() {
   const lookKeep = lookWas && { value: fullOf(lookWas), folds: foldsOf(lookWas), start: lookWas.selectionStart, end: lookWas.selectionEnd, dir: lookWas.selectionDirection, top: lookWas.scrollTop };
   const dShown = { ...designFor(b, bp), scaleLinked: scaleLinked(b, 'design'), textCols: b.type === 'text' && bp !== 'mobile' }; if (blockPanel.hidden || !dShown.stroke || !thickOn(b)) thickCustom = null;
   if (!blendOpen) blendPrev.end();
+  const pressed = pressedAct(blockPanel); // Add a Video, Replace, Remove: the button keeps the focus through the redraw (scout 7 slice 2)
   blockPanel.innerHTML = blockPanelHtml(thickCustom ? { ...dShown, strokeSize: 'custom', strokePx: dShown.strokeSize === 'custom' ? dShown.strokePx : STROKE_PX[dShown.strokeSize || (b.type === 'shape' ? 'M' : 'S')], strokeFrom: thickCustom.from } : dShown, designTab, content, (b.type === 'form' || b.standin === 'newsletter') && designTab === 'Content' && ffView ? ffView : b.type === 'social' && designTab === 'Content' && socView ? socView : b.type === 'accordion' && accView ? accView : spView ? `sp-view:${spView.label}` : imageView ? `image-shape:${imageView}` : fxView ? 'image-fx' : designTab === 'Content' && embedData ? 'embed-data' : designTab === 'Animation' ? animListHtml(animRowsOf(b), bp === 'mobile', bp === 'mobile' ? { order: animPhoneOrder(b.animations || []), own: (b.animations || []).map((a) => !!a.phone) } : {}) : (blendOpen ? 'blend' : bstyleOpen ? 'bstyle' : null), shape, image, stack, button, kid);
   // The phone's Transforms head has no More actions (CAP-COVERAGE.json, difference 77).
   if (bp === 'mobile') for (const m of blockPanel.querySelectorAll('.bp-more')) m.remove();
@@ -3051,6 +3082,7 @@ function renderBlockPanel() {
   const opening = blockPanel.hidden; // shut until now: Edit opens it again, on any block, at the top
   blockPanel.hidden = false;
   placeBlendList();
+  pressedBack(blockPanel, pressed);
   const lookNow = blockPanel.querySelector('.bp-code.is-look textarea');
   if (lookNow && lookKeep?.value === lookNow.value) { adoptFolds(lookNow, lookKeep.folds); lookNow.setSelectionRange(lookKeep.start, lookKeep.end, lookKeep.dir); lookNow.scrollTop = lookKeep.top; } // the band stays when focus leaves (CAP-T10LOOK.json)
   paintCode(lookNow); // measures, so it must be showing
@@ -6506,7 +6538,7 @@ blockPanel.addEventListener('change', async (e) => {
   const file = f.files[0];
   if (!file) return;
   if (!file.type.startsWith('video/')) { fail('That file is not a video'); updateUi(); return; }
-  const src = URL.createObjectURL(file);
+  const src = keepClip(URL.createObjectURL(file)); // this tab's own clip (video-lost.js)
   const probe = document.createElement('video');
   probe.src = src;
   const meta = await new Promise((res) => { probe.onloadedmetadata = () => res(true); probe.onerror = () => res(false); });
@@ -9507,6 +9539,9 @@ chrome.addEventListener('click', (e) => {
     layersPanel.style.left = `${pill.left - st.left}px`; layersPanel.style.top = `${pill.bottom - st.top + 11}px`;
     layersPanel.hidden = false;
     markChromeOpen();
+    // By a key (Enter or Space on Open Layers Panel) the focus goes to Filter blocks, not 7 Tabs away behind the block
+    // toolbar; Escape gives it back to the button. A press leaves the focus where it was (scout 7 slice 6; ours).
+    if (e.detail === 0) layersPanel.querySelector('.lp-filter')?.focus({ preventScroll: true });
     return;
   }
   if (act === 'add-section-above' || act === 'add-section-below') { if (e.altKey) quickAdd.add(sid, act.endsWith('below')); else openAddSection(sid, act.endsWith('below'), btn); return; } // Alt: a blank one at once (addsec-quick.js)
@@ -11503,10 +11538,22 @@ contextMenu.addEventListener('click', (e) => {
   if (act === 'stack') stackBlocks();
   if (act.startsWith('z-')) arrangeIds(sid, menuIds(), act.slice(2));
   if (act === 'center-section') { if (anyLocked(menuIds().map((id) => B(sid, id)))) { note(sayLocked()); return; } centerInSection(sid, menuIds()); }
-  if (act === 'hide-desktop' || act === 'hide-mobile') hideBlocks(sid, [sel.bid, ...(sel.more || [])], act === 'hide-desktop' ? 'desktop' : 'mobile');
+  const hid = act === 'hide-desktop' || act === 'hide-mobile' ? [sel.bid, ...(sel.more || [])] : null;
+  if (hid) hideBlocks(sid, hid, act === 'hide-desktop' ? 'desktop' : 'mobile');
   renderSectionDom(sid);
   commit(before, `${it.getAttribute('aria-label')} from the block menu`);
+  if (hid) hiddenFromMenu(sid, hid, act === 'hide-desktop' ? 'desktop' : 'mobile');
 });
+// Hide on mobile (or desktop) from the block menu says what Cmd+Alt+H says ('Hidden on mobile'), and the focus goes back to
+// the block, which is still drawn in the other layout's view; hidden in this view, to the section's first block still drawn
+// (scout 7 slice 11; ours).
+function hiddenFromMenu(sid, ids, which) {
+  const words = which === 'mobile' ? PROPS_NOTES.hide : 'Hidden on desktop';
+  note(words); sayProps(words); updateUi();
+  const shown = (el) => el && el.getClientRects().length;
+  const to = ids.map(blockEl).find(shown) || [...(feEl(sid)?.querySelectorAll(':scope > .fe-block') || [])].find(shown);
+  to?.focus({ preventScroll: true });
+}
 
 // Hide on a layout (L5, UNBUILT.json): the block leaves that layout and the selection. Hiding on
 // mobile shrinks the phone rows to what the visible blocks need (the oracle went from 10 to 4 on
