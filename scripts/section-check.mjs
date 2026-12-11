@@ -3,10 +3,11 @@
 // the same frame sizes: section height, wrapper padding, grid height, gaps and theme colors.
 // Writes parity/section-check.json. Usage: npm run section-check (dev server on 5178).
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, ensureVisible, requireSameEngine, cleanStart, browser, mouse, reload } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, ensureVisible, requireSameEngine, cleanStart, browser, mouse, reload, waitFor } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { STUB_JS } from './lib/clip-guard.mjs';
 import { blankSection } from '../app/src/add-section.js';
+import draftOverDialog from './lib/draft-over-dialog.mjs';
 const FIND = (n) => JSON.parse(readFileSync(new URL('../parity/findings/' + n + '.json', import.meta.url)));
 
 const design = FIND('SETTINGS').results;
@@ -1370,9 +1371,16 @@ const panelRegressions = [];
   panelRegressions.push({ name: '1600x1000 225 preview', ok: okPrev, scrollBefore, ...rPrev });
   console.log('1600x1000 225 prev'.padEnd(20), okPrev ? `match (scrollY ${rPrev.scrollY}, panel ${rPrev.top}..${rPrev.bottom})` : `DIFF before ${scrollBefore} after ${JSON.stringify(rPrev)}`);
 }
+// Scout 8's slice 16: an unsaved draft's offer stays under Add a Section, at 1440 and 390 (lib/draft-over-dialog.mjs).
+const draftOver = [];
+for (const r of await draftOverDialog({ S, evalJs, goto, viewport, pause, browser, waitFor, BASE })) {
+  n++; if (!r.ok) bad++;
+  draftOver.push({ name: r.name, ok: r.ok, ...r.detail });
+  console.log(r.name.slice(0, 40).padEnd(40), r.ok ? 'match' : `DIFF ${JSON.stringify(r.detail)}`);
+}
 const reopenPass = panelReopen.filter((r) => r.ok).length;
 const reopenBad = panelReopen.length - reopenPass - known.length - openPartial.length;
 const regBad = panelRegressions.filter((r) => !r.ok).length;
 console.log(`Section settings and editor: ${n - bad + reopenPass + panelRegressions.length - regBad} of ${n + panelReopen.length + panelRegressions.length} readings match, ${known.length} small frozen misses, ${openPartial.length} open partial misses`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, ...settings, dividers, strokes, themes, editor, moves, styleCopy, rowFit, redBox, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, sectionNames, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, patternBg, bgSlides, bgZoom, sectionClip, savedReplace, sectionPick, panelReopen, known, openPartial, panelRegressions }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, ...settings, dividers, strokes, themes, editor, moves, styleCopy, rowFit, redBox, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, sectionNames, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, patternBg, bgSlides, bgZoom, sectionClip, savedReplace, sectionPick, draftOver, panelReopen, known, openPartial, panelRegressions }, null, 2) + '\n');
 process.exit(n && panelReopen.length === 7 && panelRegressions.length === 2 && !bad && !reopenBad && !regBad ? 0 : 1);
