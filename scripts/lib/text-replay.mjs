@@ -5,6 +5,7 @@
 import { browser, cdp, evalJs, goto, mouse, pause } from './cmux.mjs';
 import { BASE } from './base.mjs';
 import { STUB_JS } from './clip-guard.mjs';
+import { parseColor, ratio, over, HINT_MIN, ORACLE_HINT } from '../../app/src/text-hint-color.js';
 
 const TRAILING = / class="is-empty( is-editor-empty)?"| is-empty( is-editor-empty)?(?=")| data-placeholder="[^"]*"| class="ProseMirror-trailingBreak"| data-rte-preserve-empty="true"| ?style="white-space: ?pre-wrap;?"/g;
 export const textNorm = (h) => (h == null ? h : h.replace(TRAILING, '').replace(/ data-text-attribute-id="[^"]*"/g, ' data-text-attribute-id="id"').replace(/<(p|h[1-4]|li) +>/g, '<$1>').replace(/(<(p|h[1-4])(?: [^>]*)?>|<code>)<br *\/?>(?=<\/(p|h[1-4]|code)>)/g, '$1').replace(/<(https?)>/g, '$1://'));
@@ -111,8 +112,10 @@ export async function replay(S, finding, add) {
       add(`${name} ${u[0]}`, ok, `oracle ${u[2] ? textNorm(u[2]) : u[1]}, ours ${u[2] ? textNorm(html[k]) : walk[k]}`);
     });
   };
-  // The hint on an empty Text, read as oracle-capture.mjs reads it (beforeOf, hintOf). Where it sits is not compared.
-  const hintHere = () => evalJs(S, `(() => { const ce = ${ceOf.replace('__ID__', id)}; const W = ce.ownerDocument.defaultView; return JSON.stringify([ce, ...ce.querySelectorAll('*')].map((e) => { const c = W.getComputedStyle(e, '::before'); return { tag: e.tagName.toLowerCase(), content: c.content, color: c.color, opacity: c.opacity, font: c.fontSize + ' ' + c.fontFamily.slice(0, 40), float: c.float, height: c.height, pointer: c.pointerEvents, weight: c.fontWeight, lineHeight: c.lineHeight, letterSpacing: c.letterSpacing, transform: c.textTransform }; }).filter((x) => /Write here/.test(x.content))); })()`);
+  // The hint on an empty Text, read as oracle-capture.mjs reads it (beforeOf, hintOf). Where it sits is not compared. Its
+  // colour differs on purpose (WCAG 1.4.3, text-hint-color.js): where the oracle has its rgb(183, 183, 183), ours must read
+  // at 4.5:1 or more against its section's colour (section, read with it; not a part of the oracle's reads).
+  const hintHere = () => evalJs(S, `(() => { const ce = ${ceOf.replace('__ID__', id)}; const W = ce.ownerDocument.defaultView; return JSON.stringify([ce, ...ce.querySelectorAll('*')].map((e) => { const c = W.getComputedStyle(e, '::before'); return { tag: e.tagName.toLowerCase(), content: c.content, color: c.color, section: W.getComputedStyle(ce.closest('.page-section')?.querySelector(':scope > .section-background') ?? ce.ownerDocument.body).backgroundColor, opacity: c.opacity, font: c.fontSize + ' ' + c.fontFamily.slice(0, 40), float: c.float, height: c.height, pointer: c.pointerEvents, weight: c.fontWeight, lineHeight: c.lineHeight, letterSpacing: c.letterSpacing, transform: c.textTransform }; }).filter((x) => /Write here/.test(x.content))); })()`);
   // save: Save on (changed) or off (clean), by oracle-capture.mjs's rule. path: still on the page the replay began on.
   // The oracle's page is its first read's path; ours is the frame's own page. Both read branches compare them.
   const saveAndPath = (read) => {
@@ -163,7 +166,9 @@ export async function replay(S, finding, add) {
       const read = finding.reads[a[0]]; if (read === undefined) { unread(op, a[0]); continue; }
       const want = (Array.isArray(read) ? read : []).filter((x) => /Write here/.test(x.content)).map(({ box, ...rest }) => rest), got = hintHere();
       const first = (v) => String(v).split(',')[0]; // Of the font stack, its first name: the rest is ours
-      add(a[0], want.length === got.length && want.every((w, n) => Object.keys(w).every((key) => (key === 'font' ? first(w[key]) === first(got[n][key]) : w[key] === got[n][key]))), `oracle ${JSON.stringify(want)}, ours ${JSON.stringify(got)}`);
+      const hintRatio = (g) => { const c = parseColor(g.color), b = parseColor(g.section); return c && b ? ratio(over(c, over(b, [255, 255, 255])), over(b, [255, 255, 255])) : 0; };
+      const same = (w, g, key) => (key === 'font' ? first(w[key]) === first(g[key]) : key === 'color' && w.color === ORACLE_HINT ? hintRatio(g) >= HINT_MIN : w[key] === g[key]);
+      add(a[0], want.length === got.length && want.every((w, n) => Object.keys(w).every((key) => same(w, got[n], key))), `oracle ${JSON.stringify(want)}, ours ${JSON.stringify(got)}${got.length ? `, ours' hint ${got.map((g) => hintRatio(g).toFixed(2)).join(', ')}:1 against its section (WCAG 1.4.3, ${HINT_MIN}:1 or more)` : ''}`);
     }
     else if (op === 'read' && finding.reads[a[0]]?.linkTexts) {
       const got = new Set(evalJs(S, `(() => { const ce = ${ceOf.replace('__ID__', id)}; return JSON.stringify([...ce.querySelectorAll('a')].map((e) => e.textContent)); })()`));
