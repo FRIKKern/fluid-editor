@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1257,
-  "total": 1257,
+  "pass": 1283,
+  "total": 1283,
   "results": [
     {
       "name": "text",
@@ -3862,6 +3862,78 @@
       "same": true
     },
     {
+      "name": "image edit menu keys 1440: Edit says it opens a menu, and is focused with its ring",
+      "same": true
+    },
+    {
+      "name": "image edit menu keys 1440: Enter on Edit opens the menu with the focus on Edit image, and Edit says it is open",
+      "same": true
+    },
+    {
+      "name": "image edit menu keys 1440: arrows, Home, End, Delete and Backspace keep the focus in the open menu",
+      "same": true
+    },
+    {
+      "name": "image edit menu keys 1440: no key in the menu moves the picture or adds an undo step",
+      "same": true
+    },
+    {
+      "name": "image edit menu keys 1440: Escape closes the menu with the focus back on Edit, with its ring, the picture where it was",
+      "same": true
+    },
+    {
+      "name": "image edit menu keys 1440: ArrowDown on Edit opens the menu on Edit image and leaves the picture",
+      "same": true
+    },
+    {
+      "name": "image edit menu keys 1440: Tab out of the menu closes it with the focus back on Edit",
+      "same": true
+    },
+    {
+      "name": "image edit menu keys 1440: Enter on Edit image opens the image editor with the focus inside it",
+      "same": true
+    },
+    {
+      "name": "image edit menu keys 1440: Escape from the image editor gives the focus back to Edit, the picture where it was",
+      "same": true
+    },
+    {
+      "name": "image edit menu keys 390: Edit says it opens a menu, and is focused with its ring",
+      "same": true
+    },
+    {
+      "name": "image edit menu keys 390: Enter on Edit opens the menu with the focus on Edit image, and Edit says it is open",
+      "same": true
+    },
+    {
+      "name": "image edit menu keys 390: arrows, Home, End, Delete and Backspace keep the focus in the open menu",
+      "same": true
+    },
+    {
+      "name": "image edit menu keys 390: no key in the menu moves the picture or adds an undo step",
+      "same": true
+    },
+    {
+      "name": "image edit menu keys 390: Escape closes the menu with the focus back on Edit, with its ring, the picture where it was",
+      "same": true
+    },
+    {
+      "name": "image edit menu keys 390: ArrowDown on Edit opens the menu on Edit image and leaves the picture",
+      "same": true
+    },
+    {
+      "name": "image edit menu keys 390: Tab out of the menu closes it with the focus back on Edit",
+      "same": true
+    },
+    {
+      "name": "image edit menu keys 390: Enter on Edit image opens the image editor with the focus inside it",
+      "same": true
+    },
+    {
+      "name": "image edit menu keys 390: Escape from the image editor gives the focus back to Edit, the picture where it was",
+      "same": true
+    },
+    {
       "name": "image editor phone: Edit, then Edit image, opens the editor at 390 by real presses",
       "same": true
     },
@@ -4179,6 +4251,38 @@
     },
     {
       "name": "new page flow: mouse: a name and Create open the new page, named, with About's two sections",
+      "same": true
+    },
+    {
+      "name": "new page focus 1440: by keys, the blank starter and a name reach the name step",
+      "same": true
+    },
+    {
+      "name": "new page focus 1440: Create opens the new page with the focus on its name, the Pages button, not on <body>",
+      "same": true
+    },
+    {
+      "name": "new page focus 1440: the focused name shows its ring",
+      "same": true
+    },
+    {
+      "name": "new page focus 1440: opening the page again later leaves the focus alone",
+      "same": true
+    },
+    {
+      "name": "new page focus 390: by keys, the about starter and a name reach the name step",
+      "same": true
+    },
+    {
+      "name": "new page focus 390: Create opens the new page with the focus on its name, the Pages button, not on <body>",
+      "same": true
+    },
+    {
+      "name": "new page focus 390: the focused name shows its ring",
+      "same": true
+    },
+    {
+      "name": "new page focus 390: opening the page again later leaves the focus alone",
       "same": true
     },
     {
