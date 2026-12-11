@@ -116,8 +116,90 @@
     }
   ],
   "editor": {
-    "pass": 37,
-    "total": 37
+    "pass": 53,
+    "total": 53,
+    "typedValues": [
+      {
+        "name": "1440: Embed URL + Enter keeps the focus in Embed URL",
+        "ok": true,
+        "detail": "{\"stored1\":\"https://example.com/one\",\"e1\":{\"focus\":\"embedUrl\",\"inPanel\":true,\"value\":\"https://example.com/one\",\"say\":null,\"inside\":true,\"covers\":[],\"described\":false}}"
+      },
+      {
+        "name": "1440: Embed URL + Tab moves the focus on in the panel",
+        "ok": true,
+        "detail": "{\"stored2\":\"https://example.com/two\",\"e2\":{\"focus\":\"description\",\"inPanel\":true,\"value\":\"\",\"say\":null,\"inside\":true,\"covers\":[],\"described\":false}}"
+      },
+      {
+        "name": "1440: Map Address + Enter keeps the focus in Map Address",
+        "ok": true,
+        "detail": "{\"mp1\":{\"id\":\"mp\",\"type\":\"map\",\"layout\":{\"desktop\":{\"area\":[7,2,15,8],\"z\":1,\"justify\":\"center\",\"align\":\"center\"},\"mobile\":{\"area\":[7,2,15,8],\"z\":1,\"justify\":\"center\",\"align\":\"center\"}},\"mapAddress\":\"1 Synthetic Road\"},\"m1\":{\"focus\":\"mapAddress\",\"inPanel\":true,\"value\":\"1 Synthetic Road\",\"say\":null,\"inside\":true,\"covers\":[],\"described\":false}}"
+      },
+      {
+        "name": "1440: Map Address + Tab moves the focus to the next control (mapCity)",
+        "ok": true,
+        "detail": "{\"mp2\":{\"id\":\"mp\",\"type\":\"map\",\"layout\":{\"desktop\":{\"area\":[7,2,15,8],\"z\":1,\"justify\":\"center\",\"align\":\"center\"},\"mobile\":{\"area\":[7,2,15,8],\"z\":1,\"justify\":\"center\",\"align\":\"center\"}},\"mapAddress\":\"2 Synthetic Road\"},\"next\":\"mapCity\",\"m2\":{\"focus\":\"mapCity\",\"inPanel\":true,\"value\":\"\",\"say\":null,\"inside\":true,\"covers\":[],\"described\":false}}"
+      },
+      {
+        "name": "1440: Row Count -5 + Enter: the box shows 14 again, words say why, the focus stays",
+        "ok": true,
+        "detail": "{\"least\":14,\"r1\":{\"focus\":\"rows\",\"inPanel\":true,\"value\":\"14\",\"say\":\"Row Count is at least 14; it stays 14.\",\"inside\":true,\"covers\":[],\"described\":true,\"rows\":14}}"
+      },
+      {
+        "name": "1440: Row Count empty + Enter: the box shows 14 again, words say what it takes, the focus stays",
+        "ok": true,
+        "detail": "{\"focus\":\"rows\",\"inPanel\":true,\"value\":\"14\",\"say\":\"Row Count takes a whole number from 14 to 10000; it stays 14.\",\"inside\":true,\"covers\":[],\"described\":true,\"rows\":14}"
+      },
+      {
+        "name": "1440: Row Count \"1,5\" + Enter is refused in words, the box shows 14",
+        "ok": true,
+        "detail": "{\"focus\":\"rows\",\"inPanel\":true,\"value\":\"14\",\"say\":\"Row Count takes a whole number, with no comma; it stays 14.\",\"inside\":true,\"covers\":[],\"described\":true,\"rows\":14}"
+      },
+      {
+        "name": "1440: Row Count 20 + Enter is taken, the focus stays on Row Count, no words",
+        "ok": true,
+        "detail": "{\"focus\":\"rows\",\"inPanel\":true,\"value\":\"20\",\"say\":null,\"inside\":true,\"covers\":[],\"described\":false,\"rows\":20}"
+      },
+      {
+        "name": "390: Embed URL + Enter keeps the focus in Embed URL",
+        "ok": true,
+        "detail": "{\"stored1\":\"https://example.com/one\",\"e1\":{\"focus\":\"embedUrl\",\"inPanel\":true,\"value\":\"https://example.com/one\",\"say\":null,\"inside\":true,\"covers\":[],\"described\":false}}"
+      },
+      {
+        "name": "390: Embed URL + Tab moves the focus on in the panel",
+        "ok": true,
+        "detail": "{\"stored2\":\"https://example.com/two\",\"e2\":{\"focus\":\"description\",\"inPanel\":true,\"value\":\"\",\"say\":null,\"inside\":true,\"covers\":[],\"described\":false}}"
+      },
+      {
+        "name": "390: Map Address + Enter keeps the focus in Map Address",
+        "ok": true,
+        "detail": "{\"mp1\":{\"id\":\"mp\",\"type\":\"map\",\"layout\":{\"desktop\":{\"area\":[7,2,15,8],\"z\":1,\"justify\":\"center\",\"align\":\"center\"},\"mobile\":{\"area\":[7,2,15,8],\"z\":1,\"justify\":\"center\",\"align\":\"center\"}},\"mapAddress\":\"1 Synthetic Road\"},\"m1\":{\"focus\":\"mapAddress\",\"inPanel\":true,\"value\":\"1 Synthetic Road\",\"say\":null,\"inside\":true,\"covers\":[],\"described\":false}}"
+      },
+      {
+        "name": "390: Map Address + Tab moves the focus to the next control (mapCity)",
+        "ok": true,
+        "detail": "{\"mp2\":{\"id\":\"mp\",\"type\":\"map\",\"layout\":{\"desktop\":{\"area\":[7,2,15,8],\"z\":1,\"justify\":\"center\",\"align\":\"center\"},\"mobile\":{\"area\":[7,2,15,8],\"z\":1,\"justify\":\"center\",\"align\":\"center\"}},\"mapAddress\":\"2 Synthetic Road\"},\"next\":\"mapCity\",\"m2\":{\"focus\":\"mapCity\",\"inPanel\":true,\"value\":\"\",\"say\":null,\"inside\":true,\"covers\":[],\"described\":false}}"
+      },
+      {
+        "name": "390: Row Count -5 + Enter: the box shows 14 again, words say why, the focus stays",
+        "ok": true,
+        "detail": "{\"least\":14,\"r1\":{\"focus\":\"rows\",\"inPanel\":true,\"value\":\"14\",\"say\":\"Row Count is at least 14; it stays 14.\",\"inside\":true,\"covers\":[],\"described\":true,\"rows\":14}}"
+      },
+      {
+        "name": "390: Row Count empty + Enter: the box shows 14 again, words say what it takes, the focus stays",
+        "ok": true,
+        "detail": "{\"focus\":\"rows\",\"inPanel\":true,\"value\":\"14\",\"say\":\"Row Count takes a whole number from 14 to 10000; it stays 14.\",\"inside\":true,\"covers\":[],\"described\":true,\"rows\":14}"
+      },
+      {
+        "name": "390: Row Count \"1,5\" + Enter is refused in words, the box shows 14",
+        "ok": true,
+        "detail": "{\"focus\":\"rows\",\"inPanel\":true,\"value\":\"14\",\"say\":\"Row Count takes a whole number, with no comma; it stays 14.\",\"inside\":true,\"covers\":[],\"described\":true,\"rows\":14}"
+      },
+      {
+        "name": "390: Row Count 20 + Enter is taken, the focus stays on Row Count, no words",
+        "ok": true,
+        "detail": "{\"focus\":\"rows\",\"inPanel\":true,\"value\":\"20\",\"say\":null,\"inside\":true,\"covers\":[],\"described\":false,\"rows\":20}"
+      }
+    ]
   },
   "moves": [
     {
@@ -357,7 +439,7 @@
       "shown": true,
       "label": "Edit this page in the editor",
       "href": "index.html?page=about&section=6ae35c85908fad60b011d405",
-      "abs": "http://127.0.0.1:5208/index.html?page=about&section=6ae35c85908fad60b011d405",
+      "abs": "http://127.0.0.1:5178/index.html?page=about&section=6ae35c85908fad60b011d405",
       "last": true,
       "editor": {
         "page": "about",
@@ -637,7 +719,7 @@
       "esc": {
         "grip": true,
         "line": true,
-        "scrolled": 13
+        "scrolled": 12
       }
     }
   ],
@@ -765,7 +847,7 @@
       "split": {
         "ids": [
           "s",
-          "a01e3f2245501a24f03c4a4",
+          "2399e5a302cc1a2677fc876",
           "t"
         ],
         "secs": [
@@ -849,7 +931,7 @@
       "undo2": {
         "ids": [
           "s",
-          "b19c27e235901a24f03c800",
+          "1b71c591fc171a2677fcbd0",
           "t"
         ],
         "secs": [
@@ -1106,13 +1188,13 @@
         "6ae9c8ed003fad56b11dd976"
       ],
       "copy": {
-        "id": "f37be93f15ba1a24f04796c",
+        "id": "29442876e1931a2678088bc",
         "blocks": [
-          "yui_copy_824d400519a31a24f04796c",
-          "yui_copy_ee9bfea72d3a1a24f04796c",
-          "yui_copy_677a50dae32b1a24f04796c",
-          "yui_copy_1540e84c22ac1a24f04796c",
-          "yui_copy_1a3726471d191a24f04796c"
+          "yui_copy_ff050f11550e1a2678088bc",
+          "yui_copy_9830e5afd6f51a2678088bc",
+          "yui_copy_1ff61a6daaee1a2678088bc",
+          "yui_copy_6fc5c78ceb011a2678088bc",
+          "yui_copy_f99a729071fc1a2678088bc"
         ]
       }
     }
