@@ -13,12 +13,60 @@
 // (site.css). Pause on hover doesn't pause in the editor (two reads); on a published page or in Preview it pauses here,
 // which is inferred, not read (it needs a Save).
 //
+// A visitor can stop it (WCAG 2.2.2; ours, the oracle's block has no stop): on a published page and in Preview the block is a
+// button named "Pause scrolling text", reached by Tab with a ring, and a press, Space or Enter holds the words where they
+// are; the name turns to "Play scrolling text", and the next press moves them on. A block with Attach link keeps its press
+// for the link, so it stops by keys only. Reduced motion starts it held, and a press plays it: the oracle's reduced-motion
+// look was not read (it held still here before, with no way to play).
+//
 // One loop for the page. A marquee keeps its offset across a redraw of its block by the block's id. The rendered HTML
 // (render.js) holds the words as hidden measure spans and an empty svg; this fills and moves it.
 export function runMarquees(document) {
   const win = document.defaultView, NS = 'http://www.w3.org/2000/svg';
   if (win.__marquees) return;
   const state = (win.__marquees = new Map());
+  const isEditing = () => !!win.frameElement && !document.body.classList.contains('is-preview');
+  const reduce = win.matchMedia('(prefers-reduced-motion: reduce)');
+  const heldOf = (st) => st.held ?? reduce.matches;
+  // The button's name and focus, on a published page and in Preview only: the editor canvas keeps its own clicks and Tab.
+  const own = (m, st, live) => {
+    if (!live) { if (m.hasAttribute('data-hold')) for (const a of ['data-hold', 'role', 'tabindex', 'aria-label', 'aria-describedby']) m.removeAttribute(a); return; }
+    const name = heldOf(st) ? 'Play scrolling text' : 'Pause scrolling text';
+    if (m.getAttribute('aria-label') === name && m.hasAttribute('data-hold')) return;
+    const words = m.querySelector('.marquee-text'), linked = !!m.closest('.sqs-block-scrolling')?.querySelector(':scope > .marquee-hitbox');
+    m.setAttribute('data-hold', heldOf(st) ? 'held' : 'moving');
+    m.setAttribute('role', 'button');
+    m.setAttribute('tabindex', '0');
+    m.setAttribute('aria-label', name);
+    // The words describe it, unless Attach link's own name already reads them.
+    if (words && !linked) { words.id ||= `marquee-words-${m.dataset.marqueeId || Math.random().toString(36).slice(2)}`; m.setAttribute('aria-describedby', words.id); }
+  };
+  const toggle = (m) => {
+    const key = m.dataset.marqueeId || m, st = state.get(key);
+    if (!st) return;
+    st.held = !heldOf(st);
+    own(m, st, true);
+  };
+  if (!document.getElementById('marquee-hold-ring')) {
+    const ring = document.createElement('style');
+    ring.id = 'marquee-hold-ring';
+    // Inside the block's edge, so the ring covers nothing beside it; the words' own colour against the section.
+    ring.textContent = '.marquee[data-hold]{cursor:pointer}.marquee[data-hold]:focus{outline:none}.marquee[data-hold]:focus-visible{outline:2px solid currentColor;outline-offset:-2px}';
+    (document.head || document.documentElement).append(ring);
+  }
+  document.addEventListener('click', (e) => {
+    if (isEditing() || e.defaultPrevented || e.button) return;
+    const block = e.target.closest?.('.sqs-block-scrolling'), m = block?.querySelector('.marquee[data-hold]');
+    if (!m || e.target.closest('a, button, input, select, textarea')) return;
+    toggle(m);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (isEditing() || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || (e.key !== ' ' && e.key !== 'Enter')) return;
+    const m = e.target;
+    if (!m.matches?.('.marquee[data-hold]')) return;
+    e.preventDefault(); // Space must not scroll the page
+    if (!e.repeat) toggle(m);
+  });
   const r1 = (v) => Math.round(v * 10) / 10, r2 = (v) => Math.round(v * 100) / 100;
   const pathOf = (W, h, A) => {
     const top = 0.662 * h, bottom = top + A, end = 550 * Math.ceil((W + 550) / 550);
@@ -60,21 +108,22 @@ export function runMarquees(document) {
   const frame = (t) => {
     const dt = last == null ? 0 : Math.min(0.1, (t - last) / 1000);
     last = t;
-    const editing = !!win.frameElement && !document.body.classList.contains('is-preview');
+    const editing = isEditing();
     const seen = new Set();
     for (const m of document.querySelectorAll('.marquee')) {
       const key = m.dataset.marqueeId || m;
       seen.add(key);
       let st = state.get(key);
       if (!st || st.el !== m) { st = { ...(st || { offset: null }), el: m, sig: null }; state.set(key, st); }
+      own(m, st, !editing);
       if (!build(m, st) || !st.set) continue;
       const right = m.dataset.direction === 'right', v = 60 * (Number(m.dataset.speed) || 1);
       if (st.offset == null) st.offset = right ? -st.set : 0;
       // The hover is the block's: Attach link's hitbox lies over the line (render.js). Keyboard focus on that link pauses too.
       const paused = m.dataset.pause === 'true' && !editing && (m.closest('.sqs-block-scrolling') || m).matches(':hover, :focus-within');
-      // Reduced motion holds the words at their first place on a published page and in Preview; the editor canvas keeps
-      // moving. Inferred, not read on the oracle.
-      const still = !editing && win.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      // A visitor's press holds the words; reduced motion starts held on a published page and in Preview (heldOf). The
+      // editor canvas keeps moving. Inferred, not read on the oracle.
+      const still = !editing && heldOf(st);
       if (!paused && !still) st.offset += (right ? v : -v) * dt;
       while (st.offset <= -st.set) st.offset += st.set;
       while (st.offset > 0) st.offset -= st.set;

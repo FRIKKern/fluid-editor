@@ -1,5 +1,6 @@
 // Check Page (ours, not read on the oracle): the developer menu's Check Page, or Cmd+Alt+K (Ctrl+Alt+K off a Mac), opens
-// a panel listing what a visitor with a screen reader or weak sight trips on: an Image with no alt text, a Button with no
+// a panel listing what a visitor with a screen reader or weak sight trips on: an Image with no picture (a blank box once
+// published), an Image with no alt text, a Button with no
 // words or no address, a link in a Text with no words or no address, a heading level skipped (an H1 then an H3), more than
 // one H1, a link that leads nowhere (check-links.js: a #name not on the page, a site page that does not exist, a
 // malformed mailto: or tel:), a heavy picture, an overlong heading or an empty section (check-weight.js; an empty
@@ -67,6 +68,8 @@ export function pageIssues(model, words, { doc, win, blockEl, pages = pageNames(
     for (const b of ordered(s)) {
       const row = (what, tab = null, field = null) => out.push({ sid: s.id, bid: b.id, what, where, block: kind(b), tab, field });
       const linkRow = (what) => what && row(what, 'Content', '[data-link="open"], [data-link="edit"]');
+      // A template's Image with no picture is a blank box on the published page; its row opens Add an Image.
+      if (b.type === 'image' && (b.empty || !b.src)) row('Image with no picture', 'Content', '[data-image-act="replace"]');
       if (b.type === 'image' && needsAlt(b)) row('Picture without alt text', 'Content', 'input[data-content="alt"]');
       if (b.type === 'image' && !b.lightbox) linkRow(linkIssues(b.href, links));
       if (b.type === 'button') {

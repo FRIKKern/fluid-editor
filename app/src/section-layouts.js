@@ -7,9 +7,10 @@ import { setStyleProp } from './text-format.js';
 
 // A Text that a layout made a Scrolling block keeps its words (textHtml) and is still that Text to the mixes.
 const asText = (b) => (b.textHtml != null ? { ...b, type: 'text', html: b.textHtml } : b);
-// A space where a paragraph, heading or list item ends, so a list's items don't run together on its tile;
-// inline tags (bold, italics, links) add none, so a half-bold word stays one word. Save Section and Layers read it too.
-export const words = (x) => String(asText(x).html || '').replace(/<\/(p|h[1-6]|li)>/g, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+// A space where a paragraph, heading or list item ends, and at a line break, so a list's items, or an email and a phone
+// number on two lines of one paragraph, don't run together on its tile; inline tags (bold, italics, links) add none, so a
+// half-bold word stays one word. Save Section, Layers and Other Pages read it too.
+export const words = (x) => String(asText(x).html || '').replace(/<\/(p|h[1-6]|li)>|<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
 const listFirst = (x) => /^\s*<(ul|ol|blockquote)[\s>]/.test(asText(x).html || '');
 const roleOf = (x) => {
   const b = asText(x);
