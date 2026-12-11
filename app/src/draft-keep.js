@@ -405,14 +405,23 @@ export async function offerDraft(key, savedJson, restore, win = globalThis, base
     b.addEventListener('click', act);
     return b;
   };
+  // The bar leaves with the focus on Save when Save is on screen and can be pressed (after Restore), else on the Pages
+  // button (after Discard), never on the page's body (scout 7).
+  const land = () => {
+    const save = document.getElementById('save');
+    const to = save && !save.disabled && save.getClientRects?.().length ? save : document.getElementById('pages-toggle');
+    to?.focus?.({ preventScroll: true });
+  };
   bar.append(text, button('Restore', 'btn btn-primary', () => {
     try {
       restore(d.model);
+      land();
       slot.remove();
     } catch {
       text.textContent = 'Could not restore unsaved changes';
     }
   }), button('Discard', 'btn', () => {
+    land();
     slot.remove();
     clearDraft(key, savedJson, win, baseline);
   }));
