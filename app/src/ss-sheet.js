@@ -4,7 +4,7 @@
 // from the top bar's bottom edge down, with its own header (the name and Done). The top bar and the canvas stay as they were
 // under it, dimmed by a scrim and inert. While it is open the focus stays in it (Tab and Shift+Tab go round the sheet and any
 // of its popovers that is open); Done, Escape or a press on the scrim closes it and gives the focus back to the Site Styles
-// button. From 768 px up nothing here applies and the panel is the measured one.
+// button. From 768 px up the panel is the measured one, and only Escape from inside it applies (closing it the same way).
 export const SHEET_QUERY = '(max-width: 767.98px)';
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -43,6 +43,15 @@ export function bindSsSheet({ panel, toggle, scrim, under, pops, topBar, close }
     if (to === null) return;
     e.preventDefault();
     all[to].focus();
+  });
+  // From 768 px up Escape with the focus in the side panel closes it too, and the close gives the focus back to the Site
+  // Styles button, as the sheet's does (scout 5; before, Escape did nothing there). Heard on the panel's parent: every
+  // listener in the panel (an open list, a field) takes its own Escape first, and the editor's Escape on the document (which
+  // lets a selected block go) never sees this one.
+  panel.parentElement.addEventListener('keydown', (e) => {
+    if (!open || sheet || e.key !== 'Escape' || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || !panel.contains(e.target)) return;
+    e.preventDefault(); e.stopPropagation();
+    close();
   });
   return {
     get sheet() { return sheet; },

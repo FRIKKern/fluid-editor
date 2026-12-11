@@ -105,9 +105,17 @@ export function textBarHtml(style, open, color = null, custom = null, checked = 
   return `<div class="tx-row">${items}${count}</div>${styleMenu}${alignMenu}${colorMenu}${open === 'marker' && list ? listMarkerMenuHtml(list) : ''}`;
 }
 
-// 58px above the block's top edge, its left edge on the block's (oracle screenshot), kept
-// inside the canvas.
+// 58px above the block's top edge, its left edge on the block's (oracle screenshot), kept inside the canvas. Ours past that
+// (#2073; the oracle was read on blocks with room above): with no room above the block in the frame, the bar sits 14px under
+// it, the oracle's gap between bar and block, when the bar's 44px fit there inside the frame and the stage. Pinned to the
+// frame's top it sat under the phone's width chip (phone-width.js), which hid Text Style and Bold. Only with no room either
+// side does it keep the old place, 4px under the frame's top. Across, text-bar-fit.js slides a bar that would cross the
+// stage's right edge back inside it.
 export function textBarPosition(block, frame, stage) {
-  const ox = frame.left - stage.left, oy = frame.top - stage.top;
-  return { left: Math.max(4, ox + block.left + 1), top: Math.max(oy + 4, oy + block.top - 58) };
+  const ox = frame.left - stage.left, oy = frame.top - stage.top, left = Math.max(4, ox + block.left + 1);
+  const above = oy + block.top - 58;
+  if (above >= oy + 4) return { left, top: above };
+  const below = oy + block.bottom + 14;
+  if (Number.isFinite(below) && below + 44 <= Math.min(oy + frame.height, stage.height) - 4) return { left, top: below };
+  return { left, top: oy + 4 };
 }
