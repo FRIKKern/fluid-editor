@@ -8,6 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { evalJs, viewport, pause } from './lib/cmux.mjs';
 import { PORT, BASE } from './lib/base.mjs';
 import { EDITOR, HOST_RE } from './lib/oracle-site.mjs';
+import { assertBrowserAllowed } from './lib/no-browser.mjs';
 
 const ORACLE = EDITOR;
 const OURS = `${BASE}/index.html`;
@@ -21,6 +22,7 @@ async function ensure(re, url, envRef) {
   if (alive(envRef, re)) return envRef;
   let ref = find(re);
   if (!ref) {
+    assertBrowserAllowed();
     execFileSync('cmux', ['open', url, '--no-focus']);
     for (let t = 0; t < 10 && !ref; t++) { await pause(1000); ref = find(re); }
   }
