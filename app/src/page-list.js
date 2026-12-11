@@ -36,6 +36,11 @@ export const DEMO_TITLE = 'How Fluid Engine works';
 export const DEMO_SLUG = 'how-fluid-engine-works';
 export const sitePages = () => [{ name: null, title: DEMO_TITLE }, ...SITE_PAGES.map((title) => ({ name: title.toLowerCase(), title }))];
 export const pageHref = (name) => (name ? `index.html?page=${name}` : 'index.html');
+// A page made here (New Page, Duplicate Page) opens with the focus on its name, the Pages button, rather than on <body>: its
+// name is kept in session storage until the editor opens on it (takeMadeFocus, at boot). Any other opening clears it.
+const MADE_FOCUS = 'fluid-editor:made-focus';
+export const markMadeFocus = (name, store = globalThis.sessionStorage) => { try { store.setItem(MADE_FOCUS, name); } catch {} };
+export const takeMadeFocus = (name, store = globalThis.sessionStorage) => { try { const kept = store.getItem(MADE_FOCUS); store.removeItem(MADE_FOCUS); return !!name && kept === name; } catch { return false; } };
 export const isEdited = (name, store = globalThis.localStorage) => { try { return store.getItem(keyFor(name)) != null; } catch { return false; } };
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -152,7 +157,7 @@ export function bindPageList(button, list, { current, go, title, settings, heade
   // Escape or Back goes back (back(), else the pages with the focus on the row that opened it). Tab and Shift+Tab move
   // between Back, the box and the button, and close the list past either end. Keep as Starter hands its own make (the
   // typed name and the step's note) and words.
-  const makeAndGo = (typed, model, note) => { const page = makePage(typed, model()); if (page) { close(false); go(pageHref(page.name)); } else note.textContent = 'This browser would not keep the page'; };
+  const makeAndGo = (typed, model, note) => { const page = makePage(typed, model()); if (page) { markMadeFocus(page.name); close(false); go(pageHref(page.name)); } else note.textContent = 'This browser would not keep the page'; };
   const ask = (start, model, back, { make = makeAndGo, title = 'New page', field = 'Page name', submit = 'Create', backLabel = 'Back to pages', emptyNote = 'A page needs a name', from = '[data-new]', escape = null } = {}) => {
     show('name', title, nameStepHtml({ title, field, submit, backLabel }));
     const form = list.querySelector('.pl-name-form'), input = form.querySelector('.pl-name'), note = form.querySelector('.pl-rename-note');
