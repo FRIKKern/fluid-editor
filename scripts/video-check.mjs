@@ -984,7 +984,11 @@ add('Time left: an unknown length reads 1:23', timeShown(83, NaN, true, vpTime) 
   add('Reload: a clip that played says on the block, in the Block Editor and the failure line it was not kept',
     up.src === 'blob:' && up.player && !up.said && up.ownPlays && after.kept === 'blob:' && after.words === LOST && !after.player && after.line === LOST && after.panel === LOST && after.add === 'Add a Video', JSON.stringify({ up, after }));
 }
+// The rows this check runs. A row added or dropped changes the total, and the check fails until CASES says so; then
+// npm run check (check-cases-total) fails until parity/video-check.json is stored again. 101 rows came in from 11-30 to
+// 12-04 with the stored file left at 231, and nothing said so.
+const CASES = 329;
 writeFileSync(new URL('../parity/video-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
-console.log(`\nVideo: ${pass}/${total}`);
+console.log(`\nVideo: ${pass}/${total}${total === CASES ? '' : ` (expected ${CASES} cases)`}`);
 console.log(JSON.stringify(heights));
-process.exit(total && pass === total ? 0 : 1);
+process.exit(total && pass === total && total === CASES ? 0 : 1);
