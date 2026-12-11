@@ -2,7 +2,8 @@
 // tools after it off screen). A Text written in a 390 by 844 and a 375 by 667 window, its first word selected: the bar is
 // one row inside the window with Link on it, the page never scrolls sideways, and a real press on Link opens the link editor
 // inside the window. A real press on More shows every other tool inside the window, each the topmost thing where it is
-// pressed, and a second press hides them. By keys alone: Alt+F10, End reaches More, Enter opens it, ArrowRight goes round
+// pressed, and a second press hides them. Text Alignment's menu from those rows is inside the window, and a press
+// outside the bar shuts it and More. By keys alone: Alt+F10, End reaches More, Enter opens it, ArrowRight goes round
 // every tool, Escape shuts it with the focus and its ring on More, and a second Escape gives the focus back to the text.
 // With no text written the bar is hidden, and the next text opens with More shut. At 1440 by 900 the bar is as on main
 // (#2074): no More, its place from textBarPosition, every tool at main's place within 1 px (Text Style and the word count
@@ -91,6 +92,16 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
     const m2 = read();
     add(`${N}: a second press on More hides them again`, shut && m2.more?.open === 'false' && m2.bar[3] === 44 && m2.tools.filter((t) => t.shown).length === m0.tools.filter((t) => t.shown).length,
       JSON.stringify({ shut, more: m2.more, bar: m2.bar }));
+
+    // Text Alignment's menu, from More's rows: inside the window; a press outside the bar shuts the menu and More.
+    await open(w, h);
+    const a0 = (await press(`document.querySelector('${P} > .tx-more')`)) && (await press(`document.querySelector('${P} > button[data-fmt="align-menu"]')`));
+    const menu = evalJs(S, `(() => { const m = document.querySelector('#text-bar > .tx-aligns'); if (!m || !m.getClientRects().length) return null; const r = m.getBoundingClientRect(); return JSON.stringify([r.left, r.top, r.width, r.height].map(Math.round)); })()`);
+    const out = evalJs(S, `(() => { const r = document.getElementById('text-bar').getBoundingClientRect(); return JSON.stringify([Math.round(innerWidth / 2), Math.min(innerHeight - 20, Math.round(r.bottom + 220))]); })()`);
+    mouse(S, 'move', out[0], out[1]); await pause(30); mouse(S, 'down', out[0], out[1], { buttons: 1 }); await pause(30); mouse(S, 'up', out[0], out[1]); await pause(400);
+    const a1 = read(), left = evalJs(S, `!!document.querySelector('#text-bar > .tx-aligns')`);
+    add(`${N}: Text Alignment's menu from More's rows is inside the window, and a press outside the bar shuts it and More`,
+      a0 && inside(menu, a1.iw, a1.ih) && !left && (a1.hidden || a1.more?.open === 'false'), JSON.stringify({ a0, menu, left, more: a1.more?.open, hidden: a1.hidden }));
 
     // By keys alone, from the text being written.
     await open(w, h);

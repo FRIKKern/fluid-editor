@@ -66,7 +66,14 @@ export function bindTextBarFit(bar) {
   const tight = () => bar.classList.contains('is-tight');
   const roomOf = () => (bar.offsetParent?.clientWidth || win.innerWidth) - 2 * GAP;
 
+  // Shutting closes a menu by its button's press, which may draw the bar anew and call fit, and so setOpen, again: once at a time.
+  let busy = false;
   const setOpen = (open, focus = false) => {
+    if (busy) return;
+    busy = true;
+    try { toggle(open, focus); } finally { busy = false; }
+  };
+  const toggle = (open, focus) => {
     const had = bar.querySelector('.tx-over:focus');
     // A menu that hangs from a tool in More's rows closes with them: its button's own press closes it (and may draw the
     // bar anew, which is split here at once).
