@@ -1,6 +1,7 @@
 // Export Site (the developer menu, under Export HTML; ours, not read on the oracle): every page of the site as one .zip
 // of .html files, each rendered as Export HTML renders it, with the CSS and scripts they share as site.css and site.js.
-// The open page goes in as it is now; every other page from its
+// The pages are the site's and each page made here that is published (page-list.js exportPages); the Export dialog's
+// Publish and include hands the made pages to take with it as include. The open page goes in as it is now; every other page from its
 // last Save in this browser (keyFor), else its import (app/src/pages): the rule the Pages menu marks Edited by. Each
 // draws the site footer as last saved on any page (site-footer.js).
 // The zip is stored (no compression), so it needs only a CRC-32 per file.
@@ -13,7 +14,7 @@ import { withSiteHeaderFixed } from './header-fixed.js';
 import { withSitePromo } from './promo-popup.js';
 import { withSiteInfo } from './info-bar.js';
 import { withSiteCode } from './code-injection.js';
-import { DEMO_SLUG, sitePages } from './page-list.js';
+import { DEMO_SLUG, exportPages, unpublishedPages } from './page-list.js';
 import { fileName, saveFile } from './page-file.js';
 import { pageNames } from './export-page-links.js';
 import { missingModel } from './page-missing.js';
@@ -28,17 +29,18 @@ import { withRedirects } from './url-mappings.js';
 import { withFeed } from './site-feed.js';
 import { withMarkdownCopies } from './export-llms.js';
 import { withSearchIndex } from './export-search-index.js';
+import { leftOutLine } from './export-dialog.js';
 
 export { pageNames };
 
-const siteSlugs = () => sitePages().map(({ name }) => name ?? DEMO_SLUG);
+const siteSlugs = (include) => exportPages(include).map(({ slug }) => slug);
 function archiveNames(models, slugs) {
   const home = slugs.indexOf('home');
   return pageNames(models, { home: home < 0 ? models.findIndex(({ file }) => file !== '404.html') : home });
 }
 
-export function siteArchiveNames(models, folders) {
-  const names = archiveNames(models, siteSlugs());
+export function siteArchiveNames(models, folders, include) {
+  const names = archiveNames(models, siteSlugs(include));
   return folders ? folderNames(names) : names;
 }
 
@@ -64,8 +66,9 @@ async function pageModel(name, { current, open, store }) {
   if (!name) return sited(demoModel(), store, name);
   return sited({ header: demoModel().header, ...structuredClone((await import(`./pages/${name}.js`)).PAGE) }, store, name);
 }
-export const siteModels = (current, open, store = globalThis.localStorage) =>
-  Promise.all(sitePages().map(({ name }) => pageModel(name, { current, open, store })));
+// include: made pages not yet published to take too (exportPages).
+export const siteModels = (current, open, store = globalThis.localStorage, include = []) =>
+  Promise.all(exportPages(include, store).map(({ name }) => pageModel(name, { current, open, store })));
 
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
   let c = n;
@@ -131,12 +134,12 @@ export function zipNote(name, pages, size, saved, copies = 0) {
 // site.css and site.js; shrunk and sum feed shrinkNote and fontsNote). Preview Export opens the same files (export-preview.js).
 // The site CSS and every page's model as Export Site takes them (Page Not Found last), pictures made smaller: { css, models, shrunk }.
 // routes: the single file's Page Not Found, filled from its #/address (missing-route.js).
-export async function siteExportModels(open, current, { routes = false } = {}) {
+export async function siteExportModels(open, current, { routes = false, include = [] } = {}) {
   const css = await (await fetch('src/site.css')).text();
   // Each page's large data: pictures go in smaller (export-shrink.js); the pages themselves keep the originals.
   const shrunk = { count: 0, before: 0, after: 0, webp: 0, webpBefore: 0, webpAfter: 0, phones: 0 }, models = [];
   const missing = missingModel('', { files: routes || (({ name }) => `/${name ?? DEMO_SLUG}`), routes });
-  for (const m of [...await siteModels(current, open), missing]) {
+  for (const m of [...await siteModels(current, open, undefined, include), missing]) {
     const { model: small, ...got } = await shrinkPictures(m, canvasRedraw);
     models.push(small);
     for (const k of Object.keys(shrunk)) shrunk[k] += got[k] || 0;
@@ -144,8 +147,8 @@ export async function siteExportModels(open, current, { routes = false } = {}) {
   return { css, models, shrunk };
 }
 export async function siteExport(open, current, options = {}) {
-  const { css, models, shrunk } = await siteExportModels(open, current);
-  const { files, saved } = siteBundle(models, css, siteSlugs(), options);
+  const { css, models, shrunk } = await siteExportModels(open, current, { include: options.include });
+  const { files, saved } = siteBundle(models, css, siteSlugs(options.include), options);
   // Each page's fonts go inside it as Export HTML puts them (export-fonts.js); the note counts every font met.
   const sum = { fonts: [], left: [], full: false, kept: 0, all: 0, saved: 0 };
   const shared = files.find((x) => x.name === 'site.css')?.text || ''; // the pages' CSS, read for the font weights they use
@@ -175,7 +178,7 @@ export function bindExportSite({ read, current, told, check }) {
   const folders = bindFolders(button);
   button.addEventListener('click', async () => {
     const open = read(); // the words still in the edit go in the file
-    if (check && !(await check(sitePages().map(({ name }) => name ?? null), button))) return;
+    if (check && !(await check(exportPages().map(({ name }) => name ?? null), button))) return;
     const inFolders = folders();
     const asked = await askSiteAddress({ back: button, pages: await siteExportNames(open, current, inFolders) });
     if (asked === null) return;
@@ -186,21 +189,29 @@ export function bindExportSite({ read, current, told, check }) {
 }
 
 // Export Site's page files for the open model, laid out with or without Folders (URL Mappings checks its old paths with them).
-export const siteExportNames = async (open, current, folders) => siteArchiveNames([...await siteModels(current, open), missingModel('', { files: true })], folders);
+export const siteExportNames = async (open, current, folders, include = []) =>
+  siteArchiveNames([...await siteModels(current, open, undefined, include), missingModel('', { files: true })], folders, include);
 
-// Export Site's zip, saved: { name, pages, llms, sitemap, feed, text }. address and mappings as askSiteAddress (or the Export
-// dialog, export-dialog.js) gives them; text is the editor's note, with sizes, fonts and pictures made smaller.
-export async function writeSiteZip(open, current, { folders = false, address = '', mappings } = {}) {
-  const names = await siteExportNames(open, current, folders);
-  const { files: html, saved, shrunk, sum, models } = await siteExport(open, current, { folders, address, mappings });
+// Export Site's zip, saved: { name, pages, titles, leftOut, copies, llms, sitemap, feed, bytes, text }. address and mappings as
+// askSiteAddress (or the Export dialog, export-dialog.js) gives them; include: the made pages to take though not yet published.
+// titles: each page's title in the zip, Page Not Found last; leftOut: the titles of the made pages it goes without; copies:
+// its Markdown copies; bytes: the zip's size. text is the editor's note, with sizes, fonts and pictures made smaller, and
+// the pages left out; the Export dialog says the same in plain words (siteMoreLine).
+export async function writeSiteZip(open, current, { folders = false, address = '', mappings, include = [] } = {}) {
+  const names = await siteExportNames(open, current, folders, include);
+  const { files: html, saved, shrunk, sum, models } = await siteExport(open, current, { folders, address, mappings, include });
   const pages = withMarkdownCopies(html, models, address);
-  const ids = sitePages().map(({ name }) => name);
+  const ids = exportPages(include).map(({ name }) => name);
+  const taken = new Set(include), leftOut = unpublishedPages().filter((p) => !taken.has(p.name)).map((p) => p.title);
   const home = models[names.indexOf('index.html')];
   const siteTitle = home?.header?.title || home?.title || 'Site';
   const files = address ? withFeed(withSitemap(pages, address, ids, globalThis.localStorage, models), models, address, siteTitle, ids) : pages;
   const zip = zipFiles(files);
   const name = saveFile(zip, fileName(siteTitle, 'zip'), 'application/zip');
   const has = (n) => files.some((f) => f.name === n);
-  const text = `${zipNote(name, models.length, zip.length, saved, files.filter((f) => f.name.endsWith('.md')).length)}${shrinkNote(shrunk)}${fontsNote(sum)}`;
-  return { name, pages: models.length, llms: has('llms.txt'), sitemap: has('sitemap.xml'), feed: has('feed.xml'), text };
+  const copies = files.filter((f) => f.name.endsWith('.md')).length;
+  const left = leftOutLine(leftOut), note = zipNote(name, models.length, zip.length, saved, copies);
+  const text = `${note}${left ? `; ${left}` : ''}${shrinkNote(shrunk)}${fontsNote(sum)}`;
+  const titles = models.map((m) => m.title || 'Untitled');
+  return { name, pages: models.length, titles, leftOut, copies, llms: has('llms.txt'), sitemap: has('sitemap.xml'), feed: has('feed.xml'), bytes: zip.length, text };
 }

@@ -1,8 +1,11 @@
 // Drives a cmux browser surface: run JS in the page, wait for a condition, reload.
 import { execFileSync } from 'node:child_process';
+import { assertBrowserAllowed } from './no-browser.mjs';
 
+// A cmux browser tab is a window on this machine: refused where it is marked no-browser (no-browser.mjs).
 // cmux sometimes answers "surface was already recovered. Retry the command"; retry those.
 function run(args, timeout = 60000) {
+  assertBrowserAllowed();
   for (let attempt = 1; ; attempt++) {
     try {
       return execFileSync('cmux', ['browser', ...args], { encoding: 'utf8', timeout, stdio: ['ignore', 'pipe', 'pipe'] }).trim();

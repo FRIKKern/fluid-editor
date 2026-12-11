@@ -8,7 +8,7 @@
 // carries a small script: a press on a link to another exported page asks the tab (postMessage), which shows that page
 // and scrolls to the link's #part; a ?query cannot go with it. The tab keeps the pages, so it outlives the editor.
 import { siteExport } from './export-site.js';
-import { sitePages } from './page-list.js';
+import { exportPages } from './page-list.js';
 import { embedMedia, leftOutNote } from './export-media.js';
 import { SEAL_FLAGS } from './published-seal.js';
 
@@ -119,7 +119,7 @@ export function bindExportPreview({ read, current, told }) {
       for (const f of files.filter((x) => !x.name.endsWith('.html') && typeof x.text === 'string')) urls[f.name] = dataOf(f);
       const pages = {};
       for (const f of linkFiles(files, (n) => urls[n]).filter((x) => x.name.endsWith('.html'))) pages[f.name] = previewPage(f.text, names, f.name);
-      const at = sitePages().findIndex(({ name }) => (name ?? null) === (current ?? null));
+      const at = exportPages().findIndex(({ name }) => (name ?? null) === (current ?? null));
       const list = Object.keys(pages), shown = list[Math.max(0, at)] ?? list[0];
       fillTab(tab.document, pages, shown);
       told(`Preview Export opened ${shown} in a new tab, ${list.length} pages${leftOutNote(left)}`);

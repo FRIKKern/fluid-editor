@@ -87,8 +87,10 @@ html { scroll-behavior: auto; }
 .fluid-engine .sqs-embed-container .sqs-blockStatus { display: block; }
 .fluid-engine .sqs-embed-container .sqs-blockStatus[data-state="invalid"] { box-shadow: 0 0 0 1px #db3642; }
 .fluid-engine .sqs-blockStatus-box { padding: 22px 56px 22px 22px; height: 95px; box-sizing: border-box; color: #3e3e3e; background: #fff; border: 1px solid #d0d0d0; }
-/* An empty Text's hint, on a paragraph only and at its own size (CAP-TEXTEMPTY.json, CAP-T3EMPTY.json). */
-.fluid-engine .sqs-html-content.is-text-empty > p:first-child::before { content: 'Write here...'; float: left; height: 0; pointer-events: none; color: rgb(183, 183, 183); }
+/* An empty Text's hint, on a paragraph only and at its own size (CAP-TEXTEMPTY.json, CAP-T3EMPTY.json). Its colour is ours:
+   at least 4.5:1 against what it sits on (WCAG 1.4.3; the oracle's rgb(183, 183, 183) is about 2:1 on white), set per
+   Text by editor.js from text-hint-color.js. Before that runs, the text colour at 60%. */
+.fluid-engine .sqs-html-content.is-text-empty > p:first-child::before { content: 'Write here...'; float: left; height: 0; pointer-events: none; color: var(--fe-text-hint, color-mix(in srgb, currentColor 60%, transparent)); }
 .fluid-engine .sqs-html-content.is-text-empty > p:first-child { min-height: 1lh; } /* The hint takes the place of what holds an empty line open (site.css), and a caret needs the line */
 body.is-preview .fluid-engine .sqs-html-content.is-text-empty > p:first-child::before { content: none; }
 /* A new Markdown block's placeholder (CAP-T10PRE.json). */

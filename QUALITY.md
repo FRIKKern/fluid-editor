@@ -59,7 +59,7 @@ These checks run beside the gates:
 The rest of `npm run check`, each a `node scripts/check-*.mjs` in plain Node:
 
 - `check-render`: Gate A on the captured corpus, each fixture's sha256 against `fixtures/index.json`, and the alignment wrapper on Shape and an image that is not empty, on no other type; an empty corpus fails. Fixtures past 30 days are listed, never failed.
-- `check-start-chrome`: starting Chrome never leaves one running when it throws.
+- `check-start-chrome`: starting Chrome never leaves one running when it throws, and refuses before it starts anything on a machine marked no-browser (`scripts/lib/no-browser.mjs`).
 - `check-viewport`: the cdp viewport op leaves the page at the inner size asked for, or fails.
 - `check-items`: `parity/items.json` has rows, unique ids, known statuses, milestones in `docs/ROADMAP.md`, a title and an area, evidence on every done item, every finding or trace file the evidence cites, and a decision for each out-of-scope part that names the item.
 - `check-oracle-site`: only `scripts/lib/oracle-site.mjs` names the trial site, in `scripts`, README.md and QUALITY.md; it reads `FLUID_ORACLE_SITE` in each accepted form and refuses the rest; `oracle-setup-check`, offline, lists what a new trial misses (site, bases with the flag that stores each, profile, `CDP_PORT` against `ORACLE_SURFACE`, a bad `--since`, `--live` with no site); each `oracle-readback` store sets today's `capturedAt`; and `themeStore` stores a read back or recolored theme and stores nothing for a renamed, dropped or unread row or palette value.

@@ -14,6 +14,20 @@
 .export-pick-why { color: #6b6b6b; font-size: 11px; overflow-wrap: anywhere; }
 .export-site-options { display: flex; flex-direction: column; gap: 10px; }
 .export-site-options[hidden] { display: none; }
+/* Pages made here and not yet published: their names, then Publish and include or Export without them. */
+/* Export saves the open page first (export-dialog.js unsavedLine): a plain note, not a warning colour. */
+.export-unsaved { margin: 0; padding: 8px 10px; border-left: 3px solid #0e0e0e; background: #f4f4f4; color: #0e0e0e; overflow-wrap: anywhere; }
+.export-unsaved[hidden] { display: none; }
+.export-made { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 10px 12px; border: 1px solid #d0d0d0; min-width: 0; }
+.export-made[hidden] { display: none; }
+.export-made-head { padding: 0 4px; font-weight: 500; color: #0e0e0e; }
+.export-made-list { margin: 0; color: #0e0e0e; overflow-wrap: anywhere; }
+.export-made-choice { display: flex; align-items: flex-start; gap: 8px; color: #0e0e0e; cursor: pointer; }
+.export-made-choice input { flex: none; margin: 2px 0 0; accent-color: #0e0e0e; }
+.export-made-choice > span { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.export-made-name { font-weight: 500; }
+.export-made-why { color: #6b6b6b; font-size: 11px; overflow-wrap: anywhere; }
+.export-made-choice input:focus-visible { outline: 2px solid rgb(2, 122, 255); outline-offset: 2px; }
 .export-folders-check { display: flex; align-items: center; gap: 6px; color: #0e0e0e; }
 .export-folders-check input { margin: 0; }
 .export-box .ps-title[aria-invalid="true"], .export-box .ps-desc[aria-invalid="true"] { border-color: #c4302b; }
