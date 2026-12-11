@@ -3,7 +3,8 @@
 // theme with the readings after one palette pick. Writes parity/site-styles-check.json.
 // Usage: npm run site-styles-check (FLUID_SURFACE=cdp:<port> FLUID_PORT=<port>).
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, ensureVisible, browser, mouse, cdp } from './lib/cmux.mjs';
+import { evalJs, goto, waitFor, viewport, pause, ensureVisible, browser, mouse, cdp, cleanStart } from './lib/cmux.mjs';
+import { runCaseFiles } from './lib/case-files.mjs';
 import { BASE } from './lib/base.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
@@ -1292,6 +1293,10 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   const top = await enterOn('[data-ss-back]');
   add(`${N}: Back by Enter again returns to Site Styles with the focus on Fonts' arrow, with a ring`, top.title === 'Site Styles' && top.focus === 'open Fonts' && top.ring, JSON.stringify(top));
 }
+
+// Case files (scripts/cases/site-styles-check/<feature>.mjs, scripts/lib/case-files.mjs), last: each starts over in a window
+// of its own size. add(what, ok, detail) is one row.
+await runCaseFiles('site-styles-check', { S, evalJs, goto, waitFor, viewport, pause, mouse, browser, cleanStart, add });
 
 console.log(`Site Styles: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/site-styles-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails }, null, 2)}\n`);

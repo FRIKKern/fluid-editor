@@ -1,4 +1,4 @@
-// Scout 8's Site Styles keys (ours, none read on the oracle), at 1440 and 390 wide, by real key presses:
+// Scout 8's Site Styles keys (ours, none read on the oracle), at 1440 and 390 wide, by real key presses (site-styles-check):
 // - The focus stays where it was when the panel draws again (ss-list-keys.js): Base Size typed and Enter, or Tab (the focus
 //   moves on to −, where Tab was going), + by Enter and − by Space, a letter typed in Base Size, Headings' Line Height box,
 //   and Dark preview on and off. Before, each dropped the focus to <body>.
