@@ -11537,7 +11537,7 @@ const arrangeMenu = $('arrange-menu');
 // Copy as Markdown or HTML (block-copy-as.js): the chosen blocks to the clipboard; the page is unchanged, so no undo step.
 bindCopyAs(arrangeMenu, () => ({ blocks: sel ? menuIds().map((id) => B(sel.sid, id)) : [], model }), (words) => { arrangeMenu.hidden = true; contextMenu.hidden = true; subClosed(); note(words); updateUi(); });
 // The section menu's Copy to Page and Move to Page (section-menu.js); bound before Arrange's click, which a page row skips.
-const toPage = bindSectionPages({ menu: contextMenu, sub: arrangeMenu, stage, current: page, section: S, newId, say: (t) => { note(t); updateUi(); },
+const toPage = bindSectionPages({ menu: contextMenu, sub: arrangeMenu, stage, current: page, section: S, newId, say: (t) => { (/^Could not /.test(t) ? fail : note)(t); updateUi(); },
   start: async (name) => (name ? pageStart(name) : demoModel()),
   removeHere: (sid) => {
     const k = model.sections.findIndex((x) => x.id === sid);

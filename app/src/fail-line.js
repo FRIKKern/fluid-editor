@@ -26,6 +26,7 @@ const WORDS = [
   [/^Distribute \w+: (.+)$/, (m) => `Couldn't distribute: ${m[1]}.`],
   [/^(.+) sits in row (\d+)$/, (m) => `Couldn't remove row ${m[2]}: ${m[1]} sits in it. Move that block first.`],
   [/^No readable palette fits the locked colours$/, "Couldn't shuffle: no readable palette fits the locked colours. Unlock a colour and try again."],
+  [/^Could not (move|copy) to (.+)$/, (m) => `Couldn't ${m[1]} the section to ${m[2]}: this browser could not store that page. This page is unchanged; free some browser storage and try again.`],
   [/^A slideshow holds (\d+) pictures at most$/, (m) => `Some pictures were left out: a slideshow holds ${m[1]} at most.`],
   [/^Nothing added, (.+)$/, (m) => `Nothing added: ${m[1]}.`],
   [/^(\d+) added, (.+)$/, (m) => `${m[1]} added; left out: ${m[2]}.`],
