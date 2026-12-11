@@ -3,16 +3,17 @@
 //   slice 1  the Contact form's button reads "Send", not "SendSend" (main: fails). The importer read the oracle button's
 //            textContent, which holds the label twice; it now reads it once (scripts/lib/label-once.mjs), checked here on
 //            a doubled button.
-//   slice 2  Send with the fields empty: the first field held back takes the focus and is scrolled into the window, its
-//            line under it, nothing over it (main: fails, First Name 601 px above the window at 390, 506 at 1440). Asked
+//   slice 2  Send with the fields empty, at rest or while the page still glides to Send: the first field held back takes
+//            the focus and is scrolled into the window, its line under it, nothing over it (main: fails mid-glide, the
+//            glide wins and First Name stays above the window, 601 px at 390 and 506 at 1440 in the scout's walk). Asked
 //            for less motion, it is there at once (form-errors.js).
 //   slice 3  at 390, Enter on Open Menu opens a panel over the whole window in the first section's background: nothing of
 //            the page shows through, every row is at least 44 tall and reachable, the links read at 4.5:1 (main: fails).
-//            Tab stays inside, Escape gives the focus back to the button (kept). The same on a dark first section, as
-//            Dark Mode switches it. At 1440 the header stays a row over the page, no panel.
+//            Tab stays inside, Escape gives the focus back to the button (kept). The same on a Black first section, as
+//            Dark Mode switches a section's theme. At 1440 the header stays a row over the page, no panel.
 //   slice 4  a field focused by Tab has a 2px ring in the text colour, 3:1 or more on its section, outside the accent
-//            edge, which stays (main: fails, the 1.6:1 accent alone); a checkbox too. A pointer press shows the accent
-//            alone, as the oracle. The ring is not clipped and nothing covers the field. On a dark section too (390).
+//            edge, which stays (main: fails, the 1.6:1 accent alone); a checkbox too. A pointer press on a checkbox shows
+//            the accent alone, as the oracle. The ring is not clipped and nothing covers the field. On Dark too (390).
 // Ours, not read on the oracle: parity/items.json P7 (the panel) and T9 (the ring, WCAG 2.4.7/1.4.11).
 import { BASE } from '../../lib/base.mjs';
 import { cdp } from '../../lib/cmux.mjs';
@@ -70,7 +71,7 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
   const inWin = (b, win) => !!b && b[1] >= 0 && b[3] <= win[1] && b[0] >= 0 && b[2] <= win[0];
   const meet = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
   // Dark Mode switches a section and the header by their data-section-theme (ss-dark-mode.js); this does the same.
-  const darken = () => evalJs(S, `(() => { const s = [...document.querySelectorAll('main#page .page-section')].find((x) => x.getClientRects().length); for (const e of [s, document.getElementById('header')]) e.setAttribute('data-section-theme', 'dark'); return 1; })()`);
+  const darken = (t) => evalJs(S, `(() => { const s = [...document.querySelectorAll('main#page .page-section')].find((x) => x.getClientRects().length); for (const e of [s, document.getElementById('header')]) e.setAttribute('data-section-theme', ${J(t)}); return 1; })()`);
 
   // Slice 1, the importer: a button that holds its label twice is read once.
   const once = evalJs(S, `(() => { const d = document.createElement('div'); d.innerHTML = '<button type="submit"><span class="form-submit-button-state"><span>Send</span><span aria-hidden="true">Send</span></span></button><button> Sign Up </button>';
@@ -92,26 +93,35 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
       field.inForm && field.visible && field.outline[0] === 'solid' && field.outline[1] === '2px' && parseFloat(field.outline[2]) >= 1 && field.ringRatio >= 3, J(field));
     add(`${N}: slice 4, the field keeps the accent edge under the ring, the ring is not clipped and nothing covers the field`,
       field.inForm && field.border === field.ring && !field.clips.length && field.onTop && inWin(field.box, field.win), J({ border: field.border, ring: field.ring, clips: field.clips, onTop: field.onTop, box: field.box }));
-    const check = await tabTo((f) => f.type === 'checkbox', 12);
+    await tabTo((f) => f.type === 'checkbox', 12); await pause(300); // past the circle's .2s colour change
+    const check = read();
     add(`${N}: slice 4, a checkbox focused by Tab has a 2px ring in the text colour outside its accent circle`,
       check.type === 'checkbox' && check.visible && /\b2px\b/.test(check.shadow) && check.outline[3] === check.ring && check.onTop, J({ type: check.type, shadow: check.shadow, outline: check.outline, ring: check.ring }));
-    // A pointer press on the first field: the oracle's accent edge alone.
-    evalJs(S, `(() => { const i = document.querySelector('.fe-form input'); i.scrollIntoView({ block: 'center', behavior: 'instant' }); return 1; })()`); await pause(150);
-    const at = evalJs(S, `(() => { const q = document.querySelector('.fe-form input').getBoundingClientRect(); return JSON.stringify([q.left + q.width / 2, q.top + q.height / 2]); })()`);
-    mouse(S, 'move', at[0], at[1]); mouse(S, 'down', at[0], at[1], { buttons: 1 }); mouse(S, 'up', at[0], at[1]); await pause(150);
+    // A pointer press on the last checkbox: the oracle's accent circle alone (a text field shows the ring on a press too:
+    // the browser counts a text field's focus as :focus-visible however it came).
+    const sel = `[...document.querySelectorAll('.fe-form input[type=checkbox]')].pop()`;
+    evalJs(S, `(() => { ${sel}.scrollIntoView({ block: 'center', behavior: 'instant' }); return 1; })()`); await pause(150);
+    const at = evalJs(S, `(() => { const q = ${sel}.getBoundingClientRect(); return JSON.stringify([q.left + q.width / 2, q.top + q.height / 2]); })()`);
+    mouse(S, 'move', at[0], at[1]); mouse(S, 'down', at[0], at[1], { buttons: 1 }); mouse(S, 'up', at[0], at[1]); await pause(350);
     const pressed = read();
-    add(`${N}: slice 4, a field focused by a press shows the accent edge alone, as the oracle`,
-      pressed.inForm && !pressed.visible && pressed.outline[0] === 'none' && pressed.border === pressed.ring, J({ tag: pressed.tag, visible: pressed.visible, outline: pressed.outline, border: pressed.border }));
+    add(`${N}: slice 4, a checkbox focused by a press shows the accent circle alone, as the oracle`,
+      pressed.type === 'checkbox' && !pressed.visible && pressed.shadow === 'none' && pressed.outline[3] === pressed.ring, J({ type: pressed.type, visible: pressed.visible, shadow: pressed.shadow, outline: pressed.outline }));
 
-    // Slice 2: from the bottom of the page, Enter on Send with every field empty.
-    await open(w, h);
-    evalJs(S, `(() => { const b = document.querySelector('.fe-form .form-submit'); b.scrollIntoView({ block: 'end', behavior: 'instant' }); b.focus({ preventScroll: true }); return 1; })()`); await pause(150);
-    const before = evalJs(S, `(() => JSON.stringify({ y: Math.round(scrollY), first: Math.round(document.querySelector('.fe-form input').getBoundingClientRect().top) }))()`);
-    await key('Enter', 1400);
-    const sent = read();
-    add(`${N}: slice 2, Send with the fields empty: the first field held back has the focus, inside the window with its line under it`,
-      sent.first && sent.invalid === 'true' && inWin(sent.box, sent.win) && inWin(sent.line, sent.win) && sent.line[1] >= sent.box[3] - 1, J({ before, sent: { tag: sent.tag, first: sent.first, invalid: sent.invalid, box: sent.box, line: sent.line, lineText: sent.lineText, win: sent.win } }));
-    add(`${N}: slice 2, nothing covers the focused field`, sent.first && sent.onTop, J({ onTop: sent.onTop, box: sent.box }));
+    // Slice 2: Enter on Send with every field empty, from rest at the bottom of the page and while the page still glides
+    // down to Send (the page's smooth scroll, as after a link to it or a press that scrolls it into view: the scout's
+    // case, where the glide won over the focus and First Name stayed far above the window).
+    for (const glide of [false, true]) {
+      await open(w, h);
+      evalJs(S, `(() => { const b = document.querySelector('.fe-form .form-submit'); b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'end', behavior: ${glide ? "'smooth'" : "'instant'"} }); return 1; })()`);
+      await pause(glide ? 60 : 200);
+      const before = evalJs(S, `(() => JSON.stringify({ y: Math.round(scrollY), send: document.activeElement.classList.contains('form-submit') }))()`);
+      await key('Enter', 1600);
+      const sent = read();
+      const G = glide ? ', pressed while the page still glides to Send' : '';
+      add(`${N}: slice 2, Send with the fields empty${G}: the first field held back has the focus, inside the window with its line under it`,
+        before.send && sent.first && sent.invalid === 'true' && inWin(sent.box, sent.win) && inWin(sent.line, sent.win) && sent.line[1] >= sent.box[3] - 1, J({ before, sent: { tag: sent.tag, first: sent.first, invalid: sent.invalid, box: sent.box, line: sent.line, lineText: sent.lineText, win: sent.win } }));
+      add(`${N}: slice 2, nothing covers the focused field${G}`, sent.first && sent.onTop, J({ onTop: sent.onTop, box: sent.box }));
+    }
     // Less motion: the same Send from the bottom of the page, read two frames later: already there.
     const still = JSON.parse(cdp(S, { op: 'media', features: [{ name: 'prefers-reduced-motion', value: 'reduce' }], js: `(async () => { const f = document.querySelector('form.fe-form'), b = f.querySelector('.form-submit');
       document.activeElement?.blur?.(); b.scrollIntoView({ block: 'end', behavior: 'instant' }); await new Promise((r) => setTimeout(r, 100)); const was = Math.round(scrollY);
@@ -131,7 +141,7 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
     }
     for (const dark of [false, true]) {
       const D = dark ? `${N} dark` : N;
-      if (dark) { await open(w, h); darken(); await pause(200); }
+      if (dark) { await open(w, h); darken('black'); await pause(200); }
       // Tab to Open Menu, Enter.
       let f = read();
       for (let i = 0; i < 15 && !f.burger; i++) { await key('Tab', 80); f = read(); }
@@ -139,7 +149,7 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
       const m = evalJs(S, MENU);
       const pairs = m.rows.flatMap((a, i) => m.rows.slice(i + 1).filter((b) => meet(a.box, b.box)).map((b) => `${a.name}/${b.name}`));
       add(`${D}: slice 3, Enter on Open Menu opens a panel over the whole window, in the first section's background, opaque`,
-        f.burger && m.open && m.position === 'fixed' && J(m.box) === J([0, 0, m.win[0], m.win[1]]) && m.bg === m.firstBg && /^rgb\(/.test(m.bg) && (!dark || m.theme === 'dark'),
+        f.burger && m.open && m.position === 'fixed' && J(m.box) === J([0, 0, m.win[0], m.win[1]]) && m.bg === m.firstBg && /^rgb\(/.test(m.bg) && (!dark || m.theme === 'black'),
         J({ burger: f.burger, open: m.open, position: m.position, box: m.box, win: m.win, bg: m.bg, firstBg: m.firstBg, theme: m.theme }));
       add(`${D}: slice 3, nothing of the page shows over or through the open menu`, m.open && !m.pageShows.length, J(m.pageShows));
       add(`${D}: slice 3, every row of the open menu is at least 44 tall, none meets another, each reachable by a press`,
@@ -158,7 +168,7 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
     }
 
     // Slice 4 on a dark section (390): the ring in the section's text colour still reads at 3:1.
-    await open(w, h); darken(); await pause(200);
+    await open(w, h); darken('dark'); await pause(200);
     const df = await tabTo((x) => x.inForm);
     add(`${N} dark: slice 4, on a dark section a field focused by Tab has its 2px ring at 3:1 or more, the accent edge kept`,
       df.inForm && df.visible && df.outline[0] === 'solid' && df.outline[1] === '2px' && df.ringRatio >= 3 && df.border === df.ring && !df.clips.length && df.onTop, J(df));
