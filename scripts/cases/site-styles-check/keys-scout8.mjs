@@ -20,7 +20,8 @@ const READ = (sel) => `(() => {
     focus: a?.id || a?.getAttribute?.('aria-label') || a?.className || a?.tagName, is: !!a?.matches?.(${JSON.stringify(sel || ':not(*)')}),
     keyed: !!a?.matches?.(':focus-visible'), seen: !!q && q.width > 0 && x >= 0 && x <= innerWidth && y >= 0 && y <= innerHeight, top: !!hit && (hit === a || a.contains(hit)),
     base: ss.querySelector('.ss-base-in')?.value ?? null, stored: fe.model.siteStyles?.base ?? null, lh: ss.querySelector('input[type="text"][data-ss-set="type.h.lh"]')?.value ?? null,
-    dark: ss.querySelector('[data-ss-dark-preview]')?.getAttribute('aria-pressed') ?? null, words: ss.querySelector('.ss-find-q')?.value ?? null,
+    dark: ss.querySelector('[data-ss-dark-preview]')?.getAttribute('aria-pressed') ?? null, follow: ss.querySelector('[data-ss-select="darkMode.follow"]')?.textContent.trim() ?? null,
+    canvas: (() => { const d = document.getElementById('site-frame').contentDocument, s = d.querySelector('.page-section'); return s ? d.defaultView.getComputedStyle(s).backgroundColor : null; })(), words: ss.querySelector('.ss-find-q')?.value ?? null,
     hits: [...ss.querySelectorAll('.ss-find-hit')].map((h) => h.textContent), none: !!ss.querySelector('.ss-find-hits .ss-rf-none'), cards: !!ss.querySelector('.ss-more[data-ss-view="Fonts"]'),
     rows: [...ss.querySelectorAll('.ss-sel-row > span:first-child')].map((s) => s.textContent),
     baseRing: (() => { const b = ss.querySelector('.ss-base'); if (!b) return null; const cs = getComputedStyle(b, '::before'), r = b.querySelector('.ss-base-in').getBoundingClientRect(), m = b.querySelector('.ss-dec').getBoundingClientRect(), q = b.getBoundingClientRect();
@@ -88,14 +89,21 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
     add(`${N}: Escape in Fonts goes back to the top with the focus on Fonts; Escape at the top closes, the focus on Site Styles`,
       up2.open && up2.title === 'Site Styles' && on(up2) && !gone.open && gone.is, JSON.stringify({ up2, gone }));
 
-    // Colors > Dark preview, on and off by Enter.
-    await shut(); await openSs(); await into('Colors');
-    focus('[data-ss-dark-preview]'); await press('Enter');
+    // Colors > Dark Mode set to follow the visitor by keys (its list, ArrowDown, Enter; Escape back to Colors), then Dark preview
+    // on and off by Enter: the canvas turns dark and back, the focus on Dark preview each time.
+    await shut(); await openSs(); await into('Colors', 'DarkMode');
+    focus('[data-ss-select="darkMode.follow"]'); await press('Enter', 'ArrowDown', 'Enter');
+    const follow = read('[data-ss-select="darkMode.follow"]');
+    await press('Escape');
+    const before = read();
+    focus('[data-ss-dark-preview]'); await press('Enter'); await pause(300);
     const dark = read('[data-ss-dark-preview]');
     shot('dark-preview');
-    await press('Enter');
+    await press('Enter'); await pause(300);
     const light = read('[data-ss-dark-preview]');
-    add(`${N}: Dark preview by Enter, on and then off: the focus stays on it`, on(dark) && dark.dark === 'true' && on(light) && light.dark === 'false', JSON.stringify({ dark, light }));
+    add(`${N}: Dark Mode on, Dark preview by Enter on and then off: the canvas turns dark and back, the focus stays on it`,
+      follow.follow !== 'Off' && before.title === 'Colors' && on(dark) && dark.dark === 'true' && dark.canvas !== before.canvas && on(light) && light.dark === 'false' && light.canvas === before.canvas,
+      JSON.stringify({ follow, before, dark, light }));
 
     // Miscellaneous > Back to Top: its own rows, Back focused; Escape back to Miscellaneous with Back to Top's row focused.
     await again('Miscellaneous', 'BackToTop');
