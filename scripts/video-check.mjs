@@ -5,6 +5,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, mouse, drag, browser } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
+import { placeholderRatio } from './lib/placeholder-contrast.mjs';
 import { KEY } from '../app/src/model-key.js';
 import { renderSection } from '../app/src/render.js';
 import { demoModel } from '../app/src/demo.js';
@@ -61,6 +62,9 @@ add('The name and length show in the panel', q(`return JSON.stringify(panel.quer
 // Ours: the line under the name holds the clip's length as m:ss and its size in MB, both kept on the block.
 const clipLine = q(`const v = model().video, t = panel.querySelector('.bp-vid-meta')?.textContent, mb = Math.max(0.1, Math.round(window.__clipBytes / 104857.6) / 10).toFixed(1); return JSON.stringify({ t, length: v.length, size: v.size, bytes: window.__clipBytes, ok: v.size === window.__clipBytes && /^\\d+:[0-5]\\d$/.test(v.length) && t === 'Video · ' + v.length + ' · ' + mb + ' MB' });`);
 add('The panel line holds the length and the size', clipLine.ok, JSON.stringify(clipLine));
+// Scout 7 slice 10 (ours, WCAG 1.4.3): the line reads 4.5:1 or more on its ground (was #6f6f6f on #f2f2f2, 4.49:1).
+const clipInk = q(`const k = panel.querySelector('.bp-vid-meta'); const ground = (e) => { for (let x = e; x; x = x.parentElement) { const c = getComputedStyle(x).backgroundColor; if (c && c !== 'transparent' && !/^rgba\\(.*,\\s*0\\)$/.test(c)) return c; } return 'rgb(255, 255, 255)'; }; return JSON.stringify(k ? { ink: getComputedStyle(k).color, ground: ground(k) } : {});`);
+add('The panel line reads 4.5:1 or more on its ground', placeholderRatio(clipInk.ink, clipInk.ground) >= 4.5, `${clipInk.ink} on ${clipInk.ground}: ${placeholderRatio(clipInk.ink, clipInk.ground)}:1`);
 
 // The Content tab's rows, in order.
 const order = q(`const at = (s) => { const e = panel.querySelector(s); return e ? e.getBoundingClientRect().top : -1; }; return JSON.stringify(['.bp-vid-prev', '.bp-vid-name', '.bp-vid-meta', '[data-video-act="add"]', '.bp-video-store', '[data-video="thumb"]', '[data-video="aspect"]', '[data-video="lazy"]', '.bp-help', '.bp-vtoggles', '.bp-vtoggles + .bp-help', '.bp-video-head', '[data-video="controls"]', '[data-content="description"]'].map(at));`);

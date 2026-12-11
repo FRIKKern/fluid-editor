@@ -7,13 +7,14 @@ const idsOf = (nodes) => nodes.map((node) => node.id).join(', ');
 function page(rows, hash = '', inEditor = false) {
   const fixture = { nodes: [], scrolledTo: null };
   fixture.draw = (entries) => {
-    fixture.nodes = entries.map(([tag, textContent, id = '', area = 'block']) => ({
-      tag, textContent, id, area, children: [],
+    // linkRight: where the heading's '#' button would end, absolutely placed (its getBoundingClientRect().right).
+    fixture.nodes = entries.map(([tag, textContent, id = '', area = 'block', linkRight = 0]) => ({
+      tag, textContent, id, area, linkRight, children: [],
       matches: (selector) => selector.split(', ').includes(tag),
       closest: (selector) => area === 'editable' && selector.includes('[contenteditable]'),
       querySelector(selector) { return this.children.find((child) => `.${child.className}` === selector); },
       classList: { contains: () => false, add() {} },
-      append(node) { this.children.push(node); },
+      append(node) { node.parent = this; this.children.push(node); },
       prepend(node) { this.children.unshift(node); },
       scrollIntoView() { fixture.scrolledTo = this; },
     }));
@@ -29,13 +30,19 @@ function page(rows, hash = '', inEditor = false) {
       MutationObserver: class { constructor(callback) { redraw = callback; } observe() {} },
       requestAnimationFrame: (callback) => { frame = callback; },
     },
-    createElement: () => ({ setAttribute() {}, addEventListener() {}, style: {} }),
-    documentElement: { style: { setProperty() {} } },
+    createElement: () => {
+      const on = new Set();
+      return { setAttribute() {}, addEventListener() {}, style: {},
+        classList: { contains: (c) => on.has(c), add: (c) => on.add(c), remove: (c) => on.delete(c) },
+        getBoundingClientRect() { return { right: this.parent?.linkRight ?? 0 }; } };
+    },
+    documentElement: { style: { setProperty() {} }, clientWidth: 390 },
     head: { append() {} },
     body: { append() {} },
     getElementById: (id) => fixture.nodes.find((node) => node.id === id),
     querySelectorAll(selector) {
       if (selector === '[id]') return fixture.nodes.filter((node) => node.id);
+      if (selector === '.fe-hlink') return fixture.nodes.flatMap((node) => node.children.filter((child) => child.className === 'fe-hlink'));
       const tags = selector.match(/\bh[1-6]\b/g) || [];
       const blocksOnly = selector.includes('.sqs-block-html');
       return fixture.nodes.filter((node) => tags.includes(node.tag) && (!blocksOnly || node.area !== 'other'));
@@ -92,6 +99,13 @@ export function checkPublishedHeadings(html) {
 
   const other = page([['h2', 'Code block heading', '', 'other'], ['h5', 'Editable heading', '', 'editable']]);
   query(other.nodes.every((node) => !node.id), 'code and editable headings are outside the Text and Markdown heading pass');
+  // Scout 7 at 390: 'Move and resize' ended at 373 and its '#' at 424, cut off by the window's right edge (390).
+  const phone = page([['h2', 'Move and resize', '', 'block', 424], ['h2', 'Short', '', 'block', 200], ['h3', 'Edge', '', 'block', 390]]);
+  const flows = phone.nodes.map((node) => !!node.querySelector('.fe-hlink')?.classList.contains('fe-hlink-in'));
+  query(flows.join() === 'true,false,false',
+    "a heading's '#' that would end past the window's right edge flows after its words, so it wraps with them; one inside the window stays placed");
+  query(HEADING_LINKS_SCRIPT.includes('.fe-hlink.fe-hlink-in{position:static;display:inline-block}'),
+    "the flowing '#' is static and inline, in the published heading-link style");
   const editor = page([['h5', 'Editor only']], '', true);
   query(idsOf(editor.nodes) === '', 'the editor frame receives no published heading IDs');
   return errors;
