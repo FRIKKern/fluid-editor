@@ -712,7 +712,8 @@ function phoneEmptyAct(sid, act, btn) {
 const folds = sectionFolds({ words: blockWords, unfolded: (sid) => { if (S(sid)) renderSectionDom(sid); placeChrome(); } });
 // The site header's links and a block's own fields and form buttons take no Tab while editing, so Tab goes from the top bar
 // to the blocks and a selected block's next Tab is its toolbar; canvas forms are noValidate, so Enter in a field never
-// pops the browser's bubble. Preview and the published page keep both (scout 6 slices 3 and 8; ours).
+// pops the browser's bubble, and their submit is stopped while editing (the doc's submit listener), so it never sends.
+// Preview and the published page keep both (scout 6 slices 3 and 8; ours).
 const KEYLESS = '#header :is(a[href], button), .fe-block :is(input, select, textarea), .fe-block form :is(button, a[href])';
 function canvasKeys(root) {
   if (!root) return;
@@ -12410,9 +12411,11 @@ function boot() {
   doc.addEventListener('keydown', onKey); doc.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && document.body.classList.contains('is-preview')) setPreview(false); }); // a press on the previewed page moves keys here
   // A link, an image map's area or a form on the canvas never navigates: not with a middle press, not to a new top window
   // (a page.html opened from there would run the page's scripts with the editor's origin). The editor's own forms
-  // cancel their send themselves (form-fields.js formSubmitJs).
+  // cancel their send themselves (form-fields.js formSubmitJs). While editing, a canvas form is never sent at all: its
+  // submit stops here, before the form's own onsubmit, so Enter in a field (noValidate, canvasKeys) shows no Thank you!
+  // and changes nothing. Preview sends it as the published page does, the browser's own checks first.
   doc.addEventListener('auxclick', (e) => { if (e.target.closest('a, area')) e.preventDefault(); });
-  doc.addEventListener('submit', (e) => e.preventDefault(), true);
+  doc.addEventListener('submit', (e) => { e.preventDefault(); if (!document.body.classList.contains('is-preview')) e.stopImmediatePropagation(); }, true);
   doc.addEventListener('click', (e) => {
     if (e.target.closest('a, area')) { e.preventDefault(); if (document.body.classList.contains('is-preview')) previewLinks.press(e.target.closest('a, area')); } else if (e.target.closest('[data-empty-add]')) openAddSection(null, true, e.target.closest('[data-empty-add]')); // appended: no section to place it by
   });

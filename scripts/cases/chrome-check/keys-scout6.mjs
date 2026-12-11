@@ -10,10 +10,13 @@
 //   slice 8  a Form block's fields take no Tab and canvas forms are noValidate: Tab from the focused Form goes past its
 //            fields, Enter in a field raises no 'invalid' (the browser's "Please fill out this field."). In Preview the
 //            fields take Tab again; the published page keeps its own lines (form-errors.js), which never run in the editor.
+//            And Enter in a field never sends the form while editing (train 4): read after the send time a send would take
+//            (FORM_SENDING_MS), the fields are still there, with no Thank you!, no sending mark and the page unchanged.
 // Slice 9 (no ring on a made page's name) has no row: with the page focused, as these checks drive it (cdp-run.mjs brings
 // the page to the front), main already draws the ring, by keys, by pointer and on scout 6's own path; new-page-focus.mjs
 // keeps it. Scout 6's harness does not bring the page to the front, the likely reason it read :focus-visible as false.
 import { BASE } from '../../lib/base.mjs';
+import { FORM_SENDING_MS } from '../../../app/src/form-fields.js';
 
 const J = JSON.stringify;
 // Where the focus is: the shell's top bar, Block Editor or toolbar, or the canvas (its block, or what is inside it).
@@ -85,24 +88,52 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
     evalJs(S, `(() => { fe.addBlock(${J(s1.sid)}, 'Form'); return 1; })()`); await pause(600);
     const form = evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument, b = [...d.querySelectorAll('.fe-block')].find((e) => e.querySelector('form'));
       return JSON.stringify(b ? { id: b.dataset.blockId, fields: b.querySelectorAll('input, select, textarea').length } : null); })()`);
-    let tabbed = null, enter = null, kept = null;
+    let tabbed = null, enter = null, kept = null, unsent = null;
     if (form) {
       evalJs(S, focusBlock(s1.sid, form.id, false)); await key('Tab');
       tabbed = read();
       evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument, f = d.querySelector('.fe-block[data-block-id="' + ${J(form.id)} + '"] form');
         d.__invalid = 0; if (!d.__countsInvalid) { d.__countsInvalid = true; d.addEventListener('invalid', () => { d.__invalid++; }, true); }
         f.querySelector('input:not([type=hidden]):not([type=checkbox]):not([type=radio])')?.focus(); return 1; })()`);
+      const SHOWN = `const shown = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden', seen = (f) => f ? [...f.querySelectorAll('input:not([type=hidden]), select, textarea')].filter(shown).length : 0;`;
+      const before = evalJs(S, `(() => { ${SHOWN} const d = document.getElementById('site-frame').contentDocument; window.__keysModel = JSON.stringify(fe.model);
+        return seen(d.querySelector('.fe-block[data-block-id="' + ${J(form.id)} + '"] form')); })()`);
       await key('Enter', 300);
       enter = evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument, f = d.querySelector('.fe-block[data-block-id="' + ${J(form.id)} + '"] form');
         return JSON.stringify({ invalid: d.__invalid, noValidate: !!f?.noValidate, field: d.activeElement?.tagName, search: location.search }); })()`);
+      // A send shows its Thank you! FORM_SENDING_MS after the submit (form-fields.js formSubmitJs); read well after that.
+      await pause(FORM_SENDING_MS + 600);
+      unsent = evalJs(S, `(() => { ${SHOWN} const d = document.getElementById('site-frame').contentDocument, f = d.querySelector('.fe-block[data-block-id="' + ${J(form.id)} + '"] form'), w = f?.parentNode;
+        return JSON.stringify({ form: !!f, fields: seen(f), submitted: !!w?.classList.contains('is-submitted'), thanks: shown(w?.querySelector('.form-submission-text')),
+          sending: !!f?.querySelector('.form-submit.is-sending'), field: d.activeElement?.tagName, same: JSON.stringify(fe.model) === window.__keysModel }); })()`);
+      unsent = { ...unsent, before };
       // Preview gives the fields their Tab back and drops the editor's noValidate (Preview runs the published page's own
       // form lines, form-errors.js, which may set it again for itself).
       await preview(true);
       kept = evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument, f = d.querySelector('.fe-block[data-block-id="' + ${J(form.id)} + '"] form') || d.querySelector('form.fe-form'), l = f ? [...f.querySelectorAll('input:not([type=hidden]), select, textarea')] : [];
         return JSON.stringify({ preview: document.body.classList.contains('is-preview'), marked: d.querySelectorAll('[data-fe-keyless]').length, n: l.length, tabbable: l.filter((e) => e.tabIndex === 0).length }); })()`);
+      // Preview still sends as the published page does: an empty required field holds the send (the browser's checks, or
+      // the page's own lines, form-errors.js); with every field filled, Enter in a field sends it and the Thank you! shows.
+      const PV = `const d = document.getElementById('site-frame').contentDocument, f = d.querySelector('.fe-block[data-block-id="' + ${J(form.id)} + '"] form') || d.querySelector('form.fe-form'), w = f?.parentNode, first = () => f?.querySelector('input:not([type=hidden]):not([type=checkbox]):not([type=radio])');`;
+      const sentNow = `JSON.stringify({ preview: document.body.classList.contains('is-preview'), sent: !!w?.classList.contains('is-submitted'), invalid: d.__invalid, lines: f ? f.querySelectorAll('.form-error').length : 0 })`;
+      evalJs(S, `(() => { ${PV} d.__invalid = 0; first()?.focus(); return 1; })()`);
+      await key('Enter', FORM_SENDING_MS + 600);
+      const held = evalJs(S, `(() => { ${PV} return ${sentNow}; })()`);
+      evalJs(S, `(() => { ${PV} for (const c of f ? f.querySelectorAll('input:not([type=hidden]), textarea, select') : []) {
+          if (c.type === 'checkbox' || c.type === 'radio') { if (c.required) c.checked = true; continue; }
+          if (c.tagName === 'SELECT') { if (!c.value && c.options.length > 1) c.selectedIndex = 1; } else c.value = c.type === 'email' ? 'ada@example.com' : 'Ada';
+          c.dispatchEvent(new Event('input', { bubbles: true })); c.dispatchEvent(new Event('change', { bubbles: true })); }
+        first()?.focus(); return 1; })()`);
+      await key('Enter', FORM_SENDING_MS + 600);
+      const sent = evalJs(S, `(() => { ${PV} return ${sentNow}; })()`);
+      kept = { ...kept, held, sent };
       await preview(false);
     }
+    add(`${N}: slice 8, in Preview a canvas form still sends as published: an empty required field holds it, filled, Enter in a field sends it`,
+      !!kept && kept.held?.preview && !kept.held.sent && (kept.held.invalid > 0 || kept.held.lines > 0) && kept.sent?.preview && kept.sent.sent, J({ held: kept?.held, sent: kept?.sent }));
     add(`${N}: slice 8, Tab from a focused Form block goes past its fields, not into them`, !!form && form.fields > 0 && !tabbed.inForm, J({ form, tabbed }));
+    add(`${N}: slice 8, Enter in a canvas form's field never sends it while editing: after the send time the fields are still there, no Thank you!, no sending mark, the page unchanged`,
+      !!unsent && unsent.form && unsent.before > 0 && unsent.fields === unsent.before && !unsent.submitted && !unsent.thanks && !unsent.sending && unsent.field === 'INPUT' && unsent.same, J({ unsent }));
     add(`${N}: slice 8, Enter in a canvas form's field raises no 'invalid' (no browser bubble); in Preview its fields take Tab again`,
       !!enter && enter.invalid === 0 && enter.noValidate && enter.field === 'INPUT' && kept.preview && kept.marked === 0 && kept.n > 0 && kept.tabbable === kept.n, J({ enter, kept }));
 
