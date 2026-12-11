@@ -1,5 +1,5 @@
 // The Pages menu in the top bar (ours: the oracle's Pages panel was not read). The chevron beside the page name opens a
-// list of the site's pages: the demo first, then the imported pages (app/src/pages) by name. The page being edited is
+// list of the site's pages: Home first, then the demo, then the other imported pages (app/src/pages) by name. The page being edited is
 // marked aria-current="page"; a page with a model kept in this browser (keyFor) is tagged Edited. A pick hands the
 // page's editor address to go(), which leaves or first asks the Exit question. ArrowUp/ArrowDown go round, Home and End
 // take the ends, Enter or a press picks, Escape or a press away closes and Escape gives the focus back to the button.
@@ -116,7 +116,10 @@ export const PAGE_ROWS = [['data-settings', 'Page Settings', 'pl-settings'], ['d
 export const SITE_ROWS = [['data-header-fixed', 'Site Header'], ['data-announce', 'Announcement Bar'], ['data-code', 'Code Injection'], ['data-cookies', 'Cookie Banner'], ['data-promo', 'Promotional Pop-up'], ['data-info', 'Mobile Information Bar']];
 // Export… stays last so End reaches it from anywhere in Pages.
 export const EXPORT_ROW = ACT('data-export', 'Export…', 'pl-make');
-export const pageListHtml = (current, edited = isEdited, made = madePages()) => listedPages(made).map(({ name, title, made: m }) => `<li role="option" tabindex="-1" class="pl-page" data-page="${name ?? ''}"${(name ?? null) === (current ?? null) ? ' aria-current="page" aria-selected="true"' : ' aria-selected="false"'}><span class="pl-title">${esc(title)}</span>${m ? MADE_TAG(title) : edited(name) ? '<span class="pl-edited">Edited</span>' : ''}</li>`).join('')
+// The menu lists Home first (the oracle's Pages panel was not read, so its order is not ours to copy), then the rest as
+// listedPages() gives them; sitePages() keeps its own order, the one Export Site writes the pages in.
+const homeFirst = (pages) => [...pages.filter((p) => p.name === 'home'), ...pages.filter((p) => p.name !== 'home')];
+export const pageListHtml = (current, edited = isEdited, made = madePages()) => homeFirst(listedPages(made)).map(({ name, title, made: m }) => `<li role="option" tabindex="-1" class="pl-page" data-page="${name ?? ''}"${(name ?? null) === (current ?? null) ? ' aria-current="page" aria-selected="true"' : ' aria-selected="false"'}><span class="pl-title">${esc(title)}</span>${m ? MADE_TAG(title) : edited(name) ? '<span class="pl-edited">Edited</span>' : ''}</li>`).join('')
   + ACT('data-new', 'New Page', 'pl-make pl-new')
   + GROUP('pages-head-page', 'This page', PAGE_ROWS.map(([a, t, c]) => ACT(a, t, c)))
   + GROUP('pages-head-site', 'Site', SITE_ROWS.map(([a, t]) => ACT(a, t, 'pl-settings')))

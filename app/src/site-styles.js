@@ -30,6 +30,7 @@ import { backToTopRowsHtml } from './back-to-top.js';
 import { customCssHtml } from './custom-css.js';
 import { typeSheetHtml } from './ss-type-sheet.js';
 import { darkModeHtml, darkModeValue } from './ss-dark-mode.js';
+import { darkContrastWarning } from './ss-dark-contrast.js';
 import { formEffectsHtml, formOptionsHtml, formOptionHtml, formFontsHtml, formFontHtml, formColorsHtml } from './form-panels.js';
 import { styleSearchHtml } from './ss-search.js';
 import { presetTilesHtml } from './ss-spacing-presets.js';
@@ -106,7 +107,7 @@ function subHtml(view, styles, font, opts) {
   if (view === 'TypeSheet') return typeSheetHtml(styles, opts.sheet);
   if (view === 'ImageBlocks') return imageBlocksHtml(styles, parts);
   if (view === 'ImageHover') return imageHoverHtml(styles);
-  if (view === 'DarkMode') return darkModeHtml(styles, parts);
+  if (view === 'DarkMode') return darkModeHtml(styles, { ...parts, warning: darkContrastWarning(styles) }); // a dark theme your own colours leave hard to read (ss-dark-contrast.js)
   if (view === 'AssignRow') return assignRowHtml(styles, opts, parts, fontRow);
   if (view === 'FormColors') return formColorsHtml(styles, opts, resolveSiteStyles(styles).vars || BASE_VARS, VARS, parts);
   if (view === 'FormSpacing') { const f = formValues(styles); return `<div class="ss-spacing">${[['label', 'Space Below Label'], ['desc', 'Space Below Description'], ['cap', 'Space Below Caption'], ['fields', 'Space Between Fields'], ['cols', 'Space Between Columns']].map(([k, l]) => slide(`forms.${k}`, l, f[k], 1, 40, 1, 'px')).join('')}</div>`; }

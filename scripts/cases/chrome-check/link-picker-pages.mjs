@@ -83,9 +83,10 @@ export default async ({ S, evalJs, goto, waitFor, viewport, browser, cleanStart,
         input.dispatchEvent(new Event('input', { bubbles: true }));
       }
       return document.querySelector('${panel} [role="status"]').textContent;`);
-    waitFor(S, `document.querySelector('${panel} [role="status"]').textContent === 'No page matches “garden clubb”'`, 4);
+    const said = 'No page matches “garden clubb”. As typed, the link leads nowhere: pick a page, or write the whole address with https://';
+    waitFor(S, `document.querySelector('${panel} [role="status"]').textContent === ${JSON.stringify(said)}`, 4);
     const none = picker();
-    row('rapid unmatched searches announce only after typing settles', early === '' && none.open && !none.options.length && none.status === 'No page matches “garden clubb”', { early, none });
+    row('rapid unmatched searches announce only after typing settles', early === '' && none.open && !none.options.length && none.status === said, { early, none });
 
     browser(S, 'fill', input, 'gard');
     const match = picker();

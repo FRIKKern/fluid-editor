@@ -1,4 +1,5 @@
-// Drag a section by its grip (ours, not read on the oracle). The grip sits at the card's left, under the lock. Past 3px a press
+// Drag a section by its grip (ours, not read on the oracle). The grip sits at the card's left, left of the lock, so
+// both stay above Edit Section's panel, which opens over the card 49 under Edit Section (U9). Past 3px a press
 // on it lifts the section: a blue line marks the gap it will land in, the canvas scrolls by itself near its top and bottom
 // edges, and the let go moves the section there in one undo step (move(from, to)), as Move Up and Move Down do one place at a
 // time. Escape or a cancelled pointer puts it back with no step; a drop in its own place changes nothing. Focused, the grip
@@ -15,7 +16,7 @@ export function slotAt(tops, y) {
 export const slotTo = (from, slot) => (slot > from ? slot - 1 : slot);
 
 const DOTS = [8, 12, 16].flatMap((y) => [9, 15].map((x) => `<circle cx="${x}" cy="${y}" r="1.6"/>`)).join('');
-export const sectionGripHtml = () => `<div class="sc-grip" data-sc-grip role="button" tabindex="0" aria-label="${SECTION_GRIP_LABEL}" title="${SECTION_GRIP_LABEL}" aria-keyshortcuts="ArrowUp ArrowDown" style="position:absolute;left:-40px;top:44px;width:32px;height:32px;box-sizing:border-box;display:grid;place-items:center;border:1px solid #e7e7e7;border-radius:6px;background:#fff;color:#313131;box-shadow:0 6px 24px rgba(0,0,0,.12);cursor:grab;touch-action:none"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${DOTS}</svg></div>`;
+export const sectionGripHtml = () => `<div class="sc-grip" data-sc-grip role="button" tabindex="0" aria-label="${SECTION_GRIP_LABEL}" title="${SECTION_GRIP_LABEL}" aria-keyshortcuts="ArrowUp ArrowDown" style="position:absolute;left:-80px;top:6px;width:32px;height:32px;box-sizing:border-box;display:grid;place-items:center;border:1px solid #e7e7e7;border-radius:6px;background:#fff;color:#313131;box-shadow:0 6px 24px rgba(0,0,0,.12);cursor:grab;touch-action:none"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${DOTS}</svg></div>`;
 
 // Auto-scroll as a block drag does (editor.js, G7): 10px steps every 70ms within 60px of the canvas's bottom, 40px of its top.
 const EDGE_BOTTOM = 60, EDGE_TOP = 40, STEP = 10, EVERY = 70, LIFT = 3;
