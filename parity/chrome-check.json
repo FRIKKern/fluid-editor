@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1257,
-  "total": 1257,
+  "pass": 1267,
+  "total": 1267,
   "results": [
     {
       "name": "text",
@@ -3175,6 +3175,46 @@
     },
     {
       "name": "addsec narrow 1440: Escape clears the words, a second Escape closes it and gives the focus back to Add Section",
+      "same": true
+    },
+    {
+      "name": "Add a Section no dead ends 1440: 19 categories shown: 14 links and 5 plain words marked none yet, readable, with the Add Blank line",
+      "same": true
+    },
+    {
+      "name": "Add a Section no dead ends 1440: Made with Classic Editor is plain words, not a link",
+      "same": true
+    },
+    {
+      "name": "Add a Section no dead ends 1440: Tab walks the 14 categories with templates, each with a visible ring, and skips the 5 marked none yet",
+      "same": true
+    },
+    {
+      "name": "Add a Section no dead ends 1440: a press on Products or on the Classic Editor line changes nothing",
+      "same": true
+    },
+    {
+      "name": "Add a Section no dead ends 1440: each of the 14 shows its templates; no pane says not built or shows empty tiles",
+      "same": true
+    },
+    {
+      "name": "Add a Section no dead ends 390: 19 categories shown: 14 links and 5 plain words marked none yet, readable, with the Add Blank line",
+      "same": true
+    },
+    {
+      "name": "Add a Section no dead ends 390: Made with Classic Editor is plain words, not a link",
+      "same": true
+    },
+    {
+      "name": "Add a Section no dead ends 390: Tab walks the 14 categories with templates, each with a visible ring, and skips the 5 marked none yet",
+      "same": true
+    },
+    {
+      "name": "Add a Section no dead ends 390: a press on Products or on the Classic Editor line changes nothing",
+      "same": true
+    },
+    {
+      "name": "Add a Section no dead ends 390: each of the 14 shows its templates; no pane says not built or shows empty tiles",
       "same": true
     },
     {
