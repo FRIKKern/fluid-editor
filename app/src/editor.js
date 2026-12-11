@@ -72,7 +72,7 @@ import { stepSections, placeWords, viewSection } from './step-where.js';
 import { sectionMix, applyLayout, fitLayout, layoutsPanelHtml, layoutHeld, layoutsPickTop, sectionLook, layoutTheme, layoutShown, restep, words as blockWords } from './section-layouts.js';
 import { artSeg, artShuffled, clampArt } from './section-art-rows.js';
 import { copyHref, linkKind, linkValue, mailHref, phoneDigits, phoneHref } from './link-kinds.js';
-import { activeOption, anchorClash, moveActive, pageLinkGroups, sectionAnchors, syncSuggest } from './link-suggest.js';
+import { activeOption, anchorClash, fitLinkPop, linkOpener, moveActive, pageLinkGroups, sectionAnchors, syncSuggest } from './link-suggest.js';
 import { pageRoutes } from './page-list.js';
 import { onLinkMenuKey } from './link-menu-keys.js';
 import { lockStart } from './position-shape.js';
@@ -1130,11 +1130,12 @@ toolbar.addEventListener('click', (e) => {
   if (act === 'write') { startTextEdit(sid, bid); placeToolbar(); return; }
   if (act === 'edit') { openEdit(b); return; } // the double-click's path too (dblclick-edit.js)
   // The toolbar link button opens the same link editor, centred under the button and 7px
-  // below it (measured 2026-11-04 on the oracle demo button).
+  // below it (measured 2026-11-04 on the oracle demo button). Where it and its list do not fit below, it turns over to end
+  // 7px above the button and the block, whichever is higher, so it covers neither (fitLinkPop).
   if (act === 'link' && (b.type === 'button' || b.type === 'stack' || b.type === 'image')) {
     // A press on it with the editor open only closes it (CAP-E7REOPEN2.json).
     if (linkBarClosed) { linkBarClosed = false; btn.focus(); return; }
-    openLinkPopover(b, (st) => { const r = (toolbar.querySelector('[data-tb="link"]') || btn).getBoundingClientRect(); return { left: Math.max(8, r.left + r.width / 2 - 160 - st.left), top: r.bottom + 7 - st.top }; }, null, true); return;
+    openLinkPopover(b, (st) => { const r = (toolbar.querySelector('[data-tb="link"]') || btn).getBoundingClientRect(), q = blockEl(b.id)?.getBoundingClientRect(), fr = frame.getBoundingClientRect(); return { left: Math.max(8, r.left + r.width / 2 - 160 - st.left), top: r.bottom + 7 - st.top, above: Math.min(r.top, q ? fr.top + q.top : r.top) - 7 - st.top }; }, null, true); return;
   }
   // Pin (parity/findings/PIN.json): the first click pins to the top with no offset, in the layout
   // on screen, and opens the popover; one undo step. After Remove Pin it pins again where the pin was,
@@ -5615,9 +5616,9 @@ function openMdLink(root, btn, s, e) {
     remove: () => { const q = mdRootField(root), at = urlIn(fullOf(q)); if (at) { flushMdStep(); writeMd(q, mdRemoveLink(fullOf(q), at)); flushMdStep(); } },
     done: () => { const q = mdRootField(root); if (q) { if (document.activeElement === document.body) q.focus(); paintMdBar(q); } },
   };
-  openLinkPopover(b, (st) => ({ left: r.left + r.width / 2 - 164 - st.left, top: r.bottom + 6 - st.top }), target);
+  openLinkPopover(b, (st) => ({ left: r.left + r.width / 2 - 164 - st.left, top: r.bottom + 6 - st.top, above: r.top - 6 - st.top }), target);
   btn.classList.add('is-on');
-  if (link) { linkPop.innerHTML = mdLinkSummaryHtml(link.href); linkPop.classList.add('is-summary'); }
+  if (link) { linkPop.innerHTML = mdLinkSummaryHtml(link.href); linkPop.classList.add('is-summary'); placeLinkPop(); }
 }
 // The code editor's full-screen view: its own copy of the code, which reaches the block on closing.
 const codeModal = document.createElement('div');
@@ -6578,7 +6579,7 @@ function flushLinkStep() {
   commit(was, 'Link set');
 }
 // A form's Message box and its bar (form-message.js). Link opens under its button, 6 below (FORMFIELDS.json).
-const formMessage = messageBox({ panel: blockPanel, bar: $('msg-bar'), stage, linkPop, openLink: (btn, target) => openLinkPopover(B(sel.sid, sel.bid), (st) => { const r = btn.getBoundingClientRect(); return { left: r.left + r.width / 2 - 164 - st.left, top: r.bottom + 6 - st.top }; }, target) });
+const formMessage = messageBox({ panel: blockPanel, bar: $('msg-bar'), stage, linkPop, openLink: (btn, target) => openLinkPopover(B(sel.sid, sel.bid), (st) => { const r = btn.getBoundingClientRect(); return { left: r.left + r.width / 2 - 164 - st.left, top: r.bottom + 6 - st.top, above: r.top - 6 - st.top }; }, target) });
 function closeLinkPopover() {
   if (linkPop.hidden) return;
   clearTimeout(linkEmptyTimer);
@@ -6625,7 +6626,7 @@ function onLinkAction(act, el) {
     if (act === 'copy') { navigator.clipboard?.writeText(href).catch(() => {}); note('Link copied'); updateUi(); return; }
     if (act === 'remove') { closeLinkPopover(); setPost('href', '', 'Link removed'); return; }
     const panelBox = blockPanel.getBoundingClientRect(), box = el.getBoundingClientRect();
-    openLinkPopover(b, (st, height) => linkPopoverPosition(panelBox, box, st, height), { href, newTab: !!postOf(b).newTab, apply: (v) => setPost('href', v, v ? 'Link set' : 'Link removed'), setNewTab: (on) => { if (on !== !!postOf(B(sel.sid, sel.bid)).newTab) setPost('newTab', on, 'Link new tab'); } });
+    openLinkPopover(b, (st, height) => linkPopoverPosition(panelBox, box, st, height), { href, newTab: !!postOf(b).newTab, apply: (v) => setPost('href', v, v ? 'Link set' : 'Link removed'), setNewTab: (on) => { if (on !== !!postOf(B(sel.sid, sel.bid)).newTab) setPost('newTab', on, 'Link new tab'); } }, false, el);
     return;
   }
   // In the toolbar's box, Copy reads Link Copied for a while and the focus stays on the row; Remove Link turns the box
@@ -6649,12 +6650,13 @@ function onLinkAction(act, el) {
   // the first Cmd+Z or Undo takes the pick, the next leaves the block as it is, the third takes the block; with nothing
   // picked, the first leaves it and the second takes it (CAP-T12LINKZ.json Z8, Z9, Z12, R1 and R2 alike).
   if (act === 'open' && b.type === 'scrolling' && !b.href) commit(JSON.stringify(model), 'Link opened', true);
-  openLinkPopover(b, (st, height) => linkPopoverPosition(panelBox, box, st, height));
+  openLinkPopover(b, (st, height) => linkPopoverPosition(panelBox, box, st, height), null, false, el);
 }
 // What Enter or a page applies to: the selected button (default) or a saved text range.
 let linkTarget = null;
 let linkPlace = null;
 let linkFromBar = false;
+let linkBack = null; // the block panel's control that opened it, for the focus on a close by key (linkOpener)
 let linkSid = null;
 let linkBarClosed = false;
 // The site's other pages, read again on each opening, for 'Used on this site' (link-used.js); this page is the model itself.
@@ -6669,10 +6671,35 @@ function redrawLinkList() {
   fresh.innerHTML = linkPopoverHtml(linkUsedHref, [...siteLinkGroups(), usedLinks([model, ...linkOthers], linkUsedHref)], false, 'url');
   list.replaceWith(fresh.querySelector('.lk-pages'));
   showLinkList(linkListOn);
+  placeLinkPop(); // the list may be longer now
 }
+// The oracle's place, unless the editor or its list would run past the window's bottom (fitLinkPop): then above its control,
+// or as far up as it must; the list ends 8px inside the window, or 7px over the control, and scrolls (linkBound).
+// It is placed for its whole list, every page shown, so typing, a page picked or no match does not move it.
+let linkBound = null;
 function placeLinkPop() {
-  const p = linkPlace(stage.getBoundingClientRect(), linkPop.offsetHeight);
-  linkPop.style.left = `${p.left}px`; linkPop.style.top = `${p.top}px`;
+  const st = stage.getBoundingClientRect(), list = linkPop.querySelector('.lk-pages');
+  if (list) list.style.maxHeight = '';
+  const p = linkPlace(st, linkPop.offsetHeight), max = Math.min(st.bottom, innerHeight) - st.top - 8;
+  const reach = Math.max(linkPop.offsetHeight, list ? wholeListReach(list) : 0);
+  const f = fitLinkPop({ top: p.top, reach, above: p.above, min: 8, max });
+  linkPop.style.left = `${p.left}px`; linkPop.style.top = `${f.top}px`;
+  linkBound = f.flipped ? p.above : max;
+  fitLinkList();
+}
+function wholeListReach(list) {
+  const shut = [list, ...list.querySelectorAll('.lk-set, .lk-page')].filter((e) => e.hidden);
+  for (const e of shut) e.hidden = false;
+  const reach = list.offsetTop + list.offsetHeight;
+  for (const e of shut) e.hidden = true;
+  return reach;
+}
+function fitLinkList() {
+  const list = linkPop.querySelector('.lk-pages');
+  if (!list || linkBound == null) return;
+  list.style.maxHeight = '';
+  const room = linkBound - linkPop.offsetTop - list.offsetTop;
+  if (!list.hidden && list.offsetHeight > room) list.style.maxHeight = `${Math.max(61, room)}px`;
 }
 // The field holds the focus on URL, the pill on Email and Phone (LINKMENU.json).
 function drawLinkPop(kind, href, newTab) {
@@ -6712,12 +6739,14 @@ function markLinkBar() {
 }
 // Which toolbar popover is open: 'pin', 'link' (the editor opened from the bar), 'primary' (the button style menu) or null.
 function barPopover() { return !$('pin-popover').hidden ? 'pin' : !linkPop.hidden && linkFromBar ? 'link' : !$('button-style-menu').hidden ? 'primary' : null; }
+// From the block panel the focus goes back to the control that opened it, as it does to the toolbar's button (linkOpener).
 function closeLinkToBar() {
-  const back = linkFromBar;
+  const back = linkFromBar, from = linkBack;
   closeLinkPopover();
   if (back) document.querySelector('#block-toolbar [data-tb="link"]')?.focus();
+  else if (from && !blockPanel.hidden) linkOpener(blockPanel, from)?.focus();
 }
-function openLinkPopover(b, place, target = null, fromBar = false) {
+function openLinkPopover(b, place, target = null, fromBar = false, back = null) {
   closeLinkPopover();
   const run = ++linkOthersRun;
   loadOtherPages(page, async (name) => (name ? pageStart(name) : demoModel())).then((list) => {
@@ -6727,6 +6756,7 @@ function openLinkPopover(b, place, target = null, fromBar = false) {
   linkTarget = target;
   linkPlace = place;
   linkFromBar = fromBar;
+  linkBack = back;
   linkSid = sel?.sid;
   linkPop.classList.toggle('is-md', !!target?.markdown || !!target?.atClose);
   linkPop.classList.remove('is-summary', 'is-box', 'tip-held');
@@ -6761,6 +6791,7 @@ function showLinkList(on) {
   };
   if (message) linkEmptyTimer = setTimeout(updateStatus, 300);
   else updateStatus();
+  fitLinkList();
   syncSuggest(input, list);
 }
 // A page from the list, by a press or by Enter on the one the arrow keys reached.
@@ -7442,7 +7473,7 @@ function openTextLink(btnEl) {
   if (!ed || !s0.rangeCount) return;
   const range = s0.getRangeAt(0).cloneRange();
   const a = fmt.linkAt(ed.ce, range);
-  openLinkPopover(B(ed.sid, ed.bid), (st) => { const r = btnEl.getBoundingClientRect(); return { left: Math.max(8, r.left + r.width / 2 - 160 - st.left), top: r.bottom + 10 - st.top }; }, {
+  openLinkPopover(B(ed.sid, ed.bid), (st) => { const r = btnEl.getBoundingClientRect(); return { left: Math.max(8, r.left + r.width / 2 - 160 - st.left), top: r.bottom + 10 - st.top, above: r.top - 10 - st.top }; }, {
     href: a ? a.getAttribute('href') : '',
     newTab: !!a && a.getAttribute('target') === '_blank',
     apply: (href) => {
