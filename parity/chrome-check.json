@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1502,
-  "total": 1502,
+  "pass": 1514,
+  "total": 1514,
   "results": [
     {
       "name": "text",
@@ -2550,11 +2550,11 @@
       "same": true
     },
     {
-      "name": "block tab: Tab again goes round to b",
+      "name": "block tab: Tab on the last (c) leaves the section: no block has the focus, c stays selected",
       "same": true
     },
     {
-      "name": "block tab: Shift+Tab: c",
+      "name": "block tab: Shift+Tab on the first (b) leaves the section: no block has the focus, b stays selected",
       "same": true
     },
     {
@@ -4307,6 +4307,54 @@
     },
     {
       "name": "keyboard route hint 390: a click selects with no hint",
+      "same": true
+    },
+    {
+      "name": "keys scout 6 1440: slice 3, Tab from the top of the page enters the canvas on a block, not on the site header's links; in Preview the header's links are Tab stops again",
+      "same": true
+    },
+    {
+      "name": "keys scout 6 1440: slice 4, Shift+Tab on the page's first selected block leaves the canvas for the top bar",
+      "same": true
+    },
+    {
+      "name": "keys scout 6 1440: slice 4, Tab on a section's last selected block selects and focuses the next section's first block",
+      "same": true
+    },
+    {
+      "name": "keys scout 6 1440: slice 2, Escape in the Block Editor opened by keys closes it with the focus back on its block, not on <body>",
+      "same": true
+    },
+    {
+      "name": "keys scout 6 1440: slice 8, Tab from a focused Form block goes past its fields, not into them",
+      "same": true
+    },
+    {
+      "name": "keys scout 6 1440: slice 8, Enter in a canvas form's field raises no 'invalid' (no browser bubble); in Preview its fields take Tab again",
+      "same": true
+    },
+    {
+      "name": "keys scout 6 390: slice 3, Tab from the top of the page enters the canvas on a block, not on the site header's links; in Preview the header's links are Tab stops again",
+      "same": true
+    },
+    {
+      "name": "keys scout 6 390: slice 4, Shift+Tab on the page's first selected block leaves the canvas for the top bar",
+      "same": true
+    },
+    {
+      "name": "keys scout 6 390: slice 4, Tab on a section's last selected block selects and focuses the next section's first block",
+      "same": true
+    },
+    {
+      "name": "keys scout 6 390: slice 2, Escape in the Block Editor opened by keys closes it with the focus back on its block, not on <body>",
+      "same": true
+    },
+    {
+      "name": "keys scout 6 390: slice 8, Tab from a focused Form block goes past its fields, not into them",
+      "same": true
+    },
+    {
+      "name": "keys scout 6 390: slice 8, Enter in a canvas form's field raises no 'invalid' (no browser bubble); in Preview its fields take Tab again",
       "same": true
     },
     {
