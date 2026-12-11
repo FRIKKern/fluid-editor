@@ -4,7 +4,10 @@
 // Introduce, Sell and Showcase with their categories, the current one dark and underlined),
 // view buttons and Close at the top right. Add Blank works. The oracle's section templates are
 // Squarespace content (O2): Introduce's categories, Images, Portfolio, Testimonials, Services, Videos, Menus, Charts,
-// Group Events and Donations hold templates of our own (section-templates.js, section-showcase.js, section-templates-more.js); the other categories hold empty tiles marked as not built. Saved
+// Group Events and Donations hold templates of our own (section-templates.js, section-showcase.js, section-templates-more.js). The
+// other five (Products, Content & Memberships, Scheduling, Calendar, Audio) stay in the list at the oracle's rows, but as plain
+// words marked none yet, not links (data-unbuilt, so the inventory skips them); one line under the list points to Add Blank
+// instead. Made with Classic Editor is plain words too: there is no Classic Editor here. Saved
 // lists the sections kept with Save Section, in this browser, each with Rename and Remove (saved-sections.js);
 // Download and Open file under the tiles carry the list to another browser as saved-sections.json;
 // the oracle's Saved was not opened. Other Pages, under Saved, copies a section from another page (page-sections.js).
@@ -74,8 +77,10 @@ export function addSectionPanelHtml(current = 'Intro', saved = [], size = 'mediu
   const finding = !(current === 'Saved' && searching), hits = finding && words(query).length ? templateHits(query, all) : null;
   const view = (v, label, icon) => `<button type="button" role="radio" class="as-view${v === size ? ' is-on' : ''}" aria-checked="${v === size}" aria-label="${label}" data-as-view="${v}">${svg(icon)}</button>`;
   const item = (label, extra = '') => `<a href="#" class="as-item${label === current ? ' is-on' : ''}" data-as-cat="${esc(label)}" aria-current="${label === current}">${esc(label)}</a>${extra}`;
-  const groups = ADD_SECTION_GROUPS.map(([g, cats]) => `<div class="as-group">${g}</div>${cats.map((c) => item(c)).join('')}`).join('');
-  const tiles = Array.from({ length: 4 }, (_, n) => `<div class="as-tile as-tile-${n % 2 ? 'tall' : 'wide'}" data-unbuilt></div>`).join('');
+  // A category with no templates of ours: its name where the oracle lists it, not a link, so neither Tab nor a press stops on it.
+  const none = (label) => `<span class="as-item as-none" data-unbuilt data-as-none="${esc(label)}">${esc(label)}<small>none yet</small></span>`;
+  const groups = ADD_SECTION_GROUPS.map(([g, cats]) => `<div class="as-group">${g}</div>${cats.map((c) => (hasTemplates(c) ? item(c) : none(c))).join('')}`).join('');
+  const empty = ADD_SECTION_GROUPS.some(([, cats]) => cats.some((c) => !hasTemplates(c)));
   return `<div class="as-dialog" role="dialog" aria-modal="true" aria-label="Add a Section">
     <h2 class="as-title">Add a Section</h2>
     <button type="button" class="as-close" data-as="close" aria-label="Close">${svg(X, 20)}</button>
@@ -86,13 +91,15 @@ export function addSectionPanelHtml(current = 'Intro', saved = [], size = 'mediu
       <a href="#" class="as-item as-saved${current === 'Saved' ? ' is-on' : ''}" data-as-cat="Saved" aria-current="${current === 'Saved'}">${svg(HEART)}Saved</a>
       ${item('Other Pages')}${gone.length ? item('Removed') : ''}
       ${groups}
-      <a href="#" class="as-classic" data-unbuilt role="button">Made with Classic Editor</a>
+      ${empty ? '<p class="as-none-note">None yet means no ready-made sections there. Add Blank gives you an empty section to build in.</p>' : ''}
+      <p class="as-classic" data-unbuilt>Sections made with Classic Editor can't be added here.</p>
       <span class="as-terms">AI Terms apply</span>
     </nav>
     ${hits ? hitsHtml(hits, size) : current === 'Other Pages' ? otherPagesHtml(otherPages) : current === 'Removed' && gone.length ? removedHtml(gone) : current === 'Saved'
     ? `<div class="as-templates">${removed != null ? `<div class="as-saved-undo" role="status"><span>Removed ${esc(removed)}</span><button type="button" class="as-saved-file-btn" data-as-undo>Undo</button></div>` : ''}${search}${list.length ? `<div class="as-saved-list">${list.map((x) => `<div class="as-saved-tile">${savedAddHtml(x)}<button type="button" class="as-saved-rename" data-as-rename="${esc(x.id)}" aria-label="Rename ${esc(x.name)}">${svg(PEN)}</button><button type="button" class="as-saved-remove" data-as-unsave="${esc(x.id)}" aria-label="Remove ${esc(x.name)} from Saved">${svg(X)}</button></div>`).join('')}</div>` : all.length ? '<p class="as-note" role="status">No saved sections match</p>' : '<p class="as-note">No saved sections yet. Save Section on a section keeps it here.</p>'}<div class="as-saved-file"><button type="button" class="as-saved-file-btn" data-as-file="download"${all.length ? '' : ' disabled'}>Download</button><button type="button" class="as-saved-file-btn" data-as-file="open">Open file</button><input type="file" accept=".json,application/json" data-as-file-input hidden></div></div>`
     : hasTemplates(current) ? templateTilesHtml(current, size)
-    : `<div class="as-templates" data-unbuilt title="Section templates are not built"><p class="as-note">Section templates are not built yet. Add Blank adds an empty section.</p><div class="as-grid is-${size}">${tiles}</div></div>`}
+    // Not reached from the list (those rows are not links); kept so a stray category name still says what to do.
+    : `<div class="as-templates as-none-pane"><p class="as-note">No ready-made sections for ${esc(current)} yet.</p><button type="button" class="as-saved-file-btn" data-as="blank">Add Blank</button></div>`}
   </div>`;
 }
 
