@@ -13,11 +13,13 @@ export const styleSearch = { query: '' };
 const TOP = ['Fonts', 'Colors', 'Buttons', 'Forms', 'Miscellaneous'];
 // Views whose rows hang on a pick made elsewhere (a theme, a form element, an assigned style), or that hold no named rows.
 const SKIP = new Set(['ButtonTier', 'ThemeRows', 'TypeSheet', 'FormColors', 'EditPalette', 'AssignRow', 'FormOption', 'FormFont']);
-// A row as subHtml draws it: a slider, a list, or a group of choices that store one key.
+// A row as subHtml draws it: a slider, a list, or a group of choices that store one key; and Fonts' Base Size, whose box
+// stores styles.base (scout 8: before, "size" found only Fonts > Buttons' Size).
 const ROW_MARKS = [
   /<div class="ss-slide"><span>([^<]+)<\/span><input type="text" data-ss-set="([^"]+)"/g,
   /<div class="ss-sel-row[^"]*"><span>([^<]+)<\/span><button type="button" class="ss-sel" data-ss-select="([^"]+)"/g,
   /role="(?:radio)?group" aria-label="([^"]+)"><button[^>]*data-ss-set="([^"]+)"/g,
+  /<div class="ss-base"><span>([^<]+)<\/span><input class="ss-(base)-in"/g,
 ];
 const trail = (view) => { const out = []; for (let v = view; v; v = SUB[v]?.[0]) out.unshift(SUB[v]?.[1] || v); return out; };
 const fold = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -67,9 +69,12 @@ export function styleSearchHtml(query = '', styles = null) {
 }
 
 // The box's keys and a hit's press. render draws the panel again. The hit's own data-ss-view opens the view through the
-// panel's click handler; this focuses and marks the row once that view is drawn.
+// panel's click handler; this focuses and marks the row once that view is drawn. Escape with words in the box (or on a hit)
+// empties it and shows the cards, the focus in the box, as Add a Section's search does; only the next Escape closes Site
+// Styles (ss-sheet.js leaves a prevented Escape alone). Closing Site Styles empties it too, so it never reopens on old hits.
 export function bindStyleSearch(panel, render) {
   const hits = () => [...panel.querySelectorAll('.ss-find-hit')];
+  new MutationObserver(() => { if (panel.hidden) styleSearch.query = ''; }).observe(panel, { attributes: true, attributeFilter: ['hidden'] });
   panel.addEventListener('input', (e) => {
     if (!e.target.matches?.('.ss-find-q')) return;
     const at = e.target.selectionStart;
@@ -79,6 +84,12 @@ export function bindStyleSearch(panel, render) {
   panel.addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
     const t = e.target, list = hits();
+    if (e.key === 'Escape' && styleSearch.query && t.matches?.('.ss-find-q, .ss-find-hit')) {
+      e.preventDefault(); e.stopPropagation();
+      styleSearch.query = ''; render();
+      panel.querySelector('.ss-find-q')?.focus({ preventScroll: true });
+      return;
+    }
     if (t.matches?.('.ss-find-q')) {
       if (e.key === 'Enter' && list[0]) { e.preventDefault(); list[0].click(); }
       else if (e.key === 'ArrowDown' && list[0]) { e.preventDefault(); list[0].focus(); }
@@ -94,9 +105,9 @@ export function bindStyleSearch(panel, render) {
     if (!key) return;
     styleSearch.query = ''; // back on the cards, the box is empty again
     setTimeout(() => {
-      const el = [...panel.querySelectorAll('[data-ss-set], [data-ss-select], [data-ss-fontrow], [data-pal-swatch]')].find((x) => (x.dataset.ssSet ?? x.dataset.ssSelect ?? x.dataset.ssFontrow ?? x.dataset.palSwatch) === key);
+      const el = [...panel.querySelectorAll('[data-ss-set], [data-ss-select], [data-ss-fontrow], [data-pal-swatch], .ss-base-in')].find((x) => (x.dataset.ssSet ?? x.dataset.ssSelect ?? x.dataset.ssFontrow ?? x.dataset.palSwatch ?? (x.matches('.ss-base-in') ? 'base' : null)) === key);
       if (!el) return;
-      const row = el.closest('.ss-slide, .ss-sel-row, [role="group"], [role="radiogroup"]') || el;
+      const row = el.closest('.ss-slide, .ss-sel-row, .ss-base, [role="group"], [role="radiogroup"]') || el;
       el.focus();
       row.classList.add('ss-found');
       setTimeout(() => row.classList.remove('ss-found'), 1600);
