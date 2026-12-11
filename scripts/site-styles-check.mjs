@@ -1268,6 +1268,31 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   }
 }
 
+// The focus going in and out of Site Styles' levels by keys (ours; scout 5 found Enter on a card's arrow or on Back redrew
+// the panel with the focus on <body>, at every level). Real key presses at 1440 by 900 (side panel) and 390 by 844 (sheet):
+// Enter on Fonts' arrow opens Fonts with the focus on its Back; Enter on Font Packs opens that with the focus on its Back;
+// Back by Enter returns to Fonts on Font Packs, then to Site Styles on Fonts' arrow; each with its ring.
+for (const [w, h] of [[1440, 900], [390, 844]]) {
+  const N = `levels by keys ${w}`;
+  viewport(S, w, h); goto(S, `${BASE}/index.html`); await pause(800);
+  evalJs(S, `(() => { localStorage.clear(); return 'true'; })()`);
+  goto(S, `${BASE}/index.html`); await pause(1500);
+  browser(S, 'click', '#site-styles-toggle'); await pause(300);
+  const at = () => evalJs(S, `(() => { const a = document.activeElement, P = document.getElementById('site-styles'), cs = getComputedStyle(a);
+    return JSON.stringify({ title: P.querySelector('.ss-title')?.textContent || null, focus: a === document.body ? 'body' : a.matches('[data-ss-back]') ? 'back' : a.dataset?.ssView ? 'open ' + a.dataset.ssView : (a.id || a.className || a.tagName),
+      inPanel: P.contains(a), ring: a.matches(':focus-visible') && cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0 }); })()`);
+  const enterOn = async (q) => { evalJs(S, `(() => { document.querySelector('#site-styles ${q}').focus(); return 'true'; })()`); browser(S, 'press', 'Enter'); await pause(300); return at(); };
+  const fonts = await enterOn('[data-ss-view="Fonts"]');
+  add(`${N}: Enter on Fonts' arrow opens Fonts with the focus on its Back, with a ring`, fonts.title === 'Fonts' && fonts.focus === 'back' && fonts.inPanel && fonts.ring, JSON.stringify(fonts));
+  const packs = await enterOn('[data-ss-view="FontPacks"]');
+  add(`${N}: Enter on Font Packs opens it with the focus on its Back, with a ring`, packs.title !== 'Fonts' && packs.focus === 'back' && packs.inPanel && packs.ring, JSON.stringify(packs));
+  browser(S, 'press', 'Enter'); await pause(300);
+  const up = at();
+  add(`${N}: Back by Enter returns to Fonts with the focus on Font Packs, with a ring`, up.title === 'Fonts' && up.focus === 'open FontPacks' && up.ring, JSON.stringify(up));
+  const top = await enterOn('[data-ss-back]');
+  add(`${N}: Back by Enter again returns to Site Styles with the focus on Fonts' arrow, with a ring`, top.title === 'Site Styles' && top.focus === 'open Fonts' && top.ring, JSON.stringify(top));
+}
+
 console.log(`Site Styles: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/site-styles-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails }, null, 2)}\n`);
 if (!total || pass !== total) process.exit(1);

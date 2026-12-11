@@ -9871,6 +9871,15 @@ $('site-styles-toggle').addEventListener('click', (e) => {
   setSiteStyles(on);
   if (on && !e.detail && !ssSheet.sheet) siteStyles.querySelector('[data-ss="close"]')?.focus({ preventScroll: true });
 });
+// By keys (a click with no pointer, detail 0) the focus stays in Site Styles as it goes in and out of a level (scout 5; before,
+// the redraw dropped it on <body> at every level): a level opened puts it on its Back; Back puts it on the control that opened
+// the level left, else on the level's own Back, else on Close. ssOpeners: each level's opener, by its data-ss-* attributes.
+const ssOpeners = {};
+function ssKeyFocus(e, left) {
+  if (e.detail) return;
+  const from = left && ssOpeners[left] && siteStyles.querySelector(ssOpeners[left]);
+  (from || siteStyles.querySelector('[data-ss-back]') || siteStyles.querySelector('[data-ss="close"]'))?.focus();
+}
 siteStyles.addEventListener('click', (e) => {
   if (e.target.closest('[data-ss="close"]')) { setSiteStyles(false); return; }
   const styleFile = e.target.closest('[data-ss-file]');
@@ -9893,7 +9902,7 @@ siteStyles.addEventListener('click', (e) => {
   const open = e.target.closest('[data-ss-view]');
   if (open || e.target.closest('[data-ss-back]')) { ssPackQuery = ''; ssThemeList = false; ssCopyList = false; ssCopyNote = ''; ssTierFont = false; closeDotPop(); closeFontList(); pal.list = false; }
   // Edit Color Theme's back goes to Site Styles' Colors, not to the section panel it was opened from (CAP-DIVSHAPES.json).
-  if (ssView === 'ColorTheme' && e.target.closest('[data-ss-back]')) { ssView = 'Colors'; ssSelect = null; renderSsPanel(); siteStyles.scrollTop = 0; return; }
+  if (ssView === 'ColorTheme' && e.target.closest('[data-ss-back]')) { ssView = 'Colors'; ssSelect = null; renderSsPanel(); siteStyles.scrollTop = 0; ssKeyFocus(e, 'ColorTheme'); return; }
   if (e.target.closest('[data-ss-help]')) { ssHelp = !ssHelp; renderSsPanel(); return; }
   if (e.target.closest('[data-ss-theme-list]')) { ssThemeList = !ssThemeList; renderSsPanel(); return; }
   if (e.target.closest('[data-ss-row-changed]')) { ssRowChanged = !ssRowChanged; renderSsPanel(); return; }
@@ -9971,11 +9980,13 @@ siteStyles.addEventListener('click', (e) => {
   if (open || e.target.closest('[data-ss-back]')) {
     closeStylePopover();
     ssSelect = null; ssHelp = false;
-    const back = !open && ssView === ssSheetBack ? 'TypeSheet' : null;
+    const back = !open && ssView === ssSheetBack ? 'TypeSheet' : null, left = ssView;
     ssView = open ? open.dataset.ssView : back || (SS_SUB[ssView]?.[0] ?? null);
     ssSheetBack = open?.hasAttribute('data-ss-sheet') ? ssView : null;
+    if (open) ssOpeners[ssView] = [...open.attributes].filter((a) => a.name.startsWith('data-ss-')).map((a) => `[${a.name}="${CSS.escape(a.value)}"]`).join('');
     renderSsPanel();
     siteStyles.scrollTop = 0;
+    ssKeyFocus(e, open ? null : left);
     return;
   }
   const step = e.target.closest('[data-ss-base]');
@@ -10978,7 +10989,14 @@ addSectionPanel.addEventListener('click', (e) => {
     closeAddSection(false);
     commit(before, label);
     renderAll();
-    feEl(s.id)?.closest('section')?.scrollIntoView({ block: 'center' });
+    const el = feEl(s.id)?.closest('section');
+    el?.scrollIntoView({ block: 'center' });
+    // The focus goes to the new section, with its ring, by mouse or keys (scout 5; before, it fell to <body>): its first block
+    // shown in this view, else its first button shown (an empty section's Add Block or Pick a Layout), else the canvas.
+    const shown = (q) => [...(el?.querySelectorAll(q) || [])].find((x) => x.getClientRects().length);
+    const to = shown('.fe-block[tabindex="0"]') || shown('button');
+    frame.focus({ preventScroll: true });
+    to?.focus({ preventScroll: true, focusVisible: true });
   };
   if (a.dataset.as === 'blank' && addSectionAt) insert(blankSection(newId()), 'Added a blank section');
   // A template (section-templates.js): its blocks with new ids, one undo step named after it.
