@@ -3,7 +3,7 @@
 // View kept the desktop panel (blank-hint.js) under the note. At 390 by 844 and 375 by 667, the page opened at 1440 and the
 // window narrowed: the blank section shows one card, which says blocks are added in Desktop view and that it needs a wider
 // window, its one button Pick a Layout; no Switch to Desktop, and each button shown is what a press at its centre reaches.
-// A real press on Pick a Layout opens Add a Section inside the stage; a layout picked takes the section's place, with blocks
+// A real press on Pick a Layout opens Add a Section inside the window (a sheet over it at this width); a layout picked takes the section's place, with blocks
 // and no note. By the keyboard, Tab from the section's block above reaches Pick a Layout with a visible ring, and Enter opens
 // Add a Section. At 1440 the blank section shows the desktop panel's three buttons and no note, and Mobile View picked there
 // still offers Switch to Desktop.
@@ -23,7 +23,7 @@ const READ = `(async () => { const f = document.getElementById('site-frame'), W 
     return { label: b.textContent, act: b.dataset.phoneEmptyAct || b.dataset.blankHint, hit: !!hit && (hit === b || b.contains(hit)), box: box(b, fr.left, fr.top) }; }) : [];
   const p = document.getElementById('add-section-panel');
   return JSON.stringify({ bp: fe.bp, sec: !!sec, note: sec ? sec.querySelector('.fe-phone-empty-text')?.textContent || null : null, notes: sec ? [...sec.querySelectorAll('.fe-phone-empty')].filter(seen).length : 0,
-    panel: sec ? [...sec.querySelectorAll('.blank-hint')].filter(seen).length : 0, buttons, addSection: p.hidden ? null : box(p), stage: box(document.getElementById('stage')),
+    panel: sec ? [...sec.querySelectorAll('.blank-hint')].filter(seen).length : 0, buttons, addSection: p.hidden ? null : box(p), stage: box(document.getElementById('stage')), win: [0, 0, innerWidth, innerHeight],
     ids: fe.model.sections.map((s) => s.id), counts: fe.model.sections.map((s) => s.blocks.length) }); })()`;
 const inside = (a, b) => !!a && !!b && a[0] >= b[0] - 0.5 && a[2] <= b[2] + 0.5 && a[1] >= b[1] - 0.5 && a[3] <= b[3] + 0.5;
 const WORDS = 'Blocks are added in Desktop view, which needs a wider window';
@@ -59,8 +59,8 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
     // A real press on Pick a Layout: Add a Section inside the stage; the first layout picked takes the section's place.
     await press(r.buttons[0]?.box || [0, 0, 0, 0]);
     const open = evalJs(S, READ);
-    add(`phone empty ${w}: a real press on Pick a Layout opens Add a Section inside the stage, the view still Mobile View`,
-      open.bp === 'mobile' && !!open.addSection && inside(open.addSection, open.stage), JSON.stringify({ bp: open.bp, addSection: open.addSection, stage: open.stage }));
+    add(`phone empty ${w}: a real press on Pick a Layout opens Add a Section inside the window, the view still Mobile View`,
+      open.bp === 'mobile' && !!open.addSection && inside(open.addSection, open.win), JSON.stringify({ bp: open.bp, addSection: open.addSection, win: open.win }));
     evalJs(S, `(() => { const p = document.getElementById('add-section-panel'); p.querySelector('[data-as-template]')?.click(); return 1; })()`); await pause(700);
     const after = evalJs(S, READ);
     const notes = evalJs(S, `(() => [...document.getElementById('site-frame').contentDocument.querySelectorAll('.fe-phone-empty, .blank-hint')].filter((e) => e.getClientRects().length).length)()`);
@@ -81,7 +81,7 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
     add(`phone empty ${w}: Tab from the block above reaches Pick a Layout, with a visible ring`, keyed === 'a' && at?.btn === 'Pick a Layout' && at.ring, JSON.stringify({ keyed, at }));
     browser(S, 'press', 'Enter'); await pause(600);
     const entered = evalJs(S, READ);
-    add(`phone empty ${w}: Enter on it opens Add a Section`, !!entered.addSection && inside(entered.addSection, entered.stage), JSON.stringify({ addSection: entered.addSection, stage: entered.stage }));
+    add(`phone empty ${w}: Enter on it opens Add a Section inside the window`, !!entered.addSection && inside(entered.addSection, entered.win), JSON.stringify({ addSection: entered.addSection, win: entered.win }));
     browser(S, 'press', 'Escape'); await pause(300);
   }
   viewport(S, 1600, 1000);
