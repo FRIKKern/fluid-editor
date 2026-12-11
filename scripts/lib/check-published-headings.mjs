@@ -34,7 +34,8 @@ function page(rows, hash = '', inEditor = false) {
       const on = new Set();
       return { setAttribute() {}, addEventListener() {}, style: {},
         classList: { contains: (c) => on.has(c), add: (c) => on.add(c), remove: (c) => on.delete(c) },
-        getBoundingClientRect() { return { right: this.parent?.linkRight ?? 0 }; } };
+        // Moved left of its heading (fe-hlink-in), it ends at the heading's left, 22 in.
+        getBoundingClientRect() { return on.has('fe-hlink-in') ? { left: 4, right: 22 } : { left: 0, right: this.parent?.linkRight ?? 0 }; } };
     },
     documentElement: { style: { setProperty() {} }, clientWidth: 390 },
     head: { append() {} },
@@ -103,9 +104,9 @@ export function checkPublishedHeadings(html) {
   const phone = page([['h2', 'Move and resize', '', 'block', 424], ['h2', 'Short', '', 'block', 200], ['h3', 'Edge', '', 'block', 390]]);
   const flows = phone.nodes.map((node) => !!node.querySelector('.fe-hlink')?.classList.contains('fe-hlink-in'));
   query(flows.join() === 'true,false,false',
-    "a heading's '#' that would end past the window's right edge flows after its words, so it wraps with them; one inside the window stays placed");
-  query(HEADING_LINKS_SCRIPT.includes('.fe-hlink.fe-hlink-in{position:static;display:inline-block}'),
-    "the flowing '#' is static and inline, in the published heading-link style");
+    "a heading's '#' that would end past the window's right edge moves left of the heading; one inside the window stays placed");
+  query(HEADING_LINKS_SCRIPT.includes('.fe-hlink.fe-hlink-in{right:100%;top:0;') && !/fe-hlink-in\{[^}]*position:static/.test(HEADING_LINKS_SCRIPT),
+    "the moved '#' stays absolutely placed (no heading wraps or moves), ending at the heading's left edge");
   const editor = page([['h5', 'Editor only']], '', true);
   query(idsOf(editor.nodes) === '', 'the editor frame receives no published heading IDs');
   return errors;

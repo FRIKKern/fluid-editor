@@ -6,8 +6,9 @@
 //   'Layers · Section 1 of 8' beside them is not cut;
 // - Site Styles at 390: Miscellaneous, Links and Custom CSS are 44 px tall (were 16), and the cards end where the sheet's
 //   rows end (were 72 px short of it);
-// - the published page at 390: every heading's '#' (Copy link) ends inside the window, wrapping with its heading's words
-//   (was cut off at the right edge); at 1440 none flows, so no heading moves.
+// - the published page at 390: every heading's '#' (Copy link) lies inside the window (was cut off at the right edge;
+//   one that would be hangs left of its heading), still absolutely placed, so each heading is as tall as with no '#'
+//   (J13 and Y5 hold the page to that); at 1440 none moves.
 // The stylesheet half: scripts/cases/chrome/scout7-fit.mjs.
 import { BASE } from '../../lib/base.mjs';
 
@@ -85,15 +86,20 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
     const hl = read(`(() => {
       const edge = document.documentElement.clientWidth;
       const all = [...document.querySelectorAll('.fe-hlink')].map((b) => { const q = b.getBoundingClientRect(), h = b.closest('.fe-hlink-h');
-        return { words: h.textContent.trim().slice(0, 30), right: Math.round(q.right), flows: b.classList.contains('fe-hlink-in'), pos: getComputedStyle(b).position }; });
-      return JSON.stringify({ edge, all, past: all.filter((b) => b.right > edge), flowing: all.filter((b) => b.flows).length });
+        return { words: h.textContent.trim().slice(0, 30), left: Math.round(q.left), right: Math.round(q.right), moved: b.classList.contains('fe-hlink-in'), pos: getComputedStyle(b).position }; });
+      // Each heading's height with the buttons, then with them taken out of the drawing: equal when no '#' moved a word.
+      const heads = [...document.querySelectorAll('.fe-hlink-h')], tall = () => heads.map((h) => Math.round(h.getBoundingClientRect().height));
+      const withLinks = tall(), hide = document.createElement('style'); hide.textContent = '.fe-hlink{display:none!important}'; document.head.append(hide);
+      const without = tall(); hide.remove();
+      return JSON.stringify({ edge, all, past: all.filter((b) => b.right > edge || b.left < 0), moved: all.filter((b) => b.moved).length,
+        grew: heads.map((h, i) => withLinks[i] !== without[i] ? h.textContent.trim().slice(0, 30) : null).filter(Boolean) });
     })()`);
     if (w < 768) {
-      add('scout7 published 390: every heading\'s Copy link # ends inside the window, a flowing one static after its words',
-        hl.all.length > 0 && hl.past.length === 0 && hl.all.every((b) => b.flows === (b.pos === 'static')), JSON.stringify(hl));
+      add('scout7 published 390: every heading\'s Copy link # lies inside the window, absolutely placed, no heading taller for it',
+        hl.all.length > 0 && hl.moved > 0 && hl.past.length === 0 && hl.all.every((b) => b.pos === 'absolute') && hl.grew.length === 0, JSON.stringify(hl));
     } else {
-      add('scout7 published 1440: no heading\'s # flows; each is placed after its words as before, inside the window',
-        hl.all.length > 0 && hl.flowing === 0 && hl.past.length === 0 && hl.all.every((b) => b.pos === 'absolute'), JSON.stringify(hl));
+      add('scout7 published 1440: no heading\'s # moves; each is placed after its words as before, inside the window',
+        hl.all.length > 0 && hl.moved === 0 && hl.past.length === 0 && hl.all.every((b) => b.pos === 'absolute') && hl.grew.length === 0, JSON.stringify(hl));
     }
   }
   viewport(S, 1600, 1000);
