@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1586,
-  "total": 1586,
+  "pass": 1635,
+  "total": 1635,
   "results": [
     {
       "name": "text",
@@ -3234,6 +3234,146 @@
       "same": true
     },
     {
+      "name": "contact scout 8: slice 1, the importer reads a button that holds its label twice (\"SendSend\") once: Send; Sign Up stays Sign Up",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 1440: slice 1, the Contact form's button reads Send, once",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 1440: slice 4, a field focused by Tab has a 2px ring in the text colour outside its edge, 3:1 or more on its section",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 1440: slice 4, the field keeps the accent edge under the ring, the ring is not clipped and nothing covers the field",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 1440: slice 4, a checkbox focused by Tab has a 2px ring in the text colour outside its accent circle",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 1440: slice 4, a checkbox focused by a press shows the accent circle alone, as the oracle",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 1440: slice 2, Send with the fields empty: the first field held back has the focus, inside the window with its line under it",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 1440: slice 2, nothing covers the focused field",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 1440: slice 2, Send with the fields empty, pressed while the page still glides to Send: the first field held back has the focus, inside the window with its line under it",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 1440: slice 2, nothing covers the focused field, pressed while the page still glides to Send",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 1440: slice 2, asked for less motion the first field held back is in the window at once, no glide",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 1440: slice 3, at 1440 the header stays a row over the first section: no menu button, no panel, its links shown",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390: slice 1, the Contact form's button reads Send, once",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390: slice 4, a field focused by Tab has a 2px ring in the text colour outside its edge, 3:1 or more on its section",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390: slice 4, the field keeps the accent edge under the ring, the ring is not clipped and nothing covers the field",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390: slice 4, a checkbox focused by Tab has a 2px ring in the text colour outside its accent circle",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390: slice 4, a checkbox focused by a press shows the accent circle alone, as the oracle",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390: slice 2, Send with the fields empty: the first field held back has the focus, inside the window with its line under it",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390: slice 2, nothing covers the focused field",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390: slice 2, Send with the fields empty, pressed while the page still glides to Send: the first field held back has the focus, inside the window with its line under it",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390: slice 2, nothing covers the focused field, pressed while the page still glides to Send",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390: slice 2, asked for less motion the first field held back is in the window at once, no glide",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390: slice 3, Enter on Open Menu opens a panel over the whole window, in the first section's background, opaque",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390: slice 3, nothing of the page shows over or through the open menu",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390: slice 3, every row of the open menu is at least 44 tall, none meets another, each reachable by a press",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390: slice 3, the open menu's links read at 4.5:1 or more on its background",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390: slice 3, the open menu takes the focus on its first link, and Tab and Shift+Tab go round inside it",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390: slice 3, Escape closes the menu, gives the focus back to Open Menu and lets the page go",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390 dark: slice 3, Enter on Open Menu opens a panel over the whole window, in the first section's background, opaque",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390 dark: slice 3, nothing of the page shows over or through the open menu",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390 dark: slice 3, every row of the open menu is at least 44 tall, none meets another, each reachable by a press",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390 dark: slice 3, the open menu's links read at 4.5:1 or more on its background",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390 dark: slice 3, the open menu takes the focus on its first link, and Tab and Shift+Tab go round inside it",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390 dark: slice 3, Escape closes the menu, gives the focus back to Open Menu and lets the page go",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390 dark: slice 4, on a dark section a field focused by Tab has its 2px ring at 3:1 or more, the accent edge kept",
+      "same": true
+    },
+    {
       "name": "empty image + 1440: the Image panel's Add an Image opens an image file input (what the + matches)",
       "same": true
     },
@@ -5431,6 +5571,62 @@
     },
     {
       "name": "scout 6 names 390: typing a Title takes the note away",
+      "same": true
+    },
+    {
+      "name": "Check Page image with no picture 1440: Check Page lists it, naming the block and its section, the focus on its row",
+      "same": true
+    },
+    {
+      "name": "Check Page image with no picture 1440: Enter on the row selects the Image and focuses Add an Image, in view and on top",
+      "same": true
+    },
+    {
+      "name": "Check Page image with no picture 390: Check Page lists it, naming the block and its section, the focus on its row",
+      "same": true
+    },
+    {
+      "name": "Check Page image with no picture 390: Enter on the row selects the Image and focuses Add an Image, in view and on top, Check Page closed",
+      "same": true
+    },
+    {
+      "name": "Other Pages words 1440: the Contact section reads \"Let’s connect. email@example.com (555) 555-5555\", no address glued to the next line",
+      "same": true
+    },
+    {
+      "name": "Other Pages words 390: the Contact section reads \"Let’s connect. email@example.com (555) 555-5555\", no address glued to the next line",
+      "same": true
+    },
+    {
+      "name": "Save Section box 1440: Tab out of the box closes it and saves nothing",
+      "same": true
+    },
+    {
+      "name": "Save Section box 1440: Save Section again shows the name typed before",
+      "same": true
+    },
+    {
+      "name": "Save Section box 1440: Escape closes it and forgets the typed name",
+      "same": true
+    },
+    {
+      "name": "Save Section box 1440: asked about a taken name, a press in the canvas closes the box and Saved stays as it was",
+      "same": true
+    },
+    {
+      "name": "Save Section box 390: Tab out of the box closes it and saves nothing",
+      "same": true
+    },
+    {
+      "name": "Save Section box 390: Save Section again shows the name typed before",
+      "same": true
+    },
+    {
+      "name": "Save Section box 390: Escape closes it and forgets the typed name",
+      "same": true
+    },
+    {
+      "name": "Save Section box 390: asked about a taken name, a press in the canvas closes the box and Saved stays as it was",
       "same": true
     },
     {
