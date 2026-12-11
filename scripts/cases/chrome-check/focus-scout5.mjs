@@ -1,6 +1,7 @@
 // Scout 5's keyboard focus (ours, none read on the oracle), at 1440 and 390 wide, by real key presses:
 // - Add a Section: a section added by Enter on a tile, or by a real press on one, gives the focus to the new section's first
-//   block, its ring drawn (:focus-visible, and the J12 hover ring on that block); before, the focus fell to <body> and the next Tab started at Save.
+//   block, its ring drawn (:focus-visible, and the J12 hover ring on that block); a blank section gives it to its first
+//   button (Add Block, or Pick a Layout in Mobile View); before, the focus fell to <body> and the next Tab started at Save.
 // - The Pages menu, its Start from step and the Sections list: the row with the keyboard focus has a ring, not only the
 //   hover grey, so it no longer looks the same as the hovered row.
 // - The link editor: its address field with the focus rings its grey row.
@@ -67,6 +68,20 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
     add(`${N}: a section added by a press gives the focus to its first block, ring drawn`,
       pressed.closed && pressed.top === 'frame' && pressed.isNew && pressed.first && pressed.keyed && pressed.ring, JSON.stringify(pressed));
     shot('addsec-press');
+
+    // Empty: a Blank section added by Enter gives the focus to its first button shown (desktop: the empty panel's Add Block;
+    // Mobile View: its Pick a Layout), ring drawn.
+    open();
+    await addSection();
+    was = ids();
+    read(`document.querySelector('#add-section-panel [data-as="blank"]').focus()`);
+    press('Enter');
+    await pause(500);
+    const blank = read(`(() => { ${RING} const f = document.getElementById('site-frame'), a = f.contentDocument.activeElement, id = a?.closest?.('section[data-section-id]')?.dataset.sectionId;
+      return { top: document.activeElement === f, isNew: !!id && !${JSON.stringify(was)}.includes(id), button: a?.tagName === 'BUTTON' ? a.textContent.trim() : (a?.className || a?.tagName || null), ring: ring(a) }; })()`);
+    add(`${N}: a blank section added by Enter gives the focus to its first button, ring drawn`,
+      blank.top && blank.isNew && (blank.button === 'Add Block' || blank.button === 'Pick a Layout') && blank.ring, JSON.stringify(blank));
+    shot('addsec-blank');
 
     // The Pages menu by keys: the page being edited has the focus, ArrowUp moves it to Home; the focused row has a ring and
     // the hovered one (pointer over the demo's row) none.
