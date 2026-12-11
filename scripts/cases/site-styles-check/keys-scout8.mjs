@@ -30,9 +30,11 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
   const read = (sel) => evalJs(S, READ(sel));
   const press = async (...keys) => { for (const k of keys) browser(S, 'press', k); await pause(250); };
   const focus = (sel, select = false) => evalJs(S, `(() => { const e = document.querySelector('#site-styles ${sel}'); e?.focus(); ${select ? 'e?.select?.();' : ''} return !!e; })()`);
-  // Opened by Enter on the top bar's button, as a keyboard author does; closed by Done (390) or Close (1440).
-  const openSs = async () => { evalJs(S, `document.getElementById('site-styles-toggle').focus()`); await press('Enter'); };
-  const shut = async () => { evalJs(S, `[...document.querySelectorAll('#site-styles .ss-done, #site-styles [data-ss="close"]')].find((b) => b.getClientRects().length)?.focus()`); await press('Enter'); };
+  // Opened by Enter on the top bar's button, as a keyboard author does; closed by Done (390) or Close (1440). Each only when
+  // needed, so a row that failed before (on main: an Escape that closed the panel) leaves the next row its own start.
+  const shown = () => evalJs(S, `!document.getElementById('site-styles').hidden`);
+  const openSs = async () => { if (shown()) return; evalJs(S, `document.getElementById('site-styles-toggle').focus()`); await press('Enter'); };
+  const shut = async () => { if (!shown()) return; evalJs(S, `[...document.querySelectorAll('#site-styles .ss-done, #site-styles [data-ss="close"]')].find((b) => b.getClientRects().length)?.focus()`); await press('Enter'); };
   const into = async (...views) => { for (const v of views) { focus(`[data-ss-view="${v}"]`); await press('Enter'); } };
   const again = async (...views) => { await shut(); await openSs(); await into(...views); };
 
@@ -84,7 +86,7 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
       up2.open && up2.title === 'Site Styles' && on(up2) && !gone.open && gone.is, JSON.stringify({ up2, gone }));
 
     // Colors > Dark preview, on and off by Enter.
-    await openSs(); await into('Colors');
+    await shut(); await openSs(); await into('Colors');
     focus('[data-ss-dark-preview]'); await press('Enter');
     const dark = read('[data-ss-dark-preview]');
     shot('dark-preview');
@@ -106,7 +108,7 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
     add(`${N}: Escape in Back to Top goes back to Miscellaneous, the focus on Back to Top`, bttUp.open && bttUp.title === 'Miscellaneous' && on(bttUp), JSON.stringify(bttUp));
 
     // Search styles: Escape empties the box first (words with hits, words with none, a hit focused), then closes.
-    await shut(); await openSs();
+    await shut(); await openSs(); evalJs(S, `(() => { const q = document.querySelector('#site-styles .ss-find-q'); if (q?.value) { q.value = ''; q.dispatchEvent(new Event('input', { bubbles: true })); } return 1; })()`);
     focus('.ss-find-q'); await press('s', 'i', 'z', 'e');
     const found = read('.ss-find-q');
     add(`${N}: Search styles "size" lists Fonts > Base Size first`, found.hits.length >= 2 && /^Base Size/.test(found.hits[0]) && found.hits[0].includes('Fonts'), JSON.stringify(found));
@@ -127,7 +129,8 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
     add(`${N}: Escape on "No matching styles" or on a focused hit empties the box, the focus in the box`,
       nothing.none && nothingGone.open && nothingGone.words === '' && nothingGone.cards && on(nothingGone) && onHit.is && hitGone.open && hitGone.words === '' && on(hitGone),
       JSON.stringify({ nothing, nothingGone, onHit, hitGone }));
-    await press('s', 'i', 'z', 'e', 'Escape', 'Escape');
+    await shut(); await openSs();
+    focus('.ss-find-q'); await press('s', 'i', 'z', 'e', 'Escape', 'Escape');
     const closed = read('#site-styles-toggle');
     await openSs();
     const back = read();
@@ -135,7 +138,7 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
       !closed.open && closed.is && back.open && back.words === '' && !back.hits.length && back.cards, JSON.stringify({ closed, back }));
 
     // The Base Size hit: Enter in the box opens Fonts with Base Size's box focused.
-    focus('.ss-find-q'); await press('b', 'a', 's', 'e', 'Enter'); await pause(300);
+    await openSs(); focus('.ss-find-q', true); await press('b', 'a', 's', 'e', 'Enter'); await pause(300);
     const hit = read('.ss-base-in');
     add(`${N}: Search styles "base" and Enter opens Fonts with Base Size's box focused`, hit.title === 'Fonts' && on(hit), JSON.stringify(hit));
     shot('search-base-hit');
