@@ -24,6 +24,12 @@ export function pickedWidth() {
   try { const w = Number(sessionStorage.getItem(KEY)); return PHONE_WIDTHS.includes(w) ? w : null; } catch { return null; }
 }
 
+// The width the phone canvas is drawn at: the pick, or the stage's width when that is narrower (the frame shrinks to it).
+// Preview's Rotate draws it sideways at its own width, so the chip keeps the pick there.
+export function phoneDrawnWidth(pick, room, sideways = false) {
+  return room > 0 && room < pick && !sideways ? Math.round(room) : pick;
+}
+
 function stored() {
   try { const w = Number(sessionStorage.getItem(KEY)); return PHONE_WIDTHS.includes(w) ? w : DEFAULT; } catch { return DEFAULT; }
 }
@@ -66,6 +72,7 @@ export function bindPhoneWidth({ stage, redraw }) {
   const frame = stage.querySelector('#site-frame');
   // Over the canvas, under the section chrome and the toolbar; it moves with the canvas's scroll.
   const placeFold = () => {
+    name();
     // No room right of the phone (a narrow window, view-fit.js): the chip comes inside, top left, as the Desktop width chip.
     const fq = frame?.getBoundingClientRect(), sq = stage.getBoundingClientRect();
     box.classList.toggle('is-inside', !!fq && !box.hidden && fq.right - sq.left + 22 + box.offsetWidth + 8 > sq.width);
@@ -85,14 +92,24 @@ export function bindPhoneWidth({ stage, redraw }) {
   frame?.addEventListener('load', () => { watchFrame(); placeFold(); });
   if (frame?.contentDocument?.readyState === 'complete' && frame.contentDocument.URL !== 'about:blank') watchFrame();
   window.addEventListener('resize', placeFold);
+  new window.ResizeObserver(() => name()).observe(stage); // a side panel opening narrows the stage too
   new MutationObserver(placeFold).observe(document.body, { attributes: true, attributeFilter: ['class'] }); // Preview
   new MutationObserver(placeFold).observe(stage, { attributes: true, attributeFilter: ['class'] }); // Rotate (preview-device.js)
 
+  // The chip names the width the author sees: the pick, or the stage's own width when the window is narrower than it
+  // (the frame shrinks to the stage, so at a 390 window a kept 428 is drawn 390 wide). The pick stays kept for a wider window.
+  const drawnWidth = () => phoneDrawnWidth(width, stage.clientWidth, stage.classList.contains('is-sideways'));
+  const name = () => {
+    const w = drawnWidth();
+    if (chip.textContent === `${w} px`) return;
+    chip.textContent = `${w} px`;
+    chip.setAttribute('aria-label', `Phone width, ${w} px`);
+    for (const o of options) o.setAttribute('aria-selected', String(Number(o.dataset.w) === w));
+  };
   const draw = () => {
     stage.style.setProperty('--phone-width', `${width}px`);
-    chip.textContent = `${width} px`;
-    chip.setAttribute('aria-label', `Phone width, ${width} px`);
-    for (const o of options) o.setAttribute('aria-selected', String(Number(o.dataset.w) === width));
+    chip.textContent = '';
+    name();
   };
   const close = (focusChip) => {
     if (list.hidden) return;
@@ -103,7 +120,7 @@ export function bindPhoneWidth({ stage, redraw }) {
   const open = () => {
     list.hidden = false;
     chip.setAttribute('aria-expanded', 'true');
-    (options.find((o) => Number(o.dataset.w) === width) || options[0]).focus();
+    (options.find((o) => Number(o.dataset.w) === drawnWidth()) || options[0]).focus();
   };
   const pick = (w) => {
     close(true);

@@ -7,6 +7,9 @@
   color-scheme: light;
 }
 * { box-sizing: border-box; }
+/* Every placeholder in the editor's own panels reads at 4.5:1 or more against its field (ours, WCAG 1.4.3): --muted is 4.76:1
+   on #f2f2f2, the darkest field ground, and 5.33:1 on white. A rule of its own below keeps the same colour. */
+::placeholder { color: var(--muted); opacity: 1; }
 html, body { margin: 0; height: 100%; }
 body {
   display: flex; flex-direction: column;
@@ -2143,7 +2146,7 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .bp-soc-thick input[type="range"] { position: absolute; left: 0; top: 56px; width: 276px; margin: 0; accent-color: #0e0e0e; }
 .bp-soc-thick + .bp-soccap { margin-top: 23px; }
 .bp-socf { display: block; box-sizing: border-box; width: 276px; height: 44px; padding: 0; border: 0; border-bottom: 1px solid #e7e7e7; border-radius: 0; background: none; color: #0e0e0e; font: inherit; outline: none; }
-.bp-socf::placeholder { color: #8a8a8a; }
+.bp-socf::placeholder { color: var(--muted); }
 .bp-soc-row { position: relative; height: 56px; box-sizing: border-box; margin: 0 -22px; border-bottom: 1px solid #e7e7e7; cursor: pointer; }
 .sp-body > .bp-soc-row:first-child { margin-top: -8px; }
 .bp-soc-grip { position: absolute; left: 7px; top: 22px; }
@@ -2501,7 +2504,7 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .bp-lb-text + .sp-row { min-height: 48px; box-sizing: border-box; margin-bottom: -5px; }
 .bp-lb-text > .sp-label { flex: 0 0 105px; }
 .bp-lb-text > input { flex: 1; min-width: 0; height: 44px; padding: 0; border: 0; outline: 0; background: none; font: inherit; color: inherit; }
-.bp-lb-text > input::placeholder { color: #8c8c8c; }
+.bp-lb-text > input::placeholder { color: var(--muted); }
 .bp-fih-row { display: flex; align-items: center; width: calc(100% + 12px); height: 45px; margin: 0 -6px; padding: 0 6px; border: 0; border-bottom: 1px solid #e6e6e6; background: none; font: inherit; color: inherit; cursor: pointer; text-align: left; }
 .bp-fih-row > span { flex: 1; }
 .bp-fih-row > em { margin-right: 8px; font-style: normal; color: #6b6b6b; }
@@ -2714,7 +2717,7 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .bp-fu-cap { height: 20px; margin-bottom: -2px; color: #666; font-size: 11px; line-height: 20px; letter-spacing: .55px; text-transform: uppercase; }
 .bp-fu-box { display: block; box-sizing: border-box; height: 44px; margin-bottom: 10px; padding: 11px; background: #f2f2f2; line-height: 22px; }
 .bp-fu-box input { display: block; width: 100%; height: 22px; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; }
-.bp-fu-box input::placeholder { color: #8c8c8c; }
+.bp-fu-box input::placeholder { color: var(--muted); }
 .bp-fu-sub { margin: 28px 0 0; color: #666; font-size: 11px; font-weight: 500; line-height: 16px; letter-spacing: .75px; text-transform: uppercase; }
 .bp-fu-row { display: flex; align-items: center; box-sizing: border-box; width: 288px; height: 66px; margin: 0 0 1px; padding: 0; border: 0; border-bottom: 1px solid #e7e7e7; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .bp-fu-ic { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-right: 11px; background: #f2f2f2; }
@@ -2885,7 +2888,7 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .bp-code.is-look textarea { position: absolute; inset: 0; z-index: 1; box-sizing: border-box; width: 100%; height: 100%; color: transparent; caret-color: #0e0e0e; scrollbar-width: none; }
 /* A focused editor's corners: one dark pixel each at three of them, what's left of an outline (CAP-T10SCORE3.json). */
 .bp-code.is-look:focus-within::after { content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none; background: linear-gradient(rgb(157, 157, 157), rgb(157, 157, 157)) 0 0 / 1px 1px no-repeat, linear-gradient(rgb(104, 104, 104), rgb(104, 104, 104)) 100% 0 / 1px 1px no-repeat, linear-gradient(rgb(104, 104, 104), rgb(104, 104, 104)) 100% 100% / 1px 1px no-repeat; }
-.bp-code.is-look textarea::placeholder { color: #888; }
+.bp-code.is-look textarea::placeholder { color: var(--muted); } /* the oracle's #888 is 3.17:1 on #f2f2f2; ours, WCAG 1.4.3 */
 .bp-code.is-look textarea::selection { background: transparent; color: transparent; }
 .bp-code-sel { position: absolute; left: 0; top: 0; }
 .bp-code-sel div { position: absolute; background: rgb(215, 212, 240); }
@@ -2931,7 +2934,7 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .bp-qf .bp-soccap { margin-top: 33px; font-weight: 500; }
 .sp-body > .bp-qf:first-child .bp-soccap { margin-top: 25px; }
 .bp-qta { display: block; box-sizing: border-box; width: 276px; min-height: 22px; margin: 11px 0 0; padding: 0; border: 0; border-radius: 0; background: none; color: #0e0e0e; font-family: inherit; font-size: 14px; line-height: 22px; font-weight: 400; resize: none; overflow: hidden; outline: none; field-sizing: content; }
-.bp-qta::placeholder { color: #8a8a8a; }
+.bp-qta::placeholder { color: var(--muted); }
 /* Newsletter's tabs (CAP-T12NEWSLETTER.json): a 12px note, Form Name in a row with its tip, captioned lines with a rule
    under them, two grey 110px boxes, and rows; on Design two pick groups over the shared rows, with no transforms. */
 .bp-nl-note { margin: 14px 0 0; color: #666; font-size: 12px; line-height: 16px; }
@@ -2942,7 +2945,7 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .bp-nl-name > input, .bp-nl-in { box-sizing: border-box; height: 44px; padding: 0; border: 0; border-radius: 0; background: none; color: #0e0e0e; font: inherit; font-size: 14px; line-height: 22px; outline: none; }
 .bp-nl-name > input { flex: 0 0 149px; min-width: 0; }
 .bp-nl-in { display: block; width: 100%; }
-.bp-nl-name > input::placeholder, .bp-nl-in::placeholder { color: rgb(148, 148, 148); } /* CAP-T12READS-H.json */
+.bp-nl-name > input::placeholder, .bp-nl-in::placeholder { color: var(--muted); } /* CAP-T12READS-H.json reads rgb(148, 148, 148), 3.03:1 on white; ours, WCAG 1.4.3 */
 .bp-nl-help { display: flex; flex: 0 0 22px; width: 22px; height: 22px; padding: 0; border: 0; background: none; color: #b7b7b7; }
 .bp-nl-cap { display: block; height: 16px; margin-top: 22px; color: #666; font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: .75px; text-transform: uppercase; }
 .bp-nl-f { margin: 33px -5px 0; padding: 0 5px; border-bottom: 1px solid #e7e7e7; }
@@ -2952,7 +2955,7 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 /* Rich text boxes (CAP-T12READS-I.json): the text sits inside, the box takes the focus line, the bar is form-message.js's. */
 .bp-rt { position: relative; min-height: 22px; outline: none; white-space: pre-wrap; overflow-wrap: break-word; }
 .bp-rt p { margin: 0; }
-.bp-rt.is-empty::before { content: attr(data-placeholder); position: absolute; color: #9a9a9a; pointer-events: none; }
+.bp-rt.is-empty::before { content: attr(data-placeholder); position: absolute; color: var(--muted); pointer-events: none; }
 .bp-rt-wrap:focus-within { outline: 2px solid #0e0e0e; }
 .bp-sp-lf.is-notes .bp-rt { box-sizing: border-box; max-height: 170px; overflow: auto; color: #3e3e3e; font-size: 14px; line-height: 22px; }
 .bp-nl-row { box-sizing: border-box; min-height: 45px; margin: 22px -5px 0; padding: 0 5px; }
@@ -2982,7 +2985,7 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .bp-sp-wnote { margin: 11px -22px 0; padding: 0 22px; }
 .bp-sp-wnote + .bp-sp-cap { margin-top: 22px; }
 .bp-sp-in { display: block; box-sizing: border-box; width: calc(100% + 10px); height: 45px; margin: 0 -5px; padding: 0 5px; border: 0; border-bottom: 1px solid #e7e7e7; border-radius: 0; background: none; color: #0e0e0e; font: inherit; font-size: 14px; line-height: 22px; outline: none; }
-.bp-sp-in::placeholder { color: #b7b7b7; }
+.bp-sp-in::placeholder { color: var(--muted); }
 .bp-sp-range { margin: 0 -5px; padding: 11px 5px 0; border-bottom: 1px solid #e7e7e7; }
 .bp-sp-rhead { display: flex; justify-content: space-between; height: 22px; line-height: 22px; }
 .bp-sp-rhead input { width: 40px; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; text-align: right; color: #0e0e0e; }
@@ -3161,7 +3164,7 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .bp-sp-lf.is-notes > .sp-label { height: 22px; line-height: 22px; }
 .bp-sp-lf.is-notes .bp-sp-lfbox { height: 200px; margin-top: 10px; padding: 15px 11px; background: #f7f7f7; }
 .bp-sp-lf.is-notes textarea { height: 170px; }
-.bp-sp-lf textarea::placeholder, .bp-sp-lf input::placeholder { color: #9a9a9a; }
+.bp-sp-lf textarea::placeholder, .bp-sp-lf input::placeholder { color: var(--muted); }
 .bp-sp-v .bp-sp-rule { margin-top: 23px; }
 .bp-sp-v .bp-sp-rule + .bp-sp-boxsel { margin-top: 18px; }
 .bp-sp-v .bp-sp-bsv { width: 135px; padding-left: 11px; }

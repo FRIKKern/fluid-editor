@@ -662,11 +662,11 @@ if (on) { goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20)
   const phone = read();
   evalJs(S, `(() => { fe.setBp('desktop'); sessionStorage.removeItem('fluid-editor:desk-width:v1'); localStorage.removeItem('fluid-editor:view:v1'); return '1'; })()`);
   const steps = [
-    ["on Desktop the chip reads 'Fit' over a frame as wide as the stage", fit.shown && fit.chip === 'Fit' && fit.stage >= 1024 && Math.abs(fit.frame - fit.stage) <= 1],
+    ["on Desktop the chip reads 'Fit to window' over a frame as wide as the stage", fit.shown && fit.chip === 'Fit to window' && fit.stage >= 1024 && Math.abs(fit.frame - fit.stage) <= 1],
     ['picking 1024 draws the frame 1024 wide inside', small.chip === '1024 px' && small.inner === 1024],
     ["the selected block's toolbar stands over the block within 2 px", small.bar != null && Math.abs(small.bar) <= 2],
     ['a real ArrowRight moves the block one column', small.area === '3/4/7/10' && moved.area === '3/5/7/11'],
-    ['Fit fills the stage again', back.chip === 'Fit' && Math.abs(back.frame - back.stage) <= 1],
+    ['Fit fills the stage again', back.chip === 'Fit to window' && Math.abs(back.frame - back.stage) <= 1],
     ['the Mobile view hides the chip', !phone.shown],
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF desk width: ${name}: ${JSON.stringify({ fit, small, moved, back, phone })}`); results.push({ name: `desk width: ${name}`, same: !!ok }); }

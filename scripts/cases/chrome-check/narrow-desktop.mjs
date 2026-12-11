@@ -98,7 +98,7 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
     menu.focus === '1920 px' && menu.off === 'true' && menu.why === 'Needs a window at least 1920 px wide' && menu.shown, JSON.stringify(menu));
   browser(S, 'press', 'Enter'); await pause(200);
   const kept = evalJs(S, `(() => JSON.stringify({ chip: document.querySelector('.desk-width .pw-chip').textContent, open: !document.querySelector('.desk-width .pw-list').hidden }))()`);
-  add('narrow desktop 1024: Enter on a greyed width picks nothing', kept.chip === 'Fit' && kept.open, JSON.stringify(kept));
+  add('narrow desktop 1024: Enter on a greyed width picks nothing', kept.chip === 'Fit to window' && kept.open, JSON.stringify(kept));
   browser(S, 'press', 'Escape'); await pause(150);
   // Mobile View picked in a narrow window is the person's own: a wider window keeps it.
   await fresh(600);

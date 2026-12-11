@@ -42,7 +42,7 @@
 .dl-pal-sw { display: flex; }
 .dl-pal-sw i { display: block; width: 22px; height: 22px; }
 .dl-field input { width: 100%; height: 100%; box-sizing: border-box; padding: 0 11px; border: 0; outline: 0; background: #fff; color: #3e3e3e; font: inherit; }
-.dl-field input::placeholder { color: #c4c4c4; }
+.dl-field input::placeholder { color: var(--muted); } /* was #c4c4c4, 1.74:1 on white; ours, WCAG 1.4.3 */
 /* A refused address (SoundCloud's box): a red ring inside the box (ours). */
 .dl-field input[aria-invalid] { box-shadow: inset 0 0 0 1px rgb(204, 51, 51); }
 .dl-code { position: absolute; top: 12px; right: 13px; color: #a1a1a1; }
