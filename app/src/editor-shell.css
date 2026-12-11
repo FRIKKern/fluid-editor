@@ -617,6 +617,10 @@ button.ss-palette { display: block; border: 0; text-align: left; cursor: pointer
 .ss-tr-now svg { position: absolute; right: 30px; top: 14px; }
 .ss-tr-list .ss-tr-n { width: 286px; }
 .ss-theme-help { margin: 1px 0 61px; width: 258px; font-size: 16px; line-height: 21px; color: #6f6f6f; }
+/* Ours: Dark Mode's one warning, when colours the author set leave a dark theme under the contrast line (ss-dark-contrast.js). */
+.ss-dark-warn { width: 258px; margin: -45px 0 24px; padding: 10px 12px; border-radius: 3px; background: #fff1d6; color: #5c3700; font-size: 14px; line-height: 20px; }
+.ss-dark-warn p { margin: 0; }
+.ss-dark-warn ul { margin: 6px 0; padding-left: 18px; overflow-wrap: anywhere; }
 .ss-theme-reset { display: block; width: 276px; height: 36px; padding: 0; border: 0; background: none; font: 500 12px/36px inherit; letter-spacing: .5px; text-transform: uppercase; color: inherit; cursor: pointer; }
 .sp-bgadd { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 276px; height: 120px; margin-top: 12px; border: 0; border-radius: 3px; background: #f6f6f6; color: #0e0e0e; font: 14px/18px "Helvetica Neue", Helvetica, Arial, sans-serif; cursor: pointer; }
 .sp-bgadd:hover { background: #ececec; }

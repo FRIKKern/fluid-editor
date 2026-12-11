@@ -625,13 +625,14 @@ function applySiteStyles() {
   onStylesApplied?.();
   syncDark();
 }
-// Dark Mode (ss-dark-mode.js): Preview follows the visitor's system as the published page does; Dark preview in the
-// Colors view shows the dark themes while editing too. Otherwise the canvas draws each section's own theme.
+// Dark Mode (ss-dark-mode.js): Preview follows the visitor's system as the published page does, with the footer's
+// Light / Dark switch the published page and the export draw; Dark preview in the Colors view shows the dark themes
+// while editing too, with no switch, since it holds dark. Otherwise the canvas draws each section's own theme.
 let darkPreview = false;
 function syncDark() {
   if (!doc) return;
-  const keys = darkPreview || document.body.classList.contains('is-preview') ? darkKeys(model.siteStyles) : null;
-  if (keys || doc.defaultView.__feDark) bindDarkMode(doc, keys, { force: darkPreview ? 'dark' : null });
+  const preview = document.body.classList.contains('is-preview'), keys = darkPreview || preview ? darkKeys(model.siteStyles) : null;
+  if (keys || doc.defaultView.__feDark) bindDarkMode(doc, keys, { force: darkPreview ? 'dark' : null, toggle: preview && !darkPreview });
 }
 // A redraw swaps in new block elements; when the focus sat on a block there, it goes to the selected block again
 // instead of falling to the body. A frame keeps its activeElement when the focus moves to the side panel, so it
