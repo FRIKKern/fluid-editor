@@ -218,7 +218,7 @@ import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDr
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js'; import { bindSsSheet } from './ss-sheet.js';
 import { stashPictures, fillPictures, failOf } from './picture-store.js';
 import { bindSsListKeys, ssRoving, ssFocusKeep, ssFocusBack } from './ss-list-keys.js'; import { styleSearch, bindStyleSearch } from './ss-search.js';
-import { bindPageFile, fileName, saveFile } from './page-file.js'; import { pageMarkdown, markdownNote } from './export-markdown.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageName, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove, bindChartGridStats } from './chart-grid.js'; import { bindChartCsvFile, chartCsvInput } from './chart-csv-file.js'; import { bindChartTranspose } from './chart-transpose.js'; import { bindPageList, exportPages, isMade, pageHref, pageStatus, publishPages, unpublishedPages } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { exitBack } from './exit-back.js'; import { popBack } from './ss-pop-back.js'; import { bindPackKeys, focusPackTile, packRedraw } from './ss-pack-keys.js'; import { openPageSettings } from './page-settings.js'; import { readingStats } from './page-stats.js'; import { openCookieBanner } from './cookie-banner.js'; import { openPromoPopup, keepSitePromo, withSitePromo } from './promo-popup.js'; import { pageLang } from './page-seo.js'; import { pagePictures } from './page-icon.js'; import { bindExportSite, zipFiles, siteModels, writeSiteZip, siteExportNames } from './export-site.js'; import { writeOneFile } from './export-onefile.js'; import { bindExportDialog, bindExportResult } from './export-dialog.js'; import { checkBeforeExport, handShow, takeShow } from './export-check.js'; import { bindPrintSite } from './print-site.js'; import { exportFiles } from './export-pictures.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js'; import { embedFonts, fontsNote } from './export-fonts.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindSectionThumbs } from './section-thumbs.js'; import { bindSectionRename, sectionNameTag } from './section-name.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { bindCodeChanges } from './code-changes.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty } from './phone-empty.js'; import { keep as keepPicked, give as givePicked } from './preview-return.js';
+import { bindPageFile, fileName, saveFile } from './page-file.js'; import { pageMarkdown, markdownNote } from './export-markdown.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageName, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove, bindChartGridStats } from './chart-grid.js'; import { bindChartCsvFile, chartCsvInput } from './chart-csv-file.js'; import { bindChartTranspose } from './chart-transpose.js'; import { bindPageList, exportPages, isMade, pageHref, pageStatus, publishPages, unpublishedPages, takeMadeFocus } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { exitBack } from './exit-back.js'; import { popBack } from './ss-pop-back.js'; import { bindPackKeys, focusPackTile, packRedraw } from './ss-pack-keys.js'; import { openPageSettings } from './page-settings.js'; import { readingStats } from './page-stats.js'; import { openCookieBanner } from './cookie-banner.js'; import { openPromoPopup, keepSitePromo, withSitePromo } from './promo-popup.js'; import { pageLang } from './page-seo.js'; import { pagePictures } from './page-icon.js'; import { bindExportSite, zipFiles, siteModels, writeSiteZip, siteExportNames } from './export-site.js'; import { writeOneFile } from './export-onefile.js'; import { bindExportDialog, bindExportResult } from './export-dialog.js'; import { checkBeforeExport, handShow, takeShow } from './export-check.js'; import { bindPrintSite } from './print-site.js'; import { exportFiles } from './export-pictures.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js'; import { embedFonts, fontsNote } from './export-fonts.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindSectionThumbs } from './section-thumbs.js'; import { bindSectionRename, sectionNameTag } from './section-name.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { bindCodeChanges } from './code-changes.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty } from './phone-empty.js'; import { keep as keepPicked, give as givePicked } from './preview-return.js';
 import { openAnnouncementBar, keepSiteAnnouncement, withSiteAnnouncement } from './announcement-bar.js';
 import { openHeaderFixed, keepSiteHeaderFixed, withSiteHeaderFixed } from './header-fixed.js';
 import { openInfoBar, keepSiteInfo, withSiteInfo, infoSeed } from './info-bar.js';
@@ -4720,7 +4720,7 @@ document.body.append(shapePop);
 // The popup's role matches what it holds: options sit in a listbox, menu items in a menu, the rest in a named dialog.
 function popRole(role, label) { shapePop.setAttribute('role', role); shapePop.setAttribute('aria-label', label); }
 function closeShapePop() {
-  if (shapeUi?.kind === 'mapstyle') shapeUi.opener.setAttribute('aria-expanded', 'false');
+  if (shapeUi?.kind === 'mapstyle' || shapeUi?.kind === 'editmenu') shapeUi.opener?.setAttribute('aria-expanded', 'false');
   shapeUi = null;
   shapePop.hidden = true;
   blockPanel.querySelector('.bp-anchor')?.removeAttribute('aria-expanded');
@@ -4877,6 +4877,7 @@ function renderShapePop() {
     // Edit (IMAGEEDITOR.json). The two AI rows need an AI service behind them: not built.
     const icon = (d) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">${d}</svg>`, ai = '<em>AI</em>';
     popRole('menu', 'Edit');
+    shapeUi.opener?.setAttribute('aria-expanded', 'true');
     shapePop.innerHTML = `<button type="button" role="menuitem" disabled data-unbuilt title="Needs an AI service">${icon('<path d="M4 20l1-4L16 5l3 3L8 19z"/>')}Edit with AI ${ai}</button><button type="button" role="menuitem" disabled data-unbuilt title="Needs an AI service">${icon('<path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3"/>')}Reshoot ${ai}</button><button type="button" role="menuitem" data-image-edit>${icon('<rect x="4" y="5" width="16" height="14"/><path d="M4 16l5-5 4 4 3-3 4 4"/>')}Edit image</button>`;
     // The read offset from Edit, kept inside the window when the panel sits near its left edge (a phone, ours).
     shapePop.style.cssText = `left:${Math.max(8, shapeUi.rect.left - 315.5)}px;top:${shapeUi.rect.top + 40}px`;
@@ -6491,7 +6492,10 @@ blockPanel.addEventListener('click', (e) => {
   if (a.dataset.imageAct === 'replace') { blockPanel.querySelector('[data-image-file]').click(); return; }
   if (a.dataset.imageAct === 'edit') {
     if (shapeUi?.kind === 'editmenu') { closeShapePop(); return; }
-    shapeUi = { kind: 'editmenu', key: 'edit', bid: sel.bid, custom: null, rect: a.getBoundingClientRect() };
+    // The opener lets the keys in (popup-keys.js): Enter or ArrowDown on Edit puts the focus on the menu's first item, the
+    // arrows stay in the menu, and Escape or Tab closes it with the focus back on Edit. Before, the focus stayed on Edit and
+    // an ArrowDown fell through to the canvas and moved the picture a row.
+    shapeUi = { kind: 'editmenu', key: 'edit', bid: sel.bid, custom: null, rect: a.getBoundingClientRect(), opener: a };
     renderShapePop();
     return;
   }
@@ -9752,15 +9756,26 @@ function setSiteStyles(on) {
   hideStyleConfirm();
   if (!on) { ssView = null; ssSelect = null; compareEnd(); pal.see = null; frameSeeAs(frame, null); }
   placeThemeChips();
+  const was = document.activeElement, side = !ssSheet.sheet, inside = !siteStyles.hidden && (was === document.body || [siteStyles, $('ss-popover'), $('ss-dot-pop'), $('ss-font-list')].some((p) => p.contains(was)));
   siteStyles.hidden = !on;
   document.body.classList.toggle('styles-open', on);
   $('site-styles-toggle').setAttribute('aria-pressed', String(on));
   ssSheet.set(on); // under 768 px a sheet over the canvas, the focus kept in it (ss-sheet.js)
+  // From 768 px up the side panel gives the focus back to the Site Styles button when it closes from inside (its Close, or a
+  // focus that fell to <body>), as the sheet does with Done (ours, not read on the oracle).
+  if (!on && inside && side) $('site-styles-toggle').focus({ preventScroll: true });
   requestAnimationFrame(() => { placeChrome(); placeToolbar?.(); });
 }
 // Under 768 px: Done, Escape or a press on the scrim closes the sheet; Tab goes round it (ss-sheet.js).
 const ssSheet = bindSsSheet({ panel: siteStyles, toggle: $('site-styles-toggle'), scrim: $('ss-scrim'), under: [$('top-bar'), document.querySelector('.work')], pops: [$('ss-popover'), $('ss-dot-pop'), $('ss-font-list')], topBar: $('top-bar'), close: () => setSiteStyles(false) });
-$('site-styles-toggle').addEventListener('click', () => setSiteStyles(siteStyles.hidden));
+// Opened from the keys (a click with no pointer, detail 0) at 768 px and up, the focus goes to the panel's first control, its
+// Close, as the sheet's goes to Done; before, it stayed on the button and Tab walked the page and its section chrome (about 25
+// stops) to reach the panel. A pointer press leaves the focus where it was.
+$('site-styles-toggle').addEventListener('click', (e) => {
+  const on = siteStyles.hidden;
+  setSiteStyles(on);
+  if (on && !e.detail && !ssSheet.sheet) siteStyles.querySelector('[data-ss="close"]')?.focus({ preventScroll: true });
+});
 siteStyles.addEventListener('click', (e) => {
   if (e.target.closest('[data-ss="close"]')) { setSiteStyles(false); return; }
   const styleFile = e.target.closest('[data-ss-file]');
@@ -12256,6 +12271,7 @@ function boot() {
   });
   renderAll(); setBp(viewToReopen(page)); viewFit.sync(); // a reload reopens the view the page was left in, as a press on it (model-key.js), or Mobile View in a narrow window (view-fit.js)
   reopenPlace(); // and the canvas's place, the picked block and its panel (reload-place.js)
+  if (takeMadeFocus(page)) $('pages-toggle').focus({ preventScroll: true }); // a page just made opens on its name (page-list.js), not on <body>
   // A reload that opens the page as the model its kept steps lead to gives them back, Undo's and Redo's, names and all (undo-keep.js).
   const keptSteps = keptUndo(keyFor(page), JSON.stringify(model));
   for (const [entry, name, mark] of keptSteps.undo) { pushStep(undoStack, entry, name); setMark(entry, mark); }
