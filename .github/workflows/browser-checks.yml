@@ -182,9 +182,11 @@ jobs:
           retention-days: 14
   # A sharded check's rows added up against main's stored total, after every check job: red when a shard has no record (it ran
   # out of time, was cancelled or never ran), failed, or a part ran in no shard or in two, or on fewer rows than main stores.
+  # A run cancelled as a whole (a newer push on main, a newer run by hand) starts none: it would only be red for a commit
+  # nobody waits on (2026-12-11: runs 48841061359 and 48868418966 started it after their cancel, and it failed).
   shards:
     needs: [plan, check]
-    if: always() && needs.plan.outputs.sharded == 'yes'
+    if: ${{ !cancelled() && needs.plan.outputs.sharded == 'yes' }}
     name: ${{ matrix.check }} shards added up
     runs-on: ubuntu-24.04
     timeout-minutes: 5
