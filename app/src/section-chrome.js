@@ -62,8 +62,10 @@ export const EMPTY_PAGE_HTML = '<div class="fe-empty-page"><button type="button"
 // footer: a section of the site footer (footer-edit.js, ours) keeps Edit Section, Layers and Add Block; no View Layouts,
 // Duplicate, Save, Move, Remove nor Add Section.
 // locked: the section's lock beside Edit Section shows its padlock shut (section-lock.js, ours).
-// The grip under the lock drags the section up or down the page (section-drag.js, ours); not on phones nor the footer.
-export function sectionChromeHtml({ first, last, phone = false, blockSelected = false, layouts = false, open = null, footer = false, locked = false }) {
+// The grip left of the lock drags the section up or down the page (section-drag.js, ours); not on phones nor the footer.
+// sheet: Edit Section is open as a sheet under the card (no room beside the phone, sectionSheetTop): no Add Section nor row
+// handle, which would sit under the held card or the sheet.
+export function sectionChromeHtml({ first, last, phone = false, blockSelected = false, layouts = false, open = null, footer = false, locked = false, sheet = false }) {
   // aria-expanded on the buttons that open a panel: open names the one that is ('layers', 'add-block', 'edit', 'layouts').
   const ex = (act) => ` aria-expanded="${open === act}"`;
   const wide = (act, icon, label, cls = '', text = label) => `<button type="button" class="sc-wide ${cls}" data-sc="${act}" aria-label="${label}"${act === 'edit' || act === 'layouts' ? ex(act) : ''}${cls.includes('sc-unbuilt') ? ' data-unbuilt aria-disabled="true"' : ''}>${svg(ICON[icon])}<span>${text}</span></button>`;
@@ -76,30 +78,42 @@ export function sectionChromeHtml({ first, last, phone = false, blockSelected = 
     <div class="sc-card" data-sc-part="card">${footer ? '' : sectionLockHtml(locked)}${footer || phone ? '' : sectionGripHtml()}${wide('edit', 'pencil', 'Open Section Settings', '', 'Edit Section')}${phone || footer ? '' : wide('layouts', 'layouts', 'View Layouts', layouts ? '' : 'sc-unbuilt')}${footer ? '' : `<div class="sc-row">${sq('duplicate', 'duplicate', 'Duplicate Section')}${sq('save', 'heart', 'Save Section')}${sq('up', 'up', 'Move Section Up', first)}${sq('down', 'down', 'Move Section Down', last)}</div>${wide('remove', 'trash', 'Remove Section', 'sc-remove', 'Remove')}<button type="button" class="sc-fold" data-sc="fold" aria-label="Fold Section" title="Fold Section (Alt: fold every other section)">Fold</button>`}</div>
     <button type="button" class="sc-add-section" data-sc="add-section-above" data-sc-part="add-top" aria-label="Add Section">Add Section</button>
     <button type="button" class="sc-add-section" data-sc="add-section-below" data-sc-part="add-bottom" aria-label="Add Section">Add Section</button>`
-    .split('\n').filter((line) => !(blockSelected && /data-sc-part="(card|add-block|add-top|add-bottom)"/.test(line)) && !(phone && /data-sc-part="add-block"/.test(line)) && !(footer && /data-sc-part="add-(top|bottom)"/.test(line))).join('\n')
+    .split('\n').filter((line) => !(blockSelected && /data-sc-part="(card|add-block|add-top|add-bottom)"/.test(line)) && !(phone && /data-sc-part="add-block"/.test(line)) && !(footer && /data-sc-part="add-(top|bottom)"/.test(line)) && !(sheet && /data-sc-part="(add-top|add-bottom|rows)"/.test(line))).join('\n')
     .replace('class="sc-card"', `class="sc-card${phone ? ' is-phone' : ''}"`);
 }
 
 // Boxes in the stage's coordinates. `sec` is the section's rect inside the canvas, `frame`
 // and `stage` are rects in the editor window, `headerBottom` the site header's bottom in the
 // canvas on the first section (0 otherwise).
-export function sectionChromeLayout(sec, frame, stage, headerBottom, phone = false, grid = null, drift = [0, 0]) {
+// No room beside the phone for Layers (68 left of it) and the card (22 right of it, 178 wide): a window too narrow for
+// Desktop View shows Mobile View (view-fit.js), and they come inside the canvas at Desktop View's places.
+export const chromeInside = (frame, stage) => {
+  const ox = frame.left - stage.left;
+  return ox < 68 || ox + frame.width + 22 + 178 > stage.width;
+};
+
+// Mobile View with the chrome inside the canvas (ours, not read on the oracle, which was read at 1600). in, all in the
+// canvas's coordinates: floor, how far below the canvas's top Layers and the card stay (22 as on desktop, or under the
+// phone's width chip, which draws over the chrome); chip, that chip's box, which the Add Section buttons step right of;
+// sheet, Edit Section open as a sheet under the card, which holds Layers and the card at the floor while it is open.
+export function sectionChromeLayout(sec, frame, stage, headerBottom, phone = false, grid = null, drift = [0, 0], { floor = 22, chip = null, sheet = false } = {}) {
   const ox = frame.left - stage.left, oy = frame.top - stage.top;
   if (phone) {
     // Phone view (oracle screenshot): the canvas is 428 wide in the middle; Layers sits 68px left
     // of it and the card 22px right of it, both at the same height as on desktop.
     const top = Math.max(sec.top + drift[0], headerBottom);
-    const cardTop = Math.max(top, 0) + 22;
+    const inside = chromeInside(frame, stage);
+    const cardTop = !inside ? Math.max(top, 0) + 22 : sheet ? floor : Math.max(top + 22, floor);
     const midX = sec.left + sec.width / 2 - 111.1 / 2;
-    // No room beside the phone (a window too narrow for Desktop View shows Mobile View, view-fit.js): Layers and the card,
-    // 178 wide as on desktop, come inside the canvas at Desktop View's places rather than off the stage.
-    const inside = ox < 68 || ox + frame.width + 22 + 178 > stage.width;
+    // An Add Section button the chip would cover steps right of it, still on the section's edge.
+    const clear = (y) => (inside && chip && midX < chip.right && midX + 111.1 > chip.left && y < chip.bottom && y + 36 > chip.top
+      ? Math.min(chip.right + 8, sec.right - 111.1 - 8) : midX);
     return {
       outline: { left: ox + sec.left, top: oy + sec.top, width: sec.width, height: sec.height },
-      layers: { left: inside ? ox + sec.left + 22 : ox - 68, top: oy + Math.max(top, 0) + 22 },
+      layers: { left: inside ? ox + sec.left + 22 : ox - 68, top: oy + cardTop },
       card: { left: inside ? ox + sec.right - 22 - 178 : ox + frame.width + 22, top: oy + cardTop },
-      'add-top': { left: ox + midX, top: oy + top - 18 },
-      'add-bottom': { left: ox + midX, top: oy + sec.bottom + drift[1] - 18 },
+      'add-top': { left: ox + clear(top - 18), top: oy + top - 18 },
+      'add-bottom': { left: ox + clear(sec.bottom + drift[1] - 18), top: oy + sec.bottom + drift[1] - 18 },
       // The row handle on phones (CAP-S4PHONE.json): 340 from the left of the 428 canvas.
       ...(grid ? { rows: { left: ox + grid.right - 88, top: oy + grid.bottom - 16 } } : {}),
     };
@@ -124,6 +138,12 @@ export function sectionChromeLayout(sec, frame, stage, headerBottom, phone = fal
     ...(grid ? { rows: { left: ox + grid.right - 272, top: oy + grid.bottom - 16 } } : {}),
   };
 }
+
+// Edit Section with the chrome inside the canvas (ours): the panel opens 8 under the card and whatever hangs under it (Fold,
+// the changes chip), down to the stage's bottom, so it never hides the card's buttons. In a window under 768 px it is a
+// sheet as wide as the stage (editor-shell.css, .is-sheet); from 768 it keeps its 320 width at Desktop View's left.
+// cardBottom and stageBottom are in window coordinates; returns the panel's top and its height there.
+export const sectionSheetTop = ({ cardBottom, stageBottom }) => ({ top: Math.round(cardBottom + 8), height: Math.max(0, Math.round(stageBottom - cardBottom - 8)) });
 
 // Where Edit Section's panel sits, in window coordinates (parity/findings/SECTIONBAR.json, panelTop).
 // edit is the top of the Edit Section button, H the window height. On opening: 49px under the button

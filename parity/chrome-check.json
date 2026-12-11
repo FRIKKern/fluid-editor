@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1334,
-  "total": 1334,
+  "pass": 1424,
+  "total": 1424,
   "results": [
     {
       "name": "text",
@@ -3218,6 +3218,22 @@
       "same": true
     },
     {
+      "name": "view toggle: Mobile View pressed, then a block, ArrowDown moves the block one row and stays in Mobile View",
+      "same": true
+    },
+    {
+      "name": "view toggle: Desktop View pressed, then a block, ArrowRight moves the block one column and stays in Desktop View",
+      "same": true
+    },
+    {
+      "name": "view toggle: on a fresh page, a block pressed, ArrowDown moves the block one row in Desktop View",
+      "same": true
+    },
+    {
+      "name": "view toggle: with the focus on Desktop View, ArrowRight still switches to Mobile View and moves the focus there",
+      "same": true
+    },
+    {
       "name": "empty image + 1440: the Image panel's Add an Image opens an image file input (what the + matches)",
       "same": true
     },
@@ -4038,6 +4054,22 @@
       "same": true
     },
     {
+      "name": "section search: \"gallery\" finds Images: Three in a row and Two by two, under Images",
+      "same": true
+    },
+    {
+      "name": "section search: \"Photos\" finds the same two, and \"images\" still the three Images layouts",
+      "same": true
+    },
+    {
+      "name": "section search: a word no template holds says No sections match, with Clear",
+      "same": true
+    },
+    {
+      "name": "section search: ArrowDown from \"gallery\" reaches Three in a row, and Enter adds it with its three pictures, one undo step",
+      "same": true
+    },
+    {
       "name": "image edit menu keys 1440: Edit says it opens a menu, and is focused with its ring",
       "same": true
     },
@@ -4290,6 +4322,138 @@
       "same": true
     },
     {
+      "name": "link editor at 390, from the panel's Attach link: Escape gives the focus back to it, ring showing",
+      "same": true
+    },
+    {
+      "name": "link editor at 390, from the panel's Attach link: an address and Enter close it, the focus on the link's new row, ring showing",
+      "same": true
+    },
+    {
+      "name": "link editor at 390, from the panel's Attach link: from the link row's Edit, Escape gives the focus back to Edit, ring showing",
+      "same": true
+    },
+    {
+      "name": "link editor at 1440, from the panel's Attach link: Escape gives the focus back to it, ring showing",
+      "same": true
+    },
+    {
+      "name": "link editor at 1440, from the toolbar's Link button: Escape gives the focus back to it, ring showing",
+      "same": true
+    },
+    {
+      "name": "link editor at 1440, from the toolbar's Link button: an address and Enter close it, the focus on the Link button, ring showing",
+      "same": true
+    },
+    {
+      "name": "link editor at 1440, from the toolbar, button near the bottom: editor and list inside the window",
+      "same": true
+    },
+    {
+      "name": "link editor at 1440, from the toolbar, button near the bottom: the editor and its list leave the button and the Link button clear",
+      "same": true
+    },
+    {
+      "name": "link editor at 1440, from the toolbar, button near the bottom: every page in the list, field focused, list open",
+      "same": true
+    },
+    {
+      "name": "link editor at 1440, from the toolbar, button near the bottom: ArrowDown and ArrowUp reach the first and last page in view",
+      "same": true
+    },
+    {
+      "name": "link editor at 1440, from the toolbar, button near the bottom: no page matches, no list, editor in the window",
+      "same": true
+    },
+    {
+      "name": "link editor at 1440, from the toolbar: the first Escape takes the list, the next closes the editor and focuses the Link button",
+      "same": true
+    },
+    {
+      "name": "link editor at 1440, from the toolbar, button higher up: the oracle's place, the editor and its list inside the window",
+      "same": true
+    },
+    {
+      "name": "link editor at 390, from the panel, button near the bottom: editor and list inside the window",
+      "same": true
+    },
+    {
+      "name": "link editor at 390, from the panel, button near the bottom: every page in the list, field focused, list open",
+      "same": true
+    },
+    {
+      "name": "link editor at 390, from the panel, button near the bottom: ArrowDown and ArrowUp reach the first and last page in view",
+      "same": true
+    },
+    {
+      "name": "link editor at 390, from the panel, button near the bottom: no page matches, no list, editor in the window",
+      "same": true
+    },
+    {
+      "name": "link editor at 390, from the panel: the first Escape takes the list, the next closes the editor",
+      "same": true
+    },
+    {
+      "name": "link editor at 390, from the panel, button higher up: the oracle's place, the editor and its list inside the window",
+      "same": true
+    },
+    {
+      "name": "links say so (1440): an email address becomes a mailto: link, and the line says so",
+      "same": true
+    },
+    {
+      "name": "links say so (1440): a lone word that names a page offers that page first, ringed",
+      "same": true
+    },
+    {
+      "name": "links say so (1440): Enter on the lone word links to the page, not to the word",
+      "same": true
+    },
+    {
+      "name": "links say so (1440): no match: one plain line on where the link goes, instead of an empty list",
+      "same": true
+    },
+    {
+      "name": "links say so (1440): a web address: the line names it with https, and Enter writes that",
+      "same": true
+    },
+    {
+      "name": "links say so (1440): the arrow keys walk the list with a ring on the row, focus in the field, and Enter takes it",
+      "same": true
+    },
+    {
+      "name": "links say so (1440): Export names the link that leads nowhere, with the page it may mean and a Show to fix it",
+      "same": true
+    },
+    {
+      "name": "links say so (390): an email address becomes a mailto: link, and the line says so",
+      "same": true
+    },
+    {
+      "name": "links say so (390): a lone word that names a page offers that page first, ringed",
+      "same": true
+    },
+    {
+      "name": "links say so (390): Enter on the lone word links to the page, not to the word",
+      "same": true
+    },
+    {
+      "name": "links say so (390): no match: one plain line on where the link goes, instead of an empty list",
+      "same": true
+    },
+    {
+      "name": "links say so (390): a web address: the line names it with https, and Enter writes that",
+      "same": true
+    },
+    {
+      "name": "links say so (390): the arrow keys walk the list with a ring on the row, focus in the field, and Enter takes it",
+      "same": true
+    },
+    {
+      "name": "links say so (390): Export names the link that leads nowhere, with the page it may mean and a Show to fix it",
+      "same": true
+    },
+    {
       "name": "narrow desktop 375: Desktop View shows Mobile View, with a note that says why",
       "same": true
     },
@@ -4490,6 +4654,62 @@
       "same": true
     },
     {
+      "name": "phone empty 1440: Desktop View, the blank section shows the desktop panel with its three buttons and no note",
+      "same": true
+    },
+    {
+      "name": "phone empty 1440: Mobile View picked, the blank section still offers Switch to Desktop, the desktop panel gone",
+      "same": true
+    },
+    {
+      "name": "phone empty 390: a window narrowed to 390 by 844 shows Mobile View, the blank section one card that says why, no desktop panel under it",
+      "same": true
+    },
+    {
+      "name": "phone empty 390: its one button is Pick a Layout, no Switch to Desktop, a press at its centre reaches it",
+      "same": true
+    },
+    {
+      "name": "phone empty 390: a real press on Pick a Layout opens Add a Section inside the window, the view still Mobile View",
+      "same": true
+    },
+    {
+      "name": "phone empty 390: a layout picked takes the blank section's place, with blocks, and no note is left",
+      "same": true
+    },
+    {
+      "name": "phone empty 390: Tab from the block above reaches Pick a Layout, with a visible ring",
+      "same": true
+    },
+    {
+      "name": "phone empty 390: Enter on it opens Add a Section inside the window",
+      "same": true
+    },
+    {
+      "name": "phone empty 375: a window narrowed to 375 by 667 shows Mobile View, the blank section one card that says why, no desktop panel under it",
+      "same": true
+    },
+    {
+      "name": "phone empty 375: its one button is Pick a Layout, no Switch to Desktop, a press at its centre reaches it",
+      "same": true
+    },
+    {
+      "name": "phone empty 375: a real press on Pick a Layout opens Add a Section inside the window, the view still Mobile View",
+      "same": true
+    },
+    {
+      "name": "phone empty 375: a layout picked takes the blank section's place, with blocks, and no note is left",
+      "same": true
+    },
+    {
+      "name": "phone empty 375: Tab from the block above reaches Pick a Layout, with a visible ring",
+      "same": true
+    },
+    {
+      "name": "phone empty 375: Enter on it opens Add a Section inside the window",
+      "same": true
+    },
+    {
       "name": "Reopen page file: Export offers a JSON file you can open again",
       "same": true
     },
@@ -4678,6 +4898,50 @@
       "same": true
     },
     {
+      "name": "scout2 Pages 390: Home is the first row, ArrowUp from the demo reaches it, Escape goes back to the page name",
+      "same": true
+    },
+    {
+      "name": "scout2 Edit page 390 demo: scrolled to the end, no words under the button, the button last in the page",
+      "same": true
+    },
+    {
+      "name": "scout2 Edit page 390 about: scrolled to the end, no words under the button, the button last in the page",
+      "same": true
+    },
+    {
+      "name": "scout2 Add Block 1440: after a first add, Recent shows and Essentials keeps its place",
+      "same": true
+    },
+    {
+      "name": "scout2 Add Block 1440: a press where Image was still lands on Essentials' Image",
+      "same": true
+    },
+    {
+      "name": "scout2 Add Block 1440: Search has the focus, ArrowDown goes to Essentials' Text",
+      "same": true
+    },
+    {
+      "name": "scout2 Add Block 1440: ArrowRight from Essentials' last tile goes to Recent's Button",
+      "same": true
+    },
+    {
+      "name": "scout2 Add Block 1440: Escape closes the menu",
+      "same": true
+    },
+    {
+      "name": "scout2 Pages 1440: Home is the first row, ArrowUp from the demo reaches it, Escape goes back to the page name",
+      "same": true
+    },
+    {
+      "name": "scout2 Edit page 1440 demo: scrolled to the end, no words under the button, the button last in the page",
+      "same": true
+    },
+    {
+      "name": "scout2 Edit page 1440 about: scrolled to the end, no words under the button, the button last in the page",
+      "same": true
+    },
+    {
       "name": "scout 3 1440: double-click focuses Content without an outline",
       "same": true
     },
@@ -4811,6 +5075,102 @@
     },
     {
       "name": "no bypass: Preview Export: the editor's own localStorage and cookie keep their values, and nothing was written to it",
+      "same": true
+    },
+    {
+      "name": "section chrome 390, a section with blocks, its top at the canvas top: Mobile View, the card's controls all shown",
+      "same": true
+    },
+    {
+      "name": "section chrome 390, a section with blocks, its top at the canvas top: every control shown is at least 32 by 32",
+      "same": true
+    },
+    {
+      "name": "section chrome 390, a section with blocks, its top at the canvas top: no control meets another, nor the width chip",
+      "same": true
+    },
+    {
+      "name": "section chrome 390, a section with blocks, its top at the canvas top: a press at each control's centre reaches it",
+      "same": true
+    },
+    {
+      "name": "section chrome 390, a section with blocks, its top 20 under the canvas top: Mobile View, the card's controls all shown",
+      "same": true
+    },
+    {
+      "name": "section chrome 390, a section with blocks, its top 20 under the canvas top: every control shown is at least 32 by 32",
+      "same": true
+    },
+    {
+      "name": "section chrome 390, a section with blocks, its top 20 under the canvas top: no control meets another, nor the width chip",
+      "same": true
+    },
+    {
+      "name": "section chrome 390, a section with blocks, its top 20 under the canvas top: a press at each control's centre reaches it",
+      "same": true
+    },
+    {
+      "name": "section chrome 390, a section with blocks, its top 40 under: Mobile View, the card's controls all shown",
+      "same": true
+    },
+    {
+      "name": "section chrome 390, a section with blocks, its top 40 under: every control shown is at least 32 by 32",
+      "same": true
+    },
+    {
+      "name": "section chrome 390, a section with blocks, its top 40 under: no control meets another, nor the width chip",
+      "same": true
+    },
+    {
+      "name": "section chrome 390, a section with blocks, its top 40 under: a press at each control's centre reaches it",
+      "same": true
+    },
+    {
+      "name": "section chrome 390, a blank section: Mobile View, the card's controls all shown",
+      "same": true
+    },
+    {
+      "name": "section chrome 390, a blank section: every control shown is at least 32 by 32",
+      "same": true
+    },
+    {
+      "name": "section chrome 390, a blank section: no control meets another, nor the width chip",
+      "same": true
+    },
+    {
+      "name": "section chrome 390, a blank section: a press at each control's centre reaches it",
+      "same": true
+    },
+    {
+      "name": "section chrome 390: Edit Section opens a sheet inside the stage, at least 240 tall",
+      "same": true
+    },
+    {
+      "name": "section chrome 390: with the sheet open, the card's controls are all shown, none under the sheet, each reachable",
+      "same": true
+    },
+    {
+      "name": "section chrome 390: with the sheet open, the shut lock refuses Move Up with its note, the order kept",
+      "same": true
+    },
+    {
+      "name": "section chrome 390: Escape closes the sheet",
+      "same": true
+    },
+    {
+      "name": "section chrome 390: Alt+Shift+E on the blank section focuses its Edit Section",
+      "same": true
+    },
+    {
+      "name": "section chrome 390: Tab goes round every control shown, each at least 32 by 32 and reachable",
+      "same": true
+    },
+    {
+      "name": "section chrome 390: Escape gives the focus back to the canvas",
+      "same": true
+    },
+    {
+      "name": "section chrome 1024: with Edit Section open, the lock and the grip are shown clear of the panel, each reachable",
       "same": true
     },
     {

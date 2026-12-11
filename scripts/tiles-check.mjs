@@ -156,7 +156,8 @@ const hTyped = typeSize('h'), hHug = kidBox(), wTyped = typeSize('w'), both = ki
 add('Product stacked with a Text: H Hug 150 tall, then W Hug 300 wide', hTyped && wTyped && hHug?.kids.join() === 't,one' && /\bfe-drawn-tile\b/.test(hHug.cls) && hHug.size?.h === 'Hug' && hHug.h === 150 && both?.h === 150 && both.w === 300 && JSON.stringify(both.size) === '{"h":"Hug","w":"Hug"}', JSON.stringify({ hHug, both }));
 
 // Recent in Add Block (ours, not read on the oracle): with the stored list cleared, a Button then a Text added from the menu
-// open it again with a Recent group first, its tiles Text then Button; 'but' typed in Search shows no Recent head.
+// open it again with Essentials still the first group and a Recent group right after it, its tiles Text then Button; 'but'
+// typed in Search shows no Recent head.
 // Add Block is opened as a person does: nothing selected and the pointer over the section, since a selected block takes
 // it off the chrome (U9, section-chrome.js), and each tile added leaves its new block selected.
 const recent = qs(`localStorage.removeItem('fe-recent-blocks'); const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.blocks = []; s.rows = { desktop: 30, mobile: 30 }; fe.load(next); await sleep(300);
@@ -164,11 +165,12 @@ const recent = qs(`localStorage.removeItem('fe-recent-blocks'); const next = JSO
   const menu = document.getElementById('add-block-menu'), open = async () => { fe.select(null); await sleep(80); const f = document.getElementById('site-frame'); f.contentDocument.querySelector('section[data-section-id="' + s.id + '"]').dispatchEvent(new f.contentWindow.PointerEvent('pointermove', { bubbles: true })); await sleep(80); document.querySelector('button[data-sc="add-block"]').click(); await sleep(150); };
   for (const t of ['Button', 'Text']) { await open(); menu.querySelector('button[data-add="' + t + '"]').click(); await sleep(300); }
   await open();
-  const head = menu.querySelector('.am-head')?.textContent, tiles = [...menu.querySelector('.am-grid').querySelectorAll('button[data-add]')].map((b) => b.dataset.add);
+  const hs = [...menu.querySelectorAll('.am-head')], head = hs.slice(0, 2).map((h) => h.textContent).join(), rh = hs.find((h) => h.textContent === 'Recent');
+  const tiles = [...(rh?.nextElementSibling?.querySelectorAll('button[data-add]') || [])].map((b) => b.dataset.add);
   const i = menu.querySelector('[data-am="search"]'); i.value = 'but'; i.dispatchEvent(new Event('input', { bubbles: true })); await sleep(150);
   const searched = [...menu.querySelectorAll('.am-head')].map((h) => h.textContent);
   menu.hidden = true; return JSON.stringify({ head, tiles, searched });`);
-add('Add Block: Recent first, Text then Button; Search hides it', recent?.head === 'Recent' && recent.tiles.join() === 'Text,Button' && !recent.searched.includes('Recent'), JSON.stringify(recent));
+add('Add Block: Essentials first, then Recent, Text then Button; Search hides it', recent?.head === 'Essentials,Recent' && recent.tiles.join() === 'Text,Button' && !recent.searched.includes('Recent'), JSON.stringify(recent));
 
 // A double-click on an empty spot (ours, not read on the oracle): on a blank section, a double-click in the middle of
 // row 4, column line 6 opens Add Block; the Text tile picked lands with its desktop area at row 4, column 6; one undo removes it.

@@ -75,8 +75,9 @@ export const darkModeScript = (styles) => { const keys = darkKeys(styles); retur
 
 // The Colors view's row, and the Dark Mode view: Off or Follow visitor, then the map, one list per light theme.
 export const darkModeValue = (styles) => (follows(styles) ? FOLLOW : 'Off');
-export function darkModeHtml(styles, { select }) {
+// warning: Site Styles' note on a dark theme the author's own colours leave under the contrast line (ss-dark-contrast.js).
+export function darkModeHtml(styles, { select, warning = '' }) {
   const map = darkMap(styles);
   const rows = follows(styles) ? `<div class="ss-group">Dark theme for each light theme</div>${THEME_NAMES.filter((n) => !/^Dark/.test(n)).map((n) => select(`darkMode.map.${n}`, n, darkTheme(n, map), THEME_NAMES)).join('')}` : '';
-  return `${select('darkMode.follow', 'Dark Mode', darkModeValue(styles), ['Off', FOLLOW])}<p class="ss-theme-help">With Follow visitor, a visitor whose device is set to dark sees each section in its dark theme. A switch in the footer lets them choose.</p>${rows}`;
+  return `${select('darkMode.follow', 'Dark Mode', darkModeValue(styles), ['Off', FOLLOW])}<p class="ss-theme-help">With Follow visitor, a visitor whose device is set to dark sees each section in its dark theme. A Light and Dark switch at the bottom of the footer lets them choose for the visit; Preview shows it too.</p>${follows(styles) ? warning : ''}${rows}`;
 }

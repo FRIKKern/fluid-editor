@@ -14,7 +14,9 @@ export function windowFor(w, stage) {
 export const needsWindow = (w, stage) => `Needs a window at least ${windowFor(w, stage)} px wide`;
 
 // view(): the view shown now. show(next, auto): shows that view; auto marks a change the window made, not the person.
-export function bindViewFit({ stage, button, view, show }) {
+// changed(fits): once Desktop View can be shown, or no longer can (phone-empty.js's note offers it only then).
+export function bindViewFit({ stage, button, view, show, changed = () => {} }) {
+  let had = null;
   let auto = false;
   const note = document.createElement('div');
   note.className = 'view-fit-note';
@@ -33,6 +35,7 @@ export function bindViewFit({ stage, button, view, show }) {
   const fits = () => stage.clientWidth >= DESK_MIN;
   const draw = () => {
     const narrow = !fits(), reason = needsWindow(DESK_MIN, stage);
+    if (narrow !== had) { const first = had === null; had = narrow; if (!first) changed(!narrow); }
     button.setAttribute('aria-disabled', String(narrow));
     button.classList.toggle('is-off', narrow);
     if (narrow) { why.textContent = `Desktop View: ${reason.toLowerCase()}`; button.setAttribute('aria-describedby', why.id); button.dataset.tip = `Desktop View: ${reason.toLowerCase()}`; }

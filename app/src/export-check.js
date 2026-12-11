@@ -4,13 +4,16 @@
 // section background whose picture is a blob: address the tab no longer holds (read(src) fails, as embedMedia finds it,
 // export-media.js). With any found, a dialog lists them by page, section and block, with Export anyway and Cancel; Show
 // on a row closes it and hands the row to show(), which opens that page and the block's panel. Nothing found: no dialog.
+// A relative address (bakery, hello@bakery.no) points nowhere in any export: it is named, with the page it may mean.
 // A Button with no address at all is a plain button (the demo's Learn more) and Check Page's to name (page-check.js).
-import { exportPages, pageRoutes } from './page-list.js';
+import { exportPages, pageRoutes, slug } from './page-list.js';
 import { exportHtml } from './render.js';
 import { anchorHeadings, headingSlug } from './heading-links.js';
 import { decodeExportText } from './export-folders.js';
 
 const PAGE_LINK = /^\/([a-z0-9-]*)\/?(?=[?#]|$)/i; // '/about', '/about#team', '/': one site page, as Preview reads it (preview-links.js)
+const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+const EMAIL = /^[^\s@/:?#]+@[^\s@/:?#]+\.[^\s@/:?#]+$/;
 const A_HREF = /<a\b(?:"[^"]*"|'[^']*'|[^"'>])*?\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi;
 const ID_ATTR = /\sid\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -91,13 +94,23 @@ export async function exportProblems(site, read, only, { wholeSite = false } = {
     if (!lost.has(src)) lost.set(src, Promise.resolve().then(() => read(src)).then((blob) => !blob, () => true));
     return lost.get(src);
   };
+  // A relative address (bakery, about/team, ./x) goes to no page of the export: say so, and name the page it may mean.
+  const nowhere = (href) => {
+    const word = decode(href).split(/[?#]/, 1)[0].replace(/^(?:\.\.?\/)+/, '').replace(/\/+$/, '');
+    if (EMAIL.test(word)) return `${href} leads nowhere: an email address needs mailto: in front. Type it again in the link editor, or pick Email there`;
+    const want = slug(word), named = (p) => typeof p.name === 'string' && (p.slug ?? p.name) === want;
+    const page = pages.find(named) ?? pages.find((p) => `-${slug(String(p.title || ''))}-`.includes(`-${want}-`));
+    const fix = 'write the whole address with https://';
+    return page ? `${href} leads nowhere: it is no page of this site and no web address. Did you mean ${page.title || page.name || 'Home'}? Pick it in the link editor, or ${fix}`
+      : `${href} leads nowhere: it is no page of this site and no web address. Pick a page in the link editor, or ${fix}`;
+  };
   // What is wrong with one address on page p, or null.
   const judge = (href, p) => {
     let to = p, hash = null;
     if (href.startsWith('#')) hash = href.slice(1);
     else {
       const m = PAGE_LINK.exec(href);
-      if (!m) return null; // the web, mail, phone, a file: not ours to judge
+      if (!m) return href.startsWith('/') || href.startsWith('?') || SCHEME.test(href) ? null : nowhere(href); // the web, mail, phone: not ours to judge
       const name = m[1] ? routeOf(m[1]) : null;
       to = bySlug.get(name) ?? byName.get(name)?.[0] ?? (name === null ? byName.get('home')?.[0] : null);
       if (!to) return `${href} is not a page of this site`;

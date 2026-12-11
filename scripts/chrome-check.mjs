@@ -966,7 +966,7 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF save blocks as section: ${name}: ${JSON.stringify({ opened, saved, tile })}`); results.push({ name: `save blocks as section: ${name}`, same: !!ok }); }
 }
-// The Pages menu (page-list.js, ours): the chevron lists the five pages, the demo first and current; a page stored in this
+// The Pages menu (page-list.js, ours): the chevron lists the five pages, Home first, the demo current; a page stored in this
 // browser is tagged Edited; About opens ?page=about; with a change Save has not kept, a pick asks the Exit question and stays.
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const list = () => evalJs(S, `(() => JSON.stringify({ open: !document.getElementById('page-list').hidden, pages: [...document.querySelectorAll('#page-list [role=option]')].map((o) => ({ title: o.querySelector('.pl-title').textContent, current: o.getAttribute('aria-current'), edited: !!o.querySelector('.pl-edited') })), focus: document.activeElement?.id || document.activeElement?.className, search: location.search, exit: !document.getElementById('exit-dialog').hidden, name: document.querySelector('.page-name').textContent.trim() }))()`);
@@ -989,12 +989,12 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
   const dirty = list();
   browser(S, 'press', 'Escape'); await pause(200);
   evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
-  const titles = ['How Fluid Engine works', 'About', 'Contact', 'Home', 'Services'];
+  const titles = ['Home', 'How Fluid Engine works', 'About', 'Contact', 'Services'], row = (l, t) => l.pages.find((p) => p.title === t);
   const steps = [
     ['the button lists the five pages in order', first.open && JSON.stringify(first.pages.map((p) => p.title)) === JSON.stringify(titles)],
-    ['the demo is current', first.pages[0]?.current === 'page' && first.pages.slice(1).every((p) => !p.current)],
+    ['the demo is current', row(first, titles[1])?.current === 'page' && first.pages.filter((p) => p.title !== titles[1]).every((p) => !p.current)],
     ['Escape closes and gives the focus to the button', !escaped.open && escaped.focus === 'pages-toggle'],
-    ['a page stored here is tagged Edited', stored.pages[1]?.edited && !stored.pages[2]?.edited],
+    ['a page stored here is tagged Edited', row(stored, 'About')?.edited && !row(stored, 'Contact')?.edited],
     ['About opens the editor on ?page=about', about.search === '?page=about' && about.name === 'About'],
     ['a pick with unsaved changes asks the Exit question and stays', dirty.exit && dirty.search === ''],
   ];

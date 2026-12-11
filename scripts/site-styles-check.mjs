@@ -1170,6 +1170,55 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
   evalJs(S, `(() => { if (document.body.classList.contains('is-preview')) document.getElementById('preview').click(); return 'true'; })()`); await pause(300);
 }
 
+// dark mode contrast (ss-dark-contrast.js, ours): with the starter palette and Follow visitor, Preview in emulated dark
+// draws a Light 1 section as Dark 1 and a Light 2 one as Dark 2, each with body text at 4.5:1 or more and headings at
+// 3:1 or more (white on the purple read 3.43:1); a section the author set to Dark 1 keeps the palette's purple. Preview
+// shows the footer's Light / Dark switch the published page draws, and its Light puts the light theme back. The Dark
+// Mode view warns once, naming the colour, when the author's own Paragraph 2 in Dark 1 can't be read, and not otherwise.
+{
+  const P2 = (await import('../app/src/theme-rows.js')).ROW_NAMES.indexOf('Paragraph 2');
+  const load = (styles) => evalJs(S, `(async () => { const wait = (ms) => new Promise((r) => setTimeout(r, ms)); if (document.body.classList.contains('is-preview')) { document.getElementById('preview').click(); await wait(300); }
+    try { document.getElementById('site-frame').contentWindow.sessionStorage.removeItem('fe-dark-mode'); } catch {}
+    const m = JSON.parse(JSON.stringify(fe.model)); m.siteStyles = ${JSON.stringify(styles)}; ['light', 'dark', 'light-bold'].forEach((t, i) => { if (m.sections[i]) m.sections[i].theme = t; });
+    fe.load(m); await wait(400); return JSON.stringify(m.sections.length); })()`);
+  const preview = () => evalJs(S, `(async () => { if (!document.body.classList.contains('is-preview')) document.getElementById('preview').click(); await new Promise((r) => setTimeout(r, 400)); return 'true'; })()`);
+  // Each of the first three sections: its theme, its dark mark, its background and how a paragraph and a heading read on it.
+  const read = (press) => `(async () => { const wait = (ms) => new Promise((r) => setTimeout(r, ms)); await wait(400); const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow;
+    const sw = d.querySelector('#footer-sections .fe-dark-switch'), pressed = () => [...(sw?.querySelectorAll('button') || [])].map((b) => b.textContent + ':' + b.getAttribute('aria-pressed')).join(' ');
+    const before = pressed(); ${press ? `sw?.querySelector('[data-fe-scheme="${press}"]')?.click(); await wait(300);` : ''}
+    const rgb = (c) => (String(c).match(/[\\d.]+/g) || []).slice(0, 3).map(Number), lum = (c) => rgb(c).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }).reduce((t, x, i) => t + x * [0.2126, 0.7152, 0.0722][i], 0);
+    const ratio = (a, b) => { const x = lum(a), y = lum(b); return Math.round(((Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)) * 100) / 100; };
+    const ink = (sec, tag) => { const e = d.createElement(tag); e.textContent = 'Probe'; e.style.position = 'absolute'; sec.append(e); const c = W.getComputedStyle(e).color; e.remove(); return c; };
+    const s = [...d.querySelectorAll('main#page .page-section')].slice(0, 3).map((e) => { const bg = W.getComputedStyle(e.querySelector('.section-background')).backgroundColor, p = ink(e, 'p'), h = ink(e, 'h2'); return { theme: e.dataset.sectionTheme, set: e.getAttribute('data-dark-set'), bg, p: ratio(p, bg), h: ratio(h, bg) }; });
+    return JSON.stringify({ dark: W.matchMedia('(prefers-color-scheme: dark)').matches, s, switch: !!sw, inFooter: !!sw?.closest('#footer-sections'), before, after: pressed() }); })()`;
+  const as = (value, press) => (String(S).startsWith('cdp:') ? JSON.parse(cdp(S, { op: 'media', features: [{ name: 'prefers-color-scheme', value }], js: read(press) })) : null);
+  load({ darkMode: { follow: 'Follow visitor' } }); preview(); await pause(300);
+  const dk = as('dark'), lt = as('light');
+  const [s0, s1, s2] = dk?.s || [];
+  add('dark contrast: Light 1 shown as Dark 1 in dark, body 4.5:1, headings 3:1', !!dk?.dark && s0?.theme === 'dark' && s0.set === 'dark' && s0.p >= 4.5 && s0.h >= 3, JSON.stringify(s0));
+  add('dark contrast: Light 2 shown as Dark 2 in dark, body 4.5:1, headings 3:1', !!dk?.dark && s2?.theme === 'dark-bold' && s2.set === 'dark-bold' && s2.p >= 4.5 && s2.h >= 3, JSON.stringify(s2));
+  add("dark contrast: a section set to Dark 1 keeps the palette's purple in dark and light", !!s1 && s1.theme === 'dark' && !s1.set && s1.bg === lt?.s?.[1]?.bg && s1.bg !== s0?.bg, JSON.stringify({ dark: s1, light: lt?.s?.[1] }));
+  add('dark contrast: light emulated, the light themes stay', !!lt && !lt.dark && lt.s[0]?.theme === 'light' && !lt.s[0].set && lt.s[2]?.theme === 'light-bold', JSON.stringify(lt));
+  add('dark contrast: Preview shows the footer Light / Dark switch, Dark pressed in dark', !!dk?.switch && dk.inFooter && dk.before === 'Light:false Dark:true', JSON.stringify(dk && { switch: dk.switch, inFooter: dk.inFooter, before: dk.before }));
+  const back = as('dark', 'light');
+  add("dark contrast: Preview's footer Light puts Light 1 back in a dark system", !!back?.dark && back.s[0]?.theme === 'light' && back.after === 'Light:true Dark:false', JSON.stringify(back && { s0: back.s[0], after: back.after }));
+  // Out of Preview the switch goes with the dark themes.
+  const out = evalJs(S, `(async () => { if (document.body.classList.contains('is-preview')) document.getElementById('preview').click(); await new Promise((r) => setTimeout(r, 400)); try { document.getElementById('site-frame').contentWindow.sessionStorage.removeItem('fe-dark-mode'); } catch {} return JSON.stringify(!!document.getElementById('site-frame').contentDocument.querySelector('.fe-dark-switch')); })()`);
+  add('dark contrast: out of Preview the canvas has no footer switch', out === false, JSON.stringify(out));
+  const warnRead = `(async () => { const wait = (ms) => new Promise((r) => setTimeout(r, ms)); if (!document.querySelector('#site-styles .ss-title')) { document.getElementById('site-styles-toggle').click(); await wait(300); }
+    document.querySelector('#site-styles .ss-dis[data-ss-view="DarkMode"]')?.click(); await wait(300); const w = document.querySelectorAll('#site-styles .ss-dark-warn');
+    return JSON.stringify({ n: w.length, text: w[0]?.textContent || '', role: w[0]?.getAttribute('role') || '', help: document.querySelector('#site-styles .ss-theme-help')?.textContent || '' }); })()`;
+  await openView('Colors');
+  load({ darkMode: { follow: 'Follow visitor' } }); await pause(300);
+  const none = evalJs(S, warnRead);
+  add('dark contrast: the starter palette gives no warning; the help text names the footer switch and Preview', none.n === 0 && /switch at the bottom of the footer/.test(none.help) && /Preview shows it too/.test(none.help), JSON.stringify(none));
+  await openView('Colors');
+  load({ darkMode: { follow: 'Follow visitor' }, themeRows: { 'Dark 1': { [P2]: { rgb: [160, 120, 200], a: 1 } } } }); await pause(300);
+  const warn = evalJs(S, warnRead);
+  add("dark contrast: the author's own Paragraph 2 in Dark 1 puts one warning naming its colour and the fix", warn.n === 1 && warn.role === 'note' && warn.text.includes('Paragraph 2 #A078C8 on #A441F5 reads 1.29:1') && warn.text.includes('open Colors, then Dark 1'), JSON.stringify(warn));
+  evalJs(S, `(() => { if (document.body.classList.contains('is-preview')) document.getElementById('preview').click(); return 'true'; })()`); await pause(300);
+}
+
 // reading progress (reading-progress.js, ours): Back to Top's view has a Reading progress switch; on, the page head holds a CSS
 // scroll-driven bar on the root scroller inside @supports, its height held to 2 to 6px; off writes nothing.
 {

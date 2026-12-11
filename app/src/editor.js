@@ -65,14 +65,14 @@ import { patternColorOf, writePatternColor, wireBgPattern } from './section-bg-p
 import { footerEditing, FOOTER_ACTS, isFooterSection, sectionEditable, drawFooter, bindFooterEdit } from './footer-edit.js';
 import { bindFooterSections, footerSectionAct } from './footer-sections.js';
 import { animatedBlocks } from './section-anims.js';
-import { sectionChromeHtml, EMPTY_PAGE_HTML, sectionChromeLayout, sectionPanelTop, sectionPanelHtml, sectionPanelScrolled, sectionPanelReopenScrolls, PANEL_BAND_CLOSES_AT, layoutsOpenTop, sectionActValue, wireRowFit } from './section-chrome.js';
+import { sectionChromeHtml, EMPTY_PAGE_HTML, sectionChromeLayout, chromeInside, sectionSheetTop, sectionPanelTop, sectionPanelHtml, sectionPanelScrolled, sectionPanelReopenScrolls, PANEL_BAND_CLOSES_AT, layoutsOpenTop, sectionActValue, wireRowFit } from './section-chrome.js';
 const showActValue = (input, s) => { const v = input.type === 'text' && sectionActValue(s, input.dataset.act); if (typeof v === 'string') input.value = v; };
 import { sectionFolds } from './section-fold.js';
 import { stepSections, placeWords, viewSection } from './step-where.js';
 import { sectionMix, applyLayout, fitLayout, layoutsPanelHtml, layoutHeld, layoutsPickTop, sectionLook, layoutTheme, layoutShown, restep, words as blockWords } from './section-layouts.js';
 import { artSeg, artShuffled, clampArt } from './section-art-rows.js';
-import { copyHref, linkKind, linkValue, mailHref, phoneDigits, phoneHref } from './link-kinds.js';
-import { activeOption, anchorClash, moveActive, pageLinkGroups, sectionAnchors, syncSuggest } from './link-suggest.js';
+import { copyHref, linkKind, linkSays, linkValue, loneWord, mailHref, phoneDigits, phoneHref } from './link-kinds.js';
+import { activeOption, anchorClash, fitLinkPop, linkOpener, moveActive, pageLinkGroups, sectionAnchors, syncSuggest } from './link-suggest.js';
 import { pageRoutes } from './page-list.js';
 import { onLinkMenuKey } from './link-menu-keys.js';
 import { lockStart } from './position-shape.js';
@@ -212,7 +212,7 @@ import { newField, changeFieldKind, writeFieldText, writeFieldSet, fieldBoxText,
 import { setFields, pastedFields } from './form-field-sets.js';
 import { fieldsFromText, previewHtml as pastePreviewHtml } from './form-paste-fields.js';
 import { bindPreviewDevice } from './preview-device.js';
-import { bindPhoneWidth } from './phone-width.js'; import { bindDeskWidth } from './desk-width.js'; import { bindViewFit } from './view-fit.js'; import { bindPhoneOrder } from './phone-numbers.js'; import { bindPhonePeek } from './phone-peek.js'; import { bindOptionPaste } from './option-paste.js'; import { bindLayersPoint } from './layers-point.js';
+import { bindPhoneWidth } from './phone-width.js'; import { bindDeskWidth } from './desk-width.js'; import { bindViewFit, DESK_MIN } from './view-fit.js'; import { bindPhoneOrder } from './phone-numbers.js'; import { bindPhonePeek } from './phone-peek.js'; import { bindOptionPaste } from './option-paste.js'; import { bindLayersPoint } from './layers-point.js';
 import './code-keys.js'; import './code-pairs.js'; import { routeHint } from './key-hints.js';
 import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, draftBaseline, draftForSave, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js'; import { keepUndo, keptUndo, keptBelow } from './undo-keep.js'; import { bindSaveConflict, revisionOf } from './save-conflict.js'; import { bindMarks, markRows, setMark } from './history-marks.js'; import { keepSiteFooter, withSiteFooter } from './site-footer.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js'; import { bindSsSheet } from './ss-sheet.js';
@@ -625,13 +625,14 @@ function applySiteStyles() {
   onStylesApplied?.();
   syncDark();
 }
-// Dark Mode (ss-dark-mode.js): Preview follows the visitor's system as the published page does; Dark preview in the
-// Colors view shows the dark themes while editing too. Otherwise the canvas draws each section's own theme.
+// Dark Mode (ss-dark-mode.js): Preview follows the visitor's system as the published page does, with the footer's
+// Light / Dark switch the published page and the export draw; Dark preview in the Colors view shows the dark themes
+// while editing too, with no switch, since it holds dark. Otherwise the canvas draws each section's own theme.
 let darkPreview = false;
 function syncDark() {
   if (!doc) return;
-  const keys = darkPreview || document.body.classList.contains('is-preview') ? darkKeys(model.siteStyles) : null;
-  if (keys || doc.defaultView.__feDark) bindDarkMode(doc, keys, { force: darkPreview ? 'dark' : null });
+  const preview = document.body.classList.contains('is-preview'), keys = darkPreview || preview ? darkKeys(model.siteStyles) : null;
+  if (keys || doc.defaultView.__feDark) bindDarkMode(doc, keys, { force: darkPreview ? 'dark' : null, toggle: preview && !darkPreview });
 }
 // A redraw swaps in new block elements; when the focus sat on a block there, it goes to the selected block again
 // instead of falling to the body. A frame keeps its activeElement when the focus moves to the side panel, so it
@@ -671,11 +672,16 @@ function renderSectionDom(sid) {
 }
 
 // A section with nothing to show on a phone gets a note in the Mobile view (phone-empty.js); not the site footer's.
-const drawPhoneNote = (sid) => { const s = model.sections.find((x) => x.id === sid); drawPhoneEmpty(sectionEl(sid), s, bp === 'mobile' && !!s); };
-// Show all puts every block of the section back on mobile as one undo step; Switch to Desktop opens the section's Add Block.
-function phoneEmptyAct(sid, act) {
-  if (!S(sid)) return;
+// In a stage too narrow for Desktop View (view-fit.js) its note offers Pick a Layout in place of Switch to Desktop.
+const drawPhoneNote = (sid) => { const s = model.sections.find((x) => x.id === sid); drawPhoneEmpty(sectionEl(sid), s, bp === 'mobile' && !!s, { desk: stage.clientWidth >= DESK_MIN, editable: !!s && sectionEditable(model, sid) }); };
+// A section with no blocks on the desktop canvas says what to do in it (blank-hint.js); in the Mobile view the note above says it.
+const drawBlank = (sid) => drawBlankHint(sectionEl(sid), S(sid), bp === 'desktop' && !isFooterSection(model, sid) && sectionEditable(model, sid));
+// Show all puts every block of the section back on mobile as one undo step; Switch to Desktop opens the section's Add Block;
+// Pick a Layout opens Add a Section for the section's place, as the desktop panel's does.
+function phoneEmptyAct(sid, act, btn) {
+  if (!S(sid) || document.body.classList.contains('is-preview')) return;
   if (editing) finishTextEdit();
+  if (act === 'layout') { openAddSection(sid, false, btn, true); return; }
   if (act === 'show-all') {
     const before = JSON.stringify(model);
     if (!showAllOnMobile(S(sid))) return;
@@ -710,7 +716,7 @@ function decorate(sid) {
   }
   drawLabels(sid);
   drawPhoneNote(sid);
-  drawBlankHint(sectionEl(sid), S(sid), bp === 'desktop' && !isFooterSection(model, sid) && sectionEditable(model, sid)); // a section with no blocks says what to do in it (blank-hint.js)
+  drawBlank(sid);
   grid.redraw([sid]); // Show Grid (grid-toggle.js): a redrawn section gets its resting grid back
   hiddenShow.redraw([sid]); // Show Hidden Blocks (hidden-show.js): this view's hidden blocks as boxes
 }
@@ -1124,11 +1130,12 @@ toolbar.addEventListener('click', (e) => {
   if (act === 'write') { startTextEdit(sid, bid); placeToolbar(); return; }
   if (act === 'edit') { openEdit(b); return; } // the double-click's path too (dblclick-edit.js)
   // The toolbar link button opens the same link editor, centred under the button and 7px
-  // below it (measured 2026-11-04 on the oracle demo button).
+  // below it (measured 2026-11-04 on the oracle demo button). Where it and its list do not fit below, it turns over to end
+  // 7px above the button and the block, whichever is higher, so it covers neither (fitLinkPop).
   if (act === 'link' && (b.type === 'button' || b.type === 'stack' || b.type === 'image')) {
     // A press on it with the editor open only closes it (CAP-E7REOPEN2.json).
     if (linkBarClosed) { linkBarClosed = false; btn.focus(); return; }
-    openLinkPopover(b, (st) => { const r = (toolbar.querySelector('[data-tb="link"]') || btn).getBoundingClientRect(); return { left: Math.max(8, r.left + r.width / 2 - 160 - st.left), top: r.bottom + 7 - st.top }; }, null, true); return;
+    openLinkPopover(b, (st) => { const r = (toolbar.querySelector('[data-tb="link"]') || btn).getBoundingClientRect(), q = blockEl(b.id)?.getBoundingClientRect(), fr = frame.getBoundingClientRect(); return { left: Math.max(8, r.left + r.width / 2 - 160 - st.left), top: r.bottom + 7 - st.top, above: Math.min(r.top, q ? fr.top + q.top : r.top) - 7 - st.top }; }, null, true); return;
   }
   // Pin (parity/findings/PIN.json): the first click pins to the top with no offset, in the layout
   // on screen, and opens the popover; one undo step. After Remove Pin it pins again where the pin was,
@@ -1623,6 +1630,15 @@ function startMarquee(e, fe) {
 }
 
 let pressedAfterEscape = false;
+// A press on a block is prevented (it selects on let go), so the browser leaves the focus where it was. On a control of the
+// editor's own (the Device toggle, a toolbar or panel button) the next key would be that control's: after Mobile View, a block
+// pressed, ArrowDown went back to Desktop View through the toggle's arrows, and the block stayed (J07, J14; scout shots 36 and
+// 38). So the press takes the focus off it, back to the page as on a fresh load, and the arrows move the block. A field keeps
+// its focus and its typing. Ours, not read on the oracle.
+function pressTakesKeys() {
+  const f = document.activeElement;
+  if (f && f !== document.body && f !== frame && !f.closest('input, textarea, select, [contenteditable="true"]')) f.blur();
+}
 function onDown(e) {
   if (document.body.classList.contains('is-preview')) return;
   if (e.button !== 0) return;
@@ -1658,6 +1674,7 @@ function onDown(e) {
     return;
   }
   e.preventDefault();
+  pressTakesKeys();
   const sid = blk.closest('section').dataset.sectionId;
   const bid = blk.dataset.blockId;
   // Shift-click adds or removes a block from the selection, as on the oracle (X8).
@@ -5599,9 +5616,9 @@ function openMdLink(root, btn, s, e) {
     remove: () => { const q = mdRootField(root), at = urlIn(fullOf(q)); if (at) { flushMdStep(); writeMd(q, mdRemoveLink(fullOf(q), at)); flushMdStep(); } },
     done: () => { const q = mdRootField(root); if (q) { if (document.activeElement === document.body) q.focus(); paintMdBar(q); } },
   };
-  openLinkPopover(b, (st) => ({ left: r.left + r.width / 2 - 164 - st.left, top: r.bottom + 6 - st.top }), target);
+  openLinkPopover(b, (st) => ({ left: r.left + r.width / 2 - 164 - st.left, top: r.bottom + 6 - st.top, above: r.top - 6 - st.top }), target);
   btn.classList.add('is-on');
-  if (link) { linkPop.innerHTML = mdLinkSummaryHtml(link.href); linkPop.classList.add('is-summary'); }
+  if (link) { linkPop.innerHTML = mdLinkSummaryHtml(link.href); linkPop.classList.add('is-summary'); placeLinkPop(); }
 }
 // The code editor's full-screen view: its own copy of the code, which reaches the block on closing.
 const codeModal = document.createElement('div');
@@ -6562,7 +6579,7 @@ function flushLinkStep() {
   commit(was, 'Link set');
 }
 // A form's Message box and its bar (form-message.js). Link opens under its button, 6 below (FORMFIELDS.json).
-const formMessage = messageBox({ panel: blockPanel, bar: $('msg-bar'), stage, linkPop, openLink: (btn, target) => openLinkPopover(B(sel.sid, sel.bid), (st) => { const r = btn.getBoundingClientRect(); return { left: r.left + r.width / 2 - 164 - st.left, top: r.bottom + 6 - st.top }; }, target) });
+const formMessage = messageBox({ panel: blockPanel, bar: $('msg-bar'), stage, linkPop, openLink: (btn, target) => openLinkPopover(B(sel.sid, sel.bid), (st) => { const r = btn.getBoundingClientRect(); return { left: r.left + r.width / 2 - 164 - st.left, top: r.bottom + 6 - st.top, above: r.top - 6 - st.top }; }, target) });
 function closeLinkPopover() {
   if (linkPop.hidden) return;
   clearTimeout(linkEmptyTimer);
@@ -6609,7 +6626,7 @@ function onLinkAction(act, el) {
     if (act === 'copy') { navigator.clipboard?.writeText(href).catch(() => {}); note('Link copied'); updateUi(); return; }
     if (act === 'remove') { closeLinkPopover(); setPost('href', '', 'Link removed'); return; }
     const panelBox = blockPanel.getBoundingClientRect(), box = el.getBoundingClientRect();
-    openLinkPopover(b, (st, height) => linkPopoverPosition(panelBox, box, st, height), { href, newTab: !!postOf(b).newTab, apply: (v) => setPost('href', v, v ? 'Link set' : 'Link removed'), setNewTab: (on) => { if (on !== !!postOf(B(sel.sid, sel.bid)).newTab) setPost('newTab', on, 'Link new tab'); } });
+    openLinkPopover(b, (st, height) => linkPopoverPosition(panelBox, box, st, height), { href, newTab: !!postOf(b).newTab, apply: (v) => setPost('href', v, v ? 'Link set' : 'Link removed'), setNewTab: (on) => { if (on !== !!postOf(B(sel.sid, sel.bid)).newTab) setPost('newTab', on, 'Link new tab'); } }, false, el);
     return;
   }
   // In the toolbar's box, Copy reads Link Copied for a while and the focus stays on the row; Remove Link turns the box
@@ -6633,12 +6650,13 @@ function onLinkAction(act, el) {
   // the first Cmd+Z or Undo takes the pick, the next leaves the block as it is, the third takes the block; with nothing
   // picked, the first leaves it and the second takes it (CAP-T12LINKZ.json Z8, Z9, Z12, R1 and R2 alike).
   if (act === 'open' && b.type === 'scrolling' && !b.href) commit(JSON.stringify(model), 'Link opened', true);
-  openLinkPopover(b, (st, height) => linkPopoverPosition(panelBox, box, st, height));
+  openLinkPopover(b, (st, height) => linkPopoverPosition(panelBox, box, st, height), null, false, el);
 }
 // What Enter or a page applies to: the selected button (default) or a saved text range.
 let linkTarget = null;
 let linkPlace = null;
 let linkFromBar = false;
+let linkBack = null; // the block panel's control that opened it, for the focus on a close by key (linkOpener)
 let linkSid = null;
 let linkBarClosed = false;
 // The site's other pages, read again on each opening, for 'Used on this site' (link-used.js); this page is the model itself.
@@ -6648,15 +6666,40 @@ let linkOthersRun = 0, linkUsedHref = '', linkListOn = false;
 // The other pages came in after the list was drawn: draw the list again with their addresses, the field and filter kept.
 function redrawLinkList() {
   const list = linkPop.querySelector('.lk-pages'), input = linkPop.querySelector('.lk-input');
-  if (!list || !input || linkPop.dataset.kind !== 'url' || activeOption(input, list)) return;
+  if (!list || !input || linkPop.dataset.kind !== 'url' || (activeOption(input, list) && !list.dataset.offered)) return;
   const fresh = document.createElement('div');
   fresh.innerHTML = linkPopoverHtml(linkUsedHref, [...siteLinkGroups(), usedLinks([model, ...linkOthers], linkUsedHref)], false, 'url');
   list.replaceWith(fresh.querySelector('.lk-pages'));
   showLinkList(linkListOn);
+  placeLinkPop(); // the list may be longer now
 }
+// The oracle's place, unless the editor or its list would run past the window's bottom (fitLinkPop): then above its control,
+// or as far up as it must; the list ends 8px inside the window, or 7px over the control, and scrolls (linkBound).
+// It is placed for its whole list, every page shown, so typing, a page picked or no match does not move it.
+let linkBound = null;
 function placeLinkPop() {
-  const p = linkPlace(stage.getBoundingClientRect(), linkPop.offsetHeight);
-  linkPop.style.left = `${p.left}px`; linkPop.style.top = `${p.top}px`;
+  const st = stage.getBoundingClientRect(), list = linkPop.querySelector('.lk-pages');
+  if (list) list.style.maxHeight = '';
+  const p = linkPlace(st, linkPop.offsetHeight), max = Math.min(st.bottom, innerHeight) - st.top - 8;
+  const reach = Math.max(linkPop.offsetHeight, list ? wholeListReach(list) : 0);
+  const f = fitLinkPop({ top: p.top, reach, above: p.above, min: 8, max });
+  linkPop.style.left = `${p.left}px`; linkPop.style.top = `${f.top}px`;
+  linkBound = f.flipped ? p.above : max;
+  fitLinkList();
+}
+function wholeListReach(list) {
+  const shut = [list, ...list.querySelectorAll('.lk-set, .lk-page')].filter((e) => e.hidden);
+  for (const e of shut) e.hidden = false;
+  const reach = list.offsetTop + list.offsetHeight;
+  for (const e of shut) e.hidden = true;
+  return reach;
+}
+function fitLinkList() {
+  const list = linkPop.querySelector('.lk-pages');
+  if (!list || linkBound == null) return;
+  list.style.maxHeight = '';
+  const room = linkBound - linkPop.offsetTop - list.offsetTop;
+  if (!list.hidden && list.offsetHeight > room) list.style.maxHeight = `${Math.max(61, room)}px`;
 }
 // The field holds the focus on URL, the pill on Email and Phone (LINKMENU.json).
 function drawLinkPop(kind, href, newTab) {
@@ -6696,12 +6739,14 @@ function markLinkBar() {
 }
 // Which toolbar popover is open: 'pin', 'link' (the editor opened from the bar), 'primary' (the button style menu) or null.
 function barPopover() { return !$('pin-popover').hidden ? 'pin' : !linkPop.hidden && linkFromBar ? 'link' : !$('button-style-menu').hidden ? 'primary' : null; }
+// From the block panel the focus goes back to the control that opened it, as it does to the toolbar's button (linkOpener).
 function closeLinkToBar() {
-  const back = linkFromBar;
+  const back = linkFromBar, from = linkBack;
   closeLinkPopover();
   if (back) document.querySelector('#block-toolbar [data-tb="link"]')?.focus();
+  else if (from && !blockPanel.hidden) linkOpener(blockPanel, from)?.focus();
 }
-function openLinkPopover(b, place, target = null, fromBar = false) {
+function openLinkPopover(b, place, target = null, fromBar = false, back = null) {
   closeLinkPopover();
   const run = ++linkOthersRun;
   loadOtherPages(page, async (name) => (name ? pageStart(name) : demoModel())).then((list) => {
@@ -6711,6 +6756,7 @@ function openLinkPopover(b, place, target = null, fromBar = false) {
   linkTarget = target;
   linkPlace = place;
   linkFromBar = fromBar;
+  linkBack = back;
   linkSid = sel?.sid;
   linkPop.classList.toggle('is-md', !!target?.markdown || !!target?.atClose);
   linkPop.classList.remove('is-summary', 'is-box', 'tip-held');
@@ -6736,7 +6782,8 @@ function showLinkList(on) {
   const list = linkPop.querySelector('.lk-pages');
   list.hidden = !on || !linkPop.querySelector('.lk-set:not([hidden])');
   const empty = linkPop.querySelector('.lk-empty');
-  const message = on && query && list.hidden ? `No page matches “${query}”` : '';
+  // Nothing matches: one line says where Enter would take the link (link-kinds.js linkSays).
+  const message = on && query && list.hidden ? linkSays(query, [...linkPop.querySelectorAll('.lk-page')].map((pg) => pg.dataset.href)) : '';
   clearTimeout(linkEmptyTimer);
   const updateStatus = () => {
     if (linkPop.hidden || !linkPop.contains(empty) || empty.textContent === message) return;
@@ -6745,7 +6792,27 @@ function showLinkList(on) {
   };
   if (message) linkEmptyTimer = setTimeout(updateStatus, 300);
   else updateStatus();
+  fitLinkList();
   syncSuggest(input, list);
+  offerPage(input, list, v);
+}
+// A lone word that names a page offers that page first: it is the active row, and Enter takes it rather than writing
+// the word as an address that leads nowhere (bakery for Our Bakery). Its name or path counts before its other words.
+// Ours, not read on the oracle (parity/items.json E7).
+function offerPage(input, list, v) {
+  delete list.dataset.offered;
+  if (list.hidden || !loneWord(v)) return;
+  const rank = (pg) => {
+    const name = (pg.querySelector('span')?.textContent || '').toLowerCase(), path = pg.dataset.href.replace(/^[/#]/, '').toLowerCase();
+    if (name === v || path === v || path === v.replace(/\s+/g, '-')) return 0;
+    if (name.startsWith(v) || path.startsWith(v)) return 1;
+    return name.split(/\s+/).some((w) => w.startsWith(v)) ? 2 : 3;
+  };
+  const best = [...list.querySelectorAll('.lk-page:not([hidden])')].filter((pg) => /^[/#]/.test(pg.dataset.href) && !pg.closest('[hidden]'))
+    .map((pg, i) => [rank(pg), i, pg]).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0]?.[2];
+  if (!best) return;
+  for (let n = list.querySelectorAll('.lk-page').length; n > 0 && activeOption(input, list) !== best; n--) moveActive(input, list, 1);
+  list.dataset.offered = '1';
 }
 // A page from the list, by a press or by Enter on the one the arrow keys reached.
 function pickPage(href) {
@@ -6830,7 +6897,7 @@ linkPop.addEventListener('keydown', (e) => {
     e.preventDefault(); e.stopPropagation();
     const list = linkPop.querySelector('.lk-pages');
     if (list.hidden) showLinkList(true);
-    if (!list.hidden) moveActive(e.target, list, e.key === 'ArrowDown' ? 1 : -1);
+    if (!list.hidden) { moveActive(e.target, list, e.key === 'ArrowDown' ? 1 : -1); delete list.dataset.offered; }
   }
   const active = e.key === 'Enter' && e.target.matches('.lk-input') && !linkPop.querySelector('.lk-pages').hidden && activeOption(e.target, linkPop.querySelector('.lk-pages'));
   if (active) { e.preventDefault(); pickPage(active.dataset.href); return; }
@@ -7426,7 +7493,7 @@ function openTextLink(btnEl) {
   if (!ed || !s0.rangeCount) return;
   const range = s0.getRangeAt(0).cloneRange();
   const a = fmt.linkAt(ed.ce, range);
-  openLinkPopover(B(ed.sid, ed.bid), (st) => { const r = btnEl.getBoundingClientRect(); return { left: Math.max(8, r.left + r.width / 2 - 160 - st.left), top: r.bottom + 10 - st.top }; }, {
+  openLinkPopover(B(ed.sid, ed.bid), (st) => { const r = btnEl.getBoundingClientRect(); return { left: Math.max(8, r.left + r.width / 2 - 160 - st.left), top: r.bottom + 10 - st.top, above: r.top - 10 - st.top }; }, {
     href: a ? a.getAttribute('href') : '',
     newTab: !!a && a.getAttribute('target') === '_blank',
     apply: (href) => {
@@ -9013,7 +9080,9 @@ function placeChrome(reopenFrame = 0) {
   const blockSelected = !editSid && !marquee && !keyed && ((sel?.sid === sid && !sel.more?.length && !(pressFresh && (!gesture || gesture.type === 'pending'))) || armed);
   const hasLayouts = !phone && !!sectionMix(S(sid));
   const footer = isFooterSection(model, sid);
-  const key = `${sid}|${k}|${model.sections.length}|${phone}|${blockSelected}|${hasLayouts}|${footer}|${!!S(sid)?.locked}`;
+  // Edit Section open with no room beside the phone: a sheet under the section's card (sectionSheetTop).
+  const sheet = phone && editSid === sid && chromeInside(frame.getBoundingClientRect(), stage.getBoundingClientRect());
+  const key = `${sid}|${k}|${model.sections.length}|${phone}|${blockSelected}|${hasLayouts}|${footer}|${!!S(sid)?.locked}|${sheet}`;
   const newSection = chrome.hidden || chrome.dataset.key?.split('|')[0] !== sid;
   const appears = newSection || !!chromeOut;
   // With one block selected the outline goes to the section under the pointer, on the same 0.2 s cross, and Layers
@@ -9029,7 +9098,7 @@ function placeChrome(reopenFrame = 0) {
   // A rebuild in place keeps the outline lit. Coming back during its fade, it runs back from where it is.
   // Selecting a block takes Add Section away, and letting the block go brings it back: both over 0.2 s (CAP-U9ADDFADE3.json).
   if (chrome.dataset.key !== key && !newSection) { if (blockSelected) addSectionAway(); chrome.classList.toggle('is-add-in', chrome.dataset.key?.split('|')[4] === 'true' && !blockSelected); }
-  if (chrome.dataset.key !== key) { if (!newSection) chrome.classList.remove('is-outline-in'); chrome.innerHTML = sectionChromeHtml({ first: k === 0, last: k === model.sections.length - 1, phone, blockSelected, layouts: hasLayouts, open: chromeOpen(sid), footer, locked: !!S(sid)?.locked }); chrome.dataset.key = key; }
+  if (chrome.dataset.key !== key) { if (!newSection) chrome.classList.remove('is-outline-in'); chrome.innerHTML = sectionChromeHtml({ first: k === 0, last: k === model.sections.length - 1, phone, blockSelected, layouts: hasLayouts, open: chromeOpen(sid), footer, locked: !!S(sid)?.locked, sheet }); chrome.dataset.key = key; }
   markChromeOpen();
   sectionMulti?.draw(); // the card's count chip
   changes.chrome(chrome.querySelector('[data-sc-part="card"]'), footer ? null : sid); // '3 changes' and Revert Section (changes-view.js)
@@ -9044,10 +9113,15 @@ function placeChrome(reopenFrame = 0) {
   // (parity/findings/ADDSECTIONTOP.json), so they drift off it a little further down a long page.
   const secs = [...el.parentElement.querySelectorAll(':scope > .page-section')];
   const drift = (n) => secs.slice(0, n).reduce((sum, x) => { const h = x.getBoundingClientRect().height; return sum + Math.round(h) - h; }, 0);
-  const L = sectionChromeLayout(el.getBoundingClientRect(), frame.getBoundingClientRect(), stage.getBoundingClientRect(), header ? header.getBoundingClientRect().bottom : 0, phone, grid, [drift(secs.indexOf(el)), drift(secs.indexOf(el) + 1)]);
+  // In Mobile View with the chrome inside the canvas, the phone's width chip draws over it (phone-width.js): Layers and the
+  // card stay 8 under it, and Add Section steps right of it.
+  const chipQ = phone && document.querySelector('.phone-width.is-inside:not([hidden])')?.getBoundingClientRect(), frQ = frame.getBoundingClientRect();
+  const chip = chipQ && chipQ.width ? { left: chipQ.left - frQ.left, right: chipQ.right - frQ.left, top: chipQ.top - frQ.top, bottom: chipQ.bottom - frQ.top } : null;
+  const inCanvas = { floor: Math.max(22, chip ? Math.ceil(chip.bottom + 8) : 0), chip, sheet };
+  const L = sectionChromeLayout(el.getBoundingClientRect(), frQ, stage.getBoundingClientRect(), header ? header.getBoundingClientRect().bottom : 0, phone, grid, [drift(secs.indexOf(el)), drift(secs.indexOf(el) + 1)], inCanvas);
   if (oSid !== sid) {
     const hEl = sectionEl(oSid), hHeader = model.sections[0]?.id === oSid ? doc.getElementById('header') : null;
-    L.outline = sectionChromeLayout(hEl.getBoundingClientRect(), frame.getBoundingClientRect(), stage.getBoundingClientRect(), hHeader ? hHeader.getBoundingClientRect().bottom : 0, phone, hEl.querySelector('.fluid-engine')?.getBoundingClientRect() || null, [drift(secs.indexOf(hEl)), drift(secs.indexOf(hEl) + 1)]).outline;
+    L.outline = sectionChromeLayout(hEl.getBoundingClientRect(), frame.getBoundingClientRect(), stage.getBoundingClientRect(), hHeader ? hHeader.getBoundingClientRect().bottom : 0, phone, hEl.querySelector('.fluid-engine')?.getBoundingClientRect() || null, [drift(secs.indexOf(hEl)), drift(secs.indexOf(hEl) + 1)], inCanvas).outline;
   }
   chrome.dataset.outline = oSid;
   for (const [part, box] of Object.entries(L)) {
@@ -9066,6 +9140,21 @@ function placeChrome(reopenFrame = 0) {
     const cw = el.querySelector(':scope > .content-wrapper')?.getBoundingClientRect() || q;
     const low = fr.top + cw.top + 1, high = fr.top + cw.bottom + 1 - 476;
     if (phone ? q.bottom < 0 : high < PANEL_BAND_CLOSES_AT) { closeSectionPanel(); return; }
+    sectionPanel.classList.toggle('is-under', sheet);
+    sectionPanel.classList.toggle('is-sheet', sheet && st.width < 768);
+    if (sheet) {
+      // Under the card and whatever hangs under it (Fold, the changes chip), to the stage's bottom. Read from the layout, not
+      // the boxes drawn: a card drawn again comes in on its own short animation.
+      const card = chrome.querySelector('[data-sc-part="card"]');
+      const cardBottom = st.top + L.card.top + Math.max(card.offsetHeight, ...[...card.children].filter((e) => e.offsetHeight).map((e) => card.clientTop + e.offsetTop + e.offsetHeight));
+      const { top, height } = sectionSheetTop({ cardBottom, stageBottom: st.bottom });
+      sectionPanel.style.left = st.width < 768 ? '0px' : `${st.width - 342}px`;
+      sectionPanel.style.top = `${top - st.top}px`;
+      sectionPanel.style.maxHeight = st.width < 768 ? '' : `${Math.min(476, height)}px`;
+      panelPlace = { sid: editSid, top };
+      return;
+    }
+    sectionPanel.style.maxHeight = '';
     sectionPanel.style.left = `${phone && fr.right - st.left + 195 + 320 <= st.width ? fr.right - st.left + 195 : st.width - 342}px`; // no room beside a phone in a narrow window: Desktop View's place
     const held = panelPlace?.sid === editSid ? panelPlace.top : null;
     // Opening at edit + 49 on the desktop, it starts inside that band: seen on all 9 opens of the scroll walks, not predicted;
@@ -9338,6 +9427,12 @@ function openEditSection(sid, { restore = false } = {}) {
         win.scrollTo({ top, behavior: 'instant' });
       }
     }
+  }
+  // Mobile View with no room beside the phone: the section's top comes up to the canvas's top, so the section is in the
+  // strip above the sheet, its card held there (sectionSheetTop).
+  if (!restore && bp === 'mobile' && chromeInside(frame.getBoundingClientRect(), stage.getBoundingClientRect())) {
+    const q = sectionEl(sid)?.getBoundingClientRect();
+    if (q && q.top > 0) win.scrollTo({ top: win.scrollY + q.top, behavior: 'instant' });
   }
   editSectionOpened.add(sid);
   editSid = sid; segShown = null; panelFlat = s.flat ? sid : null; heightShown = heightNaN.has(sid) && heightNaN.get(sid) === s.customHeight ? [sid, '', ''] : null; panelPlace = null; sectionTab = 'Design'; customGap = false; secView = null; secMore = {}; filterOpen = tipOpen = false; addMenu.hidden = true; renderSectionPanel(); placeChrome(reopenFrame); sectionPanel.focus({ preventScroll: true });
@@ -11967,7 +12062,7 @@ function setBp(next, keep = false, auto = false) {
   phonePeek?.draw(); // Desktop only (phone-peek.js)
   // Phones use overlay scrollbars, so the preview must not lose width to one.
   doc.documentElement.style.scrollbarWidth = bp === 'mobile' ? 'none' : '';
-  for (const sec of model.sections) { drawLabels(sec.id); drawPhoneNote(sec.id); }
+  for (const sec of model.sections) { drawLabels(sec.id); drawPhoneNote(sec.id); drawBlank(sec.id); }
   // The panel shows this view's own values (FORMFIELDS.json, phone; CAP-L6GOTO.json).
   if (sel && designOpen === sel.bid) { const top = blockPanel.scrollTop; renderBlockPanel(); blockPanel.scrollTop = top; }
   requestAnimationFrame(() => {
@@ -12037,7 +12132,7 @@ const phoneWidth = bindPhoneWidth({ stage, redraw: () => { previewDevice.draw();
 const deskWidth = bindDeskWidth({ stage, redraw: () => requestAnimationFrame(() => { placeChrome(); grid.redraw(); drawSelection(); placeToolbar(); placeBlockPanel(); }) });
 deskWidth.show(bp === 'desktop');
 // A stage under 768 px shows Mobile View, with a note, until it is wide enough for Desktop View again (view-fit.js).
-const viewFit = bindViewFit({ stage, button: $('bp-desktop'), view: () => bp, show: (next) => setBp(next, true, true) });
+const viewFit = bindViewFit({ stage, button: $('bp-desktop'), view: () => bp, show: (next) => setBp(next, true, true), changed: () => { for (const s of model.sections) drawPhoneNote(s.id); } });
 stage.querySelector('.phone-width .pw-chip').after(phoneNums.button); // the Phone order switch beside the chip (phone-numbers.js)
 // Preview's Rotate beside the chip turns the phone sideways (preview-device.js); the chrome follows as for a picked width.
 const previewDevice = bindPreviewDevice({ stage, phoneWidth, redraw: () => requestAnimationFrame(() => { placeChrome(); placePhoneLines(); drawSelection(); placeToolbar(); placeBlockPanel(); }) });

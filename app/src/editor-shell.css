@@ -617,6 +617,10 @@ button.ss-palette { display: block; border: 0; text-align: left; cursor: pointer
 .ss-tr-now svg { position: absolute; right: 30px; top: 14px; }
 .ss-tr-list .ss-tr-n { width: 286px; }
 .ss-theme-help { margin: 1px 0 61px; width: 258px; font-size: 16px; line-height: 21px; color: #6f6f6f; }
+/* Ours: Dark Mode's one warning, when colours the author set leave a dark theme under the contrast line (ss-dark-contrast.js). */
+.ss-dark-warn { width: 258px; margin: -45px 0 24px; padding: 10px 12px; border-radius: 3px; background: #fff1d6; color: #5c3700; font-size: 14px; line-height: 20px; }
+.ss-dark-warn p { margin: 0; }
+.ss-dark-warn ul { margin: 6px 0; padding-left: 18px; overflow-wrap: anywhere; }
 .ss-theme-reset { display: block; width: 276px; height: 36px; padding: 0; border: 0; background: none; font: 500 12px/36px inherit; letter-spacing: .5px; text-transform: uppercase; color: inherit; cursor: pointer; }
 .sp-bgadd { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 276px; height: 120px; margin-top: 12px; border: 0; border-radius: 3px; background: #f6f6f6; color: #0e0e0e; font: 14px/18px "Helvetica Neue", Helvetica, Arial, sans-serif; cursor: pointer; }
 .sp-bgadd:hover { background: #ececec; }
@@ -789,6 +793,11 @@ body.is-preview #section-chrome, body.is-preview #block-toolbar, body.is-preview
 .tx-keys kbd { font: 10px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; padding: 2px 4px; border-radius: 3px; background: #f2f2f2; color: #6f6f6f; }
 
 .sc-card.is-phone { height: auto; }
+/* Mobile View (ours): Fold is a 32 px target, as the card's other buttons are at least. */
+.sc-card.is-phone .sc-fold { height: 32px; }
+/* Edit Section there (sectionSheetTop, ours): the panel opens under the card, so it never hides the card's buttons. In a
+   window under 768 px it is a sheet as wide as the stage, to its bottom, its rows scrolling inside. */
+.section-panel.is-sheet { right: 0; bottom: 0; width: auto; max-height: none; border-radius: 12px 12px 0 0; box-shadow: 0 -8px 32px rgba(0, 0, 0, .14), 0 0 1px rgba(0, 0, 0, .08); overscroll-behavior: contain; }
 .sc-picked { position: absolute; right: calc(100% + 8px); bottom: 0; padding: 2px 8px; border-radius: 10px; background: #027aff; color: #fff; font: 500 11px/16px system-ui, sans-serif; white-space: nowrap; pointer-events: none; }
 .so-row.is-picked { box-shadow: inset 3px 0 0 #4894ff; background: #eef5ff; }
 /* Changes (changes-view.js): the section's count and Revert Section, hung under the card so the card keeps its measured box. */
@@ -1059,6 +1068,8 @@ body.is-preview #section-chrome, body.is-preview #block-toolbar, body.is-preview
 .lk-page + .lk-page::before { content: ''; position: absolute; top: 0; left: 13px; right: 28px; border-top: 1px solid #e7e7e7; }
 .lk-page svg { position: absolute; left: 15px; top: 21px; }
 .lk-page:hover, .lk-page.is-active { background: #f2f2f2; }
+/* The row the arrow keys (or a lone word, editor.js offerPage) reached: a ring, as the focus stays in the field. */
+.lk-page.is-active { box-shadow: inset 0 0 0 2px #1a73e8; }
 .lk-path { color: #6f6f6f; font-size: 12px; }
 
 /* Blend Mode list (parity/findings/BLEND.json): 16 options under the Blend Mode row. */

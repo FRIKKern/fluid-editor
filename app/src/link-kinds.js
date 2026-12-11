@@ -20,7 +20,31 @@ export function linkKind(href) {
 // (bücher.de) and a port (example.com:8080); a lone word with a port (localhost:3000) is a host too,
 // unless the word is a scheme we keep, as tel:12345 is.
 const HOST = /^(?:[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+(?::\d{1,5})?|(?!(?:https?|mailto|tel|sms):)[\p{L}\p{N}-]+:\d{1,5})(?:[/?#].*)?$/iu;
-export const linkValue = (v) => { const t = String(v).trim(); return HOST.test(t) ? `https://${t}` : safeUrl(t) ? t : ''; };
+// An email address gets mailto: (ours: the oracle's URL field was read on a domain and a path only). Without it,
+// hello@bakery.no would be a link to a page of that name, which no site has.
+const EMAIL = /^[^\s@/:?#]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+$/u;
+export const linkValue = (v) => { const t = String(v).trim(); return EMAIL.test(t) ? `mailto:${t}` : HOST.test(t) ? `https://${t}` : safeUrl(t) ? t : ''; };
+
+// A lone word (or words): typed text that is no address at all, with no dot, slash, colon, @, # or ?. The page list
+// offers the page it names before Enter would write it as it is (ours, not read on the oracle).
+export const loneWord = (v) => /^[\p{L}\p{N}][\p{L}\p{N} _'’-]*$/u.test(String(v).trim());
+
+// Where a link goes, said plainly for the field when no page matches what is typed. pages: the site's page hrefs and
+// this page's #anchors, as the list offers them.
+export function linkSays(typed, pages = []) {
+  const t = String(typed).trim(), v = linkValue(t);
+  if (!t) return '';
+  const none = `No page matches “${t}”`;
+  if (!v) return `${none}, and a link cannot go to “${t}”: Enter takes the link away`;
+  const kind = linkKind(v);
+  if (kind === 'email') return `${none}. Enter makes an email link to ${parseMail(v).to}`;
+  if (kind === 'phone') return `${none}. Enter makes a link that ${/^sms:/i.test(v) ? 'texts' : 'calls'} ${parsePhone(v).number}`;
+  if (kind !== 'url' || /^[a-z][a-z0-9+.-]*:/i.test(v)) return `${none}. Enter links to ${v}`;
+  if (pages.includes(v.split(/[?]/, 1)[0])) return `${none}. Enter links to ${v}`;
+  if (v.startsWith('#')) return `${none}. Nothing on this page is called ${v}: the link would lead nowhere`;
+  if (v.startsWith('/')) return `${none}. This site has no page ${v}: the link would lead nowhere`;
+  return `${none}. As typed, the link leads nowhere: pick a page, or write the whole address with https://`;
+}
 
 const decode = (v) => { try { return decodeURIComponent(v); } catch { return v; } };
 
