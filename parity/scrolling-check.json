@@ -1,7 +1,7 @@
 {
  "check": "a new Scrolling block's Design rows and their undo",
- "pass": 2007,
- "total": 2007,
+ "pass": 2017,
+ "total": 2017,
  "results": [
   {
    "what": "Wave Intensity 150: area",
@@ -328,7 +328,7 @@
    "ok": true
   },
   {
-   "what": "Attach link: its field 320 left of the panel, 0 below the button",
+   "what": "Attach link: its field 320 left of the panel, 0 below the button or up as far as its whole list must",
    "ok": true
   },
   {
@@ -8029,6 +8029,46 @@
   },
   {
    "what": "The exported page, the mouse gone: on again",
+   "ok": true
+  },
+  {
+   "what": "Stop 1440: Tab reaches the scrolling text, a button named Pause scrolling text, with a ring inside it",
+   "ok": true
+  },
+  {
+   "what": "Stop 1440: Space holds the words, named Play scrolling text, the page stays",
+   "ok": true
+  },
+  {
+   "what": "Stop 1440: Space again moves them on, named Pause scrolling text",
+   "ok": true
+  },
+  {
+   "what": "Stop 1440: a press holds the words, the next press moves them on",
+   "ok": true
+  },
+  {
+   "what": "Stop 1440: under reduced motion it starts held, named Play scrolling text, and a press plays it",
+   "ok": true
+  },
+  {
+   "what": "Stop 390: Tab reaches the scrolling text, a button named Pause scrolling text, with a ring inside it",
+   "ok": true
+  },
+  {
+   "what": "Stop 390: Space holds the words, named Play scrolling text, the page stays",
+   "ok": true
+  },
+  {
+   "what": "Stop 390: Space again moves them on, named Pause scrolling text",
+   "ok": true
+  },
+  {
+   "what": "Stop 390: a press holds the words, the next press moves them on",
+   "ok": true
+  },
+  {
+   "what": "Stop 390: under reduced motion it starts held, named Play scrolling text, and a press plays it",
    "ok": true
   }
  ]
