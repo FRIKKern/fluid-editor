@@ -7,10 +7,31 @@
 //    at rest on a touch screen and with the focus (WCAG 1.4.11; .4 read 2.3:1), on a light and a dark section; inside the window,
 //    over no other control, no heading taller for them (J13, Y5; #2104 hangs one left at 390, which stays).
 //  - An Audio with no file publishes no player and no Tab stop (was a greyed player named 'Audio'); the canvas keeps it.
-import { evalJs, goto, viewport, pause, browser, cdp } from './cmux.mjs';
+import { evalJs, goto, viewport, pause, browser } from './cmux.mjs';
 import { BASE } from './base.mjs';
 
 const WIDTHS = [[1440, 900], [390, 844]];
+
+// js evaluated on the page with touch emulated (hover: none, as a phone), on a connection of its own: the emulation ends
+// with it. cdp-run's media op can't set hover.
+async function underTouch(S, js) {
+  const port = Number(String(S).split(':')[1]);
+  const page = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === 'page' && t.url.startsWith(BASE));
+  const ws = new WebSocket(page.webSocketDebuggerUrl), wait = new Map();
+  let id = 0;
+  ws.onmessage = (m) => { const d = JSON.parse(m.data); wait.get(d.id)?.(d); wait.delete(d.id); };
+  await new Promise((r, x) => { ws.onopen = r; ws.onerror = x; });
+  const send = (method, params = {}) => new Promise((r) => { const n = ++id; wait.set(n, r); ws.send(JSON.stringify({ id: n, method, params })); });
+  try {
+    await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+    await pause(300);
+    const v = await send('Runtime.evaluate', { expression: js, returnByValue: true });
+    return JSON.parse(v.result?.result?.value ?? 'null');
+  } finally {
+    await send('Emulation.setTouchEmulationEnabled', { enabled: false });
+    ws.close();
+  }
+}
 const at = (row, cols = [2, 8]) => ({ desktop: { area: [row, cols[0], row + 3, cols[1]], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [row, 2, row + 3, 10], z: 1, justify: 'flex-start', align: 'flex-start' } });
 
 // Saves fe.model with these sections' blocks (index: { theme, blocks }) and opens page.html?saved; returns what the editor drew.
@@ -55,7 +76,7 @@ export async function socialRows({ S, add }) {
   for (const [w, h] of WIDTHS) {
     viewport(S, w, h);
     goto(S, `${BASE}/index.html`); await pause(1800);
-    const opened = evalJs(S, `(async () => { localStorage.clear(); const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.blocks = ${JSON.stringify(blocks.slice(1))}; fe.load(m); await new Promise((r) => setTimeout(r, 400)); fe.select(s.id, 'svs1'); await new Promise((r) => setTimeout(r, 500));
+    const opened = evalJs(S, `(async () => { localStorage.clear(); const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.blocks = ${JSON.stringify(blocks.slice(1))}; fe.load(m); await new Promise((r) => setTimeout(r, 400)); fe.select(s.id, 'svs1'); await new Promise((r) => setTimeout(r, 300)); document.querySelector('#block-toolbar [data-tb="edit"]')?.click(); await new Promise((r) => setTimeout(r, 400));
       const p = document.getElementById('block-panel'); const go = [...p.querySelectorAll('.bp-soc-go')]; if (go[0]) go[0].focus(); return JSON.stringify({ shown: !p.hidden && !!p.getBoundingClientRect().width, names: go.map((g) => g.getAttribute('aria-label')), on: !!go[0] && document.activeElement === go[0] }); })()`);
     const reached = [];
     for (let k = 0; k < 8 && reached.length < 2; k++) {
@@ -74,11 +95,14 @@ export async function socialRows({ S, add }) {
 const LINKS = `(() => {
   const rgb = (s) => (s.match(/[\\d.]+/g) || []).map(Number), lum = ([r, g, b]) => [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-  const bgOf = (e) => { for (let n = e; n && n.nodeType === 1; n = n.parentElement) { const c = rgb(getComputedStyle(n).backgroundColor); if (c.length === 3 || c[3] > 0) return c.slice(0, 3); } return [255, 255, 255]; };
+  // What is painted under the '#': a section's background is a layer beside its content, not an ancestor of it.
+  const bgOf = (b) => { const q = b.getBoundingClientRect(), x = Math.min(Math.max(q.left + q.width / 2, 0), innerWidth - 1), y = Math.min(Math.max(q.top + q.height / 2, 0), innerHeight - 1);
+    for (const n of document.elementsFromPoint(x, y)) { if (n === b) continue; const c = rgb(getComputedStyle(n).backgroundColor); if (c.length === 3 || c[3] > 0) return c.slice(0, 3); } return [255, 255, 255]; };
   const edge = document.documentElement.clientWidth;
   const stops = [...document.querySelectorAll('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter((e) => !e.classList.contains('fe-hlink') && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden');
   const all = [...document.querySelectorAll('.fe-hlink')].map((b) => {
-    const q = b.getBoundingClientRect(), h = b.closest('.fe-hlink-h'), cs = getComputedStyle(b), fg = rgb(cs.color), op = Number(cs.opacity) * (fg[3] ?? 1), bg = bgOf(h.parentElement);
+    b.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const q = b.getBoundingClientRect(), h = b.closest('.fe-hlink-h'), cs = getComputedStyle(b), fg = rgb(cs.color), op = Number(cs.opacity) * (fg[3] ?? 1), bg = bgOf(b);
     const ink = fg.slice(0, 3).map((v, i) => v * op + bg[i] * (1 - op));
     const over = stops.filter((e) => !h.contains(e) && !e.contains(b)).filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.height && r.left < q.right - 0.5 && r.right > q.left + 0.5 && r.top < q.bottom - 0.5 && r.bottom > q.top + 0.5; });
     return { words: h.textContent.trim().slice(0, 24), tag: h.tagName, box: [q.left, q.top, q.width, q.height].map(Math.round), moved: b.classList.contains('fe-hlink-in'), pos: cs.position, op: Math.round(op * 100) / 100,
@@ -92,7 +116,8 @@ const LINKS = `(() => {
 
 export async function headingLinkRows({ S, add }) {
   // A small H4 on a light section and one on a dark section, besides the starter page's own headings.
-  const sections = { 1: { theme: 'white', blocks: [{ id: 'svh1', type: 'text', html: '<h4>Opening hours</h4><p>Monday to Friday.</p>', layout: at(1, [2, 14]) }] },
+  // Opening hours is grey on white, #767676, 4.5:1 for its words: the palette nearest the line a heading may keep.
+  const sections = { 1: { theme: 'white', blocks: [{ id: 'svh1', type: 'text', html: '<h4 style="color:#767676">Opening hours</h4><p>Monday to Friday.</p>', layout: at(1, [2, 14]) }] },
     2: { theme: 'dark', blocks: [{ id: 'svh2', type: 'text', html: '<h4>Find us</h4><p>By the river.</p>', layout: at(1, [2, 14]) }] } };
   const seen = {};
   for (const [w, h] of WIDTHS) {
@@ -113,7 +138,7 @@ export async function headingLinkRows({ S, add }) {
     // Read with the focus on it (its opacity is the focused one), then at rest; at 390 at rest as a touch screen reads it.
     const withFocus = evalJs(S, LINKS);
     evalJs(S, `(() => { document.activeElement?.blur(); return 1; })()`);
-    const rest = w < 768 ? JSON.parse(cdp(S, { op: 'media', features: [{ name: 'hover', value: 'none' }], js: LINKS })) : null;
+    const rest = w < 768 ? await underTouch(S, LINKS) : null;
     seen[w] = { pick, focused, withFocus, rest };
   }
   const fits = (r) => r.all.length > 0 && r.all.every((b) => b.box[2] >= 24 && b.box[3] >= 24 && b.pos === 'absolute' && b.box[0] >= 0 && b.box[0] + b.box[2] <= r.edge && !b.over.length) && r.grew.length === 0;

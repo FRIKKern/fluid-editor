@@ -113,11 +113,12 @@ export function checkPublishedHeadings(html) {
   query(/(^|;)min-width:24px(;|$)/.test(base) && /(^|;)min-height:24px(;|$)/.test(base) && /(^|;)box-sizing:border-box(;|$)/.test(base) && /(^|;)position:absolute(;|$)/.test(base),
     "every heading's '#' is 24 by 24 or more, padding in, and still absolutely placed (WCAG 2.5.8)");
   const restOp = Number(HEADING_LINKS_SCRIPT.match(/@media \(hover:none\)\{\.fe-hlink\{opacity:([\d.]+)\}\}/)?.[1]);
-  const focusOp = Number(rule('.fe-hlink-h:hover .fe-hlink,.fe-hlink:focus,.fe-hlink:focus-visible').match(/opacity:([\d.]+)/)?.[1]);
+  const focusOp = Number(rule('.fe-hlink-h:hover .fe-hlink,.fe-hlink:focus,.fe-hlink:focus-visible,.fe-hlink:hover').match(/opacity:([\d.]+)/)?.[1]);
   const lum = (c) => c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
   const ratio = (ink, bg, op) => { const a = lum(ink.map((v, i) => v * op + bg[i] * (1 - op))), b = lum(bg); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
-  // Black on the starter purple, and the two palettes nearest 4.5:1 a heading may have: black on grey and white on grey.
-  const palettes = [[[0, 0, 0], [181, 100, 247]], [[0, 0, 0], [118, 118, 118]], [[255, 255, 255], [118, 118, 118]]];
+  // Black on the starter purple, the two palettes nearest 4.5:1 a heading may have (black on grey, white on grey), and a
+  // dark theme's heading at 3.4:1 (scout 9's walk on the starter's dark section).
+  const palettes = [[[0, 0, 0], [181, 100, 247]], [[0, 0, 0], [118, 118, 118]], [[255, 255, 255], [118, 118, 118]], [[255, 255, 255], [138, 138, 138]]];
   query(restOp > 0 && palettes.every(([ink, bg]) => ratio(ink, bg, restOp) >= 3),
     `a heading's '#' at rest on a touch screen keeps 3:1 against its background (WCAG 1.4.11): at ${restOp}, ${palettes.map(([ink, bg]) => ratio(ink, bg, restOp).toFixed(2)).join(', ')}`);
   query(focusOp > 0 && palettes.every(([ink, bg]) => ratio(ink, bg, focusOp) >= 3),
