@@ -84,6 +84,8 @@ export const nameTaken = (typed, current, store = globalThis.localStorage) => {
   const t = String(typed ?? '').trim().toLowerCase(), moves = isMade(current, store);
   return [...sitePages(), ...madePages(store)].find((p) => (p.name ?? null) !== (current ?? null) && (p.title.trim().toLowerCase() === t || (moves && p.name === slug(t)))) || null;
 };
+// Rename Page's and Page Settings' words for a name another listed page has (nameTaken).
+export const takenNote = (taken) => `There is already a page called ${taken.title}`;
 export const removePage = (name, store = globalThis.localStorage) => {
   keepMade(madePages(store).filter((p) => p.name !== name), store);
   try { store.removeItem(keyFor(name)); store.removeItem(`${keyFor(name)}:draft`); } catch {}
@@ -182,7 +184,7 @@ export function bindPageList(button, list, { current, go, title, settings, heade
   // Rename Page: the page being edited takes the typed name (see the head of this file). The same name again just closes.
   const renameHere = (typed, _model, note) => {
     const name = typed.trim(), input = list.querySelector('.pl-name'), taken = nameTaken(name, current);
-    if (taken) { note.textContent = `There is already a page called ${taken.title}`; input.setAttribute('aria-invalid', 'true'); input.focus(); return; }
+    if (taken) { note.textContent = takenNote(taken); input.setAttribute('aria-invalid', 'true'); input.focus(); return; }
     if (name === title.read()) { close(true); return; }
     if (!isMade(current)) { title.rename(name); close(true); return; }
     const page = renamePage(current, name);

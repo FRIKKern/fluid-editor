@@ -952,10 +952,42 @@ add('Time left: an unknown length reads 1:23', timeShown(83, NaN, true, vpTime) 
   add('cookie preview backgrounds: only s1 waits, for videos', JSON.stringify(held) === JSON.stringify([{ id: 's1', kind: 'videos' }]), JSON.stringify(held));
   add('cookie preview backgrounds: the note names Videos', note.includes('Background video waits for Videos') && note.includes('role="note"'), note);
 }
+// A clip uploaded in the Block Editor, then Save and a reload (scout 7 slice 3): the tab kept the clip, not the page, so the
+// block and the Block Editor say so in words, with Add a Video, and the failure line says it once. Before the reload the
+// clip plays and nothing is said. Keeping the clips is a later step.
+{
+  const LOST = 'This video was not kept after the page was reloaded. Add it again.';
+  goto(S, `${BASE}/index.html`); await pause(1500);
+  const R = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const panel = document.getElementById('block-panel'); const fd = () => document.getElementById('site-frame').contentDocument; ${body} })()`);
+  const up = R(`const m = JSON.parse(JSON.stringify(fe.model)), layout = { area: [1, 2, 9, 10], z: 1, align: 'center', justify: 'center' };
+    m.sections[0].blocks = [{ id: 'keptv', type: 'video', layout: { desktop: layout, mobile: JSON.parse(JSON.stringify(layout)) } }]; fe.load(m); await sleep(300);
+    fe.select(m.sections[0].id, 'keptv'); await sleep(200); document.querySelector('#block-toolbar [data-tb="edit"]')?.click(); await sleep(300); panel.querySelector('[data-btab="Content"]')?.click(); await sleep(150);
+    const c = document.createElement('canvas'); c.width = 320; c.height = 180; const g = c.getContext('2d'), rec = new MediaRecorder(c.captureStream(20)), parts = []; rec.ondataavailable = (e) => parts.push(e.data); rec.start();
+    for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#a33' : '#3a3'; g.fillRect(0, 0, 320, 180); await sleep(60); } await new Promise((res) => { rec.onstop = res; rec.stop(); });
+    const dt = new DataTransfer(); dt.items.add(new File(parts, 'synthetic clip.webm', { type: 'video/webm' })); const input = panel.querySelector('input[data-video-file]'); input.files = dt.files; input.dispatchEvent(new Event('change', { bubbles: true }));
+    for (let i = 0; i < 40 && !fe.model.sections[0].blocks[0].video?.src; i++) await sleep(100); await sleep(300);
+    // A clip the page made itself, not through Add a Video, still plays: its address is read and found (video-lost.js).
+    const own = URL.createObjectURL(new Blob(parts, { type: 'video/webm' })), mine = JSON.parse(JSON.stringify(fe.model));
+    mine.sections[0].blocks.push({ id: 'ownv', type: 'video', layout: { desktop: { area: [10, 2, 18, 10], z: 2, align: 'center', justify: 'center' }, mobile: { area: [1, 11, 9, 19], z: 2, align: 'center', justify: 'center' } }, video: { src: own, name: 'own.webm' } });
+    fe.load(mine); await sleep(600);
+    const ownPlays = !!fd().querySelector('[data-block-id="ownv"] video') && !fd().querySelector('[data-block-id="ownv"] .fe-video-lost');
+    fe.load(JSON.parse(JSON.stringify({ ...mine, sections: mine.sections.map((x, k) => (k ? x : { ...x, blocks: x.blocks.filter((b) => b.id !== 'ownv') })) }))); await sleep(300);
+    const said = !!fd().querySelector('[data-block-id="keptv"] .fe-video-lost') || !!panel.querySelector('.bp-vid-lost');
+    document.getElementById('save').click(); await sleep(600);
+    return JSON.stringify({ src: fe.model.sections[0].blocks[0].video?.src?.slice(0, 5) || null, player: !!fd().querySelector('[data-block-id="keptv"] video'), said, ownPlays });`);
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const after = R(`for (let i = 0; i < 30 && !fd()?.querySelector('[data-block-id="keptv"] .fe-video-lost'); i++) await sleep(100);
+    const b = fd().querySelector('[data-block-id="keptv"]'), words = b?.querySelector('.fe-video-lost')?.textContent || null, player = !!b?.querySelector('video');
+    const line = document.querySelector('.fail-line:not([hidden]) .fail-line-text')?.textContent || null;
+    fe.select(fe.model.sections[0].id, 'keptv'); await sleep(200); document.querySelector('#block-toolbar [data-tb="edit"]')?.click(); await sleep(300); panel.querySelector('[data-btab="Content"]')?.click(); await sleep(200);
+    return JSON.stringify({ kept: fe.model.sections[0].blocks[0]?.video?.src?.slice(0, 5) || null, words, player, line, panel: panel.querySelector('.bp-vid-lost')?.textContent || null, add: panel.querySelector('[data-video-act="add"]')?.getAttribute('aria-label') || null });`);
+  add('Reload: a clip that played says on the block, in the Block Editor and the failure line it was not kept',
+    up.src === 'blob:' && up.player && !up.said && up.ownPlays && after.kept === 'blob:' && after.words === LOST && !after.player && after.line === LOST && after.panel === LOST && after.add === 'Add a Video', JSON.stringify({ up, after }));
+}
 // The rows this check runs. A row added or dropped changes the total, and the check fails until CASES says so; then
 // npm run check (check-cases-total) fails until parity/video-check.json is stored again. 101 rows came in from 11-30 to
 // 12-04 with the stored file left at 231, and nothing said so.
-const CASES = 329;
+const CASES = 330;
 writeFileSync(new URL('../parity/video-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nVideo: ${pass}/${total}${total === CASES ? '' : ` (expected ${CASES} cases)`}`);
 console.log(JSON.stringify(heights));

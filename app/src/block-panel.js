@@ -50,6 +50,7 @@ import { posterFieldsHtml } from './image-layout-poster.js';
 import { listFieldHtml } from './newsletter-send-to.js';
 import { formStorageHtml } from './form-send-to.js';
 import { faqRowHtml } from './faq-schema.js';
+import { LOST_WORDS } from './video-lost.js';
 
 const pi = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">${d}</svg>`;
 
@@ -145,7 +146,10 @@ function videoContentHtml(c) {
   const file = '<input type="file" accept="video/mp4, video/x-m4v, video/quicktime" hidden data-video-file>';
   const thumb = `<div class="sp-row"><span class="sp-label">Custom thumbnail</span><label class="sp-switch"><input type="checkbox" aria-label="Custom thumbnail" data-video="thumb"${v.thumb ? ' checked' : ''}><span aria-hidden="true"></span></label></div>`
     + (!v.thumb ? '' : v.thumbSrc ? `<div class="bp-pic"><img class="bp-pic-img" alt="" src="${esc(v.thumbSrc)}"></div>` : `<button type="button" class="bp-add-box" data-video-act="thumb" aria-label="Add an Image"><span class="bp-add-plus" aria-hidden="true">${pi('<path d="M12 5v14M5 12h14"/>')}</span><strong>Add an Image</strong><small>20 MB max</small></button><input type="file" accept="image/*" hidden data-video-thumb-file><button type="button" class="bp-frame-pick" data-video-act="frame">Pick a frame</button><div class="bp-frame-host" data-video-frame-host></div>`);
-  const head = v.src
+  // A clip not kept after a reload (video-lost.js): the words, then Add a Video, as a block with none (scout 7 slice 3).
+  const head = c.lost
+    ? `<p class="bp-note bp-vid-lost" role="status">${LOST_WORDS}</p><button type="button" class="bp-add-box" data-video-act="add" aria-label="Add a Video"><span class="bp-add-plus" aria-hidden="true">${pi('<path d="M12 5v14M5 12h14"/>')}</span><strong>Add a Video</strong><small>30 minutes max</small></button>`
+    : v.src
     ? `<div class="bp-vid"><div class="bp-vid-prev"><video src="${esc(v.src)}" muted playsinline preload="metadata" aria-hidden="true"></video><span class="bp-vid-play" aria-hidden="true">${pi('<path d="M8 5v14l11-7z"/>')}</span></div><div class="bp-vid-name">${esc(v.name || '')}</div><div class="bp-vid-meta"${v.length ? '' : ' data-video-len-pending'}>${esc(clipMeta(v))}</div><div class="bp-vid-acts"><button type="button" data-video-act="add">Replace</button><button type="button" class="bp-vid-trash" data-video-act="remove" aria-label="Remove">${pi('<path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13M10 11v6M14 11v6"/>')}</button></div></div>`
     : `<button type="button" class="bp-add-box" data-video-act="add" aria-label="Add a Video"><span class="bp-add-plus" aria-hidden="true">${pi('<path d="M12 5v14M5 12h14"/>')}</span><strong>Add a Video</strong><small>30 minutes max</small></button>`;
   const store = `<div class="bp-video-store"><span>Video Storage</span><span>30 min left</span><button type="button" class="bp-video-tip" aria-label="Open storage dialog" aria-expanded="false" data-video-tip>${pi('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1 1-1.1 1.8M12 16.5v.5"/>')}</button></div>`;
