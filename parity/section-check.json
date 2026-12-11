@@ -357,7 +357,7 @@
       "shown": true,
       "label": "Edit this page in the editor",
       "href": "index.html?page=about&section=6ae35c85908fad60b011d405",
-      "abs": "http://127.0.0.1:5208/index.html?page=about&section=6ae35c85908fad60b011d405",
+      "abs": "http://127.0.0.1:5178/index.html?page=about&section=6ae35c85908fad60b011d405",
       "last": true,
       "editor": {
         "page": "about",
@@ -637,7 +637,7 @@
       "esc": {
         "grip": true,
         "line": true,
-        "scrolled": 13
+        "scrolled": 12
       }
     }
   ],
@@ -765,7 +765,7 @@
       "split": {
         "ids": [
           "s",
-          "a01e3f2245501a24f03c4a4",
+          "d199eac9a16e1a266feb0db",
           "t"
         ],
         "secs": [
@@ -849,7 +849,7 @@
       "undo2": {
         "ids": [
           "s",
-          "b19c27e235901a24f03c800",
+          "02fbb1c1cfdf1a266feb436",
           "t"
         ],
         "secs": [
@@ -1106,13 +1106,13 @@
         "6ae9c8ed003fad56b11dd976"
       ],
       "copy": {
-        "id": "f37be93f15ba1a24f04796c",
+        "id": "ba6cd24406f21a266ff717b",
         "blocks": [
-          "yui_copy_824d400519a31a24f04796c",
-          "yui_copy_ee9bfea72d3a1a24f04796c",
-          "yui_copy_677a50dae32b1a24f04796c",
-          "yui_copy_1540e84c22ac1a24f04796c",
-          "yui_copy_1a3726471d191a24f04796c"
+          "yui_copy_14627da5493e1a266ff717b",
+          "yui_copy_6ff8b2dc43431a266ff717b",
+          "yui_copy_68f298a0e8011a266ff717b",
+          "yui_copy_67138b18ab991a266ff717b",
+          "yui_copy_8dd505683e521a266ff717b"
         ]
       }
     }
@@ -1208,6 +1208,90 @@
       "undoDup": "a,d,b,c",
       "undoMove": "a,b,c,d",
       "escaped": ""
+    }
+  ],
+  "draftOver": [
+    {
+      "name": "draft over Add a Section 1440: the offer is still up, and nothing of it lies over the dialog's search, its Close, the focused control or any other control",
+      "ok": true,
+      "open": true,
+      "width": 1440,
+      "bar": [
+        483,
+        63,
+        473,
+        50
+      ],
+      "search": "on top",
+      "close": "on top",
+      "controls": 23,
+      "covered": [],
+      "focus": {
+        "el": "as-close",
+        "top": "on top"
+      },
+      "restore": null,
+      "discard": null
+    },
+    {
+      "name": "draft over Add a Section 1440: Escape closes the dialog, and the offer's Restore and Discard are on top again",
+      "ok": true,
+      "open": false,
+      "width": 1440,
+      "bar": [
+        483,
+        63,
+        473,
+        50
+      ],
+      "search": "not drawn",
+      "close": "not drawn",
+      "controls": 0,
+      "covered": [],
+      "focus": null,
+      "restore": "on top",
+      "discard": "on top"
+    },
+    {
+      "name": "draft over Add a Section 390: the offer is still up, and nothing of it lies over the dialog's search, its Close, the focused control or any other control",
+      "ok": true,
+      "open": true,
+      "width": 390,
+      "bar": [
+        8,
+        149,
+        374,
+        56
+      ],
+      "search": "on top",
+      "close": "on top",
+      "controls": 21,
+      "covered": [],
+      "focus": {
+        "el": "as-close",
+        "top": "on top"
+      },
+      "restore": null,
+      "discard": null
+    },
+    {
+      "name": "draft over Add a Section 390: Escape closes the dialog, and the offer's Restore and Discard are on top again",
+      "ok": true,
+      "open": false,
+      "width": 390,
+      "bar": [
+        8,
+        149,
+        374,
+        56
+      ],
+      "search": "not drawn",
+      "close": "not drawn",
+      "controls": 0,
+      "covered": [],
+      "focus": null,
+      "restore": "on top",
+      "discard": "on top"
     }
   ],
   "panelReopen": [
