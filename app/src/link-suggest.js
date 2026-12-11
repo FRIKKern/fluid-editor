@@ -54,6 +54,18 @@ export function fitLinkPop({ top, reach, above = null, min, max }) {
   return { top, flipped: false };
 }
 
+// The control the link editor hands the focus back to when a key closes it from the block panel (ours, not read on the
+// oracle; the toolbar's Link button gets it back as CAP-E7REOPEN2.json reads): the row or button that opened it, or, when
+// the panel was drawn again meanwhile, the same one in it, else the panel's first Link control (a link just attached turns
+// Attach link into the link's row). Never the page's body.
+export function linkOpener(panel, el) {
+  if (!el || !panel) return null;
+  if (el.isConnected && panel.contains(el) && !el.closest('[hidden]')) return el;
+  const act = el.getAttribute('data-link');
+  const same = act && el.closest('.bp-link-actions') ? panel.querySelector(`.bp-link-actions [data-link="${act}"]`) : null;
+  return same || panel.querySelector('[data-link]');
+}
+
 // This page's sections with an Anchor Link, for the 'This page' group above the site's pages: '#services', with the
 // section's first words beside it. Ours, not read on the oracle.
 const words = (s) => {

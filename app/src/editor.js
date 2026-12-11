@@ -72,7 +72,7 @@ import { stepSections, placeWords, viewSection } from './step-where.js';
 import { sectionMix, applyLayout, fitLayout, layoutsPanelHtml, layoutHeld, layoutsPickTop, sectionLook, layoutTheme, layoutShown, restep, words as blockWords } from './section-layouts.js';
 import { artSeg, artShuffled, clampArt } from './section-art-rows.js';
 import { copyHref, linkKind, linkValue, mailHref, phoneDigits, phoneHref } from './link-kinds.js';
-import { activeOption, anchorClash, fitLinkPop, moveActive, pageLinkGroups, sectionAnchors, syncSuggest } from './link-suggest.js';
+import { activeOption, anchorClash, fitLinkPop, linkOpener, moveActive, pageLinkGroups, sectionAnchors, syncSuggest } from './link-suggest.js';
 import { pageRoutes } from './page-list.js';
 import { onLinkMenuKey } from './link-menu-keys.js';
 import { lockStart } from './position-shape.js';
@@ -6572,7 +6572,7 @@ function onLinkAction(act, el) {
     if (act === 'copy') { navigator.clipboard?.writeText(href).catch(() => {}); note('Link copied'); updateUi(); return; }
     if (act === 'remove') { closeLinkPopover(); setPost('href', '', 'Link removed'); return; }
     const panelBox = blockPanel.getBoundingClientRect(), box = el.getBoundingClientRect();
-    openLinkPopover(b, (st, height) => linkPopoverPosition(panelBox, box, st, height), { href, newTab: !!postOf(b).newTab, apply: (v) => setPost('href', v, v ? 'Link set' : 'Link removed'), setNewTab: (on) => { if (on !== !!postOf(B(sel.sid, sel.bid)).newTab) setPost('newTab', on, 'Link new tab'); } });
+    openLinkPopover(b, (st, height) => linkPopoverPosition(panelBox, box, st, height), { href, newTab: !!postOf(b).newTab, apply: (v) => setPost('href', v, v ? 'Link set' : 'Link removed'), setNewTab: (on) => { if (on !== !!postOf(B(sel.sid, sel.bid)).newTab) setPost('newTab', on, 'Link new tab'); } }, false, el);
     return;
   }
   // In the toolbar's box, Copy reads Link Copied for a while and the focus stays on the row; Remove Link turns the box
@@ -6596,12 +6596,13 @@ function onLinkAction(act, el) {
   // the first Cmd+Z or Undo takes the pick, the next leaves the block as it is, the third takes the block; with nothing
   // picked, the first leaves it and the second takes it (CAP-T12LINKZ.json Z8, Z9, Z12, R1 and R2 alike).
   if (act === 'open' && b.type === 'scrolling' && !b.href) commit(JSON.stringify(model), 'Link opened', true);
-  openLinkPopover(b, (st, height) => linkPopoverPosition(panelBox, box, st, height));
+  openLinkPopover(b, (st, height) => linkPopoverPosition(panelBox, box, st, height), null, false, el);
 }
 // What Enter or a page applies to: the selected button (default) or a saved text range.
 let linkTarget = null;
 let linkPlace = null;
 let linkFromBar = false;
+let linkBack = null; // the block panel's control that opened it, for the focus on a close by key (linkOpener)
 let linkSid = null;
 let linkBarClosed = false;
 // The site's other pages, read again on each opening, for 'Used on this site' (link-used.js); this page is the model itself.
@@ -6684,12 +6685,14 @@ function markLinkBar() {
 }
 // Which toolbar popover is open: 'pin', 'link' (the editor opened from the bar), 'primary' (the button style menu) or null.
 function barPopover() { return !$('pin-popover').hidden ? 'pin' : !linkPop.hidden && linkFromBar ? 'link' : !$('button-style-menu').hidden ? 'primary' : null; }
+// From the block panel the focus goes back to the control that opened it, as it does to the toolbar's button (linkOpener).
 function closeLinkToBar() {
-  const back = linkFromBar;
+  const back = linkFromBar, from = linkBack;
   closeLinkPopover();
   if (back) document.querySelector('#block-toolbar [data-tb="link"]')?.focus();
+  else if (from && !blockPanel.hidden) linkOpener(blockPanel, from)?.focus();
 }
-function openLinkPopover(b, place, target = null, fromBar = false) {
+function openLinkPopover(b, place, target = null, fromBar = false, back = null) {
   closeLinkPopover();
   const run = ++linkOthersRun;
   loadOtherPages(page, async (name) => (name ? pageStart(name) : demoModel())).then((list) => {
@@ -6699,6 +6702,7 @@ function openLinkPopover(b, place, target = null, fromBar = false) {
   linkTarget = target;
   linkPlace = place;
   linkFromBar = fromBar;
+  linkBack = back;
   linkSid = sel?.sid;
   linkPop.classList.toggle('is-md', !!target?.markdown || !!target?.atClose);
   linkPop.classList.remove('is-summary', 'is-box', 'tip-held');
