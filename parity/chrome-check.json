@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1279,
-  "total": 1279,
+  "pass": 1334,
+  "total": 1334,
   "results": [
     {
       "name": "text",
@@ -3178,6 +3178,46 @@
       "same": true
     },
     {
+      "name": "Add a Section no dead ends 1440: 19 categories shown: 14 links and 5 plain words marked none yet, readable, with the Add Blank line",
+      "same": true
+    },
+    {
+      "name": "Add a Section no dead ends 1440: Made with Classic Editor is plain words, not a link",
+      "same": true
+    },
+    {
+      "name": "Add a Section no dead ends 1440: Tab walks the 14 categories with templates, each with a visible ring, and skips the 5 marked none yet",
+      "same": true
+    },
+    {
+      "name": "Add a Section no dead ends 1440: a press on Products or on the Classic Editor line changes nothing",
+      "same": true
+    },
+    {
+      "name": "Add a Section no dead ends 1440: each of the 14 shows its templates; no pane says not built or shows empty tiles",
+      "same": true
+    },
+    {
+      "name": "Add a Section no dead ends 390: 19 categories shown: 14 links and 5 plain words marked none yet, readable, with the Add Blank line",
+      "same": true
+    },
+    {
+      "name": "Add a Section no dead ends 390: Made with Classic Editor is plain words, not a link",
+      "same": true
+    },
+    {
+      "name": "Add a Section no dead ends 390: Tab walks the 14 categories with templates, each with a visible ring, and skips the 5 marked none yet",
+      "same": true
+    },
+    {
+      "name": "Add a Section no dead ends 390: a press on Products or on the Classic Editor line changes nothing",
+      "same": true
+    },
+    {
+      "name": "Add a Section no dead ends 390: each of the 14 shows its templates; no pane says not built or shows empty tiles",
+      "same": true
+    },
+    {
       "name": "empty image + 1440: the Image panel's Add an Image opens an image file input (what the + matches)",
       "same": true
     },
@@ -3786,7 +3826,7 @@
       "same": true
     },
     {
-      "name": "Export: Whole site by keyboard closes the dialog and shows \"Saved your-site-title.zip · 6 pages, llms.txt, sitemap\" in a status line, the focus back on Pages",
+      "name": "Export: Whole site by keyboard closes the dialog and shows \"Saved your-site-title.zip · 6 pages\" and \"a page list for search engines\" in a status line, no file names, the focus back on Pages",
       "same": true
     },
     {
@@ -3886,7 +3926,7 @@
       "same": true
     },
     {
-      "name": "export made pages (1440): the result names what the zip holds, and the made pages are Published",
+      "name": "export made pages (1440): the result names what the zip holds and that the made pages are Published, in plain words",
       "same": true
     },
     {
@@ -3938,7 +3978,7 @@
       "same": true
     },
     {
-      "name": "export made pages (390): the result names what the zip holds, and the made pages are Published",
+      "name": "export made pages (390): the result names what the zip holds and that the made pages are Published, in plain words",
       "same": true
     },
     {
@@ -3947,6 +3987,126 @@
     },
     {
       "name": "export made pages (390): a published made page's status line reads Page · Published",
+      "same": true
+    },
+    {
+      "name": "export unsaved made page (1440): with unsaved changes the dialog says Export site saves them first, only with Publish and include",
+      "same": true
+    },
+    {
+      "name": "export unsaved made page (1440): Export without them saves nothing and publishes nothing: the page stays unsaved and Not Published",
+      "same": true
+    },
+    {
+      "name": "export unsaved made page (1440): Publish and include saves the page first: Save goes dark and the page is Published",
+      "same": true
+    },
+    {
+      "name": "export unsaved made page (1440): the zip holds the saved version, and the result says it was saved first and is Published",
+      "same": true
+    },
+    {
+      "name": "export unsaved made page (1440): after a reload the page is the version in the zip, Published, with no Restore bar",
+      "same": true
+    },
+    {
+      "name": "export unsaved made page (1440): a save the browser refuses stops the export: no zip, still Not Published, and the result says so",
+      "same": true
+    },
+    {
+      "name": "export unsaved made page (390): with unsaved changes the dialog says Export site saves them first, only with Publish and include",
+      "same": true
+    },
+    {
+      "name": "export unsaved made page (390): Export without them saves nothing and publishes nothing: the page stays unsaved and Not Published",
+      "same": true
+    },
+    {
+      "name": "export unsaved made page (390): Publish and include saves the page first: Save goes dark and the page is Published",
+      "same": true
+    },
+    {
+      "name": "export unsaved made page (390): the zip holds the saved version, and the result says it was saved first and is Published",
+      "same": true
+    },
+    {
+      "name": "export unsaved made page (390): after a reload the page is the version in the zip, Published, with no Restore bar",
+      "same": true
+    },
+    {
+      "name": "export unsaved made page (390): a save the browser refuses stops the export: no zip, still Not Published, and the result says so",
+      "same": true
+    },
+    {
+      "name": "image edit menu keys 1440: Edit says it opens a menu, and is focused with its ring",
+      "same": true
+    },
+    {
+      "name": "image edit menu keys 1440: Enter on Edit opens the menu with the focus on Edit image, and Edit says it is open",
+      "same": true
+    },
+    {
+      "name": "image edit menu keys 1440: arrows, Home, End, Delete and Backspace keep the focus in the open menu",
+      "same": true
+    },
+    {
+      "name": "image edit menu keys 1440: no key in the menu moves the picture or adds an undo step",
+      "same": true
+    },
+    {
+      "name": "image edit menu keys 1440: Escape closes the menu with the focus back on Edit, with its ring, the picture where it was",
+      "same": true
+    },
+    {
+      "name": "image edit menu keys 1440: ArrowDown on Edit opens the menu on Edit image and leaves the picture",
+      "same": true
+    },
+    {
+      "name": "image edit menu keys 1440: Tab out of the menu closes it with the focus back on Edit",
+      "same": true
+    },
+    {
+      "name": "image edit menu keys 1440: Enter on Edit image opens the image editor with the focus inside it",
+      "same": true
+    },
+    {
+      "name": "image edit menu keys 1440: Escape from the image editor gives the focus back to Edit, the picture where it was",
+      "same": true
+    },
+    {
+      "name": "image edit menu keys 390: Edit says it opens a menu, and is focused with its ring",
+      "same": true
+    },
+    {
+      "name": "image edit menu keys 390: Enter on Edit opens the menu with the focus on Edit image, and Edit says it is open",
+      "same": true
+    },
+    {
+      "name": "image edit menu keys 390: arrows, Home, End, Delete and Backspace keep the focus in the open menu",
+      "same": true
+    },
+    {
+      "name": "image edit menu keys 390: no key in the menu moves the picture or adds an undo step",
+      "same": true
+    },
+    {
+      "name": "image edit menu keys 390: Escape closes the menu with the focus back on Edit, with its ring, the picture where it was",
+      "same": true
+    },
+    {
+      "name": "image edit menu keys 390: ArrowDown on Edit opens the menu on Edit image and leaves the picture",
+      "same": true
+    },
+    {
+      "name": "image edit menu keys 390: Tab out of the menu closes it with the focus back on Edit",
+      "same": true
+    },
+    {
+      "name": "image edit menu keys 390: Enter on Edit image opens the image editor with the focus inside it",
+      "same": true
+    },
+    {
+      "name": "image edit menu keys 390: Escape from the image editor gives the focus back to Edit, the picture where it was",
       "same": true
     },
     {
@@ -4267,6 +4427,38 @@
     },
     {
       "name": "new page flow: mouse: a name and Create open the new page, named, with About's two sections",
+      "same": true
+    },
+    {
+      "name": "new page focus 1440: by keys, the blank starter and a name reach the name step",
+      "same": true
+    },
+    {
+      "name": "new page focus 1440: Create opens the new page with the focus on its name, the Pages button, not on <body>",
+      "same": true
+    },
+    {
+      "name": "new page focus 1440: the focused name shows its ring",
+      "same": true
+    },
+    {
+      "name": "new page focus 1440: opening the page again later leaves the focus alone",
+      "same": true
+    },
+    {
+      "name": "new page focus 390: by keys, the about starter and a name reach the name step",
+      "same": true
+    },
+    {
+      "name": "new page focus 390: Create opens the new page with the focus on its name, the Pages button, not on <body>",
+      "same": true
+    },
+    {
+      "name": "new page focus 390: the focused name shows its ring",
+      "same": true
+    },
+    {
+      "name": "new page focus 390: opening the page again later leaves the focus alone",
       "same": true
     },
     {
@@ -4755,6 +4947,34 @@
     },
     {
       "name": "text bar 1440: a real press on Link opens the link editor",
+      "same": true
+    },
+    {
+      "name": "text hint, 1440 wide: light section themes, under the base colours, 14 starter themes and 8 palettes, read 4.5:1 or more against the section (WCAG 1.4.3)",
+      "same": true
+    },
+    {
+      "name": "text hint, 1440 wide: bright section themes, under the base colours, 14 starter themes and 8 palettes, read 4.5:1 or more against the section (WCAG 1.4.3)",
+      "same": true
+    },
+    {
+      "name": "text hint, 1440 wide: dark section themes, under the base colours, 14 starter themes and 8 palettes, read 4.5:1 or more against the section (WCAG 1.4.3)",
+      "same": true
+    },
+    {
+      "name": "text hint, 390 wide: light section themes, under the base colours, 14 starter themes and 8 palettes, read 4.5:1 or more against the section (WCAG 1.4.3)",
+      "same": true
+    },
+    {
+      "name": "text hint, 390 wide: bright section themes, under the base colours, 14 starter themes and 8 palettes, read 4.5:1 or more against the section (WCAG 1.4.3)",
+      "same": true
+    },
+    {
+      "name": "text hint, 390 wide: dark section themes, under the base colours, 14 starter themes and 8 palettes, read 4.5:1 or more against the section (WCAG 1.4.3)",
+      "same": true
+    },
+    {
+      "name": "text hint: a section turned dark in place repaints its hint at 4.5:1 or more",
       "same": true
     },
     {
