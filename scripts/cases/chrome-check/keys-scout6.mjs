@@ -8,8 +8,8 @@
 //   slice 4  Tab and Shift+Tab on a selected block leave its section at its ends (block-tab.js tabStep): Shift+Tab on the
 //            page's first block reaches the top bar, Tab on a section's last block selects the next section's first.
 //   slice 8  a Form block's fields take no Tab and canvas forms are noValidate: Tab from the focused Form goes past its
-//            fields, Enter in a field raises no 'invalid' (the browser's "Please fill out this field."). Preview gives
-//            both back (editor.js canvasKeys).
+//            fields, Enter in a field raises no 'invalid' (the browser's "Please fill out this field."). In Preview the
+//            fields take Tab again and Enter is held back by the published page's own lines (form-errors.js).
 //   slice 9  a page made from New Page by pointer presses opens with the focus on its name and the ring drawn there,
 //            where :focus-visible does not match after the reload (editor.js, .page-name.is-made-focus).
 import { BASE } from '../../lib/base.mjs';
@@ -94,14 +94,18 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
       await key('Enter', 300);
       enter = evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument, f = d.querySelector('.fe-block[data-block-id="' + ${J(form.id)} + '"] form');
         return JSON.stringify({ invalid: d.__invalid, noValidate: !!f?.noValidate, field: d.activeElement?.tagName, search: location.search }); })()`);
+      // Preview runs the published page's form script (form-errors.js), which words what is missing under each field.
       await preview(true);
-      kept = evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument, f = d.querySelector('form.fe-form') || d.querySelector('.fe-block form'), l = f ? [...f.querySelectorAll('input:not([type=hidden]), select, textarea')] : [];
-        return JSON.stringify({ preview: document.body.classList.contains('is-preview'), noValidate: !!f?.noValidate, n: l.length, tabbable: l.filter((e) => e.tabIndex === 0).length }); })()`);
+      evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument, f = d.querySelector('.fe-block[data-block-id="' + ${J(form.id)} + '"] form') || d.querySelector('form.fe-form');
+        d.__invalid = 0; f.querySelector('input:not([type=hidden]):not([type=checkbox]):not([type=radio])')?.focus(); return 1; })()`);
+      await key('Enter', 400);
+      kept = evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument, f = d.querySelector('.fe-block[data-block-id="' + ${J(form.id)} + '"] form') || d.querySelector('form.fe-form'), l = f ? [...f.querySelectorAll('input:not([type=hidden]), select, textarea')] : [];
+        return JSON.stringify({ preview: document.body.classList.contains('is-preview'), invalid: d.__invalid, flagged: f ? f.querySelectorAll('[aria-invalid="true"]').length : 0, words: f ? [...f.querySelectorAll('.form-error')].map((e) => e.textContent.trim()).filter(Boolean).length : 0, n: l.length, tabbable: l.filter((e) => e.tabIndex === 0).length }); })()`);
       await preview(false);
     }
     add(`${N}: slice 8, Tab from a focused Form block goes past its fields, not into them`, !!form && form.fields > 0 && !tabbed.inForm, J({ form, tabbed }));
-    add(`${N}: slice 8, Enter in a canvas form's field raises no 'invalid' (no browser bubble); in Preview the form validates and its fields take Tab again`,
-      !!enter && enter.invalid === 0 && enter.noValidate && enter.field === 'INPUT' && kept.preview && !kept.noValidate && kept.n > 0 && kept.tabbable === kept.n, J({ enter, kept }));
+    add(`${N}: slice 8, Enter in a canvas form's field raises no 'invalid' (no browser bubble); in Preview Enter there is held back with what is missing, and the fields take Tab again`,
+      !!enter && enter.invalid === 0 && enter.noValidate && enter.field === 'INPUT' && kept.preview && (kept.invalid > 0 || kept.flagged > 0 || kept.words > 0) && kept.n > 0 && kept.tabbable === kept.n, J({ enter, kept }));
 
     // Slice 9: a page made from New Page by pointer presses opens on its name with the ring drawn.
     const name = `Ring ${w}`, slug = `ring-${w}`;
