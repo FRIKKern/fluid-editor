@@ -163,8 +163,9 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
     row('the zip holds the made pages and the link to Garden Club resolves to a file in it',
       included.zip.files.includes('garden-club.html') && included.zip.files.includes('book-swap.html') && included.zip.gardenTitle
         && included.zip.garden === 'garden-club.html' && included.zip.swap === 'book-swap.html' && included.zip.files.includes(included.zip.garden), included.zip);
-    row('the result names what the zip holds, and the made pages are Published', included.state === 'saved' && /· 8 pages, llms\.txt/.test(included.head)
+    row('the result names what the zip holds and that the made pages are Published, in plain words', included.state === 'saved' && /· 8 pages$/.test(included.head)
       && !included.head.includes('left out') && /^Holds How Fluid Engine works, About, Contact, Home, Services, Garden Club, Book Swap and Page Not Found\./.test(included.more)
+      && included.more.includes('Garden Club and Book Swap are marked Published.') && !/llms\.txt|styles kept|KB \(/.test(included.more)
       && JSON.stringify(included.status) === '[["garden-club",true],["book-swap",true]]', included);
     await capture?.(width, 'saved-included');
 

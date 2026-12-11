@@ -132,25 +132,27 @@
     <h2 class="ps-head" id="export-head">Export</h2>
     <p class="export-label" id="export-what">What to export</p>
     <div class="export-picks" role="radiogroup" aria-labelledby="export-what">
-      <button type="button" class="export-pick" id="export-pick-site" role="radio" aria-checked="true" data-export-kind="site" aria-describedby="export-pick-site-why"><span class="export-pick-name">Whole site</span><span class="export-pick-why" id="export-pick-site-why">A .zip of every page, with Markdown copies and llms.txt</span></button>
-      <button type="button" class="export-pick" id="export-pick-onefile" role="radio" aria-checked="false" tabindex="-1" data-export-kind="onefile" aria-describedby="export-pick-onefile-why"><span class="export-pick-name">Whole site in one file</span><span class="export-pick-why" id="export-pick-onefile-why">One .html file whose links switch between the pages</span></button>
+      <button type="button" class="export-pick" id="export-pick-site" role="radio" aria-checked="true" data-export-kind="site" aria-describedby="export-pick-site-why"><span class="export-pick-name">Whole site</span><span class="export-pick-why" id="export-pick-site-why">Every page in a .zip, ready to put on your web host</span></button>
+      <button type="button" class="export-pick" id="export-pick-onefile" role="radio" aria-checked="false" tabindex="-1" data-export-kind="onefile" aria-describedby="export-pick-onefile-why"><span class="export-pick-name">Whole site in one file</span><span class="export-pick-why" id="export-pick-onefile-why">One .html file that holds every page, to open or send</span></button>
       <button type="button" class="export-pick" id="export-pick-html" role="radio" aria-checked="false" tabindex="-1" data-export-kind="html" aria-describedby="export-pick-html-why"><span class="export-pick-name">This page as HTML</span><span class="export-pick-why" id="export-pick-html-why">One .html file of the page you are editing</span></button>
       <button type="button" class="export-pick" id="export-pick-md" role="radio" aria-checked="false" tabindex="-1" data-export-kind="md" aria-describedby="export-pick-md-why"><span class="export-pick-name">This page as Markdown</span><span class="export-pick-why" id="export-pick-md-why">Its words and pictures as a .md file</span></button>
       <button type="button" class="export-pick" id="export-pick-pagefile" role="radio" aria-checked="false" tabindex="-1" data-export-kind="pagefile" aria-describedby="export-pick-pagefile-why"><span class="export-pick-name">Page file (.json)</span><span class="export-pick-why" id="export-pick-pagefile-why">An editable copy you can open again later</span></button>
     </div>
     <div class="export-site-options" id="export-site-options" role="group" aria-label="Whole site options">
+      <!-- Shown only when the zip takes the open page made here and it has unsaved changes (export-dialog.js): Export saves them first. -->
+      <p class="export-unsaved" id="export-unsaved" hidden></p>
       <!-- Shown only with pages made in this browser and not yet published (export-dialog.js): take them or go without. -->
       <fieldset class="export-made" id="export-made" aria-describedby="export-made-list" hidden>
         <legend class="export-made-head" id="export-made-head">Made in this browser, not published</legend>
         <p class="export-made-list" id="export-made-list"></p>
-        <label class="export-made-choice"><input type="radio" name="export-made" id="export-made-include" value="include" checked aria-describedby="export-made-include-why"><span><span class="export-made-name">Publish and include</span><span class="export-made-why" id="export-made-include-why">Marks them Published and puts them in the zip, with links to them working</span></span></label>
+        <label class="export-made-choice"><input type="radio" name="export-made" id="export-made-include" value="include" checked aria-describedby="export-made-include-why"><span><span class="export-made-name">Publish and include</span><span class="export-made-why" id="export-made-include-why">They go in the zip and are marked Published, and links to them work</span></span></label>
         <label class="export-made-choice"><input type="radio" name="export-made" id="export-made-leave" value="leave" aria-describedby="export-made-leave-why"><span><span class="export-made-name">Export without them</span><span class="export-made-why" id="export-made-leave-why">The zip leaves them out, and links to them will not work</span></span></label>
       </fieldset>
       <label class="ps-label">Site address<input type="url" class="ps-title" id="export-address" placeholder="https://example.com" autocomplete="off" spellcheck="false" aria-describedby="export-address-why"></label>
-      <p class="ps-count ps-why" id="export-address-why">With an address the zip also holds sitemap.xml, robots.txt and feed.xml.</p>
-      <label class="export-folders-check"><input type="checkbox" id="export-folders-each"> Each page in its own folder (about/index.html)</label>
-      <label class="ps-label">URL Mappings<textarea class="ps-desc" id="export-mappings" rows="2" placeholder="/old-about -> /about 301" spellcheck="false" autocomplete="off" aria-describedby="export-mappings-why"></textarea></label>
-      <p class="ps-count ps-why" id="export-mappings-why">One a line: /old-path -> /new-path 301 (or 302).</p>
+      <p class="ps-count ps-why" id="export-address-why">Where the site will live. With it, the zip also lists your pages for search engines and gives readers a feed.</p>
+      <label class="export-folders-check"><input type="checkbox" id="export-folders-each"> Addresses without .html (each page in its own folder)</label>
+      <label class="ps-label">Old addresses to send on<textarea class="ps-desc" id="export-mappings" rows="2" placeholder="/old-about -> /about" spellcheck="false" autocomplete="off" aria-describedby="export-mappings-why"></textarea></label>
+      <p class="ps-count ps-why" id="export-mappings-why">One a line, like /old-about -> /about. Visitors and search engines are sent on for good; end the line with 302 if the move is only for now.</p>
     </div>
     <div class="ps-row"><button type="button" class="ps-cancel" data-export-cancel>Cancel</button><button type="button" class="ps-save" id="export-go">Export site</button></div>
   </div>
