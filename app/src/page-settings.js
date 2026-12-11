@@ -3,7 +3,8 @@
 // search result shows it (title, address, description), following each key. The Description's placeholder is the
 // description the page uses when none is set (pageDescription). Save keeps both as one undo step; Cancel, Escape or a
 // press on the shade keeps nothing. An empty Description goes back to the automatic one; an emptied Title is not saved:
-// 'A page needs a name' under it, the dialog kept open with the focus in it, as Rename Page does. Tab stays inside the dialog,
+// 'A page needs a name' under it, the dialog kept open with the focus in it, as Rename Page does; so is a Title another listed
+// page has ('There is already a page called About', Rename Page's words and nameTaken, page-list.js). Tab stays inside the dialog,
 // and closing gives the focus back to the Pages button.
 // Social Image, under Description: a strip of tiles, Automatic (the first picture), None, and one per shown Image block
 // with a picture (pagePictures). The tile in use is outlined and is the strip's one Tab stop; the arrow keys, Home and End
@@ -19,6 +20,7 @@ import { LANGUAGES } from './page-seo.js';
 import { seoTitleOf, seoTitleRowHtml, seoTitleCounter, searchTitleLine } from './page-seo-title.js';
 import { statsLine } from './page-stats.js';
 import { zoneRowHtml, bindZoneRow } from './form-timezone.js';
+import { nameTaken, takenNote } from './page-list.js';
 export const DESCRIPTION_MAX = 160;
 export const TITLE_NOTE = 'A page needs a name'; // Rename Page's and New Page's words (page-list.js)
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -55,8 +57,10 @@ ${stats ? `<div class="ps-stats">${esc(statsLine(stats))}</div>` : ''}
 
 // read(): { title, seoTitle, site, description, auto, address, pictures, social, hideFromSearch, lang, listen, readingTime, timeZone,
 // stats } for the page now; save({ title, seoTitle, description, socialImage, hideFromSearch, lang, listen, readingTime, timeZone }):
-// keeps them as one step. A social pick naming a block no longer in pictures shows as Automatic.
-export function openPageSettings({ read, save, back }) {
+// keeps them as one step. A social pick naming a block no longer in pictures shows as Automatic. taken(title): the other
+// listed page with that title, else null; by default the pages other than the one in the address (?page=).
+const pageHere = () => new URLSearchParams(globalThis.location?.search || '').get('page') || null;
+export function openPageSettings({ read, save, back, taken = (t) => nameTaken(t, pageHere()) }) {
   if (document.querySelector('.page-settings')) return;
   const now = read(), pictures = now.pictures || [];
   const social = now.social === 'none' || pictures.some((b) => b.id === now.social) ? now.social : '';
@@ -83,10 +87,14 @@ export function openPageSettings({ read, save, back }) {
     host.querySelector('.ps-preview').classList.toggle('is-hidden', hide.checked);
     host.querySelector('.ps-hidden-note').hidden = !hide.checked;
   };
-  // An emptied Title is not saved: Save (or Enter) says so under it, as Rename Page does, and the dialog stays open.
+  // An emptied Title, or one another page has, is not saved: Save (or Enter) says so under it, as Rename Page does, and the
+  // dialog stays open. The page's own Title, unchanged, is never refused.
   const note = host.querySelector('.ps-title-note');
+  const refuse = (words) => { note.textContent = words; title.setAttribute('aria-invalid', 'true'); title.focus(); };
   const close = (keep) => {
-    if (keep && !title.value.trim()) { note.textContent = TITLE_NOTE; title.setAttribute('aria-invalid', 'true'); title.focus(); return; }
+    if (keep && !title.value.trim()) { refuse(TITLE_NOTE); return; }
+    const clash = keep && title.value.trim() !== now.title && taken(title.value.trim());
+    if (clash) { refuse(takenNote(clash)); return; }
     const next = { title: title.value.trim() || now.title, seoTitle: seo.value.replace(/\s+/g, ' ').trim(), description: desc.value.replace(/\s+/g, ' ').trim(), socialImage: picked, hideFromSearch: hide.checked, lang: lang.value, listen: listen.checked, readingTime: reading.checked, timeZone: zone.value };
     host.remove();
     back?.focus?.();
