@@ -1,6 +1,6 @@
 {
-  "pass": 231,
-  "total": 231,
+  "pass": 329,
+  "total": 329,
   "results": [
     {
       "what": "The empty block has an Add a Video box",
@@ -24,6 +24,10 @@
     },
     {
       "what": "The name and length show in the panel",
+      "ok": true
+    },
+    {
+      "what": "The panel line holds the length and the size",
       "ok": true
     },
     {
@@ -259,7 +263,23 @@
       "ok": true
     },
     {
+      "what": "A 21 MB thumbnail is refused with its note",
+      "ok": true
+    },
+    {
       "what": "A picked picture becomes the poster",
+      "ok": true
+    },
+    {
+      "what": "Pick a frame, then Back: nothing changes",
+      "ok": true
+    },
+    {
+      "what": "Use this frame: a JPEG at the clip's size",
+      "ok": true
+    },
+    {
+      "what": "One undo takes the frame away",
       "ok": true
     },
     {
@@ -299,6 +319,30 @@
       "ok": true
     },
     {
+      "what": "Published: Volume 0.4 is kept after a reload",
+      "ok": true
+    },
+    {
+      "what": "Published: a press on the time shows time left",
+      "ok": true
+    },
+    {
+      "what": "Published: the time left is kept after a reload",
+      "ok": true
+    },
+    {
+      "what": "Published: Autoplay pauses out of view in 500 ms",
+      "ok": true
+    },
+    {
+      "what": "Published: and plays again when back",
+      "ok": true
+    },
+    {
+      "what": "Published: paused by hand, it stays paused",
+      "ok": true
+    },
+    {
       "what": "A setting is one undo step",
       "ok": true
     },
@@ -315,7 +359,19 @@
       "ok": true
     },
     {
-      "what": "Menu 164 by 48.4, one row 32.4 at +8",
+      "what": "Menu 164 by 48.4 + 32.4 (Copy link, ours), first row 32.4 at +8",
+      "ok": true
+    },
+    {
+      "what": "Published: Settings lists Speed, Copy link, Loop",
+      "ok": true
+    },
+    {
+      "what": "Published: a press on Loop ticks it, the video loops",
+      "ok": true
+    },
+    {
+      "what": "The Loop row: ticked when on, greyed for the owner's Loop",
       "ok": true
     },
     {
@@ -339,7 +395,7 @@
       "ok": true
     },
     {
-      "what": "Escape closes the menu",
+      "what": "Escape closes the menu, Preview stays on",
       "ok": true
     },
     {
@@ -347,11 +403,63 @@
       "ok": true
     },
     {
+      "what": "Playing keeps Pause in the tab order, the bar while focused",
+      "ok": true
+    },
+    {
+      "what": "Full controls show 0:00 / the length",
+      "ok": true
+    },
+    {
+      "what": "A seek to 50 moves the shown time",
+      "ok": true
+    },
+    {
+      "what": "Published: Seek's loaded band is 100%",
+      "ok": true
+    },
+    {
+      "what": "Published: the bar's middle shows the time there",
+      "ok": true
+    },
+    {
+      "what": "Published: a double-click goes full screen, still paused",
+      "ok": true
+    },
+    {
+      "what": "Published: another double-click leaves full screen",
+      "ok": true
+    },
+    {
+      "what": "Keys: K plays, named Pause; K again pauses",
+      "ok": true
+    },
+    {
+      "what": "Keys: M flips muted",
+      "ok": true
+    },
+    {
+      "what": "Keys: ArrowRight seeks about 5 s, ArrowLeft back",
+      "ok": true
+    },
+    {
+      "what": "Keys: 5 goes to half the clip, Home to 0, End to its end",
+      "ok": true
+    },
+    {
+      "what": "Keys: ArrowDown 95%, the slider says so; ArrowUp back to 100%",
+      "ok": true
+    },
+    {
+      "what": "Keys: > 1.25x, < Normal, the list marked to match",
+      "ok": true
+    },
+    {
       "what": "Back in edit mode a press selects: no menu, no play",
       "ok": true
     },
     {
-      "what": "Minimal controls have no Settings menu",
+      "what": "Minimal controls have no Settings menu or time",
       "ok": true
     },
     {
@@ -380,6 +488,10 @@
     },
     {
       "what": "Escape closes it; the panel and the focus stay",
+      "ok": true
+    },
+    {
+      "what": "Video Storage tip: the ? says closed, open, closed",
       "ok": true
     },
     {
@@ -924,6 +1036,286 @@
     },
     {
       "what": "The phone keeps its Reset",
+      "ok": true
+    },
+    {
+      "what": "Embed, no link: the thumbnail switch is off",
+      "ok": true
+    },
+    {
+      "what": "Embed, a YouTube link: the switch is on offer",
+      "ok": true
+    },
+    {
+      "what": "Embed thumbnail on: the Add an Image box",
+      "ok": true
+    },
+    {
+      "what": "Embed: a picked PNG shows on the canvas over a play mark",
+      "ok": true
+    },
+    {
+      "what": "Embed preview: a press swaps the player in",
+      "ok": true
+    },
+    {
+      "what": "Embed, https://example.com: the switch stays off",
+      "ok": true
+    },
+    {
+      "what": "Embed, an Instagram post link: Instagram's post player, 540 px; a profile asks for a valid URL",
+      "ok": true
+    },
+    {
+      "what": "Published YouTube embed: no player, a Play video button over its still",
+      "ok": true
+    },
+    {
+      "what": "Published YouTube embed: a press loads the player, autoplaying",
+      "ok": true
+    },
+    {
+      "what": "Published Vimeo embed: its frame at once",
+      "ok": true
+    },
+    {
+      "what": "Preview: the YouTube embed holds its frame",
+      "ok": true
+    },
+    {
+      "what": "Background video: a Pause button after the content",
+      "ok": true
+    },
+    {
+      "what": "Background video: Pause pauses it, the button is Play",
+      "ok": true
+    },
+    {
+      "what": "Background video: Play plays it again",
+      "ok": true
+    },
+    {
+      "what": "Below the first section: the video waits",
+      "ok": true
+    },
+    {
+      "what": "Below the first section: the embed player waits",
+      "ok": true
+    },
+    {
+      "what": "In the first section both load at once",
+      "ok": true
+    },
+    {
+      "what": "The editor canvas loads every player at once",
+      "ok": true
+    },
+    {
+      "what": "Scrolled near: at load the video waits",
+      "ok": true
+    },
+    {
+      "what": "Scrolled near: metadata and a first picture",
+      "ok": true
+    },
+    {
+      "what": "Scrolled near: the first section's copy is unchanged",
+      "ok": true
+    },
+    {
+      "what": "Solo: the first video plays with sound",
+      "ok": true
+    },
+    {
+      "what": "Solo: the second's Play pauses the first",
+      "ok": true
+    },
+    {
+      "what": "Solo: a muted autoplay loop keeps playing",
+      "ok": true
+    },
+    {
+      "what": "Resume: a clip over 25 s, left at 12 s",
+      "ok": true
+    },
+    {
+      "what": "Resume: the reload offers Resume from 0:12 and Start over",
+      "ok": true
+    },
+    {
+      "what": "Resume: a press seeks to 0:12 and plays",
+      "ok": true
+    },
+    {
+      "what": "Resume: once it has ended a reload offers nothing",
+      "ok": true
+    },
+    {
+      "what": "Corner player: started by Play, scrolled 3000 px, plays on",
+      "ok": true
+    },
+    {
+      "what": "Corner player: 320 wide at the bottom right",
+      "ok": true
+    },
+    {
+      "what": "Corner player: an autoplaying video gets no dock",
+      "ok": true
+    },
+    {
+      "what": "Corner player: Close pauses it and puts it back",
+      "ok": true
+    },
+    {
+      "what": "Corner player: scrolled back it returns playing",
+      "ok": true
+    },
+    {
+      "what": "Chapters: a 100 s clip, 0:00 and 1:30 are buttons, 2:05 text",
+      "ok": true
+    },
+    {
+      "what": "Chapters: pressing 1:30 seeks to 90 s and plays",
+      "ok": true
+    },
+    {
+      "what": "Chapters: two named lines draw ticks on Seek",
+      "ok": true
+    },
+    {
+      "what": "Video link: a Button to YouTube opens a player dialog",
+      "ok": true
+    },
+    {
+      "what": "Video link: the page stays where it is",
+      "ok": true
+    },
+    {
+      "what": "Video link: Escape ends it, the focus is on the Button",
+      "ok": true
+    },
+    {
+      "what": "Video link: a new-tab Button opens no dialog",
+      "ok": true
+    },
+    {
+      "what": "trim: parseTime and formatTime",
+      "ok": true
+    },
+    {
+      "what": "trim: Start at and End at rows, each with Set from preview",
+      "ok": true
+    },
+    {
+      "what": "trim: Start at 0:02 and End at 0:05 go on the player",
+      "ok": true
+    },
+    {
+      "what": "trim: End at 0:01 is refused, the box shows 0:05 again",
+      "ok": true
+    },
+    {
+      "what": "trim: Preview: Play starts at 0:02",
+      "ok": true
+    },
+    {
+      "what": "trim: Preview: it pauses by 5.2",
+      "ok": true
+    },
+    {
+      "what": "trim: Preview: the time reads 0:03 at its end",
+      "ok": true
+    },
+    {
+      "what": "trim: one undo takes End at back only",
+      "ok": true
+    },
+    {
+      "what": "Mute off is stored off with Autoplay on",
+      "ok": true
+    },
+    {
+      "what": "Mute off and Autoplay off: the button is named Mute",
+      "ok": true
+    },
+    {
+      "what": "Kept volume reads { volume: 0.4, muted: false }",
+      "ok": true
+    },
+    {
+      "what": "Kept volume: junk reads as none",
+      "ok": true
+    },
+    {
+      "what": "Kept volume: 0 is kept as muted",
+      "ok": true
+    },
+    {
+      "what": "Time left: 1:23 of 4:00 reads -2:37",
+      "ok": true
+    },
+    {
+      "what": "Time left off: 1:23 of 4:00 reads 1:23 / 4:00",
+      "ok": true
+    },
+    {
+      "what": "Time left: an unknown length reads 1:23",
+      "ok": true
+    },
+    {
+      "what": "Chapter rows: two times read from the Description",
+      "ok": true
+    },
+    {
+      "what": "Chapter rows: 1:30 edited to 1:35",
+      "ok": true
+    },
+    {
+      "what": "Chapter rows: Add chapter writes the next line",
+      "ok": true
+    },
+    {
+      "what": "Chapter rows: Remove takes its line out",
+      "ok": true
+    },
+    {
+      "what": "Chapter rows: sorted by time",
+      "ok": true
+    },
+    {
+      "what": "Chapter rows: a row past the end is marked",
+      "ok": true
+    },
+    {
+      "what": "starting speed: 1.5x starts at 1.5",
+      "ok": true
+    },
+    {
+      "what": "starting speed: the visitor's own 0.75 wins",
+      "ok": true
+    },
+    {
+      "what": "starting speed: none set is 1",
+      "ok": true
+    },
+    {
+      "what": "starting speed: 3 is not a player speed, so 1",
+      "ok": true
+    },
+    {
+      "what": "starting speed: 1.5x writes data-start-rate",
+      "ok": true
+    },
+    {
+      "what": "starting speed: its page script parses",
+      "ok": true
+    },
+    {
+      "what": "cookie preview backgrounds: only s1 waits, for videos",
+      "ok": true
+    },
+    {
+      "what": "cookie preview backgrounds: the note names Videos",
       "ok": true
     }
   ]
