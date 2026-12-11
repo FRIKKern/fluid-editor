@@ -9,6 +9,7 @@ import { KEY } from '../app/src/model-key.js';
 import { lensAt } from '../app/src/image-magnify.js';
 import { pointOnPicture } from '../app/src/image-hotspots.js';
 import { splitAt } from '../app/src/image-compare.js';
+import { lightboxRows } from './lib/scout9-lightbox-rows.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/IMAGEDESIGN.json', import.meta.url)));
@@ -547,6 +548,9 @@ goto(S, `${BASE}/page.html?saved`); await pause(1500);
 const inlinePage = posterNow(`const root = document.getElementById('block-${bid}');`);
 add('poster layout: Inline, published, draws no title or button', inlinePage.img && inlinePage.title === null && inlinePage.button === null, JSON.stringify(inlinePage));
 
+// The open Lightbox's buttons at 1440, 390 and 320: none overlaps, and Tab goes in the drawn order (scout 9, slice 5;
+// scripts/lib/scout9-lightbox-rows.mjs).
+await lightboxRows({ S, evalJs, goto, viewport, pause, browser, add, BASE });
 writeFileSync(new URL('../parity/image-design-check.json', import.meta.url), `${JSON.stringify({ check: 'image Focal point, Corner, Overlay, Lightbox, Stretch', pass, total, results }, null, 1)}\n`);
 console.log(`Image design: ${pass} of ${total} checks match`);
 process.exit(total && pass === total ? 0 : 1);
