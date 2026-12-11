@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1539,
-  "total": 1539,
+  "pass": 1543,
+  "total": 1543,
   "results": [
     {
       "name": "text",
@@ -4382,7 +4382,15 @@
       "same": true
     },
     {
+      "name": "keys scout 6 1440: slice 8, in Preview a canvas form still sends as published: an empty required field holds it, filled, Enter in a field sends it",
+      "same": true
+    },
+    {
       "name": "keys scout 6 1440: slice 8, Tab from a focused Form block goes past its fields, not into them",
+      "same": true
+    },
+    {
+      "name": "keys scout 6 1440: slice 8, Enter in a canvas form's field never sends it while editing: after the send time the fields are still there, no Thank you!, no sending mark, the page unchanged",
       "same": true
     },
     {
@@ -4406,7 +4414,15 @@
       "same": true
     },
     {
+      "name": "keys scout 6 390: slice 8, in Preview a canvas form still sends as published: an empty required field holds it, filled, Enter in a field sends it",
+      "same": true
+    },
+    {
       "name": "keys scout 6 390: slice 8, Tab from a focused Form block goes past its fields, not into them",
+      "same": true
+    },
+    {
+      "name": "keys scout 6 390: slice 8, Enter in a canvas form's field never sends it while editing: after the send time the fields are still there, no Thank you!, no sending mark, the page unchanged",
       "same": true
     },
     {
