@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1211,
-  "total": 1211,
+  "pass": 1237,
+  "total": 1237,
   "results": [
     {
       "name": "text",
@@ -3755,6 +3755,110 @@
     },
     {
       "name": "Export preflight: generated Text, Markdown and legacy fragments work while a missing fragment is reported",
+      "same": true
+    },
+    {
+      "name": "export made pages (1440): no made page: no made-pages choice, the Tab ring is unchanged",
+      "same": true
+    },
+    {
+      "name": "export made pages (1440): the dialog lists the made pages not yet published, Publish and include checked",
+      "same": true
+    },
+    {
+      "name": "export made pages (1440): Tab order: the choice, Publish and include, address, folders, mappings, Cancel, Export, round again",
+      "same": true
+    },
+    {
+      "name": "export made pages (1440): ArrowDown picks Export without them; Shift+Tab comes back to the checked one",
+      "same": true
+    },
+    {
+      "name": "export made pages (1440): Export without them: the check names the links to left-out pages, and no working status shows while it asks",
+      "same": true
+    },
+    {
+      "name": "export made pages (1440): the working status shows only after Export anyway",
+      "same": true
+    },
+    {
+      "name": "export made pages (1440): the result names the pages left out, and the zip goes without them",
+      "same": true
+    },
+    {
+      "name": "export made pages (1440): an export that fails partway says so plainly and leaves the made pages Not Published",
+      "same": true
+    },
+    {
+      "name": "export made pages (1440): Publish and include: the check asks only about /pricing, and the status waits for Export anyway",
+      "same": true
+    },
+    {
+      "name": "export made pages (1440): the zip holds the made pages and the link to Garden Club resolves to a file in it",
+      "same": true
+    },
+    {
+      "name": "export made pages (1440): the result names what the zip holds, and the made pages are Published",
+      "same": true
+    },
+    {
+      "name": "export made pages (1440): once published, the dialog has no made-pages choice",
+      "same": true
+    },
+    {
+      "name": "export made pages (1440): a published made page's status line reads Page · Published",
+      "same": true
+    },
+    {
+      "name": "export made pages (390): no made page: no made-pages choice, the Tab ring is unchanged",
+      "same": true
+    },
+    {
+      "name": "export made pages (390): the dialog lists the made pages not yet published, Publish and include checked",
+      "same": true
+    },
+    {
+      "name": "export made pages (390): Tab order: the choice, Publish and include, address, folders, mappings, Cancel, Export, round again",
+      "same": true
+    },
+    {
+      "name": "export made pages (390): ArrowDown picks Export without them; Shift+Tab comes back to the checked one",
+      "same": true
+    },
+    {
+      "name": "export made pages (390): Export without them: the check names the links to left-out pages, and no working status shows while it asks",
+      "same": true
+    },
+    {
+      "name": "export made pages (390): the working status shows only after Export anyway",
+      "same": true
+    },
+    {
+      "name": "export made pages (390): the result names the pages left out, and the zip goes without them",
+      "same": true
+    },
+    {
+      "name": "export made pages (390): an export that fails partway says so plainly and leaves the made pages Not Published",
+      "same": true
+    },
+    {
+      "name": "export made pages (390): Publish and include: the check asks only about /pricing, and the status waits for Export anyway",
+      "same": true
+    },
+    {
+      "name": "export made pages (390): the zip holds the made pages and the link to Garden Club resolves to a file in it",
+      "same": true
+    },
+    {
+      "name": "export made pages (390): the result names what the zip holds, and the made pages are Published",
+      "same": true
+    },
+    {
+      "name": "export made pages (390): once published, the dialog has no made-pages choice",
+      "same": true
+    },
+    {
+      "name": "export made pages (390): a published made page's status line reads Page · Published",
       "same": true
     },
     {

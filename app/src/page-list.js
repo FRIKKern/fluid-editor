@@ -13,8 +13,9 @@
 // (blank, or a copy of the one being edited) is kept under its own key in this browser and the editor opens on it.
 // Open page file… runs the file picker and gets focus back on cancel. Last, Export… opens the Export dialog.
 // Pages made here are listed after the site's, tagged Made here, each with a Remove that asks first (or Delete on its
-// row); a site page has none. A made page is in no site navigation and Export Site leaves it out, so its status line
-// reads 'Page · Not Published' (pageStatus), where a site page reads the oracle's 'Page · Published' (TOPBAR.json). A
+// row); a site page has none. A made page is in no site navigation and Export Site leaves it out until it is published
+// (the Export dialog's Publish and include, export-dialog.js), so until then its status line reads 'Page · Not Published'
+// (pageStatus), where a site page reads the oracle's 'Page · Published' (TOPBAR.json). A
 // name that clashes with a listed page gets ' 2' (then ' 3'). With starters (page-starters.js, handed in by the editor),
 // New Page first shows a 'Start from' step: Blank, About, Contact, Services and FAQ, each with a line on what it holds,
 // so they are not taken for the pages of the same names; Escape or Back there goes back to the pages, on New Page. A
@@ -83,9 +84,24 @@ export const removePage = (name, store = globalThis.localStorage) => {
   try { store.removeItem(keyFor(name)); store.removeItem(`${keyFor(name)}:draft`); } catch {}
 };
 
-// A made page is in no navigation and Export Site leaves it out: its status says so. A site page keeps the oracle's.
+// A made page is in no navigation and Export Site leaves it out until it is published: its status says so. A site page
+// keeps the oracle's.
 export const isMade = (name, store) => !!name && madePages(store).some((p) => p.name === name);
-export const pageStatus = (name, store) => (isMade(name, store) ? 'Page · Not Published' : 'Page · Published');
+export const isPublished = (name, store) => madePages(store).some((p) => p.name === name && p.published === true);
+export const pageStatus = (name, store) => (isMade(name, store) && !isPublished(name, store) ? 'Page · Not Published' : 'Page · Published');
+// The made pages not yet published, as pageRoutes gives them: [{ name, title, slug, made }].
+export const unpublishedPages = (store) => pageRoutes(store).filter((p) => p.made && p.published !== true);
+// The pages Export Site writes, in the Pages menu's order: the site's, then each made page that is published or named in
+// include (the Export dialog's Publish and include, before they are marked). Each as pageRoutes gives it, with its slug.
+export const exportPages = (include = [], store) => {
+  const extra = new Set(include);
+  return pageRoutes(store).filter((p) => !p.made || p.published === true || extra.has(p.name));
+};
+// Marks the named made pages Published (Export Site takes them from now on); false when the browser would not keep it.
+export const publishPages = (names, store = globalThis.localStorage) => {
+  const want = new Set(names);
+  return keepMade(madePages(store).map((p) => (want.has(p.name) ? { ...p, published: true } : p)), store);
+};
 
 const MADE_TAG = (title) => `<span class="pl-side"><span class="pl-edited pl-made">Made here</span><button type="button" tabindex="-1" class="pl-remove" data-rename aria-label="Rename ${esc(title)}">Rename</button><button type="button" tabindex="-1" class="pl-remove" data-remove aria-label="Remove ${esc(title)}">Remove</button></span>`;
 const ACT = (attr, label, cls) => `<li role="button" tabindex="-1" class="pl-page ${cls}" ${attr}>${label}</li>`;
