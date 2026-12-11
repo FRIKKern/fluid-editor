@@ -128,6 +128,7 @@ import { formColor } from './form-colors.js';
 import { customFontFaces, fontFileName, fontFileRefusal, fontListHtml, fontListKey, fontRowFocus, fontRowsHtml, fontListTop, recentFonts, watchFontRows } from './font-list.js';
 import { ALL_FONT_PACKS, fontLink, siteStylesHead, siteFontFamily, fontPickerStyles, addCustomFont, removeCustomFont, baseSize, resolveSiteStyles, VARS as PALETTE_VARS, BASE_VARS, TYPE_DEFAULTS } from './site-style-packs.js'; import { scaled, scaleRatio } from './type-scale.js'; import { playSiteAnim, siteAnimStyle } from './site-anim.js'; import { bindAnimMarks } from './anim-badges.js'; import { packPreview, pickedStyles } from './pack-preview.js'; import { styleCompare } from './ss-compare.js'; import { styleChanges, changesHtml } from './ss-changes.js'; import { putBackStyle, putBackAll } from './ss-put-back.js'; import { blendPreview } from './blend-preview.js';
 import { hslToRgb, rgbToHsl, rgbToHsv, hsvToRgb, hexToRgb, hueToRgb, clampByte, rgbToHslParts } from './color-math.js';
+import { hintColor, parseColor, over as colourOver } from './text-hint-color.js';
 import { dotPopHtml, dotPopTop, dotPopHeight, fromColor, paletteFromText, pickScreenColor, savedPalettes, swapEnds } from './site-palette.js';
 import { harmonyPalette } from './palette-harmony.js';
 import { lockedShuffle, toggleLock } from './palette-locks.js';
@@ -12057,12 +12058,39 @@ function markEmptyText(doc) {
     const empty = first?.tagName === 'P' && !ce.textContent && first.querySelectorAll('br').length < 2;
     ce.classList.toggle('is-text-empty', !!empty && (ce.children.length === 1 || caretOnFirstLine.has(id)));
   }
+  tintEmptyText(doc);
+}
+// The hint's colour (text-hint-color.js, WCAG 1.4.3 where the oracle has a fixed grey): from the Text's own colour and the
+// colour under it, as --fe-text-hint on the content box (editor-frame.css). It follows a theme, a palette, a block's
+// Background or Dark preview: a style, theme or head change paints it again.
+function colourUnder(el) {
+  const W = el.ownerDocument.defaultView, layers = [];
+  const add = (e) => { const c = e && parseColor(W.getComputedStyle(e).backgroundColor); if (c && c[3] > 0) layers.push(c); return (c?.[3] ?? 0) >= 1; };
+  for (let e = el; e; e = e.parentElement) {
+    if (e.classList.contains('page-section') && add(e.querySelector(':scope > .section-background'))) break;
+    if (add(e)) break;
+  }
+  return layers.reduceRight((under, c) => colourOver(c, under), [255, 255, 255]);
+}
+function tintEmptyText(doc) {
+  const W = doc.defaultView;
+  for (const ce of doc.querySelectorAll('.sqs-html-content[style*="--fe-text-hint"]:not(.is-text-empty)')) { ce.style.removeProperty('--fe-text-hint'); if (!ce.getAttribute('style')) ce.removeAttribute('style'); }
+  for (const ce of doc.querySelectorAll('.sqs-html-content.is-text-empty')) {
+    const first = ce.firstElementChild; if (!first) continue;
+    const c = hintColor(W.getComputedStyle(first).color, colourUnder(ce));
+    if (ce.style.getPropertyValue('--fe-text-hint') !== c) ce.style.setProperty('--fe-text-hint', c);
+  }
 }
 function watchEmptyText() {
   const doc = frame.contentDocument;
   markEmptyText(doc);
   new MutationObserver(() => markEmptyText(doc)).observe(doc.body, { childList: true, characterData: true, subtree: true });
   doc.addEventListener('selectionchange', () => markEmptyText(doc));
+  const W = doc.defaultView;
+  let tint = 0;
+  const retint = () => { if (!tint) tint = W.requestAnimationFrame(() => { tint = 0; tintEmptyText(doc); }); };
+  new MutationObserver(retint).observe(doc.body, { attributes: true, attributeFilter: ['data-section-theme', 'class', 'style'], subtree: true });
+  new MutationObserver(retint).observe(doc.head, { childList: true, characterData: true, subtree: true });
 }
 
 // A link a page file set opens in a new tab only on a safe scheme and away from the editor's own origin: page.html there
