@@ -110,7 +110,11 @@ export function bindFormErrors(doc, wordsFor, websiteValid) {
     if (!first) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    first.focus();
+    // The focus alone did not bring a field far up the page into view: the page's smooth scroll (site.css) lost the
+    // focus's own scroll while the lines went in (scout 8). So the focus moves without scrolling, and the field is
+    // scrolled to the middle of the window, its line under it; asked for less motion it jumps there.
+    first.focus({ preventScroll: true });
+    first.scrollIntoView?.({ block: 'center', behavior: win.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   }, true);
   // A field that has a line follows what is typed: the wording changes, or the line goes once the field is good. It
   // listens as the event bubbles, after a required Checkbox's own onchange has let its other boxes go (form-fields.js).

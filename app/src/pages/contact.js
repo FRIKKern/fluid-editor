@@ -128,7 +128,7 @@ export const PAGE = {
               "label": "Is there anything else you'd like us to know?"
             }
           ],
-          "button": "SendSend",
+          "button": "Send",
           "layout": {
             "mobile": {
               "area": [
