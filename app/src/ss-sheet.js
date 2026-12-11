@@ -3,8 +3,9 @@
 // mid-word and pushed the top bar under the panel. Here the panel is a sheet over the canvas instead: as wide as the window,
 // from the top bar's bottom edge down, with its own header (the name and Done). The top bar and the canvas stay as they were
 // under it, dimmed by a scrim and inert. While it is open the focus stays in it (Tab and Shift+Tab go round the sheet and any
-// of its popovers that is open); Done, Escape or a press on the scrim closes it and gives the focus back to the Site Styles
-// button. From 768 px up the panel is the measured one, and only Escape from inside it applies (closing it the same way).
+// of its popovers that is open); Done, Escape at the top level or a press on the scrim closes it and gives the focus back to
+// the Site Styles button (Escape in a level below goes back one level). From 768 px up the panel is the measured one, and only
+// Escape from inside it applies (the same way).
 export const SHEET_QUERY = '(max-width: 767.98px)';
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -27,6 +28,10 @@ export function bindSsSheet({ panel, toggle, scrim, under, pops, topBar, close }
     if (sheet) { panel.setAttribute('aria-modal', 'true'); place(); decorate(); }
     else { panel.removeAttribute('aria-modal'); head()?.remove(); }
   };
+  // Escape in a level below the top (Fonts > Headings, a button type...) is its Back: one level up, the focus on the row that
+  // opened the level left (the Back's keyed click, editor.js ssKeyFocus). Only at the top does it close Site Styles (scout 8;
+  // before, Escape anywhere closed the whole panel, which then reopened at the top).
+  const escape = () => { const back = panel.querySelector('[data-ss-back]'); if (back) back.click(); else close(); };
   const focusables = () => [panel, ...pops].filter((p) => !p.hidden).flatMap((p) => [...p.querySelectorAll(FOCUSABLE)]).filter((e) => e.getClientRects().length && !e.closest('[hidden], [inert]'));
   mq.addEventListener('change', apply);
   window.addEventListener('resize', () => { if (sheet) place(); });
@@ -34,7 +39,7 @@ export function bindSsSheet({ panel, toggle, scrim, under, pops, topBar, close }
   // Bubbling, last: a list, a popover or a question inside Site Styles takes its own Escape or Tab first.
   window.addEventListener('keydown', (e) => {
     if (!sheet || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); escape(); return; }
     if (e.key !== 'Tab') return;
     const all = focusables();
     if (!all.length) return;
@@ -51,7 +56,7 @@ export function bindSsSheet({ panel, toggle, scrim, under, pops, topBar, close }
   panel.parentElement.addEventListener('keydown', (e) => {
     if (!open || sheet || e.key !== 'Escape' || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || !panel.contains(e.target)) return;
     e.preventDefault(); e.stopPropagation();
-    close();
+    escape();
   });
   return {
     get sheet() { return sheet; },

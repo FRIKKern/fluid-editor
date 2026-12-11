@@ -16,13 +16,36 @@ export function ssRoving(host) {
     for (const b of items) b.tabIndex = b === on ? 0 : -1;
   }
 }
-// What holds the focus before a draw, so the same control gets it back after.
-export function ssFocusKeep(host) {
-  const a = document.activeElement;
-  if (!a || !host.contains(a)) return null;
+// Any other control (a value box, a slider, + or -, Dark preview, a switch), found again by its tag, its type and its
+// data-ss-* attributes (as editor.js keeps a level's opener), else by its name (Base Size's box has no data-ss-*).
+const ctlSel = (a) => {
+  const own = [...a.attributes].filter((x) => x.name.startsWith('data-ss') || x.name === 'data-v');
+  const by = own.length ? own : [...a.attributes].filter((x) => x.name === 'aria-label');
+  const type = a.getAttribute('type');
+  return by.length ? `${a.localName}${type ? `[type="${CSS.escape(type)}"]` : ''}${by.map((x) => `[${x.name}="${CSS.escape(x.value)}"]`).join('')}` : null;
+};
+const TABBABLE = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]';
+// A Tab pressed in the panel, until its task ends: a typed value is stored (and the panel drawn again) while the focus leaves
+// the box, so the control Tab was going to is gone by the time the browser moves to it.
+const tabbing = new WeakMap();
+const keepOf = (host, a) => {
   if (a.matches('[data-ss-select]')) return { sel: `[data-ss-select="${a.dataset.ssSelect}"]` };
   const g = a.closest(SEGS);
-  return g && segItems(g).includes(a) ? { seg: segKey(g) } : null;
+  if (g && segItems(g).includes(a)) return { seg: segKey(g) };
+  const sel = ctlSel(a);
+  return sel ? { sel } : null;
+};
+// What holds the focus before a draw, so the same control gets it back after (or, during a Tab, the control it was going to;
+// scout 8: before, a typed value, + or -, and Dark preview dropped the focus to <body>).
+export function ssFocusKeep(host) {
+  const a = document.activeElement, tab = tabbing.get(host);
+  if (tab && host.contains(tab.from) && (a === tab.from || !host.contains(a))) {
+    const all = [...host.querySelectorAll(TABBABLE)].filter((x) => x.tabIndex >= 0 && x.getClientRects().length && !x.closest('[hidden], [inert]'));
+    const at = all.indexOf(tab.from), to = at < 0 ? tab.from : all[at + (tab.back ? -1 : 1)];
+    return to ? keepOf(host, to) : null;
+  }
+  if (!a || !host.contains(a)) return null;
+  return keepOf(host, a);
 }
 export function ssFocusBack(host, keep) {
   if (!keep || host.contains(document.activeElement)) return;
@@ -82,5 +105,12 @@ export function bindSsListKeys(host, { close }) {
     items[to].click();
     const g2 = host.querySelector(sel);
     if (g2) (segItems(g2).find(segOn) || segItems(g2)[to])?.focus({ preventScroll: true });
+  });
+  // After the keys above (an open list takes its own Tab): a Tab that leaves a control to the browser.
+  host.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab' || e.defaultPrevented) return;
+    const tab = { from: e.target, back: e.shiftKey };
+    tabbing.set(host, tab);
+    setTimeout(() => { if (tabbing.get(host) === tab) tabbing.delete(host); });
   });
 }

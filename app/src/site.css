@@ -352,11 +352,17 @@ body { position: relative; }
 .site-header.is-collapsed .header-inner { padding: 6vw; }
 .site-header.is-collapsed .header-nav, .site-header.is-collapsed .header-actions { display: none; }
 .site-header.is-collapsed .header-burger { display: flex; }
-/* The open menu: the button stays beside the title, the links and actions follow as a plain list. */
-.site-header.is-collapsed.is-menu-open .header-inner { flex-wrap: wrap; }
+/* The open menu: a panel over the whole window in the header's colours, so no link lies on the page under it (ours,
+   scout 8; the oracle's open phone menu was not read beyond its button names, parity/items.json P7). Its background is
+   the first shown section's, the one the header takes its theme from (header-menu.js sets --fe-menu-bg as it opens);
+   Menu Overlay > Background (overlay-colors.js) wins over it. The button stays beside the title, the links and actions
+   follow as a list, each row at least 44 tall; the panel scrolls on its own when they do not fit. */
+.site-header.is-collapsed.is-menu-open { position: fixed; inset: 0; z-index: 10; overflow-y: auto; overscroll-behavior: contain; background: var(--fe-menu-bg, hsla(var(--white-hsl), 1)); }
+.site-header.is-collapsed.is-menu-open .header-inner { flex-wrap: wrap; align-content: flex-start; box-sizing: border-box; min-height: 100%; }
 .site-header.is-collapsed.is-menu-open .header-burger { order: 1; }
 .site-header.is-collapsed.is-menu-open .header-nav, .site-header.is-collapsed.is-menu-open .header-actions { display: flex; order: 2; flex: 0 0 100%; flex-direction: column; align-items: flex-start; gap: 0; padding: 0; }
 .site-header.is-collapsed.is-menu-open .header-nav { padding-top: 6vw; }
+.site-header.is-collapsed.is-menu-open .header-nav-item, .site-header.is-collapsed.is-menu-open .header-action { display: flex; align-items: center; min-height: 44px; }
 @media screen and (max-width: 767px) and (orientation: portrait) {
   .header-title { font-size: calc((var(--site-title-font-size-value) - 1) * calc(.012 * min(100vh, 900px)) + 1rem); }
 }
@@ -688,6 +694,12 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .fe-form input[type=text]:hover, .fe-form input[type=email]:hover, .fe-form input[type=date]:hover, .fe-form input[type=time]:hover, .fe-form .form-affix:hover, .fe-form textarea:hover, .fe-form select:hover { box-shadow: inset 0 0 0 1px currentColor; }
 /* Focus: the field's edge is 2px in the Field Accent (CAP-U12ACCENT2.json, read with focus by script). */
 .fe-form input[type=text]:focus, .fe-form input[type=email]:focus, .fe-form input[type=date]:focus, .fe-form input[type=time]:focus, .fe-form textarea:focus, .fe-form select:focus, .fe-form .form-affix:focus-within { outline: none; border-color: var(--form-ring); box-shadow: inset 0 0 0 1px var(--form-ring); }
+/* Focused by keys, a field also gets a 2px ring in the text colour outside its edge, and the accent edge stays: with the
+   starter palette the accent is 1.6:1 on white, too faint to find the field by (ours, scout 8; WCAG 2.4.7 and 1.4.11,
+   parity/items.json T9). A press on a checkbox shows the oracle's circle alone; a text field counts as :focus-visible
+   however it is focused, so it shows the ring on a press too. */
+.fe-form input[type=text]:focus-visible, .fe-form input[type=email]:focus-visible, .fe-form input[type=date]:focus-visible, .fe-form input[type=time]:focus-visible, .fe-form textarea:focus-visible, .fe-form select:focus-visible, .fe-form .form-affix:has(:focus-visible) { outline: 2px solid currentColor; outline-offset: 2px; }
+.fe-form .form-affix input:focus-visible { outline: none; } /* its box draws the ring */
 .fe-form textarea { height: 100px; resize: vertical; }
 .fe-form select { height: 44.4px; padding: 10px 42px 10px 20px; appearance: none; -webkit-appearance: none; }
 .fe-form select.is-empty, .fe-form ::placeholder { color: color-mix(in srgb, currentColor 55%, transparent); }
@@ -728,6 +740,7 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .fe-form .form-checkbox input, .fe-form .form-signup input, .fe-form .likert-options input { transition: outline-width .075s cubic-bezier(.33, 1, .68, 1), outline-offset .075s cubic-bezier(.33, 1, .68, 1), outline-color .2s cubic-bezier(.33, 1, .68, 1); }
 .fe-form .form-checkbox input:hover, .fe-form .form-signup input:hover, .fe-form .likert-options input:hover { outline-width: 2px; outline-offset: -2px; }
 .fe-form .form-checkbox input:focus, .fe-form .form-signup input:focus, .fe-form .likert-options input:focus { outline: 2px solid var(--form-ring); outline-offset: -2px; }
+.fe-form .form-checkbox input:focus-visible, .fe-form .form-signup input:focus-visible, .fe-form .likert-options input:focus-visible { box-shadow: 0 0 0 2px currentColor; }
 .fe-form .form-signup { margin-top: 6px; font-size: min(calc((var(--small-text-size-value) - 1) * 1.2vw + 1rem), max(calc((var(--small-text-size-value) - 1) * 0.012 * var(--maxPageWidth) + 1rem), calc(var(--small-text-size-value) * 1rem))); line-height: 1.4em; }
 .fe-form .form-signup label { display: inline-flex; align-items: center; gap: 11px; }
 .fe-form label.title .req { margin-left: 8.768px; line-height: 1; font-size: min(calc((var(--small-text-size-value) - 1) * 1.2vw + 1rem), max(calc((var(--small-text-size-value) - 1) * 0.012 * var(--maxPageWidth) + 1rem), calc(var(--small-text-size-value) * 1rem))); opacity: .7; }

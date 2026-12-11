@@ -3,8 +3,10 @@
 // theme with the readings after one palette pick. Writes parity/site-styles-check.json.
 // Usage: npm run site-styles-check (FLUID_SURFACE=cdp:<port> FLUID_PORT=<port>).
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, ensureVisible, browser, mouse, cdp } from './lib/cmux.mjs';
+import { evalJs, goto, waitFor, viewport, pause, ensureVisible, browser, mouse, cdp, cleanStart } from './lib/cmux.mjs';
+import { runCaseFiles } from './lib/case-files.mjs';
 import { BASE } from './lib/base.mjs';
+import ssPanelContrast from './lib/ss-panel-contrast.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/SITESTYLES2.json', import.meta.url)));
@@ -1292,6 +1294,13 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   const top = await enterOn('[data-ss-back]');
   add(`${N}: Back by Enter again returns to Site Styles with the focus on Fonts' arrow, with a ring`, top.title === 'Site Styles' && top.focus === 'open Fonts' && top.ring, JSON.stringify(top));
 }
+
+// Scout 8's slices 13 to 15 at 1440 and 390: no sideways scroll with a scrollbar shown, off switches at 3:1, and a ring on a
+// Search styles hit reached by Tab (lib/ss-panel-contrast.mjs).
+await ssPanelContrast({ S, evalJs, goto, viewport, pause, browser, add, BASE });
+// Case files (scripts/cases/site-styles-check/<feature>.mjs, scripts/lib/case-files.mjs), last: each starts over in a window
+// of its own size. add(what, ok, detail) is one row.
+await runCaseFiles('site-styles-check', { S, evalJs, goto, waitFor, viewport, pause, mouse, browser, cleanStart, add });
 
 console.log(`Site Styles: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/site-styles-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails }, null, 2)}\n`);

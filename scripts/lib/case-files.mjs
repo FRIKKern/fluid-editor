@@ -10,6 +10,7 @@
 //   marks   ({ S, evalJs, goto, viewport, pause, mouse, browser, add, BASE })  add(what, ok, detail), as in marks-check
 //   chrome-check ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browser, cleanStart, PORT, add })  add(what, ok, detail), after its inline rows
 //   anim-check ({ add, knownMiss })  add(what, ok, detail) and knownMiss(what, why, detail), among its Follow rows
+//   site-styles-check ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browser, cleanStart, add })  add(what, ok, detail), after its inline rows
 // They run in file-name order (a plain code-unit sort, the same on every machine), before the cases still written
 // inline (mid-check's among its R2 cases). A .mjs file without a default function stops the check: a case file is never skipped.
 // pick(name), when given, is asked for each file in that order, and a file it answers false for is loaded but not run: a

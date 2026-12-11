@@ -300,7 +300,7 @@ function viewHtml(view, { styles, font, colors, bg, ink, btnStyle, rows, opts })
   }
   // Save styles to a file and Open a styles file (styles-file.js; ours): a refused file's note sits under them.
   const note = opts.stylesNote ? `<p class="ss-copy-note ss-styles-note" role="status">${opts.stylesNote.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</p>` : '';
-  return `<div class="ss-miscs">${['Animations', 'Spacing', 'Image Blocks', 'Image Hover', 'Focus Ring', 'Back to Top'].map((n) => `<button type="button" class="ss-mrow" data-ss-view="${n.replaceAll(' ', '')}">${n}${svg(CHEV)}</button>`).join('')}<button type="button" class="ss-mrow" data-ss-file="save">Save styles to a file</button><button type="button" class="ss-mrow" data-ss-file="open">Open a styles file</button>${note}</div>`;
+  return `<div class="ss-miscs">${['Animations', 'Spacing', 'ImageBlocks', 'ImageHover', 'FocusRing', 'BackToTop'].map((v) => `<button type="button" class="ss-mrow" data-ss-view="${v}">${SUB[v][1]}${svg(CHEV)}</button>`).join('')}<button type="button" class="ss-mrow" data-ss-file="save">Save styles to a file</button><button type="button" class="ss-mrow" data-ss-file="open">Open a styles file</button>${note}</div>`;
 }
 
 // Read on each: it opens the view named on its card, with Save off (CAP-U12FADED.json).
