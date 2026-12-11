@@ -1065,6 +1065,8 @@ body.is-preview #section-chrome, body.is-preview #block-toolbar, body.is-preview
 .lk-page + .lk-page::before { content: ''; position: absolute; top: 0; left: 13px; right: 28px; border-top: 1px solid #e7e7e7; }
 .lk-page svg { position: absolute; left: 15px; top: 21px; }
 .lk-page:hover, .lk-page.is-active { background: #f2f2f2; }
+/* The row the arrow keys (or a lone word, editor.js offerPage) reached: a ring, as the focus stays in the field. */
+.lk-page.is-active { box-shadow: inset 0 0 0 2px #1a73e8; }
 .lk-path { color: #6f6f6f; font-size: 12px; }
 
 /* Blend Mode list (parity/findings/BLEND.json): 16 options under the Blend Mode row. */

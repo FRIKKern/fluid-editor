@@ -142,9 +142,11 @@ const kept = '<p><a href="https://example.com/x">x</a> <a href="#top">y</a></p>'
 if (unwrapUnsafeLinks(kept) !== kept) { bad++; console.error(`Stored safe links: ${unwrapUnsafeLinks(kept)}`); }
 n++;
 if (linkValue('example.com/x') !== 'https://example.com/x') { bad++; console.error(`linkValue example.com/x: ${JSON.stringify(linkValue('example.com/x'))}`); }
-// link hosts: a port or letters beyond English in a typed host still get https://; a lone word, a path and a kept scheme stay.
+// link hosts: a port or letters beyond English in a typed host still get https://; a lone word, a path and a kept scheme stay; an email gets mailto:.
 for (const [typed, want] of [['example.com:8080/shop', 'https://example.com:8080/shop'], ['localhost:3000', 'https://localhost:3000'],
-  ['bücher.de/kontakt', 'https://bücher.de/kontakt'], ['例え.jp', 'https://例え.jp'], ['about', 'about'], ['/contact', '/contact'], ['tel:12345', 'tel:12345']]) {
+  ['bücher.de/kontakt', 'https://bücher.de/kontakt'], ['例え.jp', 'https://例え.jp'], ['about', 'about'], ['/contact', '/contact'], ['tel:12345', 'tel:12345'],
+  // An email address gets mailto:; one already written, or an address with a user before the host, stays as it is.
+  ['hello@bakery.no', 'mailto:hello@bakery.no'], [' a.b@bücher.de ', 'mailto:a.b@bücher.de'], ['mailto:x@y.no', 'mailto:x@y.no'], ['https://u@x.no', 'https://u@x.no']]) {
   n++;
   if (linkValue(typed) !== want) { bad++; console.error(`link hosts: linkValue(${JSON.stringify(typed)}) is ${JSON.stringify(linkValue(typed))}, want ${JSON.stringify(want)}`); }
 }

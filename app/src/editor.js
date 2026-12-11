@@ -71,7 +71,7 @@ import { sectionFolds } from './section-fold.js';
 import { stepSections, placeWords, viewSection } from './step-where.js';
 import { sectionMix, applyLayout, fitLayout, layoutsPanelHtml, layoutHeld, layoutsPickTop, sectionLook, layoutTheme, layoutShown, restep, words as blockWords } from './section-layouts.js';
 import { artSeg, artShuffled, clampArt } from './section-art-rows.js';
-import { copyHref, linkKind, linkValue, mailHref, phoneDigits, phoneHref } from './link-kinds.js';
+import { copyHref, linkKind, linkSays, linkValue, loneWord, mailHref, phoneDigits, phoneHref } from './link-kinds.js';
 import { activeOption, anchorClash, fitLinkPop, linkOpener, moveActive, pageLinkGroups, sectionAnchors, syncSuggest } from './link-suggest.js';
 import { pageRoutes } from './page-list.js';
 import { onLinkMenuKey } from './link-menu-keys.js';
@@ -6666,7 +6666,7 @@ let linkOthersRun = 0, linkUsedHref = '', linkListOn = false;
 // The other pages came in after the list was drawn: draw the list again with their addresses, the field and filter kept.
 function redrawLinkList() {
   const list = linkPop.querySelector('.lk-pages'), input = linkPop.querySelector('.lk-input');
-  if (!list || !input || linkPop.dataset.kind !== 'url' || activeOption(input, list)) return;
+  if (!list || !input || linkPop.dataset.kind !== 'url' || (activeOption(input, list) && !list.dataset.offered)) return;
   const fresh = document.createElement('div');
   fresh.innerHTML = linkPopoverHtml(linkUsedHref, [...siteLinkGroups(), usedLinks([model, ...linkOthers], linkUsedHref)], false, 'url');
   list.replaceWith(fresh.querySelector('.lk-pages'));
@@ -6782,7 +6782,8 @@ function showLinkList(on) {
   const list = linkPop.querySelector('.lk-pages');
   list.hidden = !on || !linkPop.querySelector('.lk-set:not([hidden])');
   const empty = linkPop.querySelector('.lk-empty');
-  const message = on && query && list.hidden ? `No page matches “${query}”` : '';
+  // Nothing matches: one line says where Enter would take the link (link-kinds.js linkSays).
+  const message = on && query && list.hidden ? linkSays(query, [...linkPop.querySelectorAll('.lk-page')].map((pg) => pg.dataset.href)) : '';
   clearTimeout(linkEmptyTimer);
   const updateStatus = () => {
     if (linkPop.hidden || !linkPop.contains(empty) || empty.textContent === message) return;
@@ -6793,6 +6794,25 @@ function showLinkList(on) {
   else updateStatus();
   fitLinkList();
   syncSuggest(input, list);
+  offerPage(input, list, v);
+}
+// A lone word that names a page offers that page first: it is the active row, and Enter takes it rather than writing
+// the word as an address that leads nowhere (bakery for Our Bakery). Its name or path counts before its other words.
+// Ours, not read on the oracle (parity/items.json E7).
+function offerPage(input, list, v) {
+  delete list.dataset.offered;
+  if (list.hidden || !loneWord(v)) return;
+  const rank = (pg) => {
+    const name = (pg.querySelector('span')?.textContent || '').toLowerCase(), path = pg.dataset.href.replace(/^[/#]/, '').toLowerCase();
+    if (name === v || path === v || path === v.replace(/\s+/g, '-')) return 0;
+    if (name.startsWith(v) || path.startsWith(v)) return 1;
+    return name.split(/\s+/).some((w) => w.startsWith(v)) ? 2 : 3;
+  };
+  const best = [...list.querySelectorAll('.lk-page:not([hidden])')].filter((pg) => /^[/#]/.test(pg.dataset.href) && !pg.closest('[hidden]'))
+    .map((pg, i) => [rank(pg), i, pg]).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0]?.[2];
+  if (!best) return;
+  for (let n = list.querySelectorAll('.lk-page').length; n > 0 && activeOption(input, list) !== best; n--) moveActive(input, list, 1);
+  list.dataset.offered = '1';
 }
 // A page from the list, by a press or by Enter on the one the arrow keys reached.
 function pickPage(href) {
@@ -6877,7 +6897,7 @@ linkPop.addEventListener('keydown', (e) => {
     e.preventDefault(); e.stopPropagation();
     const list = linkPop.querySelector('.lk-pages');
     if (list.hidden) showLinkList(true);
-    if (!list.hidden) moveActive(e.target, list, e.key === 'ArrowDown' ? 1 : -1);
+    if (!list.hidden) { moveActive(e.target, list, e.key === 'ArrowDown' ? 1 : -1); delete list.dataset.offered; }
   }
   const active = e.key === 'Enter' && e.target.matches('.lk-input') && !linkPop.querySelector('.lk-pages').hidden && activeOption(e.target, linkPop.querySelector('.lk-pages'));
   if (active) { e.preventDefault(); pickPage(active.dataset.href); return; }
