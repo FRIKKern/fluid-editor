@@ -1,6 +1,6 @@
 // Cases for scripts/ci-checks.mjs, which picks the browser-checks jobs on main and the pr-browser-checks jobs on a PR.
 // The PR cases read made-up check files (FILES below), not the repo's, so a check that adds an import changes no case.
-import { CHECKS, EXTRA, M, macOn, mainPlan, prPlan } from './ci-checks.mjs';
+import { CHECKS, EXTRA, L, M, MAC_JOBS, macOn, macPlan, mainPlan, prPlan } from './ci-checks.mjs';
 
 let pass = 0, total = 0;
 const add = (what, ok, detail) => { total++; if (ok) pass++; console.log(`${what.padEnd(70)} ${ok ? 'ok' : `FAIL ${JSON.stringify(detail)}`}`); };
@@ -35,8 +35,25 @@ add('a branch, all: no macOS job, each one held and named', !branch.include.some
 add('a branch, mid-check named: its macOS job runs', same(mainPlan(['mid-check'], false).include.map((j) => `${j.check}|${j.os}`), ['mid-check|macos-15']), mainPlan(['mid-check'], false));
 add('a branch, text-check named: both its jobs, nothing held', same(mainPlan(['text-check'], false).include.map((j) => j.os), ['macos-15', 'ubuntu-24.04']) && !mainPlan(['text-check'], false).held.length, mainPlan(['text-check'], false));
 add('main runs every macOS job, nothing held', all.include.filter((j) => j.os === M).length === macs.length && !all.held.length, all.held);
-const refs = { 'refs/heads/main': true, 'refs/heads/train/fluid-3': true, 'refs/heads/fix/topbar-fit': false, 'refs/heads/trainee': false, 'refs/heads/main-old': false, 'refs/pull/12/merge': false, '': false };
-add('macOS on main and train/* only', Object.entries(refs).every(([r, ok]) => macOn(r) === ok), Object.keys(refs).filter((r) => macOn(r) !== refs[r]));
+const refs = { 'refs/heads/main': true, 'refs/heads/train/fluid-3': true, 'refs/tags/v1.0': true, 'refs/heads/fix/topbar-fit': false, 'refs/heads/trainee': false, 'refs/heads/main-old': false, 'refs/pull/12/merge': false, '': false };
+add('macOS on main, train/* and tags only', Object.entries(refs).every(([r, ok]) => macOn(r) === ok), Object.keys(refs).filter((r) => macOn(r) !== refs[r]));
+// main's macOS at most every 6 h (macPlan). A made-up API: runs newest first, each with its macOS jobs.
+const NOW = Date.parse('2026-12-11T12:00:00Z'), ago = (h) => new Date(NOW - h * 36e5).toISOString();
+const macRun = (id, h, conclusion = 'success', names = MAC_JOBS) => ({ id, sha: `${id}`.repeat(8), url: `https://x/runs/${id}`, jobs: [{ name: 'plan', labels: [L], started_at: ago(h), status: 'completed', conclusion: 'success' }, ...names.map((name) => ({ name, labels: [M], started_at: conclusion === 'queued' ? null : ago(h), status: conclusion === 'queued' ? 'queued' : 'completed', conclusion: conclusion === 'queued' ? null : conclusion }))] });
+const api = (runs, train = false) => ({ trainMerge: async () => { if (train instanceof Error) throw train; return train; }, recentRuns: async () => { if (runs instanceof Error) throw runs; return runs; } });
+const plan = (o) => macPlan({ ref: 'refs/heads/main', sha: 'abc', now: NOW, ...o });
+const recent = await plan({ api: api([macRun(7, 2)]) });
+add('main, a full green macOS run 2 h ago: skip, and say which', !recent.mac && /^macOS skipped, last run 7777777 2026-12-11 10:00 UTC$/.test(recent.why) && recent.last.url === 'https://x/runs/7', recent);
+add('main, the last full macOS run 7 h ago: run', (await plan({ api: api([macRun(7, 7)]) })).mac, await plan({ api: api([macRun(7, 7)]) }));
+add('main, the runs cannot be read: run', (await plan({ api: api(new Error('HTTP 502')) })).mac && /could not be read \(HTTP 502\)/.test((await plan({ api: api(new Error('HTTP 502')) })).why), '');
+add('main, the commit\'s PRs cannot be read: run', (await plan({ api: api([macRun(7, 2)], new Error('HTTP 403')) })).mac, '');
+add('main, force_macos: run', (await plan({ force: true, api: api([macRun(7, 1)]) })).mac, '');
+add('a tag: run, whatever ran before', (await plan({ ref: 'refs/tags/v1.0', api: api([macRun(7, 1)]) })).mac, '');
+add('main, a train merged: run', (await plan({ api: api([macRun(7, 1)], true) })).mac, '');
+add('main, a macOS job red 1 h ago: run', (await plan({ api: api([macRun(8, 1, 'failure'), macRun(7, 3)]) })).mac, '');
+const passed = await plan({ api: api([macRun(9, 0.5, 'queued'), macRun(8, 1, 'success', ['mid-check (macos-15)']), macRun(7, 3)]) });
+add('main, newer runs with macOS waiting or one check named: the full run 3 h ago decides', !passed.mac && passed.last.id === 7, passed);
+add('a branch: no macOS', !(await plan({ ref: 'refs/heads/fix/x', api: api(new Error('never read')) })).mac, '');
 let threw = '';
 try { mainPlan(['nope-check']); } catch (e) { threw = e.message; }
 add('main, a name not in the list: throws and names it', /nope-check/.test(threw), threw);
@@ -76,4 +93,4 @@ const big = ['scripts/tiles-check.mjs', 'scripts/scrolling-check.mjs', 'scripts/
 add('PR whose shards would pass the cap: scrolling-check left out whole, later ones still run', same(jobs(big), [...base, 'tiles-check', 'menu-check']) && /^left out/.test(why(big, 'scrolling-check')), jobs(big));
 
 console.log(`ci-checks cases: ${pass} of ${total}`);
-process.exit(pass === total && total === 37 ? 0 : 1);
+process.exit(pass === total && total === 47 ? 0 : 1);

@@ -41,11 +41,51 @@ export const CHECKS = [
 const job = (check, args, minutes, os, shard = '') => ({ check, args: [args, shard && `--shard ${shard}`].filter(Boolean).join(' '), shard, minutes, joblimit: minutes + 5, os });
 
 // The account's 5 macOS runners are shared by all its repos, and main's macOS jobs alone take about 150 min a run. So
-// browser-checks runs its macOS jobs only on main and on a train (a train/* branch: PRs batched to merge together). A run by hand on any other branch
-// runs Linux jobs, plus the macOS job of each check named in its list (a check named is asked for; mid-check, code-check
-// --full and standin-check have no other job, and storing text-check's result needs its --full job). pr-browser-checks
-// runs Linux only.
-export const macOn = (ref = '') => ref === 'refs/heads/main' || ref.startsWith('refs/heads/train/');
+// browser-checks runs its macOS jobs only on main, a train (a train/* branch: PRs batched to merge together) and a tag, and
+// on main at most once every MAC_EVERY_H hours (macPlan). A run by hand on any other branch runs Linux jobs, plus the macOS
+// job of each check named in its list (a check named is asked for; mid-check, code-check --full and standin-check have no
+// other job, and storing text-check's result needs its --full job). pr-browser-checks runs Linux only.
+export const macOn = (ref = '') => ref === 'refs/heads/main' || ref.startsWith('refs/heads/train/') || ref.startsWith('refs/tags/');
+
+// Main's macOS jobs by their job names, as browser-checks.yml names its check jobs.
+export const MAC_EVERY_H = 6;
+export const MAC_JOBS = CHECKS.filter(([, , , os]) => os === M).map(([c, a]) => `${[c, a].filter(Boolean).join(' ')} (${M})`);
+
+// runs: browser-checks' recent runs on main, newest first, each { id, sha, url, jobs: the API's jobs of its latest
+// attempt }. The run whose macOS jobs say main's macOS is fresh: the newest run with all of MAC_JOBS started, the
+// earliest of them less than MAC_EVERY_H hours before now. null (run them) when that run is older, or when it or a newer
+// run has a macOS job that failed or was cancelled, so a red macOS job is run again on the next push. A run still waiting
+// for a macOS runner proves nothing and is passed over.
+export function coveringRun(runs, now) {
+  for (const r of runs) {
+    const mac = (r.jobs ?? []).filter((j) => (j.labels ?? []).includes(M) || j.name?.endsWith(`(${M})`));
+    if (mac.some((j) => j.status === 'completed' && !['success', 'skipped'].includes(j.conclusion))) return null;
+    if (!MAC_JOBS.every((n) => mac.some((j) => j.name === n && j.started_at))) continue;
+    const at = Math.min(...mac.filter((j) => MAC_JOBS.includes(j.name)).map((j) => Date.parse(j.started_at)));
+    return now - at < MAC_EVERY_H * 36e5 ? { id: r.id, sha: r.sha, url: r.url, at } : null;
+  }
+  return null;
+}
+
+// Whether this browser-checks run gets its macOS jobs (mac), and why. api: { trainMerge(sha): whether the commit is a
+// merged train/* PR, recentRuns(): as coveringRun takes them }; either may throw, and then the macOS jobs run: a skip
+// needs a run that proves main's macOS is fresh. Always run: force_macos, a tag, a train branch, a train merged to main.
+export async function macPlan({ ref = '', force = false, sha = '', now = Date.now(), api }) {
+  if (force) return { mac: true, why: 'force_macos: every macOS job runs' };
+  if (ref.startsWith('refs/tags/')) return { mac: true, why: `a tag (${ref.slice(10)}): every macOS job runs` };
+  if (ref.startsWith('refs/heads/train/')) return { mac: true, why: 'a train branch: every macOS job runs' };
+  if (ref !== 'refs/heads/main') return { mac: false, why: `no macOS jobs on ${ref.replace(/^refs\/heads\//, '')} (only main, train/* and tags run them)` };
+  let last;
+  try {
+    if (await api.trainMerge(sha)) return { mac: true, why: 'a train merged to main: every macOS job runs' };
+    last = coveringRun(await api.recentRuns(), now);
+  } catch (e) {
+    return { mac: true, why: `the last macOS run could not be read (${e.message}), so every macOS job runs` };
+  }
+  if (!last) return { mac: true, why: `no green main run started the macOS jobs in the last ${MAC_EVERY_H} h` };
+  const at = new Date(last.at).toISOString().replace('T', ' ').slice(0, 16);
+  return { mac: false, why: `macOS skipped, last run ${last.sha.slice(0, 7)} ${at} UTC`, last };
+}
 
 // browser-checks: every check, or the ones named in only. mac false (see macOn) leaves out the macOS jobs of checks not
 // named in only, and lists them in held. Throws on a name not in CHECKS.
@@ -150,17 +190,35 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [mode, list] = process.argv.slice(2);
   const out = (s) => process.env.GITHUB_OUTPUT && appendFileSync(process.env.GITHUB_OUTPUT, s);
   if (mode === 'main') {
+    const env = process.env, ref = env.REF || 'refs/heads/main', now = Date.now();
+    const gh = async (path) => {
+      if (!env.GITHUB_TOKEN || !env.GITHUB_REPOSITORY) throw new Error('no GITHUB_TOKEN or GITHUB_REPOSITORY');
+      const r = await fetch(`${env.GITHUB_API_URL || 'https://api.github.com'}/repos/${env.GITHUB_REPOSITORY}/${path}`, { headers: { authorization: `Bearer ${env.GITHUB_TOKEN}`, accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28' }, signal: AbortSignal.timeout(20000) });
+      if (!r.ok) throw new Error(`${path.split('?')[0]}: HTTP ${r.status}`);
+      return r.json();
+    };
+    const api = {
+      trainMerge: async (sha) => (await gh(`commits/${sha}/pulls`)).some((p) => p.merged_at && p.head?.ref?.startsWith('train/')),
+      // This workflow's runs on main created in the last 2 × MAC_EVERY_H h, newest first, but this one.
+      recentRuns: async () => {
+        const since = encodeURIComponent(`>=${new Date(now - 2 * MAC_EVERY_H * 36e5).toISOString()}`);
+        const { workflow_runs: runs } = await gh(`actions/workflows/browser-checks.yml/runs?branch=main&per_page=30&created=${since}`);
+        const got = [];
+        for (const r of runs.filter((r) => String(r.id) !== env.GITHUB_RUN_ID && r.head_branch === 'main')) got.push({ id: r.id, sha: r.head_sha, url: r.html_url, jobs: (await gh(`actions/runs/${r.id}/jobs?filter=latest&per_page=100`)).jobs });
+        return got;
+      },
+    };
+    const why = await macPlan({ ref, force: env.FORCE === 'true', sha: env.SHA ?? '', now, api });
     let plan;
-    const ref = process.env.REF || 'refs/heads/main';
-    try { plan = mainPlan((process.env.ONLY ?? '').split(',').map((s) => s.trim()).filter(Boolean), macOn(ref)); } catch (e) { console.error(e.message); process.exit(1); }
+    try { plan = mainPlan((env.ONLY ?? '').split(',').map((s) => s.trim()).filter(Boolean), why.mac); } catch (e) { console.error(e.message); process.exit(1); }
     const { include, sums, held } = plan;
     out(`matrix=${JSON.stringify({ include })}\nsums=${JSON.stringify({ include: sums })}\nsharded=${sums.length ? 'yes' : 'no'}\n`);
     console.log(include.map((c) => `${c.check} (${c.os})`).join(', '));
-    if (held.length) {
-      const line = `No macOS jobs on ${ref.replace(/^refs\/heads\//, '')} (only main and train/* run them): ${held.join(', ')}. Name a check to run its macOS job here: -f checks=<name>.`;
-      console.log(line);
-      if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Browser checks\n\n${line}\n`);
-    }
+    let line = `macOS: ${why.why}.`;
+    if (why.last) line = `${why.why} ([run ${why.last.id}](${why.last.url}), ${((now - why.last.at) / 36e5).toFixed(1)} h ago). Main runs them at most every ${MAC_EVERY_H} h; to run them now: gh workflow run browser-checks -f force_macos=true.`;
+    if (held.length) line += ` Left out: ${held.join(', ')}. Name a check to run its macOS job: -f checks=<name>.`;
+    console.log(line);
+    if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, `### Browser checks\n\n${line}\n`);
   } else if (mode === 'pr' && list) {
     const changed = readFileSync(list, 'utf8').split('\n').map((s) => s.trim()).filter(Boolean);
     const root = fileURLToPath(new URL('..', import.meta.url));
