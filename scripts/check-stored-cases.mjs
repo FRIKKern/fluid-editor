@@ -15,7 +15,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { prPlan, MAIN_ONLY, CHECKS } from './ci-checks.mjs';
+import { prPlan, MAIN_ONLY, CHECKS, L } from './ci-checks.mjs';
 import { clean, git as gitIn } from './lib/temp-git.mjs';
 const NAMES = new Set(CHECKS.map(([c]) => c));
 
@@ -82,10 +82,25 @@ const changeVerb = (entry) => (entry.status === 'D'
     : 'changed');
 const reasonHint = (entry) => (entry.status === 'D' ? '<why it was deleted>' : '<which rows changed and why>');
 
+// How to store check c's result from a hosted run of branch (the PR's own, from GITHUB_HEAD_REF): dispatch, wait, download
+// the run's "result <c> (<os>)" artifact and commit its file, as #2046 did. A local npm run check never writes the file:
+// it is the hosted Linux run that main compares with. Written as commands to paste, so nobody has to remember them.
+export function storeSteps(c, branch = '<branch>') {
+  const q = (s) => `'${s.replace(/'/g, `'\\''`)}'`;
+  const art = CHECKS.filter(([n, , , , shards]) => n === c && !shards).map(([n, args, , os]) => `result ${[n, args].filter(Boolean).join(' ')} (${os})`);
+  const name = art.find((a) => a.endsWith(`(${L})`)) ?? art[0] ?? `result ${c} (<os>)`;
+  return [
+    `gh workflow run browser-checks --ref ${q(branch)} -f checks=${c}`,
+    `run=$(gh run list --workflow browser-checks --branch ${q(branch)} --event workflow_dispatch --limit 1 --json databaseId -q '.[0].databaseId')   # once the run shows up`,
+    `gh run watch "$run"; d=$(mktemp -d) && gh run download "$run" -n ${q(name)} -D "$d" && cp "$d/${c}.json" parity/${c}.json`,
+  ].map((l) => `      ${l}`).join('\n');
+}
+
 // What is wrong: edited (check -> files), changes (the PR's { status, path } entries), messages (its commit messages
-// and PR description), stored(check) whether parity/<check>.json exists on the base. Every stored-result change (add,
-// modify, delete, rename/restore) requires a reason, and a missing stored file on the base does not exempt case edits.
-export function storedProblems(edited, changes, messages, stored = () => true) {
+// and PR description), stored(check) whether parity/<check>.json exists on the base, branch the PR's branch for the
+// store commands. Every stored-result change (add, modify, delete, rename/restore) requires a reason, and a missing
+// stored file on the base does not exempt case edits.
+export function storedProblems(edited, changes, messages, stored = () => true, branch = '<branch>') {
   const said = (c) => new RegExp(`^Stored ${c.replace(/[-.]/g, '\\$&')}: *\\S`, 'm').test(messages);
   const out = [];
   const touched = new Map();
@@ -100,9 +115,9 @@ export function storedProblems(edited, changes, messages, stored = () => true) {
     if (entry) {
       out.push(`parity/${c}.json ${changeVerb(entry)} with ${files.join(', ')} but nothing says why: add a line "Stored ${c}: ${reasonHint(entry)}" to a commit or the PR description`);
     } else if (stored(c)) {
-      out.push(`${files.join(', ')} feed ${c}, but parity/${c}.json is unchanged. Main compares each run with that file, so store the new result: dispatch "gh workflow run browser-checks --ref <branch> -f checks=${c}" and commit the "result ${c} (<os>)" artifact's file, with a line "Stored ${c}: <which rows changed and why>". If no row changes, say so in a commit line "Stored ${c}: <why not>".`);
+      out.push(`${files.join(', ')} feed ${c}, but parity/${c}.json is unchanged. A local npm run check passes without it; main compares each hosted run with that file, so store this branch's hosted result:\n${storeSteps(c, branch)}\n    and commit parity/${c}.json with a line "Stored ${c}: <which rows changed and why>" (as #2046). If no row changes, say so in a commit line "Stored ${c}: <why not>".`);
     } else {
-      out.push(`${files.join(', ')} feed ${c}, and parity/${c}.json is missing on the base (no stored baseline). Main compares each run with that file, so store the result: dispatch "gh workflow run browser-checks --ref <branch> -f checks=${c}" and commit the "result ${c} (<os>)" artifact's file, with a line "Stored ${c}: <which rows changed and why>". If no baseline is needed, say so in a commit line "Stored ${c}: <why not>".`);
+      out.push(`${files.join(', ')} feed ${c}, and parity/${c}.json is missing on the base (no stored baseline). Main compares each run with that file, so store this branch's hosted result:\n${storeSteps(c, branch)}\n    and commit parity/${c}.json with a line "Stored ${c}: <which rows changed and why>". If no baseline is needed, say so in a commit line "Stored ${c}: <why not>".`);
     }
   }
   for (const [c, entry] of touched) {
@@ -142,6 +157,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     proof('a stored file changed alone passes with a reason', storedProblems(new Map(), [ch('M', 'parity/mid-check.json')], 'Stored mid-check: refreshed on macOS', yes).length === 0);
     proof('a finding or other parity file is not a stored result', storedProblems(new Map(), [ch('M', 'parity/items.json'), ch('D', 'parity/findings/CAP-X.json'), ch('A', 'parity/gate-a.json')], '', yes).length === 0);
     proof('a reason line must start its line', storedProblems(e, [ch('M', 'scripts/standin-check.mjs')], 'see Stored standin-check: x', yes).length === 1);
+    const steps = storedProblems(new Map([['chrome-check', ['scripts/cases/chrome-check/x.mjs']]]), [ch('A', 'scripts/cases/chrome-check/x.mjs')], '', yes, 'fix/x')[0] ?? '';
+    proof('the unchanged-store message gives the PR branch\'s dispatch, download and commit steps',
+      steps.includes("gh workflow run browser-checks --ref 'fix/x' -f checks=chrome-check")
+      && steps.includes("--branch 'fix/x' --event workflow_dispatch")
+      && steps.includes(`-n 'result chrome-check (${L})'`) && steps.includes('parity/chrome-check.json') && steps.includes('Stored chrome-check:'));
+    proof('the store steps name a macOS-only check\'s macOS artifact', storeSteps('mid-check', 'b').includes(`'result mid-check (macos-15)'`));
+    proof('the store steps quote a branch with a quote in it', storeSteps('chrome-check', "a'b").includes(`--ref 'a'\\''b'`));
     proof('a main-only stored file added, changed or deleted needs no reason', storedProblems(new Map(), [ch('A', 'parity/coverage-check.json'), ch('M', 'parity/coverage-check.json'), ch('D', 'parity/coverage-check.json')], '', yes).length === 0);
 
     // Deleting a stored result
@@ -362,7 +384,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   const { changes, changed, messages, stored } = got;
   const edited = editedChecks(changed, read);
-  const problems = storedProblems(edited, changes, messages, stored);
+  const problems = storedProblems(edited, changes, messages, stored, process.env.GITHUB_HEAD_REF || '<branch>');
   if (problems.length) { console.error(`stored: ${problems.length} problem(s)\n  ${problems.join('\n  ')}`); process.exit(1); }
   console.log(`stored ok: ${edited.size} check(s) edited, each stored or explained (${proofs} guard proofs hold)`);
 }

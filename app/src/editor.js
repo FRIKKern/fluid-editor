@@ -210,12 +210,12 @@ import { setFields, pastedFields } from './form-field-sets.js';
 import { fieldsFromText, previewHtml as pastePreviewHtml } from './form-paste-fields.js';
 import { bindPreviewDevice } from './preview-device.js';
 import { bindPhoneWidth } from './phone-width.js'; import { bindDeskWidth } from './desk-width.js'; import { bindViewFit } from './view-fit.js'; import { bindPhoneOrder } from './phone-numbers.js'; import { bindPhonePeek } from './phone-peek.js'; import { bindOptionPaste } from './option-paste.js'; import { bindLayersPoint } from './layers-point.js';
-import './code-keys.js'; import './code-pairs.js'; import './key-hints.js';
+import './code-keys.js'; import './code-pairs.js'; import { routeHint } from './key-hints.js';
 import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, draftBaseline, draftForSave, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js'; import { keepUndo, keptUndo, keptBelow } from './undo-keep.js'; import { bindSaveConflict, revisionOf } from './save-conflict.js'; import { bindMarks, markRows, setMark } from './history-marks.js'; import { keepSiteFooter, withSiteFooter } from './site-footer.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js'; import { bindSsSheet } from './ss-sheet.js';
 import { stashPictures, fillPictures, failOf } from './picture-store.js';
 import { bindSsListKeys, ssRoving, ssFocusKeep, ssFocusBack } from './ss-list-keys.js'; import { styleSearch, bindStyleSearch } from './ss-search.js';
-import { bindPageFile, fileName, saveFile } from './page-file.js'; import { pageMarkdown, markdownNote } from './export-markdown.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageName, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove, bindChartGridStats } from './chart-grid.js'; import { bindChartCsvFile, chartCsvInput } from './chart-csv-file.js'; import { bindChartTranspose } from './chart-transpose.js'; import { bindPageList, exportPages, pageHref, pageStatus, publishPages, unpublishedPages } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { exitBack } from './exit-back.js'; import { popBack } from './ss-pop-back.js'; import { bindPackKeys, focusPackTile, packRedraw } from './ss-pack-keys.js'; import { openPageSettings } from './page-settings.js'; import { readingStats } from './page-stats.js'; import { openCookieBanner } from './cookie-banner.js'; import { openPromoPopup, keepSitePromo, withSitePromo } from './promo-popup.js'; import { pageLang } from './page-seo.js'; import { pagePictures } from './page-icon.js'; import { bindExportSite, zipFiles, siteModels, writeSiteZip, siteExportNames } from './export-site.js'; import { writeOneFile } from './export-onefile.js'; import { bindExportDialog } from './export-dialog.js'; import { checkBeforeExport, handShow, takeShow } from './export-check.js'; import { bindPrintSite } from './print-site.js'; import { exportFiles } from './export-pictures.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js'; import { embedFonts, fontsNote } from './export-fonts.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindSectionThumbs } from './section-thumbs.js'; import { bindSectionRename, sectionNameTag } from './section-name.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { bindCodeChanges } from './code-changes.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty } from './phone-empty.js'; import { keep as keepPicked, give as givePicked } from './preview-return.js';
+import { bindPageFile, fileName, saveFile } from './page-file.js'; import { pageMarkdown, markdownNote } from './export-markdown.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageName, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove, bindChartGridStats } from './chart-grid.js'; import { bindChartCsvFile, chartCsvInput } from './chart-csv-file.js'; import { bindChartTranspose } from './chart-transpose.js'; import { bindPageList, exportPages, pageHref, pageStatus, publishPages, unpublishedPages } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { exitBack } from './exit-back.js'; import { popBack } from './ss-pop-back.js'; import { bindPackKeys, focusPackTile, packRedraw } from './ss-pack-keys.js'; import { openPageSettings } from './page-settings.js'; import { readingStats } from './page-stats.js'; import { openCookieBanner } from './cookie-banner.js'; import { openPromoPopup, keepSitePromo, withSitePromo } from './promo-popup.js'; import { pageLang } from './page-seo.js'; import { pagePictures } from './page-icon.js'; import { bindExportSite, zipFiles, siteModels, writeSiteZip, siteExportNames } from './export-site.js'; import { writeOneFile } from './export-onefile.js'; import { bindExportDialog, bindExportResult } from './export-dialog.js'; import { checkBeforeExport, handShow, takeShow } from './export-check.js'; import { bindPrintSite } from './print-site.js'; import { exportFiles } from './export-pictures.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js'; import { embedFonts, fontsNote } from './export-fonts.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindSectionThumbs } from './section-thumbs.js'; import { bindSectionRename, sectionNameTag } from './section-name.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { bindCodeChanges } from './code-changes.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty } from './phone-empty.js'; import { keep as keepPicked, give as givePicked } from './preview-return.js';
 import { openAnnouncementBar, keepSiteAnnouncement, withSiteAnnouncement } from './announcement-bar.js';
 import { openHeaderFixed, keepSiteHeaderFixed, withSiteHeaderFixed } from './header-fixed.js';
 import { openInfoBar, keepSiteInfo, withSiteInfo, infoSeed } from './info-bar.js';
@@ -715,6 +715,7 @@ function decorate(sid) {
 // The label pill of every block (U3, parity/findings/MARKS.json, labels): 22px above the block, seen
 // only on hover. Its box is in the page all the time and takes the pointer, even at opacity 0.
 const LABELS = { text: 'Text', button: 'Button', shape: 'Shape', image: 'Image', video: 'Video', form: 'Form', accordion: 'Accordion', scrolling: 'Scrolling', line: 'Line', map: 'Map', code: 'Code', markdown: 'Markdown', embed: 'Embed', social: 'Social Links', stack: 'Stack' };
+const ROUTE_HINT = routeHint(), keysId = (bid) => `fe-keys-${bid}`; // '⌥F10 tools · ⌥⇧E section' (key-hints-more.js)
 function drawLabels(sid) {
   const fe = feEl(sid);
   for (const el of fe.querySelectorAll(':scope > .fe-label')) el.remove();
@@ -734,6 +735,9 @@ function drawLabels(sid) {
     if (b.type === 'image' && needsAlt(b)) { const dot = doc.createElement('span'); dot.className = 'fe-label-noalt'; dot.title = 'No alt text'; g.append(dot); }
     // A block shown on this layout alone says so after its name: Phone only or Desktop only (phone-only.js).
     if (onlyIn(b, bp)) { const only = doc.createElement('span'); only.className = 'fe-label-only'; only.textContent = ONLY_LABEL[bp]; g.append(only); }
+    // The keys to its toolbar and its section's buttons, shown after the name only while the block has a Tab's focus
+    // (drawHover), and read with it by a screen reader (markCells). Ours, J14: the oracle shows no key hint.
+    if (ROUTE_HINT) { const keys = doc.createElement('span'); keys.className = 'fe-label-keys'; keys.id = keysId(b.id); keys.textContent = ROUTE_HINT; g.append(keys); }
     fe.append(g);
   }
   readOrder.draw([sid]); // Reading order (reading-order.js): each shown block's place in the page's order, jumps in red
@@ -747,9 +751,10 @@ function drawLabels(sid) {
 // Hover (U3): the same two rings as a selection, under it (10000 + z, Z5), with the block's pill.
 // Not while a block is held, and not on a block that is selected.
 let hoverBid = null;
+let focusHover = null; // the block reached by Tab (focus-hover.js): its pill shows its keys too
 function drawHover() {
   for (const el of doc.querySelectorAll('.fe-indicator.is-hover')) el.remove();
-  for (const el of doc.querySelectorAll('.fe-label.is-on')) el.classList.remove('is-on');
+  for (const el of doc.querySelectorAll('.fe-label.is-on, .fe-label.is-keyed')) el.classList.remove('is-on', 'is-keyed');
   // A selected image with no alt text keeps its pill, with the dot, in sight (alt-hint.js).
   if (sel && !sel.more?.length && needsAlt(B(sel.sid, sel.bid))) feEl(sel.sid)?.querySelector(`:scope > .fe-label[data-for="${sel.bid}"]`)?.classList.add('is-on');
   if (!hoverBid || gesture?.type && gesture.type !== 'pending') return;
@@ -768,7 +773,10 @@ function drawHover() {
   setArea(ind, lay(b).area);
   ind.style.zIndex = String(10000 + lay(b).z);
   feEl(sid).append(ind);
-  feEl(sid).querySelector(`:scope > .fe-label[data-for="${hoverBid}"]`)?.classList.add('is-on');
+  const pill = feEl(sid).querySelector(`:scope > .fe-label[data-for="${hoverBid}"]`);
+  pill?.classList.add('is-on');
+  // Reached by Tab, never by the pointer: the keys to its toolbar and section buttons (J14).
+  if (focusHover?.focused() === hoverBid) pill?.classList.add('is-keyed');
 }
 function setHover(bid) {
   if (bid === hoverBid) return;
@@ -814,7 +822,9 @@ function markCells(sid, named = true) {
   const k = model.sections.findIndex((x) => x.id === sid), f = model.footer?.findIndex((x) => x.id === sid) ?? -1, s = k >= 0 ? model.sections[k] : model.footer?.[f];
   if (!s || !doc || !sectionEl(sid) || !feEl(sid)?.classList.contains('is-editing')) return; // a footer the canvas does not edit now is not a grid
   markGridAria(feEl(sid), { on: !document.body.classList.contains('is-preview'), ids: sel?.sid === sid ? [sel.bid, ...(sel.more || [])] : [], name: k >= 0 ? gridName(s, k + 1) : s.name || `Footer section ${f + 1}`,
-    label: named ? (bid) => cellLabel(B(sid, bid), blockWords) : null });
+    label: named ? (bid) => cellLabel(B(sid, bid), blockWords) : null,
+    // The keys on the block's pill (drawLabels) are read after its name: a block hidden in this view has no pill.
+    describe: (bid) => { const b = B(sid, bid); return b && lay(b) && !lay(b).hidden && ROUTE_HINT ? keysId(bid) : null; } });
 }
 function drawSelection() {
   for (const s of [...model.sections, ...(model.footer || [])]) markCells(s.id, false);
@@ -1063,7 +1073,16 @@ function openEdit(b, first = false) {
   // It opens with the focus on the panel, a dialog labelled 'Block Editor Form' (CAP-T12TABEND.json 'opened', a Scrolling and a Text
   // block, R1 and R2 alike). Not read: Edit pressed by a key, another block kind, a ring on the panel (ours draws none).
   kidSizeOpen = null; designOpen = b.id; designTab = editTab(b, tabOfType, standinPanelOf); updateUi();
-  if (!blockPanel.hidden) (first ? firstControl(blockPanel) : blockPanel).focus({ preventScroll: true });
+  if (blockPanel.hidden) return;
+  const target = first ? firstControl(blockPanel) : blockPanel;
+  // The click was inside the canvas iframe. The shell can still be in keyboard focus mode.
+  if (first && target.matches('[data-btab]')) {
+    target.dataset.pointerFocus = '';
+    const clear = () => { delete target.dataset.pointerFocus; };
+    target.addEventListener('blur', clear, { once: true });
+    target.addEventListener('keydown', clear, { once: true });
+  }
+  target.focus({ preventScroll: true });
 }
 toolbar.addEventListener('mousedown', (e) => e.preventDefault());
 // The size chip is a span with role button (toolbar-size.js): Enter or Space presses it, as on a button.
@@ -2543,12 +2562,22 @@ function onKey(e) {
   if (!gesture && !inField && isGridKey(e) && !document.body.classList.contains('is-preview')) { e.preventDefault(); grid.toggle(); return; } // Cmd+': Show Grid (grid-toggle.js)
   if (!gesture && !inField && isHiddenKey(e) && !document.body.classList.contains('is-preview')) { e.preventDefault(); hiddenShow.toggle(); return; } // Cmd+Shift+.: Show Hidden Blocks (hidden-show.js)
   if (!gesture && !inField && isChromeKey(e) && !document.body.classList.contains('is-preview')) {
-    // With nothing selected: the section in the middle of the canvas, else the focused or the hovered one (chrome-keys.js).
-    const sid = sel ? sel.sid : doc && pickSection({ doc, hoverSid });
+    // On a block reached by Tab and not selected (its pill names the key): its section, with nothing selected, and Escape
+    // gives that block the focus back. Else with nothing selected: the section in the middle of the canvas, else the focused
+    // or the hovered one (chrome-keys.js).
+    const from = tabbedBlock(e);
+    if (from && sel) select(null);
+    const sid = from ? from.closest('section[data-section-id]')?.dataset.sectionId : sel ? sel.sid : doc && pickSection({ doc, hoverSid });
+    chromeFrom = from?.dataset.blockId || null;
     if (sid && S(sid) && sectionEl(sid) && sectionEditable(model, sid)) { e.preventDefault(); chromeKeys.open(sid, !sel); return; }
   }
   if (!gesture && !inField && doc && isQuickAddKey(e) && !e.target.closest?.('[contenteditable="true"]')) { e.preventDefault(); quickAdd.add(quickAddSection({ doc, hoverSid })); return; } // Alt+Shift+N (addsec-quick.js)
   if (!gesture && !inField && isViewKey(e) && !e.target.closest?.('[contenteditable="true"]')) { e.preventDefault(); setBp(bp === 'mobile' ? 'desktop' : 'mobile', true); return; } // Alt+Shift+M (view-switch.js)
+  // Alt+F10 on a block reached by Tab and not selected: it is selected, then its toolbar takes the focus, as its pill says (J14).
+  if (!gesture && !inField && isBarKey(e) && tabbedBlock(e) && !document.body.classList.contains('is-preview')) {
+    const t = tabbedBlock(e), sid = t.closest('section[data-section-id]').dataset.sectionId;
+    e.preventDefault(); select({ sid, bid: t.dataset.blockId }); if (!toolbar.hidden) barKeys.open(); return;
+  }
   if (sel && !gesture && !inField && isBarKey(e) && !toolbar.hidden && !document.body.classList.contains('is-preview')) { e.preventDefault(); barKeys.open(); return; }
   // Tab and Shift+Tab on the focused selected block: the section's next or previous block in reading order, selected and focused (block-tab.js).
   { const from = !gesture && !document.body.classList.contains('is-preview') && tabFrom(e, sel), next = from && S(sel.sid) && nextInOrder(S(sel.sid).blocks, lay, from, e.shiftKey); if (next) { e.preventDefault(); select({ sid: sel.sid, bid: next }); blockEl(next)?.focus(); return; } }
@@ -4846,7 +4875,8 @@ function renderShapePop() {
     const icon = (d) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">${d}</svg>`, ai = '<em>AI</em>';
     popRole('menu', 'Edit');
     shapePop.innerHTML = `<button type="button" role="menuitem" disabled data-unbuilt title="Needs an AI service">${icon('<path d="M4 20l1-4L16 5l3 3L8 19z"/>')}Edit with AI ${ai}</button><button type="button" role="menuitem" disabled data-unbuilt title="Needs an AI service">${icon('<path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3"/>')}Reshoot ${ai}</button><button type="button" role="menuitem" data-image-edit>${icon('<rect x="4" y="5" width="16" height="14"/><path d="M4 16l5-5 4 4 3-3 4 4"/>')}Edit image</button>`;
-    shapePop.style.cssText = `left:${shapeUi.rect.left - 315.5}px;top:${shapeUi.rect.top + 40}px`;
+    // The read offset from Edit, kept inside the window when the panel sits near its left edge (a phone, ours).
+    shapePop.style.cssText = `left:${Math.max(8, shapeUi.rect.left - 315.5)}px;top:${shapeUi.rect.top + 40}px`;
   } else if (kind === 'fxmenu') {
     // Interaction (IMAGEEFFECT.json): a list over its row, the current one on the row with a check.
     const row = EFFECTS[b.effect.kind].groups.flatMap(([, rows]) => rows).find((r) => r[2] === shapeUi.key);
@@ -4965,7 +4995,7 @@ shapePop.addEventListener('click', (e) => {
     closeShapePop();
     // Fit to block in Crop takes the block's own shape as it is drawn on the canvas.
     const r = blockEl(bid)?.getBoundingClientRect(), blockAspect = r?.width && r.height ? r.width / r.height : null;
-    openImageEditor({ src: b.src, opener, blockAspect, focal: b.focal, vars: resolveSiteStyles(model.siteStyles).vars, onFail: () => note('The picture could not be opened'), onSave: async ({ src, aspect, rename }) => { const tint = await tintOfUrl(src); if (sel?.bid === bid) setShape((x) => { x.src = src; x.aspect = aspect; if (rename && x.filename) x.filename = rename(x.filename); keepTint(x, 'tint', tint); }, `image edit on ${bid}`); } });
+    openImageEditor({ src: b.src, opener, blockAspect, focal: b.focal, vars: resolveSiteStyles(model.siteStyles).vars, onFail: (why) => { const t = why === 'save' ? 'The edited picture could not be saved. The block keeps its picture.' : 'The picture could not be opened.'; note(t); blockPanel.querySelector('.bp-ie-err')?.remove(); opener?.closest('.bp-pic')?.insertAdjacentHTML('afterend', `<p class="bp-au-err bp-ie-err" role="alert">${escapeHtml(t)}</p>`); }, onSave: async ({ src, aspect, rename }) => { const tint = await tintOfUrl(src); if (sel?.bid === bid) setShape((x) => { x.src = src; x.aspect = aspect; if (rename && x.filename) x.filename = rename(x.filename); keepTint(x, 'tint', tint); }, `image edit on ${bid}`); } });
     return;
   }
   const fxc = e.target.closest('[data-fx-clip]');
@@ -6445,10 +6475,11 @@ blockPanel.addEventListener('load', async (e) => {
   const img = e.target, line = img.closest?.('.bp-pic')?.querySelector('[data-pic-size]');
   if (!line || !img.matches('.bp-pic-img')) return;
   const src = img.getAttribute('src') || '';
-  line.textContent = ` · ${picSize(img.naturalWidth, img.naturalHeight, dataUrlBytes(src))}`;
+  const type = /^data:([^;,]+)/i.exec(src)?.[1]?.toLowerCase();
+  line.textContent = ` · ${picSize(img.naturalWidth, img.naturalHeight, dataUrlBytes(src), type)}`;
   if (src.startsWith('data:')) return;
-  const bytes = await fetch(src).then((r) => (r.ok ? r.blob() : null)).then((b) => b?.size || 0).catch(() => 0);
-  if (bytes && line.isConnected && img.getAttribute('src') === src) line.textContent = ` · ${picSize(img.naturalWidth, img.naturalHeight, bytes)}`;
+  const file = await fetch(src).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
+  if (file?.size && line.isConnected && img.getAttribute('src') === src) line.textContent = ` · ${picSize(img.naturalWidth, img.naturalHeight, file.size, file.type)}`;
 }, true);
 // Image Replace and Remove: one undo step each. Download changes nothing.
 blockPanel.addEventListener('click', (e) => {
@@ -8718,8 +8749,18 @@ const addMenu = $('add-block-menu');
 let hoverSid = null;
 // Alt+Shift+E shows a selected block's section chrome, card too, for the keys (chrome-keys.js).
 // Opened with none selected, Escape focuses the section's first block shown in this view, else the canvas.
+let chromeFrom = null; // the block reached by Tab that Alt+Shift+E was pressed on, with nothing selected
+// The key's target when it is a block of an edited section, focused and not in the selection: one reached by Tab (J14).
+function tabbedBlock(e) {
+  const t = e.target;
+  if (!t?.matches?.('.fluid-engine > .fe-block') || (sel && [sel.bid, ...(sel.more || [])].includes(t.dataset.blockId))) return null;
+  const sid = t.closest('section[data-section-id]')?.dataset.sectionId;
+  return sid && S(sid) && B(sid, t.dataset.blockId) && sectionEditable(model, sid) ? t : null;
+}
 const chromeKeys = sectionChromeKeys({ chrome, place: () => placeChrome(), block: (sid) => {
   if (sel) return blockEl(sel.bid);
+  const from = chromeFrom && sectionEl(sid)?.querySelector(`.fe-block[data-block-id="${chromeFrom}"]`);
+  if (from?.getClientRects().length) return from;
   const b = [...(sectionEl(sid)?.querySelectorAll('.fe-block') || [])].find((x) => x.getClientRects().length);
   if (!b) frame.focus({ preventScroll: true });
   return b || null;
@@ -10783,7 +10824,15 @@ addSectionPanel.addEventListener('click', (e) => {
   e.preventDefault();
   if (a.dataset.as === 'close') { closeAddSection(); return; }
   if (a.dataset.asView) { addSectionSize = a.dataset.asView; renderAddSection(a); return; }
-  if (a.dataset.asCat) { addSectionCat = a.dataset.asCat; search.reset(); renderAddSection(a); return; }
+  if (a.dataset.asCat) {
+    addSectionCat = a.dataset.asCat;
+    search.reset();
+    renderAddSection(a);
+    if (e.detail === 0 && matchMedia('(width < 768px)').matches) {
+      addSectionPanel.querySelector('.as-templates button:not(:disabled)')?.focus();
+    }
+    return;
+  }
   // No sections match's Clear: the search box empty again, the focus in it.
   if (a.dataset.asClear != null) { search.reset(); renderAddSection(); addSectionPanel.querySelector('[data-as-search]')?.focus({ preventScroll: true }); return; }
   if (a.dataset.asUnsave) {
@@ -11542,7 +11591,7 @@ async function savePage(write, signal) {
     if (!published) { updateUi(); return false; }
     note(kept === 'ok' ? 'Saved to this browser' : 'Page saved. Draft recovery could not be updated.');
   } else if (kept !== 'changed') {
-    note(kept === 'full' ? "This browser's storage is full: Download Page File in the developer menu keeps this page" : 'Save failed: storage is blocked');
+    note(kept === 'full' ? "This browser's storage is full: Download page file in Export keeps this page" : 'Save failed: storage is blocked');
   }
   updateUi();
   return kept === 'ok';
@@ -11585,24 +11634,37 @@ autoSave = bindAutoSave({ toggle: $('autosave'), saveButton: $('save'), save: ()
 // Exit (Y3, parity/findings/EXIT.json): with unsaved changes the oracle asks "Exit Without
 // Saving?" with Save and Exit and no Cancel; Escape closes the question and keeps editing.
 // Exit discards the changes. Ours then opens the published page with the saved model.
-// A pick in the Pages menu (page-list.js) leaves for that page instead, after the same question when Save has changes to keep.
-let leaveTo = null, openedBy = 'exit';
+// A page pick in the Pages menu leaves for that page. A page file uses the same question and Save, then swaps the model.
+let leaveTo = null, openedBy = 'exit', openAfterChoice = null;
 const leave = () => { location.href = leaveTo ?? (page ? `page.html?page=${page}&saved` : 'page.html?saved'); };
 function showExitDialog(on) {
+  const opening = !!openAfterChoice;
   $('exit-dialog').hidden = $('exit-overlay').hidden = !on;
-  if (on) return $('exit-save').focus(); // The question holds the keys; closing it gives them back to its opener (exit-back.js)
+  if (on) {
+    $('exit-dialog').toggleAttribute('data-opening-file', opening);
+    $('exit-title').textContent = opening ? 'Open page file?' : 'Exit Without Saving?';
+    $('exit-body').textContent = opening ? 'Save your changes first, or open the file and use Undo to get back to your edits.' : 'Any unsaved changes will be discarded when you exit.';
+    $('exit-cancel').hidden = !opening;
+    $('exit-save').textContent = opening ? 'Save and open' : 'Save';
+    $('exit-discard').textContent = opening ? 'Open without saving' : 'Exit';
+    $('exit-save').focus();
+    return;
+  }
+  openAfterChoice = null;
+  if (opening) { $('pages-toggle').focus(); return; }
   const back = { exit: $('exit'), 'pages-toggle': $('pages-toggle'), 'preview-host': stage }, to = back[exitBack({ via: openedBy, has: (n) => !!back[n]?.getClientRects().length })];
   to.focus(); if (document.activeElement !== to) $('exit').focus();
 }
 $('exit').addEventListener('click', () => {
-  leaveTo = null; openedBy = 'exit';
+  openAfterChoice = null; leaveTo = null; openedBy = 'exit';
   if (editing) finishTextEdit();
   if (JSON.stringify(model) === savedJson) return leave();
   showExitDialog(true);
 });
 $('exit-overlay').addEventListener('click', () => showExitDialog(false));
+$('exit-cancel').addEventListener('click', () => showExitDialog(false));
 function goPage(href, via = 'pages') {
-  leaveTo = href; openedBy = via;
+  openAfterChoice = null; leaveTo = href; openedBy = via;
   if (editing) finishTextEdit();
   if (JSON.stringify(model) === savedJson) return leave();
   showExitDialog(true);
@@ -11611,9 +11673,14 @@ function goPage(href, via = 'pages') {
 const previewLinks = bindPreviewLinks({ host: stage, current: () => page, open: (name) => goPage(pageHref(name), 'preview') });
 // Code Injection (code-injection.js): the three boxes, coloured as an HTML Code block is; Save is one undo step.
 const openCode = () => openCodeInjection({ back: $('pages-toggle'), read: () => model.codeInjection, paint: paintCode, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.codeInjection = next; commit(before, 'Changed code injection'); } });
-bindPageList($('pages-toggle'), $('page-list'), { current: page, go: goPage, title: { read: pageTitle, rename: renameTitle }, exporter: () => exportDialog.open({ from: $('pages-toggle') }), code: openCode, headerFixed: () => model.header && openHeaderFixed({ back: $('pages-toggle'), read: () => model.header.fixed, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.header = { ...model.header, fixed: next }; commit(before, 'Changed header position'); } }), announce: () => openAnnouncementBar({ back: $('pages-toggle'), read: () => model.announcement || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.announcement = next; commit(before, 'Changed announcement bar'); } }), cookies: () => openCookieBanner({ back: $('pages-toggle'), read: () => model.cookieBanner || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.cookieBanner = next; commit(before, 'Changed cookie banner'); } }), promo: () => openPromoPopup({ back: $('pages-toggle'), read: () => model.promoPopup || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.promoPopup = { ...next, page: page || '' }; commit(before, 'Changed promotional pop-up'); } }), info: () => openInfoBar({ back: $('pages-toggle'), read: () => model.infoBar, seed: infoSeed(model), save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.infoBar = next; commit(before, 'Changed mobile information bar'); } }), blank: () => ({ version: 1, header: demoModel().header, sections: [blankSection(`section-${Date.now().toString(36)}`)] }), copy: () => structuredClone(model), starters: { list: starterListHtml, model: (kind) => starterModel(kind, newId), keep: (name, m) => keepOwnStarter(name, m), remove: (kind) => removeOwnStarter(kind) }, settings: () => openPageSettings({ back: $('pages-toggle'), read: () => ({ title: pageTitle(), seoTitle: model.seoTitle || '', site: model.header?.title || '', description: model.description || '', auto: pageDescription({ ...model, description: '' }), address: `${location.host}/${page || ''}`, pictures: pagePictures(model), social: model.socialImage || '', hideFromSearch: !!model.hideFromSearch, lang: pageLang(model), listen: !!model.listen, readingTime: !!model.readingTime, timeZone: siteZone(model.siteStyles), stats: readingStats(model) }),
+bindPageList($('pages-toggle'), $('page-list'), { current: page, go: goPage, title: { read: pageTitle, rename: renameTitle }, openFile: (options) => pageFile.pick(options), exporter: () => exportDialog.open({ from: $('pages-toggle') }), code: openCode, headerFixed: () => model.header && openHeaderFixed({ back: $('pages-toggle'), read: () => model.header.fixed, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.header = { ...model.header, fixed: next }; commit(before, 'Changed header position'); } }), announce: () => openAnnouncementBar({ back: $('pages-toggle'), read: () => model.announcement || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.announcement = next; commit(before, 'Changed announcement bar'); } }), cookies: () => openCookieBanner({ back: $('pages-toggle'), read: () => model.cookieBanner || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.cookieBanner = next; commit(before, 'Changed cookie banner'); } }), promo: () => openPromoPopup({ back: $('pages-toggle'), read: () => model.promoPopup || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.promoPopup = { ...next, page: page || '' }; commit(before, 'Changed promotional pop-up'); } }), info: () => openInfoBar({ back: $('pages-toggle'), read: () => model.infoBar, seed: infoSeed(model), save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.infoBar = next; commit(before, 'Changed mobile information bar'); } }), blank: () => ({ version: 1, header: demoModel().header, sections: [blankSection(`section-${Date.now().toString(36)}`)] }), copy: () => structuredClone(model), starters: { list: starterListHtml, model: (kind) => starterModel(kind, newId), keep: (name, m) => keepOwnStarter(name, m), remove: (kind) => removeOwnStarter(kind) }, settings: () => openPageSettings({ back: $('pages-toggle'), read: () => ({ title: pageTitle(), seoTitle: model.seoTitle || '', site: model.header?.title || '', description: model.description || '', auto: pageDescription({ ...model, description: '' }), address: `${location.host}/${page || ''}`, pictures: pagePictures(model), social: model.socialImage || '', hideFromSearch: !!model.hideFromSearch, lang: pageLang(model), listen: !!model.listen, readingTime: !!model.readingTime, timeZone: siteZone(model.siteStyles), stats: readingStats(model) }),
   save: ({ title, seoTitle, description, socialImage, hideFromSearch, lang, listen, readingTime, timeZone }) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.title = title; if (seoTitle) model.seoTitle = seoTitle; else delete model.seoTitle; if (description) model.description = description; else delete model.description; if (socialImage) model.socialImage = socialImage; else delete model.socialImage; if (hideFromSearch) model.hideFromSearch = true; else delete model.hideFromSearch; if (lang && lang !== 'en') model.lang = lang; else delete model.lang; if (listen) model.listen = true; else delete model.listen; if (readingTime) model.readingTime = true; else delete model.readingTime; if (timeZone !== siteZone(model.siteStyles)) { const st = { ...(model.siteStyles || {}) }; if (timeZone) st.timeZone = timeZone; else delete st.timeZone; model.siteStyles = st; } commit(before, 'Changed page settings'); renderAll(); showPageName(); } }) }); // page-list.js, page-settings.js
-$('exit-save').addEventListener('click', async () => { showExitDialog(false); const kept = $('save').disabled || (await saveAsked()); if (kept && JSON.stringify(model) === savedJson) leave(); }); // Open theirs stays
+$('exit-save').addEventListener('click', async () => {
+  const next = openAfterChoice || leave;
+  showExitDialog(false);
+  const kept = $('save').disabled || (await saveAsked());
+  if (kept && JSON.stringify(model) === savedJson) next(); // Open theirs stays
+});
 // A right press on Save lists the last saves by time; a pick puts that page on the canvas as one undo step, Save then on (save-versions.js).
 // A row pointed at draws its page in the canvas for a moment, the model and the selection put back before anything else runs.
 savesMenu({ button: $('save'), key: keyFor(page), off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'), current: () => model, canvas: stage, told: note,
@@ -11627,13 +11694,16 @@ savesMenu({ button: $('save'), key: keyFor(page), off: () => !!editing || !!gest
     keepDraft(keyFor(page), JSON.stringify(model), savedJson, window, savedBaseline); keepSteps(); // draft-keep.js, undo-keep.js
     note(label); updateUi();
   } });
-$('exit-discard').addEventListener('click', async () => { model = JSON.parse(savedJson); await clearDraft(keyFor(page), savedJson, window, savedBaseline); leave(); });
+$('exit-discard').addEventListener('click', async () => {
+  if (openAfterChoice) { const next = openAfterChoice; showExitDialog(false); next(); return; }
+  model = JSON.parse(savedJson); await clearDraft(keyFor(page), savedJson, window, savedBaseline); leave();
+});
 // The question is modal: no key reaches the editor or its panels behind it. Escape closes only the question,
-// Tab and Shift+Tab go round Save and Exit, Enter and Space press the focused one; Delete, arrows and Cmd+Z do nothing.
+// Tab and Shift+Tab go round the available buttons. Enter and Space press the focused one.
 window.addEventListener('keydown', (e) => {
   if ($('exit-dialog').hidden) return;
   e.stopPropagation();
-  const all = [$('exit-save'), $('exit-discard')], at = all.indexOf(document.activeElement);
+  const all = [$('exit-cancel'), $('exit-save'), $('exit-discard')].filter((b) => !b.hidden), at = all.indexOf(document.activeElement);
   if (e.key === 'Escape') { e.preventDefault(); showExitDialog(false); return; }
   if (e.key === 'Tab') { if (at < 0 || (e.shiftKey ? at === 0 : at === all.length - 1)) { e.preventDefault(); all[e.shiftKey ? all.length - 1 : 0].focus(); } return; }
   if ((e.key === 'Enter' || e.key === ' ') && at >= 0) return;
@@ -11705,16 +11775,42 @@ function frameBarKeys() {
 }
 // The open page goes, as one undo step, for its start (Reset demo: an imported page goes back to its import) or an opened
 // page file (page-file.js).
-function replacePage(next, label) {
+function replacePage(next, label, keepLayout = false) {
   if (editing) finishTextEdit(); // else its close writes the typed text into the demo block with the same id
   closeFloating(); closeSectionPanel();
-  const before = JSON.stringify(model);
+  const previous = model, selection = sel, before = JSON.stringify(previous);
   model = next;
   ruleForget();
-  sel = null; renderAll(); commit(before, label);
+  sel = null;
+  try { renderAll(); }
+  catch (error) {
+    model = previous; sel = selection;
+    ruleForget(); renderAll();
+    throw error;
+  }
+  commit(before, label, false, keepLayout ? JSON.stringify(next) : before);
 }
 $('reset').addEventListener('click', () => replacePage(startModel(), page ? 'Reset to the imported page' : 'Reset to the demo page'));
-const watchPageDrop = bindPageFile({ read: () => { if (editing) finishTextEdit(); return model; }, replace: (next) => replacePage(next, 'Opened a page file'), told: (t) => { note(t); updateUi(); } });
+const readForExport = () => { if (editing) finishTextEdit(); return model; };
+const exportResult = bindExportResult();
+const pageFile = bindPageFile({
+  read: readForExport,
+  told: (t) => { note(t); updateUi(); },
+  report: exportResult,
+  replace: (next, opened, failed) => {
+    if (!$('exit-dialog').hidden) return;
+    const apply = () => {
+      try { replacePage(next, 'Opened a page file', true); }
+      catch { failed(); return; }
+      document.querySelector('.page-name').focus({ preventScroll: true });
+      opened();
+    };
+    if (!isDirty()) { apply(); return; }
+    if (editing) finishTextEdit();
+    openAfterChoice = apply;
+    showExitDialog(true);
+  },
+});
 // Before a byte is written: broken site links, missing anchors and lost pictures, with Export anyway, Cancel and Show (export-check.js).
 // include: the made pages a whole-site export takes though not yet published (the Export dialog's Publish and include).
 const exportCheck = (only, back, wholeSite = false, include = []) => checkBeforeExport({ models: siteModels(page, model, undefined, include), current: page, open: model, only, wholeSite, include, back, read: (src) => fetch(src).then((r) => r.blob()),
@@ -11777,8 +11873,8 @@ bindExportSite({ read: () => { if (editing) finishTextEdit(); return model; }, c
 // The Export dialog (export-dialog.js): the Pages menu's Export… row and Find an action open it; it writes as the
 // developer menu's buttons do, then shows what it saved at the bottom of the window. Publish and include hands the made
 // pages not yet published as include: the check and the zip take them, and they are marked Published once it is saved.
-const readForExport = () => { if (editing) finishTextEdit(); return model; };
 const exportDialog = bindExportDialog({
+  result: exportResult,
   names: (folders, include) => siteExportNames(readForExport(), page, folders, include),
   made: () => unpublishedPages(),
   told: (t) => { note(t); updateUi(); },
@@ -11795,6 +11891,7 @@ const exportDialog = bindExportDialog({
     onefile: (back, start) => { start(); return writeOneFile(readForExport(), page); },
     html: (back, start) => writePageHtml(back, start),
     md: (back, start) => { start(); return writePageMarkdown(); },
+    pagefile: (back, start) => { start(); return { name: pageFile.download() }; },
   },
 });
 bindPrintSite({ read: () => { if (editing) finishTextEdit(); return model; }, current: page, told: (t) => { note(t); updateUi(); } }); // print-site.js
@@ -11987,7 +12084,8 @@ function boot() {
   frame.contentDocument.addEventListener('pointerover', onHoverSection);
   frame.contentDocument.documentElement.addEventListener('pointerleave', () => setHover(null));
   // A block reached by Tab shows the hover ring and pill, and its section the hover outline (J12, focus-hover.js).
-  bindFocusHover(frame.contentDocument, { setHover, hoverOf: () => hoverBid, preview: () => document.body.classList.contains('is-preview'),
+  // A Tab onto the block the pointer is already on draws it again, so its pill shows the keys.
+  focusHover = bindFocusHover(frame.contentDocument, { setHover: (bid) => { if (bid && bid === hoverBid) drawHover(); else setHover(bid); }, hoverOf: () => hoverBid, preview: () => document.body.classList.contains('is-preview'),
     section: (sid) => { if (sid !== hoverSid && S(sid) && sectionEditable(model, sid)) { hoverSid = sid; placeChrome(); } } });
   bindMeasureGaps(frame.contentDocument, { sel: () => sel, busy: () => !!gesture || !!editing || document.body.classList.contains('is-preview'), area: (sid, id) => { const b = S(sid) && B(sid, id); return b && lay(b)?.area; }, fe: (sid) => S(sid) && sectionEl(sid) && feEl(sid), also: window }); // Alt shows the gaps to the block pointed at (measure-gaps.js)
   frame.contentDocument.addEventListener('pointerdown', () => { closeFloating(); closeSectionPanel(); }, true);
@@ -12047,7 +12145,7 @@ function boot() {
   bindPictureDrop(doc, pictureEd);
   bindTextDrop(doc, { ...pictureEd, addTexts: (sid, fills) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); const kinds = fills.map((f) => f.kind || 'Text'); const ids = addInDropOrder(sid, kinds, fills); landedPast = false; sel = { sid, bid: ids[0], ...(ids.length > 1 ? { more: ids.slice(1) } : {}) }; renderSectionDom(sid); if (bp === 'desktop') { const m = measure(feEl(sid)); for (const id of ids) { const a = B(sid, id).layout.desktop.area; a[2] = Math.max(a[2], a[0] + contentRows(B(sid, id), m)); } growRows(S(sid)); renderSectionDom(sid); } const word = kinds.every((k) => k === kinds[0]) ? kinds[0].toLowerCase() : 'block'; commit(before, ids.length > 1 ? `Added ${ids.length} ${word}s` : `Added a ${word}`); if (ids.length === 1 && kinds[0] === 'Chart') openEdit(B(sid, ids[0])); } }); // a .txt, .md, .csv or .tsv file dropped from the computer (text-drop.js, csv-drop.js)
   bindLinkDrop(doc, { off: pictureEd.off, sectionOf: pictureEd.sectionOf, hover: (sid) => pictureEd.hover(sid), add: (sid, fill, name) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); addBlock(sid, name); landedPast = false; fill(B(sid, sel.bid), S(sid), bp); renderSectionDom(sid); commit(before, `Dropped a link as ${name === 'Image' ? 'an Image' : `a ${name}`}`); } }); // a link or picture from another tab (link-drop.js)
-  watchPageDrop(doc); // a page file dropped on the canvas opens it (page-file.js)
+  pageFile.watch(doc); // a page file dropped on the canvas opens it (page-file.js)
   bindVideoPlayer(doc, () => doc.body.classList.contains('is-preview'));
   startRates(doc, startRate, false); // a Video block plays at its Starting speed (video-start-speed.js)
   bindAudioPlayers(doc, () => !doc.body.classList.contains('is-preview')); // an Audio block plays in Preview only (audio-block.js)
@@ -12119,7 +12217,27 @@ function boot() {
   { const q = takeFind(page); if (q) requestAnimationFrame(() => requestAnimationFrame(() => findBar.open(q))); } // opened from Find's All pages (find-pages.js)
   { const at = new URLSearchParams(location.search).get('section'); if (at && S(at)) requestAnimationFrame(() => requestAnimationFrame(() => sectionEl(at)?.scrollIntoView({ block: 'start', behavior: 'instant' }))); } // ?section=id, from a published page's Edit button (page-edit-link.js)
   { const r = takeShow(page); if (r) requestAnimationFrame(() => requestAnimationFrame(() => showProblem(r))); } // Show from Export's check on another page (export-check.js)
-  offerDraft(keyFor(page), savedJson, (m) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); select(null); model = m; ruleForget(); renderAll(); pushStep(undoStack, before, 'Restored unsaved changes'); redoStack.length = 0; keepSteps(); note('Restored unsaved changes'); updateUi(); }, window, savedBaseline);
+  offerDraft(keyFor(page), savedJson, (draft) => {
+    if (editing) finishTextEdit();
+    const previous = model, before = JSON.stringify(model), previousSelection = sel;
+    select(null);
+    try {
+      model = draft;
+      ruleForget();
+      renderAll();
+    } catch (error) {
+      model = previous;
+      ruleForget();
+      renderAll();
+      select(previousSelection);
+      throw error;
+    }
+    pushStep(undoStack, before, 'Restored unsaved changes');
+    redoStack.length = 0;
+    keepSteps();
+    note('Restored unsaved changes');
+    updateUi();
+  }, window, savedBaseline);
   // Expose state for automated checks (cmux / Playwright).
   // Replay mode (?replay) always hides the inspector so the canvas width matches the oracle frame.
   if (new URLSearchParams(location.search).has('replay')) document.body.classList.add('is-replay');

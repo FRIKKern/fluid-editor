@@ -46,12 +46,12 @@ export function bindNotes({ model, block, fe, area, name, sectionName, selected,
   function drawList() {
     if (list.hidden) return;
     const all = notesOf(model()), rows = notesShown(all, showDone);
-    list.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b class="notes-count">${stepAt || `Notes${all.length ? `: ${notesCount(all)}` : ''}`}</b><button type="button" data-note-add${selected() ? '' : ' disabled'}>Add</button></div>`
-      + `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><label><input type="checkbox" role="switch" data-note-show-done${showDone ? ' checked' : ''}> Show done</label><button type="button" data-note-copy${all.some((r) => !r.noteDone) ? '' : ' disabled'}>Copy as text</button></div>`
+    list.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b class="notes-count">${stepAt || `Notes${all.length ? `: ${notesCount(all)}` : ''}`}</b><button type="button" class="btn btn-compact btn-primary" data-note-add${selected() ? '' : ' disabled'}>Add</button></div>`
+      + `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><label><input type="checkbox" role="switch" data-note-show-done${showDone ? ' checked' : ''}> Show done</label><button type="button" class="btn btn-compact" data-note-copy${all.some((r) => !r.noteDone) ? '' : ' disabled'}>Copy as text</button></div>`
       + (rows.length ? rows.map((r) => `<div class="notes-row${r.noteDone ? ' is-done' : ''}" data-sid="${esc(r.sid)}" data-bid="${esc(r.bid)}" style="display:flex;gap:6px;align-items:flex-start;padding:6px 0;border-top:1px solid #eee">`
         + `<button type="button" data-note-go style="flex:1;text-align:left;border:0;background:none;padding:0;font:inherit;cursor:pointer"><span class="notes-row-name" style="color:#666">${esc(name(r.sid, r.bid))} · ${esc(sectionName(r.sid))}</span><br><span class="notes-row-text"${r.noteDone ? ' style="text-decoration:line-through;color:#888"' : ''}>${esc(r.note)}</span>${r.replies ? `<br><span class="notes-row-replies" style="color:#666">Note \u00b7 ${repliesWord(r.replies.length)}</span>` : ''}</button>`
         + `<label style="white-space:nowrap"><input type="checkbox" data-note-tick${r.noteDone ? ' checked' : ''}> Done</label>`
-        + '<button type="button" data-note-resolve>Resolve</button></div>').join('') : `<div style="color:#666;padding:6px 0">${all.length ? 'No open notes' : 'No notes on this page'}</div>`);
+        + '<button type="button" class="btn btn-compact" data-note-resolve>Resolve</button></div>').join('') : `<div style="color:#666;padding:6px 0">${all.length ? 'No open notes' : 'No notes on this page'}</div>`);
     // Opened (Cmd+K, a key) while the View menu (view-menu.js) is closed, Notes has no box: the list goes under View.
     const at = button?.getClientRects().length ? button : button?.closest('.bar-view')?.querySelector('.tb-view') || button;
     const r = at?.getBoundingClientRect();
@@ -110,7 +110,7 @@ export function bindNotes({ model, block, fe, area, name, sectionName, selected,
     box.className = 'fe-note-box'; box.dataset.for = b.id;
     Object.assign(box.style, { gridArea: a.join(' / '), position: 'absolute', top: '14px', right: '-8px', zIndex: '1000002', width: '200px', padding: '6px', background: '#fff8d0', border: '1px solid #c9a400', borderRadius: '4px', boxShadow: '0 2px 8px rgba(0,0,0,.2)', font: FONT, color: '#0e0e0e' });
     box.innerHTML = '<textarea rows="3" aria-label="Note" placeholder="A note for the editors" style="box-sizing:border-box;width:100%;resize:vertical;font:inherit;border:1px solid #d4c060;border-radius:3px;padding:4px"></textarea>'
-      + `<div style="display:flex;justify-content:flex-end;gap:6px;margin-top:4px">${b.note ? '<button type="button" data-note-resolve>Resolve</button>' : ''}<button type="button" data-note-done>Done</button></div>`
+      + `<div style="display:flex;justify-content:flex-end;gap:6px;margin-top:4px">${b.note ? '<button type="button" class="btn btn-compact" data-note-resolve>Resolve</button>' : ''}<button type="button" class="btn btn-compact btn-primary" data-note-done>Done</button></div>`
       + (b.note ? `${repliesHtml(b, Date.now(), agoText)}<textarea class="fe-note-reply-box" rows="1" aria-label="Reply" placeholder="Reply" style="box-sizing:border-box;width:100%;margin-top:6px;resize:vertical;font:inherit;border:1px solid #d4c060;border-radius:3px;padding:4px"></textarea>` : '');
     const ta = box.querySelector('textarea'), rb = box.querySelector('.fe-note-reply-box');
     ta.value = open.draft ?? b.note ?? '';
