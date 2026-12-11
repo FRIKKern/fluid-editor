@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1121,
-  "total": 1121,
+  "pass": 1159,
+  "total": 1159,
   "results": [
     {
       "name": "text",
@@ -3858,6 +3858,62 @@
       "same": true
     },
     {
+      "name": "phone empty 1440: Desktop View, the blank section shows the desktop panel with its three buttons and no note",
+      "same": true
+    },
+    {
+      "name": "phone empty 1440: Mobile View picked, the blank section still offers Switch to Desktop, the desktop panel gone",
+      "same": true
+    },
+    {
+      "name": "phone empty 390: a window narrowed to 390 by 844 shows Mobile View, the blank section one card that says why, no desktop panel under it",
+      "same": true
+    },
+    {
+      "name": "phone empty 390: its one button is Pick a Layout, no Switch to Desktop, a press at its centre reaches it",
+      "same": true
+    },
+    {
+      "name": "phone empty 390: a real press on Pick a Layout opens Add a Section inside the window, the view still Mobile View",
+      "same": true
+    },
+    {
+      "name": "phone empty 390: a layout picked takes the blank section's place, with blocks, and no note is left",
+      "same": true
+    },
+    {
+      "name": "phone empty 390: Tab from the block above reaches Pick a Layout, with a visible ring",
+      "same": true
+    },
+    {
+      "name": "phone empty 390: Enter on it opens Add a Section inside the window",
+      "same": true
+    },
+    {
+      "name": "phone empty 375: a window narrowed to 375 by 667 shows Mobile View, the blank section one card that says why, no desktop panel under it",
+      "same": true
+    },
+    {
+      "name": "phone empty 375: its one button is Pick a Layout, no Switch to Desktop, a press at its centre reaches it",
+      "same": true
+    },
+    {
+      "name": "phone empty 375: a real press on Pick a Layout opens Add a Section inside the window, the view still Mobile View",
+      "same": true
+    },
+    {
+      "name": "phone empty 375: a layout picked takes the blank section's place, with blocks, and no note is left",
+      "same": true
+    },
+    {
+      "name": "phone empty 375: Tab from the block above reaches Pick a Layout, with a visible ring",
+      "same": true
+    },
+    {
+      "name": "phone empty 375: Enter on it opens Add a Section inside the window",
+      "same": true
+    },
+    {
       "name": "scout toolbar: a top-left Text keeps the Layers button clear",
       "same": true
     },
@@ -4067,6 +4123,102 @@
     },
     {
       "name": "no bypass: Preview Export: the editor's own localStorage and cookie keep their values, and nothing was written to it",
+      "same": true
+    },
+    {
+      "name": "section chrome 390, a section with blocks, its top at the canvas top: Mobile View, the card's controls all shown",
+      "same": true
+    },
+    {
+      "name": "section chrome 390, a section with blocks, its top at the canvas top: every control shown is at least 32 by 32",
+      "same": true
+    },
+    {
+      "name": "section chrome 390, a section with blocks, its top at the canvas top: no control meets another, nor the width chip",
+      "same": true
+    },
+    {
+      "name": "section chrome 390, a section with blocks, its top at the canvas top: a press at each control's centre reaches it",
+      "same": true
+    },
+    {
+      "name": "section chrome 390, a section with blocks, its top 20 under the canvas top: Mobile View, the card's controls all shown",
+      "same": true
+    },
+    {
+      "name": "section chrome 390, a section with blocks, its top 20 under the canvas top: every control shown is at least 32 by 32",
+      "same": true
+    },
+    {
+      "name": "section chrome 390, a section with blocks, its top 20 under the canvas top: no control meets another, nor the width chip",
+      "same": true
+    },
+    {
+      "name": "section chrome 390, a section with blocks, its top 20 under the canvas top: a press at each control's centre reaches it",
+      "same": true
+    },
+    {
+      "name": "section chrome 390, a section with blocks, its top 40 under: Mobile View, the card's controls all shown",
+      "same": true
+    },
+    {
+      "name": "section chrome 390, a section with blocks, its top 40 under: every control shown is at least 32 by 32",
+      "same": true
+    },
+    {
+      "name": "section chrome 390, a section with blocks, its top 40 under: no control meets another, nor the width chip",
+      "same": true
+    },
+    {
+      "name": "section chrome 390, a section with blocks, its top 40 under: a press at each control's centre reaches it",
+      "same": true
+    },
+    {
+      "name": "section chrome 390, a blank section: Mobile View, the card's controls all shown",
+      "same": true
+    },
+    {
+      "name": "section chrome 390, a blank section: every control shown is at least 32 by 32",
+      "same": true
+    },
+    {
+      "name": "section chrome 390, a blank section: no control meets another, nor the width chip",
+      "same": true
+    },
+    {
+      "name": "section chrome 390, a blank section: a press at each control's centre reaches it",
+      "same": true
+    },
+    {
+      "name": "section chrome 390: Edit Section opens a sheet inside the stage, at least 240 tall",
+      "same": true
+    },
+    {
+      "name": "section chrome 390: with the sheet open, the card's controls are all shown, none under the sheet, each reachable",
+      "same": true
+    },
+    {
+      "name": "section chrome 390: with the sheet open, the shut lock refuses Move Up with its note, the order kept",
+      "same": true
+    },
+    {
+      "name": "section chrome 390: Escape closes the sheet",
+      "same": true
+    },
+    {
+      "name": "section chrome 390: Alt+Shift+E on the blank section focuses its Edit Section",
+      "same": true
+    },
+    {
+      "name": "section chrome 390: Tab goes round every control shown, each at least 32 by 32 and reachable",
+      "same": true
+    },
+    {
+      "name": "section chrome 390: Escape gives the focus back to the canvas",
+      "same": true
+    },
+    {
+      "name": "section chrome 1024: with Edit Section open, the lock and the grip are shown clear of the panel, each reachable",
       "same": true
     },
     {
