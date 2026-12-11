@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1543,
-  "total": 1543,
+  "pass": 1565,
+  "total": 1565,
   "results": [
     {
       "name": "text",
@@ -4823,6 +4823,94 @@
     },
     {
       "name": "Preview page link styles Open as primary and Stay as secondary",
+      "same": true
+    },
+    {
+      "name": "panel focus scout 7 1440: Add a Video by Enter: the clip lands and the focus stays on its button (Replace now)",
+      "same": true
+    },
+    {
+      "name": "panel focus scout 7 1440: Replace (a video) by Enter: the new clip lands and the focus stays on Replace",
+      "same": true
+    },
+    {
+      "name": "panel focus scout 7 1440: after Replace the next Tab stays in the Block Editor",
+      "same": true
+    },
+    {
+      "name": "panel focus scout 7 1440: Replace (a picture) by Enter: the picture lands and the focus stays on Replace",
+      "same": true
+    },
+    {
+      "name": "panel focus scout 7 1440: a clip not kept after a reload: the block says so in words, 4.5:1, no black player",
+      "same": true
+    },
+    {
+      "name": "panel focus scout 7 1440: the Block Editor says the same words, 4.5:1, with Add a Video in place of the black preview",
+      "same": true
+    },
+    {
+      "name": "panel focus scout 7 1440: under prefers-color-scheme: dark the words read at 4.5:1 on the block and in the Block Editor",
+      "same": true
+    },
+    {
+      "name": "panel focus scout 7 1440: the failure line says it once, role=alert",
+      "same": true
+    },
+    {
+      "name": "panel focus scout 7 1440: Open Layers Panel by Enter puts the focus on Filter blocks; Escape gives it back to the button",
+      "same": true
+    },
+    {
+      "name": "panel focus scout 7 1440: Hide on mobile from the block menu by keys says \"Hidden on mobile\" and the focus goes to a block",
+      "same": true
+    },
+    {
+      "name": "panel focus scout 7 1440: Hide on mobile from the block menu by pointer says \"Hidden on mobile\" and the focus goes to a block",
+      "same": true
+    },
+    {
+      "name": "panel focus scout 7 390: Add a Video by Enter: the clip lands and the focus stays on its button (Replace now)",
+      "same": true
+    },
+    {
+      "name": "panel focus scout 7 390: Replace (a video) by Enter: the new clip lands and the focus stays on Replace",
+      "same": true
+    },
+    {
+      "name": "panel focus scout 7 390: after Replace the next Tab stays in the Block Editor",
+      "same": true
+    },
+    {
+      "name": "panel focus scout 7 390: Replace (a picture) by Enter: the picture lands and the focus stays on Replace",
+      "same": true
+    },
+    {
+      "name": "panel focus scout 7 390: a clip not kept after a reload: the block says so in words, 4.5:1, no black player",
+      "same": true
+    },
+    {
+      "name": "panel focus scout 7 390: the Block Editor says the same words, 4.5:1, with Add a Video in place of the black preview",
+      "same": true
+    },
+    {
+      "name": "panel focus scout 7 390: under prefers-color-scheme: dark the words read at 4.5:1 on the block and in the Block Editor",
+      "same": true
+    },
+    {
+      "name": "panel focus scout 7 390: the failure line says it once, role=alert",
+      "same": true
+    },
+    {
+      "name": "panel focus scout 7 390: Open Layers Panel by Enter puts the focus on Filter blocks; Escape gives it back to the button",
+      "same": true
+    },
+    {
+      "name": "panel focus scout 7 390: Hide on mobile from the block menu by keys says \"Hidden on mobile\" and the focus goes to a block",
+      "same": true
+    },
+    {
+      "name": "panel focus scout 7 390: Hide on mobile from the block menu by pointer says \"Hidden on mobile\" and the focus goes to a block",
       "same": true
     },
     {
