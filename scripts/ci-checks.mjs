@@ -30,9 +30,10 @@ export const CHECKS = [
   ['shape-check', '', 30, L], ['snap-check', '', 30, L], ['paste-check', '--full', 20, L],
   // chrome-check took 18-19 min of its 20 at 926-952 rows (runs 48481464573, 48484698754) and timed out on #2052.
   // Then 1803 s of its 30 min at 1424 rows, all passing (runs 48761993425, 48767247275), on train 2 (#2091), and 1452 s
-  // on a PR (run 48751534334). So it runs as 3 shards, as scrolling-check does: shard k takes the parts (chrome-check.mjs
-  // part()) whose place is k-1 mod 3, about 10 min of rows each at 1424 rows, under a limit of 20.
-  ['chrome-check', '', 20, L, 3], ['section-check', '', 20, L], ['design-edit-check', '', 20, L],
+  // on a PR (run 48751534334). So it runs as 4 shards, as scrolling-check does, of its parts (chrome-check.mjs part()):
+  // shard 1 its first part, toolbar, alone (528 s), the others round-robin over shards 2 to 4. At 1424 rows the shards took
+  // 528, 565, 401 and 380 s of rows (from run 48780885178's part seconds), under a limit of 20 min each.
+  ['chrome-check', '', 20, L, 4], ['section-check', '', 20, L], ['design-edit-check', '', 20, L],
   ['accordion-check', '', 20, L], ['accordion-styles-check', '', 20, L],
   ['tiles-check', '', 20, L], ['fold-check', '', 20, L], ['rows-fit-check', '', 20, L],
   ['resize-check', '', 20, L], ['image-check', '', 20, L], ['image-design-check', '', 20, L],

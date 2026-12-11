@@ -25,8 +25,9 @@ let pass = 0, total = 0;
 const results = [];
 // Parts, for --shard k-of-N (CI runs this check as N jobs, scripts/ci-checks.mjs): a part starts where the check starts
 // over anyway (viewport, cleanStart, goto: the toolbar part at the top, then each block that opens that way, then each case
-// file), and runs on to the next part. A shard runs only the parts whose place, counted from 0 in the order part() is asked,
-// is k-1 mod N; the rest are skipped. A full run (no flag) runs every part, as before. Each part's seconds (secs) and rows
+// file), and runs on to the next part. The toolbar part alone takes about a shard's share (528 of 1874 s of rows, run
+// 48780885178), so shard 1 runs it and nothing else, and the parts after it go round-robin over shards 2 to N (the part
+// placed i-th, counted from 0, runs in shard (i-1) mod (N-1) + 2); the rest are skipped. With N = 1 shard 1 runs them all. A full run (no flag) runs every part, as before. Each part's seconds (secs) and rows
 // (rows: entries in results) go in the shard's result for scripts/ci-shards.mjs and scripts/stitch-shards.mjs, which put
 // the shards back together as parity/chrome-check.json. A block that does not start over joins the part before it
 // (if (on)), as it may lean on what that part left; a row added in a skipped part stops the check.
@@ -42,7 +43,8 @@ const lap = () => {
 const part = (name) => {
   if (PARTS.includes(name)) throw new Error(`part ${name} is asked twice`);
   lap();
-  on = !shard || PARTS.length % shard.n === shard.k - 1;
+  const i = PARTS.length;
+  on = !shard || (i === 0 || shard.n === 1 ? 1 : ((i - 1) % (shard.n - 1)) + 2) === shard.k;
   PARTS.push(name);
   if (on) { ran.push(name); since = Date.now(); from = results.length; }
   rowsAt = total;
