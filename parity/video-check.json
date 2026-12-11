@@ -1,6 +1,6 @@
 {
-  "pass": 329,
-  "total": 329,
+  "pass": 330,
+  "total": 330,
   "results": [
     {
       "what": "The empty block has an Add a Video box",
@@ -1316,6 +1316,10 @@
     },
     {
       "what": "cookie preview backgrounds: the note names Videos",
+      "ok": true
+    },
+    {
+      "what": "Reload: a clip that played says on the block, in the Block Editor and the failure line it was not kept",
       "ok": true
     }
   ]
