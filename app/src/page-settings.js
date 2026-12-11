@@ -2,7 +2,8 @@
 // same rename as the page name) and its search Description, a 'n / 160' counter under it, and a preview of the page as a
 // search result shows it (title, address, description), following each key. The Description's placeholder is the
 // description the page uses when none is set (pageDescription). Save keeps both as one undo step; Cancel, Escape or a
-// press on the shade keeps nothing. An empty Description goes back to the automatic one. Tab stays inside the dialog,
+// press on the shade keeps nothing. An empty Description goes back to the automatic one; an emptied Title is not saved:
+// 'A page needs a name' under it, the dialog kept open with the focus in it, as Rename Page does. Tab stays inside the dialog,
 // and closing gives the focus back to the Pages button.
 // Social Image, under Description: a strip of tiles, Automatic (the first picture), None, and one per shown Image block
 // with a picture (pagePictures). The tile in use is outlined and is the strip's one Tab stop; the arrow keys, Home and End
@@ -19,6 +20,7 @@ import { seoTitleOf, seoTitleRowHtml, seoTitleCounter, searchTitleLine } from '.
 import { statsLine } from './page-stats.js';
 import { zoneRowHtml, bindZoneRow } from './form-timezone.js';
 export const DESCRIPTION_MAX = 160;
+export const TITLE_NOTE = 'A page needs a name'; // Rename Page's and New Page's words (page-list.js)
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const counterText = (text) => `${text.length} / ${DESCRIPTION_MAX}`;
 
@@ -34,7 +36,8 @@ export const languageOptionsHtml = (lang = 'en') => LANGUAGES.map(([code, name])
 export const pageSettingsHtml = ({ title, seoTitle = '', site = '', description, auto, address, pictures, social, hideFromSearch = false, lang = 'en', listen = false, readingTime = false, timeZone = '', stats = null }) => `<div class="ps-shade" data-ps="cancel"></div>
 <div class="ps-dialog" role="dialog" aria-modal="true" aria-labelledby="ps-head">
 <h2 class="ps-head" id="ps-head">Page Settings</h2>
-<label class="ps-label">Title<input type="text" class="ps-title" value="${esc(title)}" spellcheck="false" autocomplete="off"></label>
+<label class="ps-label">Title<input type="text" class="ps-title" value="${esc(title)}" spellcheck="false" autocomplete="off" aria-describedby="ps-title-note"></label>
+<span class="pl-rename-note ps-title-note" id="ps-title-note" role="status"></span>
 ${seoTitleRowHtml({ seoTitle, auto: seoTitleOf({ title, site }) })}
 <label class="ps-label">Description<textarea class="ps-desc" rows="3" maxlength="${DESCRIPTION_MAX}" placeholder="${esc(auto)}">${esc(description)}</textarea></label>
 <div class="ps-count" aria-live="polite">${counterText(description)}</div>
@@ -80,7 +83,10 @@ export function openPageSettings({ read, save, back }) {
     host.querySelector('.ps-preview').classList.toggle('is-hidden', hide.checked);
     host.querySelector('.ps-hidden-note').hidden = !hide.checked;
   };
+  // An emptied Title is not saved: Save (or Enter) says so under it, as Rename Page does, and the dialog stays open.
+  const note = host.querySelector('.ps-title-note');
   const close = (keep) => {
+    if (keep && !title.value.trim()) { note.textContent = TITLE_NOTE; title.setAttribute('aria-invalid', 'true'); title.focus(); return; }
     const next = { title: title.value.trim() || now.title, seoTitle: seo.value.replace(/\s+/g, ' ').trim(), description: desc.value.replace(/\s+/g, ' ').trim(), socialImage: picked, hideFromSearch: hide.checked, lang: lang.value, listen: listen.checked, readingTime: reading.checked, timeZone: zone.value };
     host.remove();
     back?.focus?.();
@@ -88,6 +94,7 @@ export function openPageSettings({ read, save, back }) {
   };
   bindZoneRow(host);
   host.addEventListener('input', preview);
+  title.addEventListener('input', () => { if (title.hasAttribute('aria-invalid')) { title.removeAttribute('aria-invalid'); note.textContent = ''; } });
   host.addEventListener('change', preview);
   host.addEventListener('click', (e) => { const t = e.target.closest('.ps-tile'); if (t) { pick(t); return; } const b = e.target.closest('[data-ps]'); if (b) close(b.dataset.ps === 'save'); });
   // The dialog's keys are its own: Cmd+Z undoes typing, Backspace never removes a block, Escape closes only the dialog.
