@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1543,
-  "total": 1543,
+  "pass": 1552,
+  "total": 1552,
   "results": [
     {
       "name": "text",
@@ -4107,6 +4107,42 @@
     },
     {
       "name": "export unsaved made page (390): a save the browser refuses stops the export: no zip, still Not Published, and the result says so",
+      "same": true
+    },
+    {
+      "name": "scout7 Layers 390: inside the window, its foot 16 px or more above the window's, under the Layers button, rows scrolling inside",
+      "same": true
+    },
+    {
+      "name": "scout7 Layers 390: the section's card is not drawn while Layers is open, so nothing lies under the panel",
+      "same": true
+    },
+    {
+      "name": "scout7 Layers 390: Previous and Next section are 24 by 24 and each takes a press at its middle (WCAG 2.5.8), the title beside them not cut",
+      "same": true
+    },
+    {
+      "name": "scout7 Layers 1440: 240 by 500 under the Layers button, as before",
+      "same": true
+    },
+    {
+      "name": "scout7 Layers 1440: Previous and Next section are 24 by 24 and each takes a press at its middle (WCAG 2.5.8), the title beside them not cut",
+      "same": true
+    },
+    {
+      "name": "scout7 site styles 390: Miscellaneous, Links and Custom CSS are 44 px tall rows across the sheet (WCAG 2.5.8)",
+      "same": true
+    },
+    {
+      "name": "scout7 site styles 390: each card, or row of a card and its more button, ends where the sheet's rows end",
+      "same": true
+    },
+    {
+      "name": "scout7 published 390: every heading's Copy link # lies inside the window, absolutely placed, no heading taller for it",
+      "same": true
+    },
+    {
+      "name": "scout7 published 1440: no heading's # moves; each is placed after its words as before, inside the window",
       "same": true
     },
     {
