@@ -215,19 +215,21 @@ body.is-preview .fe-read-num, body.is-preview .fe-read-match-box { display: none
 .fe-empty-page { min-height: 70vh; display: grid; place-items: center; }
 .fe-empty-add { width: 111.1px; height: 36px; border: 1px solid rgb(72, 148, 255); border-radius: 6px; background: rgb(2, 122, 255); color: #fff; font: 500 12px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 0.5px; text-transform: uppercase; cursor: pointer; }
 body.is-preview .fe-empty-page { visibility: hidden; }
-/* A section with nothing to show on a phone (phone-empty.js): a small note in its middle, Mobile view only. */
+/* A section with nothing to show on a phone (phone-empty.js): a small note in its middle, Mobile view only.
+   Its button and the desktop panel's (blank-hint.js) are rgb(0, 102, 214), 5.42:1 with white, not the accent rgb(2, 122, 255),
+   4.01:1 (WCAG 1.4.3; parity U10). */
 .fe-phone-empty { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: calc(100% - 32px); padding: 12px 16px; border-radius: 8px; background: #fff; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.04); color: #313131; font: 400 13px/18px "Helvetica Neue", Helvetica, Arial, sans-serif; text-align: center; }
 .fe-phone-empty-text { margin: 0; }
-.fe-phone-empty-btn { height: 36px; padding: 0 14px; border: 1px solid rgb(72, 148, 255); border-radius: 6px; background: rgb(2, 122, 255); color: #fff; font: 500 12px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 0.5px; text-transform: uppercase; cursor: pointer; }
-.fe-phone-empty-btn:focus-visible { outline: 2px solid rgb(2, 122, 255); outline-offset: 2px; }
+.fe-phone-empty-btn { height: 36px; padding: 0 14px; border: 1px solid rgb(72, 148, 255); border-radius: 6px; background: rgb(0, 102, 214); color: #fff; font: 500 12px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 0.5px; text-transform: uppercase; cursor: pointer; }
+.fe-phone-empty-btn:focus-visible { outline: 2px solid rgb(0, 102, 214); outline-offset: 2px; }
 body.is-preview .fe-phone-empty { display: none; }
 /* A section with no blocks on the desktop canvas (blank-hint.js): a light panel in its middle; a drag over the section lights its grid. */
 .blank-hint { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: calc(100% - 32px); padding: 14px 18px; border-radius: 8px; background: rgba(255, 255, 255, 0.92); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(0, 0, 0, 0.04); color: #313131; font: 400 13px/18px "Helvetica Neue", Helvetica, Arial, sans-serif; text-align: center; }
 .blank-hint-text { margin: 0; }
 .blank-hint-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.blank-hint-btn { height: 36px; padding: 0 14px; border: 1px solid rgb(72, 148, 255); border-radius: 6px; background: #fff; color: rgb(2, 122, 255); font: 500 12px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 0.5px; text-transform: uppercase; cursor: pointer; }
-.blank-hint-btn[data-blank-hint="add-block"] { background: rgb(2, 122, 255); color: #fff; }
-.blank-hint-btn:focus-visible { outline: 2px solid rgb(2, 122, 255); outline-offset: 2px; }
+.blank-hint-btn { height: 36px; padding: 0 14px; border: 1px solid rgb(72, 148, 255); border-radius: 6px; background: #fff; color: rgb(0, 102, 214); font: 500 12px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 0.5px; text-transform: uppercase; cursor: pointer; }
+.blank-hint-btn[data-blank-hint="add-block"] { background: rgb(0, 102, 214); color: #fff; }
+.blank-hint-btn:focus-visible { outline: 2px solid rgb(0, 102, 214); outline-offset: 2px; }
 section.is-blank-drop > .blank-hint { pointer-events: none; opacity: 0.5; }
 section.is-blank-drop .fluid-engine { outline: 2px dashed rgb(2, 122, 255); outline-offset: -2px; background: rgba(2, 122, 255, 0.06); }
 body.is-preview .blank-hint { display: none; }
