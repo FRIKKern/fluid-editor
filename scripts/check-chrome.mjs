@@ -164,12 +164,21 @@ for (const [name, lists] of [['', LAYOUTS], [' alone', TYPE_LAYOUTS], [' mix', M
 try {
   if (typeof addSectionPanelHtml('Saved', [{ id: 'a', name: 'x' }]) !== 'string') errors.push('Add a Section: Saved with an entry without a section gives no panel');
 } catch (e) { errors.push(`Add a Section: Saved with an entry without a section throws: ${e.message}`); }
-// Section templates: Introduce's categories hold template tiles and no 'not built' note; Sell's keep the note. A template
+// Section templates: Introduce's categories hold template tiles and no 'not built' note. A template
 // gives a section with new block ids each time, every block with a desktop and a phone area inside the section's rows.
 {
   const contact = addSectionPanelHtml('Contact');
   if ((contact.match(/data-as-template=/g) || []).length < 3 || /not built/.test(contact)) errors.push('Add a Section: Contact has no 3 template tiles, or still the not built note');
-  if (!addSectionPanelHtml('Products').includes('Section templates are not built yet')) errors.push('Add a Section: Products lost its not built note');
+  // A category with no templates is plain words marked none yet (data-unbuilt, not a link), with the one Add Blank line;
+  // Classic Editor is plain words, not a link. Nothing says 'not built'.
+  const intro = addSectionPanelHtml('Intro');
+  if (!/<span class="as-item as-none" data-unbuilt data-as-none="Products">Products<small>none yet<\/small><\/span>/.test(intro)) errors.push('Add a Section: Products is not plain words marked none yet');
+  if (/data-as-cat="Products"/.test(intro)) errors.push('Add a Section: Products is still a link');
+  if ((intro.match(/data-as-none=/g) || []).length !== 5) errors.push('Add a Section: not 5 categories marked none yet');
+  if (!intro.includes('class="as-none-note"')) errors.push('Add a Section: no line pointing to Add Blank');
+  if (/<a[^>]*as-classic|as-classic[^>]*role="button"/.test(intro)) errors.push('Add a Section: Made with Classic Editor still looks like a link');
+  if (/not built/.test(intro) || /not built/.test(addSectionPanelHtml('Products'))) errors.push('Add a Section: still says not built');
+  if (!/data-as="blank"/.test(addSectionPanelHtml('Products').split('</nav>')[1])) errors.push('Add a Section: Products pane has no Add Blank');
   let n = 0;
   const id = () => `t${n++}`, a = templateSection('contact-form', id), b = templateSection('contact-form', id);
   if (!a?.blocks.some((x) => x.type === 'form')) errors.push('templateSection contact-form: no form block');
@@ -178,7 +187,7 @@ try {
   const inside = (x, v) => { const r = x.layout?.[v]?.area; return Array.isArray(r) && r[0] >= 1 && r[2] > r[0] && r[2] - 1 <= a.rows[v] && r[1] >= 2 && r[3] > r[1] && r[3] <= (v === 'desktop' ? 26 : 10); };
   if (!a?.blocks.every((x) => inside(x, 'desktop') && inside(x, 'mobile'))) errors.push('templateSection contact-form: a block without a desktop and a phone area inside the rows');
 }
-// Showcase templates: Images, Portfolio, Testimonials and Services have tiles, Products keeps its note. Each template's
+// Showcase templates: Images, Portfolio, Testimonials and Services have tiles, Products has none. Each template's
 // blocks have unique ids, desktop areas in columns 2 to 26 and phone areas in 2 to 10, and no two desktop areas overlap.
 {
   if (!hasTemplates('Testimonials') || !hasTemplates('Services') || hasTemplates('Products')) errors.push('Add a Section: Testimonials or Services has no templates, or Products has');
