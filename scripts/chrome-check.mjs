@@ -3,7 +3,8 @@
 // the canvas, select it, and compare the toolbar box, every button and separator box
 // (relative to the block, within 1px), the button labels in order, and the ring colors.
 // Our icons are drawn by us (O2), so the check compares boxes and colors, not pixels.
-// Writes parity/chrome-check.json. Usage: npm run chrome-check.
+// Writes parity/chrome-check.json. Usage: npm run chrome-check [-- --shard k-of-N]; --shard runs a share of its parts
+// (below) and writes parity/chrome-check.shard-k-of-N.json, as browser-checks and pr-browser-checks run it.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, reload, waitFor, viewport, pause, ensureVisible, requireSameEngine, mouse, moves, drag, cleanStart, browser, cdp, wheel } from './lib/cmux.mjs';
 import { BASE, PORT } from './lib/base.mjs';
@@ -22,6 +23,32 @@ cleanStart(S, BASE);
 goto(S, `${BASE}/index.html?replay`); await pause(2500);
 let pass = 0, total = 0;
 const results = [];
+// Parts, for --shard k-of-N (CI runs this check as N jobs, scripts/ci-checks.mjs): a part starts where the check starts
+// over anyway (viewport, cleanStart, goto: the toolbar part at the top, then each block that opens that way, then each case
+// file), and runs on to the next part. A shard runs only the parts whose place, counted from 0 in the order part() is asked,
+// is k-1 mod N; the rest are skipped. A full run (no flag) runs every part, as before. Each part's seconds (secs) and rows
+// (rows: entries in results) go in the shard's result for scripts/ci-shards.mjs and scripts/stitch-shards.mjs, which put
+// the shards back together as parity/chrome-check.json. A block that does not start over joins the part before it
+// (if (on)), as it may lean on what that part left; a row added in a skipped part stops the check.
+const shardAt = process.argv.indexOf('--shard'), shardArg = shardAt < 0 ? null : /^(\d+)-of-(\d+)$/.exec(process.argv[shardAt + 1] ?? '');
+if (shardAt >= 0 && !(shardArg && Number(shardArg[1]) >= 1 && Number(shardArg[1]) <= Number(shardArg[2]))) throw new Error('--shard takes k-of-N, 1 <= k <= N');
+const shard = shardArg && { k: Number(shardArg[1]), n: Number(shardArg[2]) };
+const PARTS = [], ran = [], secs = {}, rows = {};
+let on = true, since = 0, from = 0, rowsAt = 0;
+const lap = () => {
+  if (on && ran.length) { secs[ran.at(-1)] = Math.round((Date.now() - since) / 1000); rows[ran.at(-1)] = results.length - from; }
+  if (!on && total !== rowsAt) throw new Error(`${total - rowsAt} rows added in part ${PARTS.at(-1)}, which this shard skips: gate them with if (on)`);
+};
+const part = (name) => {
+  if (PARTS.includes(name)) throw new Error(`part ${name} is asked twice`);
+  lap();
+  on = !shard || PARTS.length % shard.n === shard.k - 1;
+  PARTS.push(name);
+  if (on) { ran.push(name); since = Date.now(); from = results.length; }
+  rowsAt = total;
+  return on;
+};
+if (part('toolbar')) {
 for (const [name, [si, bi]] of Object.entries(F.cases)) {
   const o = F[name];
   if (!o?.bar) continue;
@@ -469,10 +496,11 @@ await (await import('./y3-exit-replay.mjs')).run({ S, add: (name, ok, seen) => {
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF undo after reload: ${name}: ${JSON.stringify({ start, made, back, undone, other })}`); results.push({ name: `undo after reload: ${name}`, same: !!ok }); }
 }
 for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).default(S, BASE)) { total++; if (ok) pass++; else console.log(`DIFF ${name}: ${detail}`); results.push({ name, same: !!ok }); } // Y3 revision conflicts
+}
 // Redo outlives a reload too (undo-keep.js; ours): three named steps, Cmd+Z twice, Save (the page saved as the one step
 // left) and a reload: Undo has the one step, Redo the two, named; Cmd+Shift+Z twice gives the third step's page. A right
 // press on Undo draws 'Before reload' above the kept rows; a step made now is listed above the divider.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('undo-keep')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const pick = () => (evalJs(S, `(() => { const s = fe.model.sections.find((x) => x.blocks.some((b) => b.type === 'text')), b = s.blocks.find((x) => x.type === 'text');
     fe.normalize(s.id); fe.select(s.id, b.id); return JSON.stringify({ json: JSON.stringify(fe.model), bid: b.id }); })()`));
   const keys = (list) => evalJs(S, `(async () => { const key = (o) => { document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...o })); return new Promise((r) => setTimeout(r, 200)); };
@@ -506,7 +534,7 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
 }
 // The editor reopens in the view it was left in (model-key.js; ours, the oracle keeps its view per session): a real press
 // on Mobile, then a reload, opens Mobile with the phone-wide frame; a stored 'x' opens Desktop.
-{ goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (on) { goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const read = () => evalJs(S, `(() => { const m = document.getElementById('bp-mobile'); return JSON.stringify({ bp: fe.bp, pressed: m.classList.contains('is-on') && m.getAttribute('aria-checked') === 'true', stage: document.getElementById('stage').classList.contains('is-mobile'), frame: Math.round(document.getElementById('site-frame').getBoundingClientRect().width) }); })()`);
   const before = read();
   browser(S, 'click', '#bp-mobile'); await pause(500);
@@ -526,7 +554,7 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
 // A reload reopens the place the tab was left at (reload-place.js; ours): on the demo the canvas scrolled to the fourth
 // section, a block there selected with its Edit panel on Design; a reload selects the same block, the panel on Design and
 // the section's top within 40 px of where it was. A fresh visit (not a reload) opens with nothing selected. No fourth section fails.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('reload-place')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const read = () => evalJs(S, `(() => { const bp = document.getElementById('block-panel'), s = fe.model.sections[3], f = document.getElementById('site-frame');
     const q = s && f.contentDocument.querySelector('section[data-section-id="' + s.id + '"]');
     return JSON.stringify({ sel: fe.sel, panel: !bp.hidden, tab: bp.hidden ? null : bp.querySelector('[data-btab].is-on')?.dataset.btab ?? null, top: q ? Math.round(q.getBoundingClientRect().top) : null }); })()`);
@@ -553,7 +581,7 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
 // The Mobile view's width chip (phone-width.js; ours): it reads '428 px' over a 428-wide frame; picking 375 draws the frame
 // 375 wide and a phone block on columns 2 to 10 spans the frame's content (its width less 6vw each side), with the page and
 // the undo list untouched; Desktop hides the chip. No phone block on 2 to 10 fails the case.
-{ goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (on) { goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   evalJs(S, `(() => { window.pwModel = JSON.stringify(fe.model); return '1'; })()`);
   const read = () => evalJs(S, `(() => { const box = document.querySelector('.phone-width'), d = document.getElementById('site-frame').contentDocument;
     const b = fe.model.sections.flatMap((s) => s.blocks).find((x) => { const a = x.layout?.mobile?.area; return a && a[1] === 2 && a[3] === 10 && !x.layout.mobile.hidden; });
@@ -581,7 +609,7 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
 }
 // Preview's Rotate (preview-device.js; ours): on the phone at 390, Preview keeps the chip reading '390 px'; Rotate draws
 // the frame 844 wide inside (390's height), Rotate again 390; leaving Preview draws it 390 and Rotate is not shown.
-{ goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (on) { goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const read = () => evalJs(S, `(() => { const box = document.querySelector('.phone-width'), r = document.querySelector('.pd-rotate');
     return JSON.stringify({ shown: !!box && !box.hidden && box.offsetWidth > 0, chip: box ? box.querySelector('.pw-chip').textContent : null,
       inner: document.getElementById('site-frame').contentWindow.innerWidth, rotate: !!r && r.offsetWidth > 0 }); })()`);
@@ -608,7 +636,7 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
 // The Desktop view's width chip (desk-width.js; ours): picking 1024 draws the frame 1024 wide inside, a selected block's
 // toolbar stands over the block (4 px in, as toolbarPosition puts it) within 2 px when it clears Layers, and a real ArrowRight moves the block one
 // column; Fit fills the stage again; the Mobile view hides the chip. A stage narrower than 1024 fails the case.
-{ goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (on) { goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const read = () => evalJs(S, `(() => { const box = document.querySelector('.desk-width'), f = document.getElementById('site-frame'), st = document.querySelector('.stage');
     const fr = f.getBoundingClientRect(), b = f.contentDocument.querySelector('.fe-block[data-block-id="dw"]'), tb = document.getElementById('block-toolbar');
     const bq = b && b.getBoundingClientRect(), tq = tb.getBoundingClientRect();
@@ -643,7 +671,7 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
 }
 // The fold line (phone-width.js; ours): on the phone at 375 the stage holds one .fold-line 667 px below the page's top, at
 // 428 926; the list's 'Show first screen' switch off leaves none, and on again Preview leaves none either.
-{ goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (on) { goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const read = () => evalJs(S, `(() => { const f = document.getElementById('site-frame'), all = document.querySelectorAll('.fold-line');
     const top = all.length === 1 ? Math.round(all[0].getBoundingClientRect().top - f.getBoundingClientRect().top + f.contentWindow.scrollY) : null;
     return JSON.stringify({ n: all.length, top, hidden: all.length === 1 ? all[0].closest('[aria-hidden="true"]') !== null : null }); })()`);
@@ -674,7 +702,7 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
 // Phone peek (phone-peek.js; ours): on in the developer menu, a block selected in the demo's second section draws that
 // section in the peek's frame, 375 wide inside; a real ArrowRight moves the block and the peek draws again with the block on
 // its phone area; the Mobile view hides the peek. A demo without a second section fails the case.
-{ goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (on) { goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   evalJs(S, `(() => { sessionStorage.removeItem('fluid-editor:phone-peek:v1'); fe.setBp('desktop'); document.getElementById('phone-peek-toggle').click(); return '1'; })()`); await pause(600);
   const read = () => evalJs(S, `(() => { const box = document.querySelector('.phone-peek'), f = box && box.querySelector('iframe'), d = f && f.contentDocument, s = fe.model.sections[1];
     const b = s && s.blocks[0], el = b && d && d.querySelector('.fe-block[data-block-id="' + b.id + '"]'), cs = el && f.contentWindow.getComputedStyle(el);
@@ -702,7 +730,7 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
 // Phone peek, the whole page (phone-peek.js; ours): a block selected in the demo's third section, the peek holds every
 // shown section and one .peek-ring, on that block at its phone area; the canvas at its top brings the peek's first section
 // into its view; a real press on the block's place in the peek opens the Mobile view with that block selected.
-{ goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (on) { goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   evalJs(S, `(() => { sessionStorage.removeItem('fluid-editor:phone-peek:v1'); fe.setBp('desktop'); document.getElementById('phone-peek-toggle').click(); return '1'; })()`); await pause(600);
   const pick = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); const s = fe.model.sections[2], b = s && s.blocks.find((x) => !x.layout.mobile.hidden);
     if (!b) return JSON.stringify({}); fe.select(s.id, b.id); await sleep(300);
@@ -736,7 +764,7 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
 }
 // The published phone menu (J14, ours): opening it puts the focus on its first link, Tab goes round its links and the
 // Close Menu button while open, and Escape gives the focus back to the button.
-{ viewport(S, 375, 812); goto(S, `${BASE}/page.html`); await pause(1500);
+if (on) { viewport(S, 375, 812); goto(S, `${BASE}/page.html`); await pause(1500);
   const at = () => evalJs(S, `(() => { const a = document.activeElement, r = [...document.querySelectorAll('#header .header-nav a, #header .header-actions a')];
     return JSON.stringify({ open: document.getElementById('header').classList.contains('is-menu-open'), burger: !!a?.matches('.header-burger'), link: r.indexOf(a), last: r.length - 1 }); })()`);
   browser(S, 'click', '.header-burger'); await pause(200);
@@ -762,7 +790,7 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
 // The phone menu as a panel (header-menu.js, ours): open, the root's overflow is hidden and a wheel leaves scrollY; a real
 // press at the bottom of the screen closes it, the focus on the button named Open Menu and the root's overflow as it was;
 // closed, the same wheel scrolls. One frame after a press the panel is still sliding, and under reduced motion it is full.
-{ viewport(S, 375, 812); goto(S, `${BASE}/page.html`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(800);
+if (on) { viewport(S, 375, 812); goto(S, `${BASE}/page.html`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(800);
   const at = () => evalJs(S, `(() => { const h = document.getElementById('header'), a = document.activeElement, r = document.documentElement;
     return JSON.stringify({ open: h.classList.contains('is-menu-open'), burger: !!a?.matches('.header-burger'), label: a?.getAttribute('aria-label'), overflow: getComputedStyle(r).overflow, inline: r.style.overflow, y: Math.round(scrollY) }); })()`);
   const before = at();
@@ -793,7 +821,7 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
 // collapses at 816 (the read floor, 817); a saved page whose header has eight nav links stays open at 1000 with the
 // links that do not fit, the last one among them, under More (header-more.js) and no nav link past the window's right
 // edge, shows all eight with no More at 1900, and collapses at 816 with every link back in the nav.
-{ const KEY = 'fluid-editor:model:v2';
+if (on) { const KEY = 'fluid-editor:model:v2';
   const read = () => evalJs(S, `(() => { const h = document.getElementById('header'), b = h.querySelector('.header-burger');
     return JSON.stringify({ collapsed: h.classList.contains('is-collapsed'), burger: getComputedStyle(b).display !== 'none', w: innerWidth,
       right: Math.max(0, ...[...h.querySelectorAll('.header-nav a')].map((a) => a.getBoundingClientRect().right)), links: h.querySelectorAll('.header-nav a').length,
@@ -826,7 +854,7 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
 // placeholder is the description the page uses today; typing counts against 160 and shows in the search preview; Save keeps
 // the text as the model's description, and the saved page.html carries it as its meta description; one undo takes it away.
 // A second open with Escape keeps nothing.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('page-settings')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const TEXT = 'A short page about Fluid Engine.';
   const open = async () => { browser(S, 'click', '#pages-toggle'); await pause(200); browser(S, 'click', '#page-list [data-settings]'); await pause(300); };
   const read = () => evalJs(S, `(async () => { const { pageDescription } = await import('./src/render.js'); const g = [...document.querySelectorAll('[role=dialog][aria-labelledby]')].find((x) => !x.hidden && x.getClientRects().length), d = g?.querySelector('textarea');
@@ -865,7 +893,7 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
 // pictures, the row shows 4 tiles (Automatic, None, b1, b2); ArrowRight from Automatic to b2 and Save make the model's
 // socialImage 'b2' in one undo step; the head tags then carry b2's picture as og:image, and with 'none', or with b2's
 // picture an uploaded data: one, no og:image.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('page-settings-2')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const B1 = 'https://example.com/one.jpg', B2 = 'https://example.com/two.jpg';
   evalJs(S, `(async () => { fe.setBp('desktop');
     const lay = (r0, r1) => ({ desktop: { area: [r0, 2, r1, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [r0, 2, r1, 10], z: 1, justify: 'flex-start', align: 'flex-start' } });
@@ -897,7 +925,7 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
 // Save Section asks for the name first (save-section-name.js, ours): on the demo's first section, hovered, a press opens a
 // dialog named Save Section, its box holding the section's first words; 'Hero band' and Enter keep the section under that
 // name; a second press and Escape save nothing and give the focus back to the button.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('save-section-name')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const hoverAndPress = () => evalJs(S, `(async () => { const f = document.getElementById('site-frame'); const d = f.contentDocument, W = f.contentWindow; const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
     const sec = d.querySelectorAll('section.page-section')[0]; W.scrollTo(0, 0); await sleep(200);
     const q = sec.getBoundingClientRect(); sec.dispatchEvent(new W.PointerEvent('pointermove', { bubbles: true, clientX: q.left + 500, clientY: q.bottom - 40 })); await sleep(200);
@@ -927,7 +955,7 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
 // 2/2/3/8; a and b selected, the block menu's Save Blocks as Section, 'Pair' and Enter keep a saved section holding only
 // copies of a and b, moved up to 1/3/3/9 and 4/12/6/18 with new ids, stacked from row 1 on the phone. The page keeps its
 // 3 blocks and no undo step is made; Add a Section > Saved shows a Pair tile.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('group-save')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const L = (d, m) => ({ desktop: { area: d, z: 1, justify: 'center', align: 'center' }, mobile: { area: m, z: 1, justify: 'center', align: 'center' } });
   const page = { version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 20, mobile: 20 }, blocks: [
     { id: 'a', type: 'shape', label: 'a', fill: '#ccc', layout: L([4, 3, 6, 9], [3, 2, 6, 10]) },
@@ -968,7 +996,7 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
 }
 // The Pages menu (page-list.js, ours): the chevron lists the five pages, Home first, the demo current; a page stored in this
 // browser is tagged Edited; About opens ?page=about; with a change Save has not kept, a pick asks the Exit question and stays.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('page-list')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const list = () => evalJs(S, `(() => JSON.stringify({ open: !document.getElementById('page-list').hidden, pages: [...document.querySelectorAll('#page-list [role=option]')].map((o) => ({ title: o.querySelector('.pl-title').textContent, current: o.getAttribute('aria-current'), edited: !!o.querySelector('.pl-edited') })), focus: document.activeElement?.id || document.activeElement?.className, search: location.search, exit: !document.getElementById('exit-dialog').hidden, name: document.querySelector('.page-name').textContent.trim() }))()`);
   browser(S, 'click', '#pages-toggle'); await pause(200);
   const first = list();
@@ -1002,7 +1030,7 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
 }
 // New Page (page-list.js, ours): Pages > New Page, 'Studio' and Enter open the editor on ?page=studio with one blank
 // section; the list then shows Studio tagged Made here, and its Remove, once confirmed, deletes the stored page.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('page-list-2')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const read = () => evalJs(S, `(() => JSON.stringify({ search: location.search, name: document.querySelector('.page-name')?.textContent.trim(), sections: fe.model.sections.map((s) => s.blocks.length), rows: [...document.querySelectorAll('#page-list [role=option]')].map((o) => ({ title: o.querySelector('.pl-title')?.textContent, made: o.querySelector('.pl-made')?.textContent || '' })), stored: localStorage.getItem('fluid-editor:model:v2:studio') != null }))()`);
   browser(S, 'click', '#pages-toggle'); await pause(200);
   browser(S, 'click', '#page-list [data-new]'); await pause(200);
@@ -1033,7 +1061,7 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
 // The page map (page-map.js, ours): on the demo one band per section; a press on the last band puts that section's top at
 // the canvas's top (or the canvas at its end when the page is too short for that); the selected block's section has the
 // selected band; fe.addSection() adds a band; Preview hides the strip.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('page-map')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop'); fe.select(null); await sleep(300);
     const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow; W.scrollTo(0, 0); await sleep(150);
     const strip = document.getElementById('page-map'), list = () => [...document.querySelectorAll('#page-map .pm-band')];
@@ -1060,7 +1088,7 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
 }
 // The Sections list (section-outline.js, ours): three sections named by their words; Alt+ArrowUp twice takes the last one
 // to the top with the focus on its row; one undo is one step back, and the list follows it.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('section-outline')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   evalJs(S, `(async () => { fe.setBp('desktop');
     const text = (id, w) => ({ id, type: 'text', html: '<p>' + w + '</p>', layout: { desktop: { area: [1, 2, 3, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } });
     const sec = (id, w) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 6, mobile: 6 }, blocks: [text('t' + id, w)] });
@@ -1086,7 +1114,7 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
 }
 // A hidden section's row in the Sections list is tagged Hidden and says so; its eye shows the section again in one
 // undo step, the canvas unfading at once, the focus kept on that eye (section-outline.js, ours).
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('section-outline-2')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   evalJs(S, `(async () => { fe.setBp('desktop');
     const text = (id, w) => ({ id, type: 'text', html: '<p>' + w + '</p>', layout: { desktop: { area: [1, 2, 3, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } });
     const sec = (id, w, more) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 6, mobile: 6 }, blocks: [text('t' + id, w)], ...more });
@@ -1110,7 +1138,7 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
 }
 // Each row of the Sections list holds one aria-hidden picture of its section, a grey box drawn in within 2 s as a
 // 96-wide canvas; a block moved in the first section draws again only the first row's picture (section-thumbs.js, ours).
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('section-thumbs')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   evalJs(S, `(() => { fe.setBp('desktop'); fe.select(null); return 1; })()`); await pause(200);
   const pics = () => evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)), t0 = performance.now();
     const rows = () => [...document.querySelectorAll('#section-outline .so-row')];
@@ -1142,7 +1170,7 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF sections list pictures: ${name}: ${JSON.stringify({ a, b, changed: was.map((x, i) => x !== now[i]) })}`); results.push({ name: `sections list pictures: ${name}`, same: !!ok }); }
 }
 // The browser tab reads '<page name> - Editor' and starts with '* ' while Save has changes to keep (page-rename.js, ours).
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('page-rename')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const tab = () => evalJs(S, '(() => JSON.stringify(document.title))()');
   const fresh = tab();
   evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop'); const s = fe.model.sections[0], b0 = s.blocks[0];
@@ -1163,7 +1191,7 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
 }
 // A page.html?saved tab draws the editor's next Save of that page without a reload, at the same scroll place (ours). The
 // second tab is a same-origin frame: its localStorage write fires the storage event here, as a Save in another tab does.
-{ const KEY = 'fluid-editor:model:v2';
+if (on) { const KEY = 'fluid-editor:model:v2';
   const page = (heading) => ({ version: 1, title: 'Live Save', header: { title: 'Live Save', nav: [{ label: 'About', href: '/about' }], actions: [] }, sections: [0, 1, 2].map((i) => ({ id: `s${i}`, theme: '', height: 'large', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 },
     blocks: [{ id: `t${i}`, type: 'text', html: `<h2>${i ? `Part ${i}` : heading}</h2>`, layout: { desktop: { area: [3, 2, 7, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [3, 2, 7, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }] })) });
   evalJs(S, `(() => { localStorage.setItem('${KEY}', ${JSON.stringify(JSON.stringify(page('Old heading')))}); return '1'; })()`);
@@ -1187,11 +1215,11 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF live save: ${name}: ${JSON.stringify({ before, after, other, bad })}`); results.push({ name: `live save: ${name}`, same: !!ok }); }
 }
-await (await import('./j13-preview-published.mjs')).run({ S, add: (name, ok, detail) => { total++; if (ok) pass++; else console.log(`DIFF ${name}: ${detail}`); results.push({ name, same: !!ok }); } }); // J13: Preview equals page.html?saved
+if (on) await (await import('./j13-preview-published.mjs')).run({ S, add: (name, ok, detail) => { total++; if (ok) pass++; else console.log(`DIFF ${name}: ${detail}`); results.push({ name, same: !!ok }); } }); // J13: Preview equals page.html?saved
 // Published-page access (app/src/page-a11y.js, ours): an Embed block's untitled <iframe> takes a title from its address's site,
 // and a Code block's source wider than its 4-column block becomes a named region the Tab key reaches and ArrowRight scrolls;
 // a short one takes nothing. The editor's canvas never runs this.
-{ const KEY = 'fluid-editor:model:v2';
+if (on) { const KEY = 'fluid-editor:model:v2';
   const at = (area) => ({ desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area, z: 1, justify: 'flex-start', align: 'flex-start' } });
   const sec = (i, blocks) => ({ id: `pa${i}`, theme: '', height: 'large', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks });
   const page = { version: 1, title: 'Reach', header: { title: 'Reach', nav: [], actions: [] }, sections: [
@@ -1225,7 +1253,7 @@ await (await import('./j13-preview-published.mjs')).run({ S, add: (name, ok, det
 // Named sections (app/src/page-regions.js, ours): on page.html each main section is a region named by its first heading,
 // or 'Section 3' by its place when it has none. Tab shows the Skip to content link, Tab again its Sections button; Enter
 // lists the sections in order, ArrowDown twice and Enter focus the third section and scroll it into view.
-{ const KEY = 'fluid-editor:model:v2';
+if (on) { const KEY = 'fluid-editor:model:v2';
   const at = (area) => ({ desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area, z: 1, justify: 'flex-start', align: 'flex-start' } });
   const sec = (i, blocks) => ({ id: `rg${i}`, theme: '', height: 'large', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks });
   const page = { version: 1, title: 'Regions', header: { title: 'Regions', nav: [], actions: [] }, sections: [
@@ -1258,7 +1286,7 @@ await (await import('./j13-preview-published.mjs')).run({ S, add: (name, ok, det
 }
 // Print (site.css @media print, ours): under print media the published page drops the phone menu button, the skip link and
 // a Video block's play button and control bar, and still shows its first heading. Only a headless Chrome can emulate print.
-{ const KEY = 'fluid-editor:model:v2';
+if (on) { const KEY = 'fluid-editor:model:v2';
   const at = (area) => ({ desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area, z: 1, justify: 'flex-start', align: 'flex-start' } });
   const page = { version: 1, title: 'Print', header: { title: 'Print', nav: [{ label: 'About', href: '/about' }], actions: [] }, sections: [{ id: 'p0', theme: '', height: 'large', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 },
     blocks: [{ id: 'ph', type: 'text', html: '<h1>Printed heading</h1>', layout: at([3, 2, 7, 4]) },
@@ -1284,7 +1312,7 @@ await (await import('./j13-preview-published.mjs')).run({ S, add: (name, ok, det
 // no frame until pressed, 9089abcc) opens with the banner shown and the
 // frame waiting (data-src, no src, a placeholder over it); Accept gives the frame its src and hides the banner, and a reload
 // shows no banner and the frame loaded.
-{ const KEY = 'fluid-editor:model:v2';
+if (on) { const KEY = 'fluid-editor:model:v2';
   const at = (area) => ({ desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area, z: 1, justify: 'flex-start', align: 'flex-start' } });
   const page = { version: 1, title: 'Cookies', header: { title: 'Cookies', nav: [], actions: [] }, cookieBanner: { on: true }, sections: [{ id: 'ck0', theme: '', height: 'large', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 },
     blocks: [{ id: 'ckv', type: 'embed', embedUrl: 'https://vimeo.com/76979871', layout: at([2, 2, 10, 10]) }] }] };
@@ -1308,7 +1336,7 @@ await (await import('./j13-preview-published.mjs')).run({ S, add: (name, ok, det
 // Listen (page-listen.js, ours): on page.html?saved with listen: true and a stubbed speechSynthesis that records what it is
 // given, pressing Listen speaks the first heading first and marks it; Next marks and speaks the next sentence; Escape on
 // the bar stops and unmarks. With listen off the page has no Listen button.
-{ const KEY = 'fluid-editor:model:v2';
+if (on) { const KEY = 'fluid-editor:model:v2';
   const at = (area) => ({ desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area, z: 1, justify: 'flex-start', align: 'flex-start' } });
   const page = (listen) => ({ version: 1, title: 'Listen', ...(listen ? { listen: true } : {}), header: { title: 'Listen', nav: [], actions: [] }, sections: [
     { id: 'ls0', theme: '', height: 'medium', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 20, mobile: 20 }, blocks: [
@@ -1345,7 +1373,7 @@ await (await import('./j13-preview-published.mjs')).run({ S, add: (name, ok, det
 // ? shows the page's keys (page-keys.js, ours): on page.html?saved with a Video, a Lightbox Image and a Form but no Audio,
 // a real Shift+? press opens role=dialog 'Keyboard shortcuts' with groups Page, Video and Lightbox and no Audio; Escape
 // closes it and the focus is on body again; Shift+? in the form's text field types '?' and opens nothing.
-{ const KEY = 'fluid-editor:model:v2';
+if (on) { const KEY = 'fluid-editor:model:v2';
   const at = (area) => ({ desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area, z: 1, justify: 'flex-start', align: 'flex-start' } });
   const PIC = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"><rect width="40" height="30" fill="#48c"/></svg>');
   const page = { version: 1, title: 'Keys', header: { title: 'Keys', nav: [], actions: [] }, sections: [{ id: 'pk0', theme: '', height: 'large', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 30, mobile: 30 }, blocks: [
@@ -1376,7 +1404,7 @@ await (await import('./j13-preview-published.mjs')).run({ S, add: (name, ok, det
 // Print shows what was not scrolled to or opened (site.css @media print, ours): a Bar Chart in the third section, not scrolled
 // to, prints drawn (first bar none or scale 1); a three-item accordion, all closed, prints every description; a two-menu Menu
 // prints both menus. With print off again the chart still waits and the items are closed. Headless Chrome only.
-{ const KEY = 'fluid-editor:model:v2';
+if (on) { const KEY = 'fluid-editor:model:v2';
   const at = (area) => ({ desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area, z: 1, justify: 'flex-start', align: 'flex-start' } });
   const sec = (i, blocks) => ({ id: `pf${i}`, theme: '', height: 'large', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 30, mobile: 30 }, blocks });
   const page = { version: 1, title: 'Print all', header: { title: 'Print all', nav: [], actions: [] }, sections: [
@@ -1408,7 +1436,7 @@ await (await import('./j13-preview-published.mjs')).run({ S, add: (name, ok, det
 // the fold and a video, opened with scripts off, shows every description, both menus, the shape at opacity 1 and the video
 // with the browser's controls and without its own Play button. Opened with scripts on, the items are closed, one menu shows
 // and the video's browser controls are off. Headless Chrome only.
-{ const at = (area) => ({ desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area, z: 1, justify: 'flex-start', align: 'flex-start' } });
+if (on) { const at = (area) => ({ desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area, z: 1, justify: 'flex-start', align: 'flex-start' } });
   const sec = (i, blocks) => ({ id: `ns${i}`, theme: '', height: 'large', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 30, mobile: 30 }, blocks });
   const REST = ['100%', '0°', '100%', '100%', '0px', '0px', '0°', '0°'], START = ['0%', '0°', '100%', '100%', '0px', '40px', '0°', '0°'];
   const appear = { trigger: 'appear', preset: 'custom', ease: 'Out', duration: '0.4s', delay: '0s', when: 'Block', screen: '0%', edge: 'Top', start: START, end: REST };
@@ -1444,10 +1472,10 @@ await (await import('./j13-preview-published.mjs')).run({ S, add: (name, ok, det
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF scripts off: ${name}: ${JSON.stringify({ off, on })}`); results.push({ name: `scripts off: ${name}`, same: !!ok }); }
 }
 // Y5 (scripts/y5-noscript-boxes.mjs): the demo's Export HTML lays out every block the same with scripts off and on, at the 5 Gate B widths.
-await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail) => { total++; if (ok) pass++; else console.log(`DIFF ${name}: ${detail || ''}`); results.push({ name, same: !!ok }); } });
+if (on) await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail) => { total++; if (ok) pass++; else console.log(`DIFF ${name}: ${detail || ''}`); results.push({ name, same: !!ok }); } });
 // A pasted frame fits its block (embed-fit.js, site.css; ours): on page.html?saved at 375 wide an Embed block's
 // <iframe width="560" height="315"> is no wider than its block, 315/560 as tall as it is wide (±1), and the page has no sideways scroll.
-{ const KEY = 'fluid-editor:model:v2';
+if (on) { const KEY = 'fluid-editor:model:v2';
   const at = (area) => ({ desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area, z: 1, justify: 'flex-start', align: 'flex-start' } });
   const page = { version: 1, title: 'Fit', header: { title: 'Fit', nav: [], actions: [] }, sections: [{ id: 'ef0', theme: '', height: 'large', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 },
     blocks: [{ id: 'efe', type: 'embed', html: '<iframe src="https://example.com/x" width="560" height="315"></iframe>', layout: at([3, 2, 7, 11]) }] }] };
@@ -1468,7 +1496,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // Reduced motion (site.css, ours): at desktop width a section's Video background with a Mobile Fallback Image shows the
 // picture instead of the video when the visitor asks for less motion, and hides the video's Pause button; without the emulation
 // the video and its button show. Headless Chrome only.
-{ const KEY = 'fluid-editor:model:v2';
+if (on) { const KEY = 'fluid-editor:model:v2';
   const page = { version: 1, title: 'Calm', header: { title: 'Calm', nav: [], actions: [] }, sections: [{ id: 'rm0', theme: '', height: 'large', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 },
     bgKind: 'Video', bgVideo: 'clip.mp4', bgFallback: 'still.jpg', blocks: [] }] };
   viewport(S, 1280, 800);
@@ -1489,7 +1517,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 }
 // Mobile Information Bar (info-bar.js, ours): on page.html?saved at 390 wide the bar is fixed along the bottom with Call and
 // Email; at 1280 wide it is not shown.
-{ const KEY = 'fluid-editor:model:v2';
+if (on) { const KEY = 'fluid-editor:model:v2';
   const page = { version: 1, title: 'Info', header: { title: 'Info', nav: [], actions: [] }, infoBar: { on: true, phone: '+47 1234', email: 'a@b.co', hours: ['Mon 9-17', '', '', '', '', '', ''] },
     sections: [{ id: 'ib0', theme: '', height: 'large', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks: [] }] };
   const read = async (w) => { viewport(S, w, 844);
@@ -1508,7 +1536,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 }
 // In-page links glide (site.css, ours, inferred): the published page's root scrolls smoothly, a visitor asking for less
 // motion gets the jump, and the editor's frame keeps the jump (editor-frame.css). Headless Chrome only for the emulation.
-{ viewport(S, 1280, 800);
+if (on) { viewport(S, 1280, 800);
   goto(S, `${BASE}/page.html`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(300);
   const js = `(() => JSON.stringify({ reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, scroll: getComputedStyle(document.documentElement).scrollBehavior }))()`;
   const page = (evalJs(S, js));
@@ -1524,7 +1552,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 }
 // page.html opened with #id lands on that element once drawn (page.html): the third section's id, or its first block's
 // when the demo gives the section none. A ?query makes each a full load; #nope stays at the top.
-{ viewport(S, 1280, 800);
+if (on) { viewport(S, 1280, 800);
   const ready = `(() => document.documentElement.dataset.rendered === 'true')()`;
   goto(S, `${BASE}/page.html`); waitFor(S, ready, 20);
   const id = evalJs(S, `(() => { const s = document.querySelectorAll('main#page .page-section')[2]; return s ? (s.id || s.querySelector('[id]')?.id || '') : ''; })()`);
@@ -1543,7 +1571,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // Continue where you left off (resume-place.js, ours): on page.html?saved with a page five screens tall, scrolling to the
 // fourth section and opening the page afresh shows the bar; Continue puts that section's top at the window's top. An
 // address with #s1 shows no bar, and neither does a page two screens tall.
-{ const KEY = 'fluid-editor:model:v2';
+if (on) { const KEY = 'fluid-editor:model:v2';
   const at = (area) => ({ desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area, z: 1, justify: 'flex-start', align: 'flex-start' } });
   const page = (n) => ({ version: 1, title: 'Resume', header: { title: 'Resume', nav: [], actions: [] }, sections: [...Array(n).keys()].map((i) => ({ id: `rp${i}`, anchor: `s${i}`, theme: '', height: 'large', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 },
     blocks: [{ id: `rpt${i}`, type: 'text', html: `<h2>Part ${i}</h2>`, layout: at([3, 2, 7, 8]) }] })) });
@@ -1580,7 +1608,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // A link to another page of the site shows that page's card (link-peek.js, ours): on page.html (the demo) a Text link to
 // /about held 600 ms shows a .fe-link-peek with the About page's title and pageDescription; leaving takes it away, Escape
 // too; links to https://example.com and #s2 show none.
-{ viewport(S, 1280, 800);
+if (on) { viewport(S, 1280, 800);
   goto(S, `${BASE}/page.html`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(300);
   const r = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
     const { pageDescription } = await import('./src/render.js'); const about = (await import('./src/pages/about.js')).PAGE;
@@ -1610,7 +1638,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // Copy link to highlight (quote-link.js, ours): on page.html selecting 'Fluid Engine' in a Text block shows .fe-quote-link;
 // a press puts an address ending #:~:text=Fluid%20Engine on a stubbed clipboard and reads Copied; a 40-word selection
 // gives its first and last three words as start,end; a selection inside an input shows no button.
-{ viewport(S, 1280, 800);
+if (on) { viewport(S, 1280, 800);
   goto(S, `${BASE}/page.html`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(300);
   const r = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
     const { textFragment } = await import('./src/quote-link.js');
@@ -1640,7 +1668,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 }
 // Plain-text addresses become links (text-autolink.js, ours): on page.html a Text 'Mail a@b.co' gets one
 // a[href="mailto:a@b.co"]; a Text already linking it gets no second link.
-{ viewport(S, 1280, 800);
+if (on) { viewport(S, 1280, 800);
   goto(S, `${BASE}/page.html`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(300);
   const r = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
     const host = document.querySelector('main#page .sqs-block-html .sqs-html-content');
@@ -1659,7 +1687,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // The Undo history (step-labels.js, ours): three named steps (a keyboard move, Cmd+D, Cmd+Shift+H); a right press on Undo
 // lists them newest first, the keys move and Escape gives the focus back; the third row undoes all three, and three Redos
 // walk forward to the hidden block again.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('step-labels')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const start = (evalJs(S, `(() => { const s = fe.model.sections.find((x) => x.blocks.some((b) => b.type === 'text')), b = s.blocks.find((x) => x.type === 'text');
     fe.normalize(s.id); fe.select(s.id, b.id); return JSON.stringify({ json: JSON.stringify(fe.model), depth: fe.undoDepth, bid: b.id }); })()`));
   evalJs(S, `(async () => { const key = (o) => { document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...o })); return new Promise((r) => setTimeout(r, 200)); };
@@ -1692,7 +1720,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // An Undo history row pointed at (step-preview.js, ours): a real ArrowRight three times moves a block three columns; the
 // pointer on the history's third row draws the block at its first area under 'Showing before', the model and Undo's depth
 // unchanged; the pointer off the menu draws it moved again; a pick of the third row puts the first area in the model.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('step-preview')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x));
     fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks: [{ id: 'sp', type: 'text', html: '<p>step</p>', layout: { desktop: { area: [3, 2, 7, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [3, 2, 7, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }] }] }); await sleep(250);
     fe.select('s', 'sp'); await sleep(200); const f = document.getElementById('site-frame'), b = f.contentDocument.querySelector('.fe-block[data-block-id="sp"]'); if (!b.hasAttribute('tabindex')) b.tabIndex = -1; f.focus(); b.focus(); await sleep(100); return 1; })()`);
@@ -1722,7 +1750,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // Marks in the Undo history (history-marks.js, ours): a keyboard move, Cmd+Alt+S opens the name box filled with the time,
 // 'Good' and Enter mark that step; three more moves; the Undo history shows a 'Mark: Good' divider above its fourth row, and
 // Marks > Good undoes the three later moves in one pick; three Redos and the divider is back above the fourth row.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('history-marks')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const r = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
     const s = fe.model.sections.find((x) => x.blocks.some((b) => b.type === 'text')), b = s.blocks.find((x) => x.type === 'text');
     fe.normalize(s.id); fe.select(s.id, b.id); await sleep(200);
@@ -1765,7 +1793,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 }
 // The Redo history (step-labels.js, ours): the same three named steps, then Cmd+Z three times; a right press on Redo lists
 // them nearest first, the move on top; Escape gives the focus back to Redo; the third row redoes all three, the block hidden again.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('step-labels-2')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const start = (evalJs(S, `(() => { const s = fe.model.sections.find((x) => x.blocks.some((b) => b.type === 'text')), b = s.blocks.find((x) => x.type === 'text');
     fe.normalize(s.id); fe.select(s.id, b.id); return JSON.stringify({ json: JSON.stringify(fe.model), depth: fe.undoDepth, bid: b.id }); })()`));
   const keys = (list) => evalJs(S, `(async () => { const key = (o) => { document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...o })); return new Promise((r) => setTimeout(r, 200)); };
@@ -1796,7 +1824,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // Earlier saves (save-versions.js, ours): a real ArrowDown, Save, another ArrowDown, Save; a right press on Save lists the two
 // saves newest first; the second row puts the first save's page back as one undo step with Save on; one Undo gives the
 // twice-moved block back.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('save-versions')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const start = (evalJs(S, `(() => { const s = fe.model.sections[0], b = s.blocks[0]; fe.normalize(s.id); document.activeElement?.blur?.();
     fe.select(s.id, b.id); return JSON.stringify({ sid: s.id, bid: b.id }); })()`));
   const at = () => (evalJs(S, `(() => { const m = document.getElementById('save-versions'), b = fe.model.sections.find((x) => x.id === '${start.sid}').blocks.find((x) => x.id === '${start.bid}');
@@ -1826,7 +1854,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // A save pointed at in Save's menu (save-versions.js, ours): a real ArrowDown, Save, another ArrowDown, Save, Cmd+D; a right press on Save and
 // the pointer on the second row draw the first save on the canvas, the block back at its first place and the copy gone,
 // under 'Showing the save of'; the model keeps the copy. Escape draws the page as it is again, no undo step taken.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('save-versions-2')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const start = (evalJs(S, `(() => { const s = fe.model.sections[0], b = s.blocks[0]; fe.normalize(s.id); document.activeElement?.blur?.();
     fe.select(s.id, b.id); return JSON.stringify({ sid: s.id, bid: b.id }); })()`));
   const at = () => (evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument, m = document.getElementById('save-versions'), n = document.getElementById('save-preview-banner');
@@ -1859,7 +1887,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // Undo and Redo bring a change made off screen back into view and flash the blocks it touched (undo-reveal.js, ours): a real
 // ArrowDown moves a block of the first section, the frame goes to the page's bottom, Cmd+Z scrolls the section back and the
 // block flashes; a Cmd+Shift+Z with the section already in view leaves the scroll where it was.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('undo-reveal')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const start = (evalJs(S, `(() => { const s = fe.model.sections[0], b = s.blocks[0]; fe.normalize(s.id); document.activeElement?.blur?.();
     fe.select(s.id, b.id); const now = fe.model.sections[0].blocks.find((x) => x.id === b.id);
     return JSON.stringify({ sid: s.id, bid: b.id, json: JSON.stringify(now), depth: fe.undoDepth }); })()`));
@@ -1888,7 +1916,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 }
 // Find on the canvas (find-blocks.js, ours): Cmd+F with nothing selected opens a search bar with its box focused; 'apple'
 // reads 1 of 2 with a's Text selected; Enter steps to c's Text, its section in view; Escape shuts the bar, c still selected.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('find-blocks')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   evalJs(S, `(async () => { fe.setBp('desktop');
     const text = (id, w) => ({ id, type: 'text', html: '<p>' + w + '</p>', layout: { desktop: { area: [1, 2, 3, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } });
     const sec = (id, w) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 24, mobile: 24 }, blocks: [text('t' + id, w)] });
@@ -1916,7 +1944,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 }
 // Find skips what cannot be reached (find-blocks.js, ours): of two Texts with 'apple', the second hidden on desktop, the
 // Desktop view reads 1 of 1 with the first selected and Enter keeps it; the Mobile view reads 1 of 2.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('find-blocks-2')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   evalJs(S, `(async () => { fe.setBp('desktop');
     const lay = (r, dh) => ({ desktop: { area: [r, 2, r + 2, 8], z: 1, justify: 'flex-start', align: 'flex-start', ...(dh ? { hidden: true } : {}) }, mobile: { area: [r, 2, r + 2, 10], z: 1, justify: 'flex-start', align: 'flex-start' } });
     fe.load({ version: 1, title: 't', sections: [{ id: 'a', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 24, mobile: 24 }, blocks: [
@@ -1941,7 +1969,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 }
 // Every match at once (find-marks.js, ours): 'apple' rings both matching Texts, the first also as the current one, and the
 // strip by the canvas's edge holds 2 marks; a press on the second mark reads 2 of 2 with that Text selected; Escape clears all.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('find-marks')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   evalJs(S, `(async () => { fe.setBp('desktop');
     const text = (id, w) => ({ id, type: 'text', html: '<p>' + w + '</p>', layout: { desktop: { area: [1, 2, 3, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } });
     const sec = (id, w) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 24, mobile: 24 }, blocks: [text('t' + id, w)] });
@@ -1968,7 +1996,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 }
 // Replace in the canvas find bar (find-blocks.js, ours): 'apple' to 'pear' with Replace All swaps it in two Texts, keeping
 // the bold, and a Button label, in any case; the bar reads No results; one undo gives all three back.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('find-blocks-3')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   evalJs(S, `(async () => { fe.setBp('desktop');
     const lay = (r) => ({ desktop: { area: [r, 2, r + 2, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [r, 2, r + 2, 10], z: 1, justify: 'flex-start', align: 'flex-start' } });
     fe.load({ version: 1, title: 't', sections: [{ id: 'a', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 24, mobile: 24 }, blocks: [
@@ -2001,7 +2029,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 }
 // The Find bar's Look in menu from the keyboard (find-lookin.js lookInKey, ours): real presses of ArrowDown on Look in open
 // it on Words, ArrowDown moves to Link addresses, Space turns that on with the focus kept in the menu, Tab shuts it.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('find-lookin')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   evalJs(S, `(async () => { fe.setBp('desktop'); localStorage.removeItem('fluid-editor:find-lookin:v1');
     fe.load({ version: 1, title: 't', sections: [{ id: 'a', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 24, mobile: 24 }, blocks: [
       { id: 't1', type: 'text', html: '<p>apple</p>', layout: { desktop: { area: [1, 2, 3, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }] }] }); await new Promise((r) => setTimeout(r, 300));
@@ -2029,7 +2057,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 }
 // Keyboard focus shows on the Image focal point and the link pill (ours): a real Tab lands on each with a 2px solid ring,
 // and a mouse press on the focal point shows none.
-{ const obj = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
+if (on) { const obj = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
   const ring = (sel) => obj(evalJs(S, `(() => { const e = document.querySelector('${sel}'), c = e && getComputedStyle(e);
     return JSON.stringify({ on: !!e && document.activeElement === e, style: c ? c.outlineStyle : 'missing', width: c ? c.outlineWidth : 'missing', at: e ? (() => { const q = e.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; })() : null }); })()`));
   const lay = { desktop: { area: [1, 2, 7, 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 7, 10], z: 1, justify: 'center', align: 'center' } };
@@ -2063,7 +2091,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 }
 // Check Page (page-check.js, ours): an Image with no alt text, a Text with an H1 then an H3 and a Button with no words list
 // three rows; a press on the first selects the Image with its alt field focused; alt 'Cat' leaves two rows, Undo three.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('page-check')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   evalJs(S, `(async () => { fe.setBp('desktop');
     const lay = (r0, r1) => ({ desktop: { area: [r0, 2, r1, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [r0, 2, r1, 10], z: 1, justify: 'flex-start', align: 'flex-start' } });
     const c = document.createElement('canvas'); c.width = 60; c.height = 40; const g = c.getContext('2d'); g.fillStyle = '#2d6'; g.fillRect(0, 0, 60, 40);
@@ -2098,7 +2126,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // Saved tiles from the keyboard (saved-sections.js, ours): three saved sections A, B, C; on A's tile ArrowRight goes to B,
 // End to C; F2 opens C's rename box holding C, Escape gives the focus back to C's tile; Delete removes C with the Removed
 // note and the focus on B's tile.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('saved-sections')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const opened = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
     const entry = (k) => ({ id: 'saved' + k, name: k, section: { id: 'x' + k, theme: '', height: 'small', valign: 'top', gap: 11, rows: { desktop: 8, mobile: 2 }, blocks: [] } });
     localStorage.setItem('fe-saved-sections', JSON.stringify(['A', 'B', 'C'].map(entry)));
@@ -2130,7 +2158,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // Show Grid (grid-toggle.js; ours): on the demo with nothing selected, a real Cmd+' draws every section's grid at rest, one
 // .fe-grid-row a row; a block moved by a real ArrowDown leaves it drawn; Cmd+' again takes it away. In Preview the key draws
 // nothing, and a grid that is on is gone there and back after it.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('grid-toggle')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   evalJs(S, `(() => { sessionStorage.removeItem('fe-show-grid'); fe.setBp('desktop'); fe.select(null); return 1; })()`); await pause(300);
   const read = () => evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument;
     return JSON.stringify({ all: d.querySelectorAll('.fe-grid-row').length, sections: fe.model.sections.map((s) => { const e = d.querySelector('section[data-section-id="' + s.id + '"] .fluid-engine');
@@ -2165,7 +2193,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // Show Grid numbers (grid-numbers.js; ours): with Show Grid on, the demo's first section numbers its 24 columns along the top,
 // '1' over the first column's left edge, and its rows down the left; Mobile view numbers 8 columns. A Shape on 2/3/5/9 held
 // in a drag has columns 2 to 7 and rows 2 to 4 in bold. Cmd+' again leaves no number on the page.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('grid-numbers')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   evalJs(S, `(() => { sessionStorage.removeItem('fe-show-grid'); fe.setBp('desktop'); fe.select(null); return 1; })()`); await pause(300);
   const read = (bp) => evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument, W = d.defaultView, s = fe.model.sections[0];
     const e = d.querySelector('section[data-section-id="' + s.id + '"] .fluid-engine'), cs = W.getComputedStyle(e);
@@ -2206,7 +2234,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // pins one vertical guide and the section's model holds { axis: 'col', n: 7 }; a real drag of a narrow block whose left edge
 // lands on column 7's line turns the guide solid while held, and not after; the saved page.html holds no guide element; a
 // press on 7 again leaves no guide; Alt+press on a number clears the section's guides.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('grid-guides')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   evalJs(S, `(() => { sessionStorage.removeItem('fe-show-grid'); fe.setBp('desktop'); fe.select(null); document.getElementById('site-frame').contentWindow.scrollTo(0, 0); return 1; })()`); await pause(300);
   browser(S, 'press', 'Meta+Quote'); await pause(300);
   // Where column number 7 (or row number 2) of the first section is, in the page's coordinates, and whether a press there reaches it.
@@ -2260,7 +2288,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // Gutter drag (gap-drag.js; ours): on the demo with Show Grid on, a real mouse over the gutter between columns 4 and 5 of the
 // first section, off its blocks, shows the handle and the resize cursor; a drag 6 px right grows the section's gap by 6 px and
 // the canvas gutters with it. Escape mid-drag on a second try leaves that gap; one fe.undo() gives the first gap back.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('gap-drag')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   evalJs(S, `(() => { sessionStorage.removeItem('fe-show-grid'); fe.setBp('desktop'); fe.select(null); document.getElementById('site-frame').contentWindow.scrollTo(0, 0); return 1; })()`); await pause(300);
   browser(S, 'press', 'Meta+Quote'); await pause(300);
   // The middle of that gutter at a height no block covers, in the page's coordinates, with what the canvas shows.
@@ -2302,7 +2330,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // Show Hidden Blocks (hidden-show.js; ours): section s1 has a Shape 'a' on 2/2/4/6 hidden on desktop, s2 a Text 't' hidden
 // on mobile. A real press on the switch draws one faded box in s1 on a's area and none in s2; in Mobile view one in s2 and none
 // in s1. Back on desktop a click on the box's Display Block shows a there again and the box goes; one undo hides it again.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('hidden-show')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const L = (d, m, dh, mh) => ({ desktop: { area: d, z: 1, justify: 'center', align: 'center', ...(dh ? { hidden: true } : {}) }, mobile: { area: m, z: 1, justify: 'center', align: 'center', ...(mh ? { hidden: true } : {}) } });
   const sec = (id, blocks) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 10 }, blocks });
   const page = { version: 1, title: 't', sections: [sec('s1', [{ id: 'a', type: 'shape', label: 'a', fill: '#ccc', layout: L([2, 2, 4, 6], [1, 1, 3, 9], true, false) }]),
@@ -2335,7 +2363,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // Animations (anim-badges.js; ours): Shapes 'a' with one On Appear row (switched off on the phone only), 'b' with On Hover
 // and Loop rows, 'c' with none. The switch marks a 'On Appear' and b '2', c not; a press on a's mark selects a with its
 // Edit panel on the Animation tab; in Mobile view a has no mark and b keeps its '2'.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('anim-badges')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const L = (d, m) => ({ desktop: { area: d, z: 1, justify: 'center', align: 'center' }, mobile: { area: m, z: 1, justify: 'center', align: 'center' } });
   const REST = ['100%', '0°', '100%', '100%', '0px', '0px', '0°', '0°'];
   const appear = { trigger: 'appear', preset: 'custom', ease: 'Out', duration: '0.4s', delay: '0s', when: 'Block', screen: '0%', edge: 'Top', start: REST, end: REST, phone: { off: true } };
@@ -2364,7 +2392,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 }
 // Phone order (phone-numbers.js; ours): one section with Shapes 'a' (phone 5/2/7/10), 'b' (1/2/3/10) and 'c' (3/2/5/10, hidden
 // on mobile). In Mobile view the Phone order switch draws two numbers, b 1 and a 2; a's Move Up turns them round; desktop has none.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('phone-numbers')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const L = (m, mh) => ({ desktop: { area: [1, 2, 3, 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: m, z: 1, justify: 'center', align: 'center', ...(mh ? { hidden: true } : {}) } });
   const shape = (id, m, mh) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: L(m, mh) });
   const page = { version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 12 }, blocks: [shape('a', [5, 2, 7, 10]), shape('b', [1, 2, 3, 10]), shape('c', [3, 2, 5, 10], true)] }] };
@@ -2389,7 +2417,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // The Removed note (undo-toast.js; ours): on the demo a real Backspace on a selected block shows a [role=status] .undo-toast
 // 'Removed 1 block' with an Undo button; a real press on Undo brings the block back and the note goes. Remove Section on the
 // first section shows 'Removed a section'; a real ArrowDown on a selected block after it hides the note.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('undo-toast')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   evalJs(S, `(() => { fe.setBp('desktop'); fe.select(null); return 1; })()`); await pause(300);
   const read = (sid) => evalJs(S, `(() => { const t = document.querySelector('#stage .undo-toast'), s = fe.model.sections.find((o) => o.id === ${JSON.stringify(sid || '')});
     return JSON.stringify({ shown: !!t && !t.hidden, role: t?.getAttribute('role'), text: t?.querySelector('span')?.textContent || '', undo: t?.querySelector('button')?.textContent || '',
@@ -2421,7 +2449,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // The site footer on the canvas (footer-edit.js, ours): on the demo the frame holds #footer-sections after the last page
 // section, with an Edit Footer button; a press on it lets the footer's first block be selected, and a real ArrowDown moves it
 // one row in model.footer, the page's sections unchanged; one fe.undo() moves it back.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('footer-edit')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const read = () => (evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument, f = fe.model.footer?.[0], b = f?.blocks[0];
     const foot = d.getElementById('footer-sections'), last = [...d.querySelectorAll('main#page > .page-section')].at(-1);
     return JSON.stringify({ foot: !!foot, after: !!foot && !!last && !!(last.compareDocumentPosition(foot) & Node.DOCUMENT_POSITION_FOLLOWING),
@@ -2452,7 +2480,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // section at the footer's end; a hover on the first marks it 'Footer section 1 of …', and its Duplicate copies it with new ids,
 // Move Down takes it one place down, and Remove on the blank takes that off. One undo step each; one fe.undo() brings the
 // blank back and Redo takes it again. After Done Editing Footer, Save keeps the n+1 sections for every page.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('footer-sections')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   evalJs(S, `(() => { fe.setBp('desktop'); fe.select(null); return 1; })()`); await pause(200);
   const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); const d = document.getElementById('site-frame').contentDocument;
     const press = async (act) => { d.querySelector('[data-footer-sec="' + act + '"]')?.click(); await sleep(250); };
@@ -2490,7 +2518,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // The page's blocks while Edit Footer is on (footer-edit.js, block-keys.js): on the demo, after a press on Edit Footer the
 // page's first block holds tabindex -1 and a real Enter on it, focused by element.focus(), selects nothing; after Done
 // Editing Footer it holds tabindex 0 again and the same Enter selects it.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('footer-edit-2')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   evalJs(S, `(() => { fe.setBp('desktop'); fe.select(null); return 1; })()`); await pause(200);
   // Presses the footer rule's button, then focuses the page's first block; gives its id, tabindex and the button's words.
   const toggle = () => evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); const f = document.getElementById('site-frame'), d = f.contentDocument;
@@ -2515,7 +2543,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // Links in Preview (preview-links.js, ours): the demo's first Button links to '#services', the third section's anchor. In
 // Preview a real press on it glides the canvas so that section's top meets the frame's top; a real press on the header's
 // /about link shows a note with Open and Stay and leaves the address alone. Outside Preview the same press moves nothing.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('preview-links')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const set = evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); m.sections[2].anchor = 'services';
     const b = m.sections.flatMap((s) => s.blocks).find((o) => o.type === 'button'); if (b) b.href = '#services';
     fe.load(m); fe.setBp('desktop'); fe.select(null); return JSON.stringify({ bid: b?.id || null, sid: m.sections[2].id, search: location.search }); })()`);
@@ -2546,7 +2574,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // A section with nothing to show on a phone (phone-empty.js, ours): in the Mobile view a blank section says 'Blocks are added
 // in Desktop view' with Switch to Desktop, which changes the view and opens its Add Block; a section whose two Shapes are hidden
 // on mobile says 'Every block here is hidden on mobile' with Show all, which shows both again as one undo step.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('phone-empty')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); const d = document.getElementById('site-frame').contentDocument;
     const sec = (id, blocks) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks });
     const shape = (id) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area: [1, 2, 7, 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 7, 10], z: 1, justify: 'center', align: 'center', hidden: true } } });
@@ -2573,7 +2601,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // A section with no blocks on the desktop canvas (blank-hint.js, ours): on the demo fe.addSection() adds one, holding one
 // .blank-hint with 3 buttons and no other section one; its Add Block opens Add Block for that section with the focus in Search;
 // Text picked: the section has 1 block and no .blank-hint; in Preview no section shows a .blank-hint.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('blank-hint')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); const d = document.getElementById('site-frame').contentDocument;
     fe.setBp('desktop'); fe.select(null); await sleep(200);
     const sid = fe.addSection(); await sleep(400);
@@ -2605,7 +2633,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 }
 // Tab and Shift+Tab on the focused selected block select the section's next or previous block by top row, then left column,
 // going round; in Mobile by the phone rows (block-tab.js; ours, not read on the oracle). Real key presses.
-{ const read = () => evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument; return JSON.stringify({ sel: fe.sel?.bid ?? null, focus: d.activeElement?.dataset?.blockId ?? null }); })()`);
+if (on) { const read = () => evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument; return JSON.stringify({ sel: fe.sel?.bid ?? null, focus: d.activeElement?.dataset?.blockId ?? null }); })()`);
   const focusOn = (id) => evalJs(S, `(async () => { const f = document.getElementById('site-frame'); fe.select('s', '${id}'); await new Promise((r) => setTimeout(r, 200)); f.focus(); f.contentDocument.querySelector('.fe-block[data-block-id="${id}"]').focus(); await new Promise((r) => setTimeout(r, 100)); return 1; })()`);
   evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
     const shape = (id, desktop, mobile) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area: desktop, z: 1, justify: 'center', align: 'center' }, mobile: { area: mobile, z: 1, justify: 'center', align: 'center' } } });
@@ -2630,7 +2658,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 }
 // Home and End on the focused selected block select the section's first and last block in reading order; PageDown and
 // PageUp the first block of the next or previous section, scrolled into view (block-nav.js; ours, not read on the oracle).
-{ const read = () => evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument, top = d.querySelector('section[data-section-id="s2"]')?.getBoundingClientRect().top;
+if (on) { const read = () => evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument, top = d.querySelector('section[data-section-id="s2"]')?.getBoundingClientRect().top;
     return JSON.stringify({ sel: fe.sel?.bid ?? null, sid: fe.sel?.sid ?? null, focus: d.activeElement?.dataset?.blockId ?? null, s2InView: top != null && top >= -1 && top < d.defaultView.innerHeight }); })()`);
   evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
     const shape = (id, desktop, mobile) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area: desktop, z: 1, justify: 'center', align: 'center' }, mobile: { area: mobile, z: 1, justify: 'center', align: 'center' } } });
@@ -2651,7 +2679,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 }
 // Space lifts the focused selected block: the arrows move it with no step per press, Space drops it as one step and Escape
 // puts it back with none (key-lift.js; ours, not read on the oracle). Real key presses.
-{ evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+if (on) { evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
     fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 16, mobile: 16 }, blocks: [{ id: 's', type: 'shape', label: 's', fill: '#ccc', layout: { desktop: { area: [2, 2, 4, 6], z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'center', align: 'center' } } }] }] }); await sleep(300);
     fe.select('s', 's'); await sleep(200); const f = document.getElementById('site-frame'), b = f.contentDocument.querySelector('.fe-block[data-block-id="s"]'); if (!b.hasAttribute('tabindex')) b.tabIndex = -1; f.focus(); b.focus(); await sleep(100); return 1; })()`);
   const read = () => evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument; return JSON.stringify({ area: fe.model.sections[0].blocks[0].layout.desktop.area.join('/'), depth: fe.undoDepth, lifted: d.documentElement.dataset.lifted ?? null }); })()`);
@@ -2673,7 +2701,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 }
 // Cmd+Shift+D copies the selection beside itself, one empty column apart, and selects the copy; with no room to the right the
 // copy goes below, one empty row apart (duplicate-beside.js; ours). Cmd+D keeps one row down and one column right. Real presses.
-{ const focus = (id) => evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.select('s', '${id}'); await sleep(200);
+if (on) { const focus = (id) => evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.select('s', '${id}'); await sleep(200);
     const f = document.getElementById('site-frame'), b = f.contentDocument.querySelector('.fe-block[data-block-id="${id}"]'); if (!b.hasAttribute('tabindex')) b.tabIndex = -1; f.focus(); b.focus(); await sleep(100); return 1; })()`);
   evalJs(S, `(async () => { fe.setBp('desktop');
     fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 16, mobile: 16 }, blocks: [{ id: 's', type: 'shape', label: 's', fill: '#ccc', layout: { desktop: { area: [2, 2, 5, 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 4, 10], z: 1, justify: 'center', align: 'center' } } }] }] }); await new Promise((r) => setTimeout(r, 300)); return 1; })()`);
@@ -2700,7 +2728,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // Leaving Preview gives back what was picked (preview-return.js; ours): on the demo a Text in the second section with its Edit
 // panel on the Design tab; Preview leaves nothing selected, Preview again selects it with the panel on Design. Then Edit Section on
 // Background with nothing selected comes back on Background after Preview twice.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('preview-return')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const read = () => evalJs(S, `(() => { const bp = document.getElementById('block-panel'), sp = document.getElementById('section-panel');
     return JSON.stringify({ sel: fe.sel, panel: !bp.hidden, tab: bp.hidden ? null : bp.querySelector('[data-btab].is-on')?.dataset.btab ?? null,
       section: !sp.hidden, stab: sp.hidden ? null : sp.querySelector('[data-sact="tab"].is-on')?.dataset.v ?? null }); })()`);
@@ -2736,7 +2764,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 }
 // Leaving Preview after a switch to Mobile in it leaves out a block hidden on mobile (preview-return.js; ours): Text t hidden on
 // mobile, selected with its Edit panel, comes back unselected with no panel and the note 'Hidden on mobile'; Shape s comes back.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('preview-return-2')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); const bp = document.getElementById('block-panel');
     const L = (area) => ({ area, z: 1, justify: 'flex-start', align: 'flex-start' });
     fe.setBp('desktop'); fe.select(null);
@@ -2761,7 +2789,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // Switching the view keeps the place (view-switch.js, ours): on the demo a block in the fourth section, selected; a press on
 // Mobile keeps it selected with its top within the canvas within 40 px of before, and so does Alt+Shift+M back to Desktop.
 // A block hidden on mobile, selected, lets go on Alt+Shift+M with the note 'Hidden on mobile'.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('view-switch')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); const d = document.getElementById('site-frame').contentDocument, W = d.defaultView;
     const top = (bid) => { const el = d.querySelector('.fe-block[data-block-id="' + bid + '"]'); const q = el && el.getBoundingClientRect(); return q && q.height ? Math.round(q.top) : null; };
     const key = () => d.body.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'M', code: 'KeyM', altKey: true, shiftKey: true, bubbles: true, cancelable: true }));
@@ -2796,7 +2824,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // Autosave (auto-save.js; ours): with 'fe-autosave-ms' at 200 and the switch on, a real ArrowRight on a demo block leaves the
 // page dirty, and within 1 s it is saved: clean, the stored page holds the moved area, Save's tip names the time. A letter
 // typed in an open Text is not saved while the text is open; finishing the edit saves it. With the switch off a move stays unsaved.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('auto-save')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   evalJs(S, `(() => { localStorage.setItem('fe-autosave-ms', '200'); return 1; })()`);
   reload(S); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const read = () => evalJs(S, `(() => { const s = fe.model.sections[0], b = s.blocks[0]; let kept = null;
@@ -2833,7 +2861,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // A block dragged onto the line between two sections (drop-new-section.js; ours): a real mouse drag of 'a' from s1 to the line
 // above s2 and let go adds a section between them holding only 'a', from row 1 at its own columns, and s1 keeps only 'b';
 // one undo takes it back. The same drag with Escape before the let go changes nothing.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('drop-new-section')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const setup = () => evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
     const sec = (id, blocks) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 8, mobile: 8 }, blocks });
     const shape = (id, area) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area, z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'center', align: 'center' } } });
@@ -2870,7 +2898,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // A double-click on a selected block's handle fits it (handle-fit.js, ours): an Image's bottom handle gives it its picture's
 // shape (400x200: height over width 0.5 within one row pitch), a Text's its words' rows; each one undo step and no panel or
 // text opened. A Shape keeps its area and makes no step.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('handle-fit')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const fit = async (block) => {
     evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
       const b = ${JSON.stringify(block)}; b.layout = { desktop: { area: b.area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 7, 10], z: 1, justify: 'flex-start', align: 'flex-start' } }; delete b.area;
@@ -2902,7 +2930,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // 2/9/6/14, a selected; a real pointer move over b with Alt held draws one label, '3 col', and no '0 rows' (their tops line
 // up); over empty space it measures to the section's edges ('1 col', '1 row') and draws the middle line; a move without Alt
 // leaves no lines. A real Alt drag of a still leaves a copy, a staying on 2/2/4/6.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('measure-gaps')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const p = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
     const shape = (id, area) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area, z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'center', align: 'center' } } });
     fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 10 }, blocks: [shape('a', [2, 2, 4, 6]), shape('b', [2, 9, 6, 14])] }] }); await sleep(300);
@@ -2929,7 +2957,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // Changes (changes-view.js, ours): after Save, a block m moved by ArrowRight, a Shape added with fe.addBlock and a Text's words
 // changed; the Changes switch rings m as moved, the Shape as added and the Text as edited, and the section chrome says
 // '3 changes'. Its Revert Section puts the section back as saved, rings gone, in one undo step; one fe.undo() brings them back.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('changes-view')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
     const bl = (id, type, area, m, extra) => ({ id, type, label: id, ...extra, layout: { desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: m, z: 1, justify: 'flex-start', align: 'flex-start' } } });
     fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 14, mobile: 14 }, blocks: [bl('m', 'shape', [2, 2, 4, 6], [1, 2, 3, 10], { fill: '#ccc' }), bl('t', 'text', [6, 8, 9, 20], [3, 2, 6, 10], { html: '<p>First words here</p>' })] }] }); await sleep(300);
@@ -2965,7 +2993,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // Reading order (reading-order.js, ours): one section whose blocks array has 'low' on 8/2/10/8 then 'high' on 2/2/4/8. The
 // Reading order switch numbers low 1 and high 2, high's number marked; Match Layout makes the array high, low, both areas
 // the same and no number marked; the saved page.html has high's markup before low's; one fe.undo() gives low, high.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('reading-order')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
     const bl = (id, area, m) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: m, z: 1, justify: 'flex-start', align: 'flex-start' } } });
     fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 14, mobile: 14 }, blocks: [bl('low', [8, 2, 10, 8], [5, 2, 8, 10]), bl('high', [2, 2, 4, 8], [1, 2, 4, 10])] }] }); await sleep(300);
@@ -3000,7 +3028,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // Notes (block-notes.js, ours): on the demo a Text is selected and Alt+Shift+C opens its note box; 'Check prices' and Enter
 // keep it as the block's note, with a yellow tab at its top right corner. The Notes list has one row, naming that block; Export
 // HTML holds no 'Check prices'. The row's Resolve removes the note and the tab in one undo step; one fe.undo() brings it back.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('block-notes')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop'); await sleep(200);
     const s = fe.model.sections.find((o) => o.blocks.some((b) => b.type === 'text' && !b.layout.desktop.hidden)), t = s && s.blocks.find((b) => b.type === 'text' && !b.layout.desktop.hidden);
     if (!t) return JSON.stringify({ none: true });
@@ -3035,7 +3063,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 }
 // The Notes list from the keyboard (notes-list-keys.js, ours): ArrowUp on View reaches Notes, Enter on Notes opens it with the focus on its first control;
 // with a block selected Add and Show done are on, so Shift+Tab there goes round to its last; Escape closes it with the focus back on Notes. Real key presses.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('notes-list-keys')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const read = () => evalJs(S, `(() => { const l = document.getElementById('notes-list'), a = document.activeElement;
     const all = [...l.querySelectorAll('button, input, textarea, select, a[href], [tabindex]')].filter((el) => !el.disabled && !el.hidden && el.getAttribute('tabindex') !== '-1');
     return JSON.stringify({ shown: !l.hidden, n: all.length, at: all.indexOf(a), notes: a?.id === 'notes-toggle', expanded: document.getElementById('notes-toggle').getAttribute('aria-expanded') }); })()`);
@@ -3058,7 +3086,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 }
 // Export Site as One file (export-onefile.js, ours): the file opened in a frame shows its first page; pressing the header's
 // About shows the About main alone and titles the tab with About's SEO Title ('About — <site>'); Back shows the first page again.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('export-onefile')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const r = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
     const { oneFileHtml } = await import('./src/export-onefile.js'), { sitePages } = await import('./src/page-list.js'), { demoModel } = await import('./src/demo.js');
     const { pageSeoTitle } = await import('./src/page-seo-title.js');
@@ -3087,7 +3115,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // The single file's Page Not Found reads the #/address typed (missing-route.js, ours): the file Export Site's One file
 // saves (Page Not Found's route script through the text block, email guard and embedFonts), opened at #/abuot, fills its
 // Search the site box with abuot and offers 'Did you mean About?' linking #/about; #/servces then offers Services.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('missing-route')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const r = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
     const { oneFileHtml } = await import('./src/export-onefile.js'), { siteExportModels } = await import('./src/export-site.js');
     const { embedFonts } = await import('./src/export-fonts.js'), { sitePages } = await import('./src/page-list.js');
@@ -3127,7 +3155,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // that frame. A page whose HTML Code block runs sealProbe: every try fails, the editor's own storage and cookie keep
 // their values, and a real press on Edit page (bottom left) opens the editor through the shell. fe-seal: the checks'
 // server leaves this address unmarked (serve.mjs FLUID_CHECKS), so it opens as Exit's does.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE);
+if (part('serve')) { viewport(S, 1600, 1000); cleanStart(S, BASE);
   const KEY = 'fluid-editor:model:v2', L = { z: 1, justify: 'flex-start', align: 'flex-start' };
   const page = { version: 1, title: 'Shared Page', sections: [{ id: 'ps', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 10 },
     blocks: [{ id: 'pc', type: 'code', html: `<p>Probe</p><script>${sealProbe(false)}</script>`, layout: { desktop: { area: [1, 2, 4, 10], ...L }, mobile: { area: [1, 2, 4, 10], ...L } } }] }] };
@@ -3159,7 +3187,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // exported file, titled '... (export preview)', in a frame sandboxed without allow-same-origin (#1878). The open page's
 // HTML Code block runs sealProbe: every try at the editor's storage, cookies and windows fails; then its press on the
 // first header link shows another exported page in the tab.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('export-preview')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const L = { z: 1, justify: 'flex-start', align: 'flex-start' };
   const block = { id: 'xprobe', type: 'code', html: `<p>Probe</p><script>${sealProbe(true)}</script>`, layout: { desktop: { area: [1, 1, 2, 3], ...L }, mobile: { area: [1, 1, 2, 3], ...L } } };
   evalJs(S, `(async () => { localStorage.setItem('fe-canary', 'canary-ls'); localStorage.removeItem('fe-pwned'); document.cookie = 'fe-canary=canary-ck; path=/';
@@ -3196,7 +3224,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 }
 // Print Site (print-site.js, ours): with the print frame's window.print stubbed, a press notes 'Printing 5 pages' and calls
 // print once, from a hidden frame holding the five pages as .fe-print-page sections.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('print-site')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   evalJs(S, `(() => { window.__printed = 0; const d = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentWindow');
     Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', { configurable: true, get() { const w = d.get.call(this);
       if (w && this.classList.contains('fe-print-frame')) w.print = () => { window.__printed++; window.__printPages = this.contentDocument.querySelectorAll('.fe-print-page').length; };
@@ -3215,7 +3243,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // Cmd+drag on an empty part of a section draws a box for a new block (draw-add.js, ours): on one 10-row section with no blocks, a
 // real Meta-held drag from the cell on row 2, column 3 to the one on row 5, column 10 shows a box reading '8 × 4' and on the let
 // go opens Add Block; Shape picked lands on 2/3/6/11 in one undo step. A plain drag over the same cells adds nothing, opens nothing.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('draw-add')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const setup = () => evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
     fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 10 }, blocks: [] }] }); await sleep(300);
     const f = document.getElementById('site-frame'); f.contentWindow.scrollTo(0, 0); fe.select(null); await sleep(200);
@@ -3250,7 +3278,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // Undo and Redo bring back the selection held when each step was made (undo-select.js, ours): Shapes 'a' on 2/2/4/6 and 'b'
 // on 2/10/4/14, both selected with Shift and moved one column with ArrowRight; nothing selected, then Undo selects a and b as a
 // group again on their first areas, the focus on a; the Redo button keeps both selected, on the moved areas.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('undo-select')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x));
     const shape = (id, area) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area, z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'center', align: 'center' } } });
     fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 10 }, blocks: [shape('a', [2, 2, 4, 6]), shape('b', [2, 10, 4, 14])] }] }); await sleep(300);
@@ -3279,7 +3307,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // A lock holds Move Up and Move Down on the phone toolbar (block-lock.js phoneMoveHeld): Shapes 'a' (phone 1/2/3/10) and 'b'
 // (phone 3/2/5/10, locked). Move Up on b and Move Down on a leave both phone places and show the lock note; unlocked, Move Up on b
 // puts it on row 1.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('block-lock')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x));
     const shape = (id, ph, locked) => ({ id, type: 'shape', label: id, fill: '#ccc', ...(locked ? { locked: true } : {}), layout: { desktop: { area: [ph[0], 2, ph[2], 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: ph, z: 1, justify: 'center', align: 'center' } } });
     fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 10 }, blocks: [shape('a', [1, 2, 3, 10]), shape('b', [3, 2, 5, 10], true)] }] }); await sleep(250);
@@ -3303,7 +3331,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // k1 and k2, and a Shape 's' on the left. A real drag of s to between k1 and k2 shows the line there; let go, st's children read k1, s, k2, the
 // section has 1 top-level block, one undo step. After fe.undo(), k2 picked from Layers and dragged onto the grid at row 9, line 3:
 // st holds k1 only, so it unstacks, and k2 is a block whose area starts 9/3.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('stack-drag')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const json = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
   const read = () => json(evalJs(S, `(() => { const bs = fe.model.sections[0].blocks; return JSON.stringify({ top: bs.map((b) => b.id), kids: bs.find((b) => b.id === 'st')?.children.map((c) => c.id) || null, k2: bs.find((b) => b.id === 'k2')?.layout.desktop.area.join('/') || null, depth: fe.undoDepth }); })()`));
   const at = (js) => json(evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); const f = document.getElementById('site-frame'), d = f.contentDocument, o = f.getBoundingClientRect();
@@ -3348,7 +3376,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 // Phone only in Add Block (phone-only.js; ours): in Mobile view the switch under Search adds the block hidden on desktop,
 // one undo step; the switch keeps its state for the session, and off the next block shows on both layouts. The phone's
 // section chrome has no Add Block (section-chrome.js), so Add Block opens there by a real Cmd+drag on an empty section (draw-add.js).
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+if (part('phone-only')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const json = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
   const q = (js) => json(evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); const f = document.getElementById('site-frame'), d = f.contentDocument, M = document.getElementById('add-block-menu'); ${js} })()`));
   const open = async () => {
@@ -3397,7 +3425,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 }
 // Tidy Section (tidy-section.js; ours): Alt+Shift+T on a selected block closes the empty rows between its section's blocks to
 // one and moves an edge one column off a block's same edge onto it, in one undo step, with a note. Real presses.
-{ const json = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
+if (on) { const json = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
   evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
     const shape = (id, area) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area, z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'center', align: 'center' } } });
     fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 14, mobile: 14 }, blocks: [shape('a', [2, 2, 4, 8]), shape('b', [8, 2, 10, 9]), shape('c', [8, 10, 10, 16])] }] });
@@ -3422,7 +3450,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
 }
 // Key hints (key-hints.js; ours): Cmd held 0.8 s over a selected block labels the toolbar's Duplicate with the sheet's keys
 // and the top bar's Undo too; letting go takes them away; Cmd then D before 0.7 s shows none and duplicates the block.
-{ const json = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
+if (on) { const json = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
   evalJs(S, `(() => { localStorage.clear(); sessionStorage.clear(); return 1; })()`); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const q = (body) => json(evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); ${body} })()`));
   const meta = (type) => `{ const f = document.getElementById('site-frame'), d = f.contentDocument; (d.activeElement || d.body).dispatchEvent(new f.contentWindow.KeyboardEvent('${type}', { key: 'Meta', code: 'MetaLeft', metaKey: ${type === 'keydown'}, bubbles: true, cancelable: true })); }`;
@@ -3448,7 +3476,17 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF key hints: ${name}: ${JSON.stringify(all)}`); results.push({ name: `key hints: ${name}`, same: !!ok }); }
 }
 // Case files (scripts/cases/chrome-check/<feature>.mjs, scripts/lib/case-files.mjs): add(what, ok, detail) is one row.
-await runCaseFiles('chrome-check', { S, evalJs, goto, waitFor, viewport, pause, mouse, browser, cleanStart, PORT, add: (name, ok, detail) => { total++; if (ok) pass++; else console.log(`DIFF ${name}: ${detail || ''}`); results.push({ name, same: !!ok }); } });
+// Each case file is a part of its own (they all start over), named cases/<file>.
+await runCaseFiles('chrome-check', { S, evalJs, goto, waitFor, viewport, pause, mouse, browser, cleanStart, PORT, add: (name, ok, detail) => { total++; if (ok) pass++; else console.log(`DIFF ${name}: ${detail || ''}`); results.push({ name, same: !!ok }); } }, (file) => part(`cases/${file.replace(/\.mjs$/, '')}`));
+lap();
+// The stored file's own fields, so a stitched file is the same bytes as a full run's (scripts/stitch-shards.mjs).
+const head = { check: 'block toolbar and selection rings', tolerance: 1 };
+if (shard) {
+  const name = `${shard.k}-of-${shard.n}`;
+  writeFileSync(new URL(`../parity/chrome-check.shard-${name}.json`, import.meta.url), `${JSON.stringify({ ...head, head, indent: 2, shard: name, parts: ran, all: PARTS, secs, rows, pass, total, results }, null, 1)}\n`);
+  console.log(`Editor chrome: ${pass} of ${total} checks match in shard ${name} (${ran.length} of ${PARTS.length} parts)`);
+  process.exit(total && pass === total ? 0 : 1);
+}
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
-writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');
+writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ ...head, pass, total, results }, null, 2) + '\n');
 process.exit(total && pass === total ? 0 : 1);

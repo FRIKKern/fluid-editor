@@ -2,7 +2,7 @@
 // hand-picked few) and pr-browser-checks.yml on a pull request (chrome-check, t11-check and each check the PR edits).
 // Usage: node scripts/ci-checks.mjs main            (ONLY: a comma list of checks, blank for all; REF: the run's git ref)
 //        node scripts/ci-checks.mjs pr <file>       (<file>: the PR's changed paths, one a line, as git diff --name-only)
-// Each writes matrix= (and for main sums= and sharded=) to $GITHUB_OUTPUT. Test: scripts/check-ci-checks.mjs
+// Each writes matrix=, sums= and sharded= to $GITHUB_OUTPUT. Test: scripts/check-ci-checks.mjs
 import { appendFileSync, readFileSync } from 'node:fs';
 import { posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,8 +29,10 @@ export const CHECKS = [
   ['t11-check', '', 30, L], ['block-design-check', '', 30, L], ['video-check', '', 30, L],
   ['shape-check', '', 30, L], ['snap-check', '', 30, L], ['paste-check', '--full', 20, L],
   // chrome-check took 18-19 min of its 20 at 926-952 rows (runs 48481464573, 48484698754) and timed out on #2052.
-  // Then 1803 s of its 30 min at 1424 rows, all passing (runs 48761993425, 48767247275), on train 2 (#2091). Split it next.
-  ['chrome-check', '', 40, L], ['section-check', '', 20, L], ['design-edit-check', '', 20, L],
+  // Then 1803 s of its 30 min at 1424 rows, all passing (runs 48761993425, 48767247275), on train 2 (#2091), and 1452 s
+  // on a PR (run 48751534334). So it runs as 3 shards, as scrolling-check does: shard k takes the parts (chrome-check.mjs
+  // part()) whose place is k-1 mod 3, about 10 min of rows each at 1424 rows, under a limit of 20.
+  ['chrome-check', '', 20, L, 3], ['section-check', '', 20, L], ['design-edit-check', '', 20, L],
   ['accordion-check', '', 20, L], ['accordion-styles-check', '', 20, L],
   ['tiles-check', '', 20, L], ['fold-check', '', 20, L], ['rows-fit-check', '', 20, L],
   ['resize-check', '', 20, L], ['image-check', '', 20, L], ['image-design-check', '', 20, L],
@@ -110,10 +112,12 @@ export function mainPlan(only = [], mac = true) {
 // (import ... from or import(), a relative path written in the check's own file; a module two checks share, like
 // lib/near.mjs, picks neither). Only the check's Linux jobs run, with main's args and limits: a check with no Linux job
 // (code-check --full, mid-check, standin-check) and the macOS halves of marks-check and text-check (--full) stay on main
-// only, as does MAIN_ONLY. A sharded check (scrolling-check) runs the shards holding the parts the PR edits: its module
+// only, as does MAIN_ONLY. A sharded check in ALWAYS (chrome-check) runs every shard, and sums names it for the job that
+// adds them up under the check's own job name. Another sharded check (scrolling-check) runs the shards holding the parts the PR edits: its module
 // scripts/scrolling-<part>.mjs is part <part> (and <part>2, as jumps2), placed by the check's PARTS list; an edit to the
 // check's own file, or a module no part is named for, runs every shard. EXTRA caps the jobs added, in the order git lists
-// the changed paths; a check whose jobs don't fit is left out whole and named.
+// the changed paths; a check whose jobs don't fit is left out whole and named. A sharded check that runs every shard is in
+// sums too.
 export const ALWAYS = ['chrome-check', 't11-check'];
 export const EXTRA = 6;
 const PR_MINUTES = { 't11-check': 12 };
@@ -153,8 +157,16 @@ export function prPlan(changed, read) {
     }
   }
   const lim = (c, m) => PR_MINUTES[c] ?? m;
-  const include = [];
-  for (const c of ALWAYS) for (const [check, args, minutes, os] of CHECKS) if (check === c && os === L) include.push(job(check, args, lim(check, minutes), os));
+  const include = [], sums = [];
+  // A sharded check runs all its shards, and sums names it, for the job that adds them up (pr-browser-checks' "<check> (<os>)").
+  const every = (check, args, minutes, os, shards) => {
+    for (let k = 1; k <= shards; k++) include.push(job(check, args, lim(check, minutes), os, `${k}-of-${shards}`));
+    sums.push({ check, n: shards, os });
+  };
+  for (const c of ALWAYS) for (const [check, args, minutes, os, shards] of CHECKS) {
+    if (check !== c || os !== L) continue;
+    if (shards) every(check, args, minutes, os, shards); else include.push(job(check, args, lim(check, minutes), os));
+  }
   const picked = [];
   let extra = 0;
   for (const [check, files] of edited) {
@@ -163,7 +175,7 @@ export function prPlan(changed, read) {
     const rows = CHECKS.filter(([c]) => c === check);
     const linux = rows.filter(([, , , os]) => os === L);
     if (!linux.length) { picked.push({ check, files, jobs: null, why: `main only: macOS only (${rows.map(([c, a]) => [c, a].filter(Boolean).join(' ')).join(', ')})` }); continue; }
-    const jobs = [];
+    const jobs = [], sum = [];
     for (const [, args, minutes, os, shards] of linux) {
       if (!shards) { jobs.push(job(check, args, lim(check, minutes), os)); continue; }
       const parts = /\bconst PARTS = \[([^\]]*)\]/.exec(read(fileOf(check)) ?? '')?.[1].match(/[a-z0-9]+/g) ?? [];
@@ -177,14 +189,16 @@ export function prPlan(changed, read) {
         for (const i of at) hit.add((i % shards) + 1);
       }
       for (let k = 1; k <= shards; k++) if (all || hit.has(k)) jobs.push(job(check, args, lim(check, minutes), os, `${k}-of-${shards}`));
+      if (all || hit.size === shards) sum.push({ check, n: shards, os });
     }
     const mac = rows.length > linux.length ? '; its macOS job stays on main' : '';
     if (extra + jobs.length > EXTRA) { picked.push({ check, files, jobs: null, why: `left out: over the cap of ${EXTRA} extra jobs (${jobs.length} more)${mac}` }); continue; }
     extra += jobs.length;
     include.push(...jobs);
+    sums.push(...sum);
     picked.push({ check, files, jobs, why: `runs: ${jobs.map((j) => [j.check, j.args].filter(Boolean).join(' ')).join(', ')}${mac}` });
   }
-  return { include, picked };
+  return { include, sums, picked };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -224,8 +238,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const changed = readFileSync(list, 'utf8').split('\n').map((s) => s.trim()).filter(Boolean);
     const root = fileURLToPath(new URL('..', import.meta.url));
     const read = (p) => { try { return readFileSync(posix.join(root, p), 'utf8'); } catch { return null; } };
-    const { include, picked } = prPlan(changed, read);
-    out(`matrix=${JSON.stringify({ include })}\n`);
+    const { include, sums, picked } = prPlan(changed, read);
+    out(`matrix=${JSON.stringify({ include })}\nsums=${JSON.stringify({ include: sums })}\nsharded=${sums.length ? 'yes' : 'no'}\n`);
     const lines = [`${changed.length} changed paths. Every PR: ${ALWAYS.join(', ')}.`, ...picked.map((p) => `- ${p.check} (${p.files.join(', ')}): ${p.why}`)];
     if (!picked.length) lines.push('No browser check edited.');
     for (const p of picked) if (p.why.startsWith('left out')) console.log(`::warning::${p.check} is edited but left out: over the cap of ${EXTRA} extra jobs. Run it by hand: gh workflow run browser-checks --ref ${process.env.GITHUB_HEAD_REF || '<branch>'} -f checks=${p.check}`);
