@@ -46,10 +46,11 @@ export function rowWidth(items, kept) {
 
 const svg = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="19" cy="12" r="1.4" fill="currentColor"/></svg>';
 // Only a tight bar takes these: a bar that fits is drawn as before.
-const CSS = `.text-bar.is-tight .tx-row > * { flex-shrink: 0; }
+const CSS = `.text-bar.is-tight .tx-row { box-sizing: border-box; width: var(--tx-w); }
+.text-bar.is-tight .tx-row > * { flex-shrink: 0; }
 .text-bar.is-tight .tx-gone, .text-bar.is-tight .tx-sep.tx-over, .text-bar.is-tight .tx-break { display: none; }
 .text-bar.is-tight:not(.is-more) .tx-over, .text-bar.is-tight:not(.is-more) .tx-count { display: none; }
-.text-bar.is-more .tx-row { flex-wrap: wrap; box-sizing: border-box; width: var(--tx-w); height: auto; padding: 4px 6px; }
+.text-bar.is-more .tx-row { flex-wrap: wrap; height: auto; padding: 4px 6px; }
 .text-bar.is-more .tx-break { display: block; flex: 0 0 100%; height: 1px; margin: 4px 0; background: #e7e7e7; }
 .text-bar.is-more .tx-count { margin-left: 0; line-height: 36px; }
 .text-bar .tx-more[aria-expanded="true"] { background: #f2f2f2; }
@@ -113,8 +114,8 @@ export function bindTextBarFit(bar) {
     const brk = doc.createElement('span'); brk.className = 'tx-break'; brk.setAttribute('aria-hidden', 'true');
     r.prepend(...first, sep, m, brk, ...rest, ...items.filter((i) => i.sep || i.off).map((i) => i.e));
     if (a && a !== doc.activeElement && a.isConnected) a.focus({ preventScroll: true });
-    // More's own width as a box for its rows: the first row's width, so opening it never moves the bar. The tools' widths are
-    // read unrounded (Text Style is 124.4 px): rounded down, the row came out short and More wrapped under it.
+    // The first row's width, open or shut, so opening More never moves the bar. The tools' widths are
+    // read unrounded (Text Style is 124.2 px at 1440): rounded down, the row came out short and More wrapped under it.
     bar.style.setProperty('--tx-w', `${Math.ceil(rowWidth(usable, kept))}px`);
   };
 
