@@ -2706,8 +2706,7 @@ function onKey(e) {
       // The focus goes back to the block the Block Editor or its toolbar was for, not to <body> (scout 6 slice 2).
       const back = sel && !sel.more?.length ? blockEl(sel.bid) : null;
       accordionEscape(); select(null);
-      const top = document.activeElement, lost = !top || top === document.body || top === frame && (!doc.activeElement || doc.activeElement === doc.body);
-      if (back?.isConnected && lost) back.focus({ preventScroll: true });
+      if (back?.isConnected && (!document.activeElement || document.activeElement === document.body)) back.focus({ preventScroll: true });
     }
     return;
   }
