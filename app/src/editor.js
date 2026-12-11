@@ -79,7 +79,7 @@ function sayUnder(box, text) {
   const row = box?.isConnected && (box.closest('.sp-row, .ss-slide') || box);
   if (!row) return;
   if (row.nextElementSibling?.classList.contains('typed-say')) row.nextElementSibling.remove();
-  const id = `typed-say-${box.dataset.act || box.dataset.ssSet || 'box'}`.replace(/[^\w-]/g, '-');
+  const id = `fe-typed-say-${box.dataset.act || box.dataset.ssSet || 'box'}`.replace(/[^\w-]/g, '-');
   row.insertAdjacentHTML('afterend', `<p class="bp-au-err typed-say" id="${id}" role="alert">${escapeHtml(text)}</p>`);
   box.setAttribute('aria-describedby', id);
 }
