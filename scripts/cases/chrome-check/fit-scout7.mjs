@@ -2,7 +2,8 @@
 // - Layers, opened from the section's Layers button: at 390 its foot is 16 px or more inside the window and the section's
 //   card is not drawn under it (was 62 px past the window's foot, over the Edit Section card); at 1440 it is 240 by 500
 //   under the button, as before;
-// - Layers' Previous and Next section buttons are 24 by 24 (WCAG 2.5.8; were 20 by 20), at both widths;
+// - Layers' Previous and Next section buttons are 24 by 24 (WCAG 2.5.8; were 20 by 20), at both widths, and the title
+//   'Layers · Section 1 of 8' beside them is not cut;
 // - Site Styles at 390: Miscellaneous, Links and Custom CSS are 44 px tall (were 16), and the cards end where the sheet's
 //   rows end (were 72 px short of it);
 // - the published page at 390: every heading's '#' (Copy link) ends inside the window, wrapping with its heading's words
@@ -16,7 +17,8 @@ const LAYERS = `(() => {
   const cardShown = !!card && getComputedStyle(card).visibility !== 'hidden' && !!card.getClientRects().length;
   const walk = [...p.querySelectorAll('.lp-walk-btn')].map((b) => { const q = b.getBoundingClientRect(); return [Math.round(q.width), Math.round(q.height)]; });
   const hitWalk = [...p.querySelectorAll('.lp-walk-btn')].every((b) => { const q = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2)); });
-  return JSON.stringify({ open: !p.hidden, panel: box(p), card: box(card), cardShown, button: box(btn), view: [innerWidth, innerHeight], walk, hitWalk,
+  const title = p.querySelector('.lp-title');
+  return JSON.stringify({ open: !p.hidden, panel: box(p), title: title?.textContent, titleCut: !title || title.scrollWidth > title.clientWidth, card: box(card), cardShown, button: box(btn), view: [innerWidth, innerHeight], walk, hitWalk,
     scrolls: p.scrollHeight > p.clientHeight, rows: p.querySelectorAll('li[data-layer]').length });
 })()`;
 
@@ -53,8 +55,8 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
       add('scout7 Layers 1440: 240 by 500 under the Layers button, as before',
         L.open && !!L.panel && L.panel[2] - L.panel[0] === 240 && L.panel[3] - L.panel[1] === 500 && L.panel[1] > L.button[3], d);
     }
-    add(`scout7 Layers ${w}: Previous and Next section are 24 by 24 and each takes a press at its middle (WCAG 2.5.8)`,
-      L.walk.length === 2 && L.walk.every(([bw, bh]) => bw === 24 && bh === 24) && L.hitWalk, d);
+    add(`scout7 Layers ${w}: Previous and Next section are 24 by 24 and each takes a press at its middle (WCAG 2.5.8), the title beside them not cut`,
+      L.walk.length === 2 && L.walk.every(([bw, bh]) => bw === 24 && bh === 24) && L.hitWalk && !L.titleCut, d);
   }
 
   // Site Styles at 390: the sheet's rows and cards.
