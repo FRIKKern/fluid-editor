@@ -7,16 +7,28 @@
 # A check too long for one job runs as shards (scrolling-check --shard k-of-N), each job a share of its parts; the "shards
 # added up" job then sums their rows against main's stored total (scripts/ci-shards.mjs).
 # Run a few by hand: gh workflow run browser-checks --ref <branch> -f checks=text-check,mid-check
+# macOS jobs (the account's 5 macOS runners are shared by all its repos; scripts/ci-checks.mjs macPlan): on main at most once
+# every 6 h, when no green main run started them in the last 6 h, else the run's summary says "macOS skipped, last run <sha>
+# <time>" with a link. Always on a tag, on a push to main that merges a train/* PR, on a run by hand on train/* or with
+# force_macos, and whenever the last macOS run can't be read. A run by hand on any other branch runs the Linux jobs, plus
+# the macOS job of each check it names. Linux jobs run on every push to main, as before.
 name: browser-checks
 on:
   push:
     branches: [main]
+    # A tag gets every job, macOS too: a commit is never tagged on main's 6-hour macOS alone.
+    tags: ['**']
   workflow_dispatch:
     inputs:
       checks:
         description: 'Comma list of checks to run (blank: all)'
         required: false
         default: ''
+      force_macos:
+        description: 'Run every macOS job, even if main ran them in the last 6 h'
+        type: boolean
+        required: false
+        default: false
 permissions:
   contents: read
 # One run at a time per branch and event; a newer one waits, and replaces any run still waiting. None is cancelled once it
@@ -24,13 +36,20 @@ permissions:
 # A full run is about 460 job-minutes (about 140 on macOS) and gets 2 to 3 of the account's shared runners at a time, so
 # main gets a full verdict every 3 to 5 h. No hourly schedule (#1645, removed): GitHub fired this repo's crons 8 to 18 h
 # late, and an extra full run would take runners from the push run and slow its verdict.
+# A run by hand on a branch other than main is grouped by its branch and its list of checks, and a newer one with the same
+# list cancels it, running or not: its result is for an older commit. On main nothing changes.
 concurrency:
-  group: browser-checks-${{ github.ref }}-${{ github.event_name }}
-  cancel-in-progress: false
+  group: browser-checks-${{ github.ref }}-${{ github.event_name }}${{ github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' && format('-{0}', inputs.checks) || '' }}
+  cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' }}
 jobs:
   plan:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    # actions and pull-requests: read, to find main's last macOS run and whether this commit merged a train.
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
     outputs:
       matrix: ${{ steps.pick.outputs.matrix }}
       sums: ${{ steps.pick.outputs.sums }}
@@ -40,7 +59,12 @@ jobs:
       # pr-browser-checks reads too.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: pick
-        env: { ONLY: "${{ inputs.checks }}" }
+        env:
+          ONLY: ${{ inputs.checks }}
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+          FORCE: ${{ inputs.force_macos }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/ci-checks.mjs main
   check:
     needs: plan
