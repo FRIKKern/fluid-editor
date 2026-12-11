@@ -31,19 +31,16 @@ on:
         default: false
 permissions:
   contents: read
-# One run at a time per branch and event. On main a push cancels the push run still going or waiting: main's newest commit
-# wins, and no runner works for a commit main has left (on 2026-12-11 the run for 7899bac6 still held 10 Linux jobs at
-# 22:11 UTC, two pushes later). A cancelled macOS job is not a green one, so the next push's plan runs them again (#2090).
-# A tag (its own ref) and a run by hand (its own event) are never cancelled by a push: their verdict is per commit.
-# A hand-run subset never replaces a push run.
+# One run at a time per branch and event; a newer one waits, and replaces any run still waiting. None is cancelled once it
+# runs, so a push run always finishes and the next waits for it. A hand-run subset never replaces a push run.
 # A full run is about 460 job-minutes (about 140 on macOS) and gets 2 to 3 of the account's shared runners at a time, so
 # main gets a full verdict every 3 to 5 h. No hourly schedule (#1645, removed): GitHub fired this repo's crons 8 to 18 h
 # late, and an extra full run would take runners from the push run and slow its verdict.
 # A run by hand on a branch other than main is grouped by its branch and its list of checks, and a newer one with the same
-# list cancels it, running or not: its result is for an older commit. A run by hand on main waits and is never cancelled.
+# list cancels it, running or not: its result is for an older commit. On main nothing changes.
 concurrency:
   group: browser-checks-${{ github.ref }}-${{ github.event_name }}${{ github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' && format('-{0}', inputs.checks) || '' }}
-  cancel-in-progress: ${{ (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+  cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' }}
 jobs:
   plan:
     runs-on: ubuntu-24.04
@@ -182,8 +179,8 @@ jobs:
           retention-days: 14
   # A sharded check's rows added up against main's stored total, after every check job: red when a shard has no record (it ran
   # out of time, was cancelled or never ran), failed, or a part ran in no shard or in two, or on fewer rows than main stores.
-  # A run cancelled as a whole (a newer push on main, a newer run by hand) starts none: it would only be red for a commit
-  # nobody waits on (2026-12-11: runs 48841061359 and 48868418966 started it after their cancel, and it failed).
+  # A run cancelled as a whole (by hand, or by a newer run by hand with the same list) starts none: it would only be red for
+  # a commit nobody waits on (2026-12-11: runs 48841061359 and 48868418966 started it after their cancel, and it failed).
   shards:
     needs: [plan, check]
     if: ${{ !cancelled() && needs.plan.outputs.sharded == 'yes' }}
