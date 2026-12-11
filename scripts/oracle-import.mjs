@@ -11,6 +11,7 @@ import { parseSectionCss } from './lib/parse.mjs';
 import { IMAGE_READ, imageContent } from './lib/image-read.mjs';
 import { designOf } from './lib/design-read.mjs';
 import { HOST, DEMO } from './lib/oracle-site.mjs';
+import { LABEL_ONCE } from './lib/label-once.mjs';
 
 const args = process.argv.slice(2);
 // Every flag takes a value. An unknown or valueless flag, or a slug that is not a plain name
@@ -63,7 +64,7 @@ const READ = `(() => {
           if (it.querySelector('select')) return { kind: 'select', label, options: [...it.querySelectorAll('option')].map((o) => o.textContent.trim()) };
           return { kind: it.querySelector('input')?.type || 'text', label };
         });
-        out.button = b.querySelector('form button')?.textContent.trim() || 'Send';
+        out.button = (${LABEL_ONCE})(b.querySelector('form button')) || 'Send';
       }
       if (kind === 'scrolling') { out.text = b.querySelector('.Marquee-item')?.textContent.trim() || ''; out.size = Number((b.querySelector('style')?.textContent.match(/--marquee-font-size-value:\s*([\d.]+)/) || [])[1] || 5); }
       if (kind === 'social-links') { out.count = b.querySelectorAll('a').length; out.align = [...b.querySelector('.sqs-svg-icon--outer')?.classList || []].find((c) => c.startsWith('social-icon-alignment-'))?.slice(22) || 'left'; }
