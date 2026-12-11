@@ -74,7 +74,7 @@ const content = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res
   const fn = P.querySelector('input[data-content="filename"]'); fn.value = 'hero'; fn.dispatchEvent(new Event('change', { bubbles: true })); await sleep(200);
   const click = HTMLAnchorElement.prototype.click; let saved = null; HTMLAnchorElement.prototype.click = function () { saved = { download: this.download, href: this.getAttribute('href') }; };
   try { P.querySelector('[data-image-act="download"]')?.click(); await sleep(300); } finally { HTMLAnchorElement.prototype.click = click; }
-  const kind = /^data:image\\/([a-z+]+)/.exec(model().src || '')?.[1]; out.download = saved && { name: saved.download, want: 'hero.' + (kind === 'jpeg' ? 'jpg' : kind), src: saved.href === model().src };
+  const kind = /^data:image\\/([a-z+]+)/.exec(model().src || '')?.[1]; out.download = saved && { name: saved.download, want: 'hero.' + (kind === 'jpeg' ? 'jpg' : kind), src: saved.href === model().src }; out.kind = kind;
   P.querySelector('[data-btab="Design"]').click(); await sleep(100); P.querySelector('[data-image-mode="fit"]').click(); await sleep(200); out.fit = d.defaultView.getComputedStyle(fb().querySelector('.fluid-image-container img')).objectFit; const q = fb().querySelector('.fluid-image-container').getBoundingClientRect(); out.fitAspect = q.width / q.height; document.getElementById('undo').click(); await sleep(200);
   document.querySelector('#block-toolbar button[data-tb="edit"]').click(); await sleep(150); P.querySelector('[data-btab="Content"]').click(); await sleep(150);
   const a = P.querySelector('input[data-content="alt"]'); a.value = 'A red picture'; a.dispatchEvent(new Event('change', { bubbles: true })); await sleep(200); out.alt = fb().querySelector('.fluid-image-container img').alt;
@@ -86,7 +86,9 @@ add('Content tab rows', content.labels.join() === F.contentTab.join(), content.l
 add('Replace shows the picture', content.picture && content.fill === 'cover' && content.aspect === 2, JSON.stringify(content));
 // Download (ours, not the oracle's): the picture is saved as a file named from the Alternate Filename, with its type's extension.
 add('Download saves the picture', !!content.download && content.download.name === content.download.want && content.download.src, JSON.stringify(content.download));
-add('Picture line: pixels and size', content.sizeWant === '400 x 200' && content.sizeLine.startsWith(`Image · ${content.sizeWant} · `) && /^\d+(\.\d)? (KB|MB)$/.test(content.sizeLine.split(' · ')[2] || ''), JSON.stringify([content.sizeLine, content.sizeWant]));
+// The size is the stored picture's. An upload is stored as WebP (readPicture), so the line ends 'as WebP' (#2074): the
+// author chose a PNG or JPEG, and Download hands back a .webp of that size. A picture stored in another kind has no suffix.
+add('Picture line: pixels and size', content.sizeWant === '400 x 200' && content.sizeLine.startsWith(`Image · ${content.sizeWant} · `) && new RegExp(`^\\d+(\\.\\d)? (KB|MB)${content.kind === 'webp' ? ' as WebP' : ''}$`).test(content.sizeLine.split(' · ')[2] || ''), JSON.stringify([content.sizeLine, content.sizeWant, content.kind]));
 add('Fit keeps the whole picture', content.fit === 'contain' && Math.abs(content.fitAspect - 2) < 0.02, JSON.stringify(content));
 add('Alt text on the picture', content.alt === 'A red picture', content.alt);
 add('Link wraps, block filled', content.href === '/services' && content.linkedFills, JSON.stringify(content));
