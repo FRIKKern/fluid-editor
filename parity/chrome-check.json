@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1211,
-  "total": 1211,
+  "pass": 1231,
+  "total": 1231,
   "results": [
     {
       "name": "text",
@@ -4483,6 +4483,86 @@
     },
     {
       "name": "site styles 1440: Close gives the canvas back in Desktop View",
+      "same": true
+    },
+    {
+      "name": "text bar 390: one row inside the window, and the page does not scroll sideways",
+      "same": true
+    },
+    {
+      "name": "text bar 390: Link is on the first row inside the window, and a real press opens the link editor inside the window",
+      "same": true
+    },
+    {
+      "name": "text bar 390: a real press on More shows every other tool inside the window, each on top where it is pressed, More where it was",
+      "same": true
+    },
+    {
+      "name": "text bar 390: a second press on More hides them again",
+      "same": true
+    },
+    {
+      "name": "text bar 390: Text Alignment's menu from More's rows is inside the window, and a press outside the bar shuts it and More",
+      "same": true
+    },
+    {
+      "name": "text bar 390: by keys, Alt+F10 then End reaches More and Enter opens it",
+      "same": true
+    },
+    {
+      "name": "text bar 390: by keys, ArrowRight from More goes round every tool and back to More",
+      "same": true
+    },
+    {
+      "name": "text bar 390: by keys, Escape in More's rows shuts it with the focus on More and its ring showing, a second Escape gives the text the focus",
+      "same": true
+    },
+    {
+      "name": "text bar 390: with no text written the bar is hidden, and the next text opens with More shut",
+      "same": true
+    },
+    {
+      "name": "text bar 375: one row inside the window, and the page does not scroll sideways",
+      "same": true
+    },
+    {
+      "name": "text bar 375: Link is on the first row inside the window, and a real press opens the link editor inside the window",
+      "same": true
+    },
+    {
+      "name": "text bar 375: a real press on More shows every other tool inside the window, each on top where it is pressed, More where it was",
+      "same": true
+    },
+    {
+      "name": "text bar 375: a second press on More hides them again",
+      "same": true
+    },
+    {
+      "name": "text bar 375: Text Alignment's menu from More's rows is inside the window, and a press outside the bar shuts it and More",
+      "same": true
+    },
+    {
+      "name": "text bar 375: by keys, Alt+F10 then End reaches More and Enter opens it",
+      "same": true
+    },
+    {
+      "name": "text bar 375: by keys, ArrowRight from More goes round every tool and back to More",
+      "same": true
+    },
+    {
+      "name": "text bar 375: by keys, Escape in More's rows shuts it with the focus on More and its ring showing, a second Escape gives the text the focus",
+      "same": true
+    },
+    {
+      "name": "text bar 375: with no text written the bar is hidden, and the next text opens with More shut",
+      "same": true
+    },
+    {
+      "name": "text bar 1440: as on main, no More, every tool at main's place, the bar where textBarPosition puts it",
+      "same": true
+    },
+    {
+      "name": "text bar 1440: a real press on Link opens the link editor",
       "same": true
     },
     {
