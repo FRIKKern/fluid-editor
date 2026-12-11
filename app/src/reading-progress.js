@@ -31,6 +31,8 @@ html::after { content: ''; position: fixed; top: 0; left: 0; right: 0; z-index: 
 // The view's rows after Back to Top's own, with the panel's own list and slider rows (site-styles.js).
 export function progressRowsHtml(styles, { select, slide }) {
   const o = optsOf(styles);
-  return `<p class="ss-lead">Show a thin bar along the top of the page that fills as visitors read down.</p>
+  // Under Back to Top's rows, not under a title: .ss-lead's -16 px top margin (made for under a title) laid it over Look's
+  // line and the bottom of its button (scout 8, once Miscellaneous could open the view).
+  return `<p class="ss-lead" style="margin-top:16px">Show a thin bar along the top of the page that fills as visitors read down.</p>
     ${select('readingProgress.on', 'Reading progress', o.on ? 'On' : 'Off', ['Off', 'On'])}${select('readingProgress.color', 'Colour', o.color, Object.keys(PROGRESS_COLORS))}${slide('readingProgress.height', 'Height', o.height, 2, 6, 1, 'px')}`;
 }
