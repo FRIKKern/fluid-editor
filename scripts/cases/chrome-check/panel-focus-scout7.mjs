@@ -116,8 +116,16 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
 
     // Slice 6: Open Layers Panel by Enter, then Escape.
     open();
-    read(`(async () => { const s = fe.model.sections[0], b = s.blocks[0]; fe.select(s.id, b.id); await new Promise((r) => setTimeout(r, 300)); return 1; })()`);
-    const btn = read(`(() => { const b = [...document.querySelectorAll('button[data-sc="layers"]')].find((x) => x.getClientRects().length); if (!b) return null; b.focus(); return b.getAttribute('aria-label'); })()`);
+    // The block selected and focused, Alt+Shift+E shows its section's buttons (chrome-keys.js), Tab goes round to Layers.
+    read(`(async () => { const s = fe.model.sections[0], b = s.blocks.find((x) => !x.layout.mobile.hidden && !x.layout.desktop.hidden); fe.select(s.id, b.id); await new Promise((r) => setTimeout(r, 300));
+      document.querySelector('#site-frame').contentDocument.querySelector('.fe-block[data-block-id="' + b.id + '"]').focus(); return 1; })()`);
+    press('Alt+Shift+e');
+    await pause(250);
+    let btn = null;
+    for (let i = 0; i < 14 && !btn; i++) {
+      btn = read(`document.activeElement?.dataset?.sc === 'layers' ? document.activeElement.getAttribute('aria-label') : null`);
+      if (!btn) { press('Tab'); await pause(60); }
+    }
     press('Enter');
     await pause(300);
     const lp = focus(), lpOpen = read(`!document.getElementById('layers-panel').hidden`);
@@ -153,13 +161,15 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
       const q = el.getBoundingClientRect(), o = f.getBoundingClientRect(); return { bid: b.id, x: Math.round(o.left + q.left + Math.min(20, q.width / 2)), y: Math.round(o.top + q.top + Math.min(20, q.height / 2)) }; })()`);
     mouse(S, 'move', at.x, at.y); mouse(S, 'down', at.x, at.y, { button: 'right' }); mouse(S, 'up', at.x, at.y, { button: 'right' });
     await pause(300);
+    const menuOpen = read(`(() => { const m = document.getElementById('context-menu'); const f = document.getElementById('site-frame'), o = f.getBoundingClientRect(), hit = f.contentDocument.elementFromPoint(${'${at.x}'} - o.left, ${'${at.y}'} - o.top);
+      return { open: !m.hidden, hit: hit?.closest?.('.fe-block')?.dataset.blockId || hit?.className || null, top: document.elementFromPoint(${'${at.x}'}, ${'${at.y}'})?.id || document.elementFromPoint(${'${at.x}'}, ${'${at.y}'})?.className || null }; })()`);
     const item = read(`(() => { const b = document.querySelector('#context-menu [data-cm="hide-mobile"], [data-cm="hide-mobile"]'); if (!b || !b.getClientRects().length) return null; b.scrollIntoView({ block: 'nearest' }); const r = b.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })()`);
     if (item) { mouse(S, 'move', item.x, item.y); mouse(S, 'down', item.x, item.y); mouse(S, 'up', item.x, item.y); }
     await pause(400);
     const pSaid = read(`(() => { const n = document.querySelector('.props-note'); return n && n.getClientRects().length ? n.textContent : null; })()`), pFocus = focus();
     const pHid = read(`!!fe.model.sections[0].blocks.find((b) => b.id === '${at.bid}')?.layout.mobile.hidden`);
     add(`${N}: Hide on mobile from the block menu by pointer says "Hidden on mobile" and the focus goes to a block`,
-      !!item && pHid && pSaid === 'Hidden on mobile' && pFocus.in === 'frame' && !!pFocus.block && (w < 768 || pFocus.block === at.bid), JSON.stringify({ item, pHid, pSaid, pFocus }));
+      !!item && pHid && pSaid === 'Hidden on mobile' && pFocus.in === 'frame' && !!pFocus.block && (w < 768 || pFocus.block === at.bid), JSON.stringify({ at, menuOpen, item, pHid, pSaid, pFocus }));
     shot('hide-mobile-pointer');
   }
 };
