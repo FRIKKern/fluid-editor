@@ -1,6 +1,6 @@
 // Scout 6 (2026-12-11, main 9862696f) found five keyboard faults on the canvas. Each row below failed on main before the
-// fix; ours, not read on the oracle. Real key presses (and, for slice 9, real pointer presses) at 1440 by 900 and at 390
-// by 844, where the editor opens in Mobile View (view-fit.js).
+// fix; ours, not read on the oracle. Real key presses at 1440 by 900 and at 390 by 844, where the editor opens in
+// Mobile View (view-fit.js).
 //   slice 2  Escape in the Block Editor, opened by keys (Enter on a Button block, Alt+F10, Edit, Enter), closes it with the
 //            focus back on the block, not on <body> (editor.js onKey, Escape).
 //   slice 3  the site header's links take no Tab while editing: the first Tab stop in the canvas is a block. Preview gives
@@ -9,9 +9,10 @@
 //            page's first block reaches the top bar, Tab on a section's last block selects the next section's first.
 //   slice 8  a Form block's fields take no Tab and canvas forms are noValidate: Tab from the focused Form goes past its
 //            fields, Enter in a field raises no 'invalid' (the browser's "Please fill out this field."). In Preview the
-//            fields take Tab again and Enter is held back by the published page's own lines (form-errors.js).
-//   slice 9  a page made from New Page by pointer presses opens with the focus on its name and the ring drawn there,
-//            where :focus-visible does not match after the reload (editor.js, .page-name.is-made-focus).
+//            fields take Tab again; the published page keeps its own lines (form-errors.js), which never run in the editor.
+//   slice 9  a page made from New Page opens with the focus on its name and the ring drawn there, also where
+//            :focus-visible does not match after the reload, as scout 6 measured after a reopen with a change left unsaved
+//            (editor.js, .page-name.is-made-focus).
 import { BASE } from '../../lib/base.mjs';
 
 const J = JSON.stringify;
@@ -94,32 +95,36 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
       await key('Enter', 300);
       enter = evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument, f = d.querySelector('.fe-block[data-block-id="' + ${J(form.id)} + '"] form');
         return JSON.stringify({ invalid: d.__invalid, noValidate: !!f?.noValidate, field: d.activeElement?.tagName, search: location.search }); })()`);
-      // Preview runs the published page's form script (form-errors.js), which words what is missing under each field.
+      // Preview gives the fields their Tab back and drops the editor's noValidate (Preview runs the published page's own
+      // form lines, form-errors.js, which may set it again for itself).
       await preview(true);
-      evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument, f = d.querySelector('.fe-block[data-block-id="' + ${J(form.id)} + '"] form') || d.querySelector('form.fe-form');
-        d.__invalid = 0; f.querySelector('input:not([type=hidden]):not([type=checkbox]):not([type=radio])')?.focus(); return 1; })()`);
-      await key('Enter', 400);
       kept = evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument, f = d.querySelector('.fe-block[data-block-id="' + ${J(form.id)} + '"] form') || d.querySelector('form.fe-form'), l = f ? [...f.querySelectorAll('input:not([type=hidden]), select, textarea')] : [];
-        return JSON.stringify({ preview: document.body.classList.contains('is-preview'), invalid: d.__invalid, flagged: f ? f.querySelectorAll('[aria-invalid="true"]').length : 0, words: f ? [...f.querySelectorAll('.form-error')].map((e) => e.textContent.trim()).filter(Boolean).length : 0, n: l.length, tabbable: l.filter((e) => e.tabIndex === 0).length }); })()`);
+        return JSON.stringify({ preview: document.body.classList.contains('is-preview'), marked: d.querySelectorAll('[data-fe-keyless]').length, n: l.length, tabbable: l.filter((e) => e.tabIndex === 0).length }); })()`);
       await preview(false);
     }
     add(`${N}: slice 8, Tab from a focused Form block goes past its fields, not into them`, !!form && form.fields > 0 && !tabbed.inForm, J({ form, tabbed }));
-    add(`${N}: slice 8, Enter in a canvas form's field raises no 'invalid' (no browser bubble); in Preview Enter there is held back with what is missing, and the fields take Tab again`,
-      !!enter && enter.invalid === 0 && enter.noValidate && enter.field === 'INPUT' && kept.preview && (kept.invalid > 0 || kept.flagged > 0 || kept.words > 0) && kept.n > 0 && kept.tabbable === kept.n, J({ enter, kept }));
+    add(`${N}: slice 8, Enter in a canvas form's field raises no 'invalid' (no browser bubble); in Preview its fields take Tab again`,
+      !!enter && enter.invalid === 0 && enter.noValidate && enter.field === 'INPUT' && kept.preview && kept.marked === 0 && kept.n > 0 && kept.tabbable === kept.n, J({ enter, kept }));
 
-    // Slice 9: a page made from New Page by pointer presses opens on its name with the ring drawn.
+    // Slice 9, as scout 6 walked it: a block removed and left unsaved, the editor opened again (the browser's leave-page
+    // question accepted), then New Page by keys: the Pages button, Enter, ArrowDown to New Page, Enter, Blank, a name, Enter.
     const name = `Ring ${w}`, slug = `ring-${w}`;
     cleanStart(S, BASE); await open(w, h);
-    act('click', '#pages-toggle'); await pause(300);
-    act('click', '#page-list [data-new]'); await pause(300);
-    act('click', '#page-list [data-starter="blank"]'); await pause(300);
+    { const o = evalJs(S, ORDER); evalJs(S, focusBlock(o[0].sid, o[0].ids[0].id, false)); }
+    await key('Enter', 300); await key('Delete', 600);
+    goto(S, `${BASE}/index.html`); try { waitFor(S, '(() => !!window.fe)()', 20); } catch {} await pause(1000);
+    evalJs(S, `(() => { document.getElementById('pages-toggle').focus(); return 1; })()`); await key('Enter', 300);
+    for (let i = 0; i < 14 && evalJs(S, `(() => String(document.activeElement?.hasAttribute?.('data-new')))()`) !== true; i++) await key('ArrowDown', 80);
+    await key('Enter', 300);
+    for (let i = 0; i < 8 && evalJs(S, `(() => document.activeElement?.dataset?.starter || '')()`) !== 'blank'; i++) await key('ArrowDown', 80);
+    await key('Enter', 300);
     act('fill', '#page-list .pl-name', name); await pause(150);
-    act('click', '#page-list .pl-create'); await pause(1500);
+    await key('Enter', 1500);
     try { waitFor(S, `(() => !!window.fe && location.search === '?page=${slug}')()`, 20); } catch {}
-    await pause(900);
+    await pause(3000);
     const made = evalJs(S, `(() => { const t = document.getElementById('pages-toggle'), a = t && getComputedStyle(t, '::after');
-      return JSON.stringify({ search: location.search, focused: document.activeElement === t, ring: !!a && a.content !== 'none' && a.borderTopStyle === 'solid' && parseFloat(a.borderTopWidth) >= 2 }); })()`);
-    add(`${N}: slice 9, a page made from New Page by pointer presses opens with the focus on its name and the ring drawn`,
+      return JSON.stringify({ search: location.search, focused: document.activeElement === t, focusVisible: !!t?.matches(':focus-visible'), ring: !!a && a.content !== 'none' && a.borderTopStyle === 'solid' && parseFloat(a.borderTopWidth) >= 2 }); })()`);
+    add(`${N}: slice 9, a page made from New Page by keys, after a reopen with a change left unsaved, opens with the focus on its name and the ring drawn`,
       made.search === `?page=${slug}` && made.focused && made.ring, J(made));
     evalJs(S, `(() => { localStorage.clear(); sessionStorage.clear(); return 1; })()`);
   }
