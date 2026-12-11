@@ -58,19 +58,23 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
     shot('save-full');
 
     // By keys: Dismiss is a Tab stop (Shift+Tab leaves it, Tab comes back), Enter hides the line and the focus goes back.
-    read(`document.querySelector('.fail-line button').focus()`);
-    press('Shift+Tab');
-    await pause(100);
-    const before = read(`document.activeElement?.id || document.activeElement?.className || document.activeElement?.tagName`);
-    press('Tab');
-    await pause(100);
-    const reached = read(`!!document.activeElement?.matches?.('.fail-line button') && document.activeElement.matches(':focus-visible') && getComputedStyle(document.activeElement).outlineStyle !== 'none'`);
-    press('Enter');
-    await pause(150);
-    const after = look();
-    const back = read(`document.activeElement?.id || document.activeElement?.className || document.activeElement?.tagName`);
+    // With no line (main before this), the row fails and the walk goes on.
+    const keys = { line: full.shown };
+    if (full.shown) {
+      read(`document.querySelector('.fail-line button').focus()`);
+      press('Shift+Tab');
+      await pause(100);
+      keys.before = read(`document.activeElement?.id || document.activeElement?.className || document.activeElement?.tagName`);
+      press('Tab');
+      await pause(100);
+      keys.reached = read(`!!document.activeElement?.matches?.('.fail-line button') && document.activeElement.matches(':focus-visible') && getComputedStyle(document.activeElement).outlineStyle !== 'none'`);
+      press('Enter');
+      await pause(150);
+      keys.after = look().shown;
+      keys.back = read(`document.activeElement?.id || document.activeElement?.className || document.activeElement?.tagName`);
+    }
     add(`${N}: Dismiss is reached by Tab with a ring, Enter hides the line and gives the focus back`,
-      reached && !after.shown && back === before && back !== 'BODY', JSON.stringify({ reached, after: after.shown, before, back }));
+      keys.line && keys.reached && keys.after === false && keys.back === keys.before && keys.back !== 'BODY', JSON.stringify(keys));
 
     // A non-picture file for an Image: the Block Editor's Add an Image takes a .txt.
     open();
@@ -99,7 +103,7 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
     try { waitFor(S, `() => !fe.model.sections[0].blocks[0].empty`, 15); } catch {}
     await pause(300);
     const took = look();
-    add(`${N}: a picture taken after it hides the line`, !took.shown && read(`!fe.model.sections[0].blocks[0].empty`), JSON.stringify(took));
+    add(`${N}: a picture taken after it hides the line`, pic.shown && !took.shown && read(`!fe.model.sections[0].blocks[0].empty`), JSON.stringify({ before: pic.shown, after: took.shown }));
     press('Escape');
   }
 };

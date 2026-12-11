@@ -8442,7 +8442,7 @@ function alignGroup(kind) {
 function distributeGroup(axis) {
   const L = [sel.bid, ...(sel.more || [])].map((id) => lay(B(sel.sid, id)));
   const r = distributeAreas(L.map((l) => l.area), axis);
-  if (!r.areas) { note(`Distribute ${axis === 'v' ? 'Vertically' : 'Horizontally'}: ${r.why}`); updateUi(); return; }
+  if (!r.areas) { fail(`Distribute ${axis === 'v' ? 'Vertically' : 'Horizontally'}: ${r.why}`); updateUi(); return; }
   L.forEach((l, k) => { l.area = r.areas[k]; });
   growRows(S(sel.sid));
 }
@@ -9962,7 +9962,7 @@ siteStyles.addEventListener('click', (e) => {
   // A padlock keeps its colour through Shuffle (palette-locks.js); a lock is panel state, so it adds no undo step.
   const lock = e.target.closest('[data-pal-lock]');
   if (lock) { pal.locks = toggleLock(pal.locks, lock.dataset.palLock); renderSsPanel(); return; }
-  if (e.target.closest('[data-pal-shuffle]')) { const p = lockedShuffle(palette(), Math.random, e.shiftKey ? [...pal.locks, 'accent'] : pal.locks); if (p) setPalette(p, 'Shuffle palette'); else note('No readable palette fits the locked colours'); return; }
+  if (e.target.closest('[data-pal-shuffle]')) { const p = lockedShuffle(palette(), Math.random, e.shiftKey ? [...pal.locks, 'accent'] : pal.locks); if (p) setPalette(p, 'Shuffle palette'); else fail('No readable palette fits the locked colours'); return; }
   const fromImg = e.target.closest('[data-pal-img]');
   if (fromImg) { setPalette(pal.image.rows[Number(fromImg.dataset.palImg)], fromImg.getAttribute('aria-label')); return; }
   // The eyedropper sets the swatch selected at the press, one undo step, as a typed hex does; a cancelled pick changes nothing.
@@ -11410,7 +11410,7 @@ function rowsAct(sid, act, row, n) {
   if (act === 'sm-row-in') { areas = insertRows(s.blocks, row, n, bp); by = n; label = n > 1 ? `Inserted ${n} rows at row ${row}` : `Inserted a row at row ${row}`; }
   else if (act === 'sm-row-out') {
     const out = removeRow(s.blocks, row, bp);
-    if (out.blocker) { note(`${tileName(out.blocker)} sits in row ${row}`); updateUi(); return; }
+    if (out.blocker) { fail(`${tileName(out.blocker)} sits in row ${row}`); updateUi(); return; }
     areas = out.areas; by = -1; label = `Removed row ${row}`;
   } else {
     const out = removeEmptyRows(s.blocks, s.rows[bp], bp);
