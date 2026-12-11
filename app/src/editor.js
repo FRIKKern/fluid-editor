@@ -109,6 +109,7 @@ import { bindLayersWalk } from './layers-walk.js';
 import { convert, convertTargets, convertMenuHtml } from './convert-block.js';
 import { addBlockMenuHtml, addTileNames, layersPanelHtml, contextMenuHtml, arrangeMenuHtml, copyPropsMenuHtml, pastePropsMenuHtml, buttonStyleMenuHtml, keepLayersFocus, NO_PROPERTIES } from './menus.js';
 import { textBarHtml, textBarPosition } from './text-bar.js';
+import './text-bar-fit.js'; // a text bar wider than its stage keeps one row and a More button (ours)
 import { toggleStates, syncToggles } from './text-toggles.js';
 import { blockCountHtml } from './text-count.js';
 import { currentList, setListMarker, setListAccent, listMarkerCss } from './list-markers.js';
