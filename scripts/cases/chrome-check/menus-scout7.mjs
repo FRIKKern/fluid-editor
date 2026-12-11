@@ -4,7 +4,8 @@
 //   slice 1   Restore or Discard on the reopened-draft bar, by Tab and Enter, leaves the focus on Save when Save is shown
 //             and can be pressed (after Restore), else on the Pages button (after Discard), never on <body> (draft-keep.js).
 //   slice 4   Page Settings refuses a Title another listed page has ("About"), with Rename Page's words under Title, the
-//             dialog kept open with the focus in Title and the page's name unchanged; a free Title then saves
+//             dialog kept open with the focus in Title and the page's name unchanged; emptied, train 4's "A page needs a
+//             name" still comes; a free Title then saves
 //             (page-settings.js close, nameTaken and takenNote in page-list.js).
 //   slice 12  With the block menu opened by a right press, ArrowDown (ArrowUp) moves the focus to its first (last) item and
 //             moves no block; ArrowLeft and ArrowRight with the focus outside the open menu move no block; Escape then gives
@@ -84,14 +85,18 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
     await key('Enter', 400);
     const refused = evalJs(S, DIALOG);
     snap(`s4-${w}-refused`);
-    // A free Title still saves, with the focus back on the Pages button.
+    // Emptied, train 4's own words still come; then a free Title saves, with the focus back on the Pages button.
+    evalJs(S, `(() => { document.querySelector('.page-settings .ps-title')?.select(); return 1; })()`);
+    await key('Backspace', 60); await key('Enter', 300);
+    const emptied = evalJs(S, DIALOG);
+    snap(`s4-${w}-emptied`);
     evalJs(S, `(() => { document.querySelector('.page-settings .ps-title')?.select(); return 1; })()`);
     for (const k of ['Shift+O', 'u', 'r', 'Space', 's', 't', 'o', 'r', 'y']) await key(k, 40);
     await key('Enter', 400);
     const saved = evalJs(S, DIALOG);
-    add(`${N}: slice 4, Page Settings refuses a Title another page has ("About") with "There is already a page called About", the dialog open, the focus in Title, the name unchanged; a free Title then saves`,
+    add(`${N}: slice 4, Page Settings refuses a Title another page has ("About") with "There is already a page called About", the dialog open, the focus in Title, the name unchanged; emptied it says "A page needs a name"; a free Title then saves`,
       opened.open && opened.inTitle && refused.open && refused.inTitle && refused.value === 'About' && refused.invalid === 'true' && refused.note === 'There is already a page called About'
-        && refused.title === before && !saved.open && saved.title === 'Our story' && saved.focus === 'pages-toggle', J({ before, opened, refused, saved }));
+        && refused.title === before && emptied.open && emptied.inTitle && emptied.value === '' && emptied.note === 'A page needs a name' && emptied.title === before && !saved.open && saved.title === 'Our story' && saved.focus === 'pages-toggle', J({ before, opened, refused, emptied, saved }));
 
     // Slice 12: a real right press on a block of the first section; then the arrows.
     goto(S, `${BASE}/index.html?replay`); waitFor(S, '(() => !!window.fe && !!document.getElementById("site-frame")?.contentDocument?.querySelector(".fe-block"))()', 20); fresh();
@@ -116,8 +121,11 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
       await pause(300);
       await rightPress();
       start = evalJs(S, MENU(target.bid));
-      await key('ArrowRight', 120); await key('ArrowLeft', 120);
-      sides = evalJs(S, MENU(target.bid));
+      // Each side key read on its own: on train 4 ArrowRight then ArrowLeft moved the block there and back.
+      await key('ArrowRight', 120);
+      const right = evalJs(S, MENU(target.bid));
+      await key('ArrowLeft', 120); await key('ArrowLeft', 120);
+      sides = { ...evalJs(S, MENU(target.bid)), afterRight: right.area, rightOpen: right.open, rightInMenu: right.inMenu };
       await key('ArrowDown', 200);
       first = evalJs(S, MENU(target.bid));
       snap(`s12-${w}-arrowdown`);
@@ -134,7 +142,7 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
       !!target && start.open && !start.inMenu && first.open && first.inMenu && first.at === 0 && first.area === start.area && round.open && round.inMenu && round.at === 5 % round.n && round.area === start.area,
       J({ target, start, first, round }));
     add(`${N}: slice 12, ArrowLeft and ArrowRight with the block menu open and the focus outside it move no block, and the menu stays open`,
-      !!target && start.open && sides.open && !sides.inMenu && sides.area === start.area, J({ target, start, sides }));
+      !!target && start.open && sides.rightOpen && !sides.rightInMenu && sides.afterRight === start.area && sides.open && !sides.inMenu && sides.area === start.area, J({ target, start, sides }));
     add(`${N}: slice 12, after a right press, ArrowUp moves the focus to the menu's last item; Escape after the arrows gives the focus back to the block`,
       !!target && last.open && last.inMenu && last.at === last.n - 1 && last.area === start.area && !esc.open && esc.block === target.bid, J({ target, last, esc }));
 
