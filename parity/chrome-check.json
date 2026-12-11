@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1424,
-  "total": 1424,
+  "pass": 1478,
+  "total": 1478,
   "results": [
     {
       "name": "text",
@@ -5307,6 +5307,222 @@
     },
     {
       "name": "text bar 1440: a real press on Link opens the link editor",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 390, left heading: the bar shows wholly inside the window and the stage",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 390, left heading: the bar is off the words being written",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 390, left heading: the style label Heading 2 is on one line",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 390, left heading: the bar keeps its place, or slides left only as far as it must",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 390, left heading: Alt+F10 and ArrowRight reach each tool that shows, each inside the window",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 390, left heading: a pointer reaches every tool",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 390, middle heading: the bar shows wholly inside the window and the stage",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 390, middle heading: the bar is off the words being written",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 390, middle heading: the style label Heading 2 is on one line",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 390, middle heading: the bar keeps its place, or slides left only as far as it must",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 390, middle heading: Alt+F10 and ArrowRight reach each tool that shows, each inside the window",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 390, middle heading: a pointer reaches every tool",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 390, right heading: the bar shows wholly inside the window and the stage",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 390, right heading: the bar is off the words being written",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 390, right heading: the style label Heading 2 is on one line",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 390, right heading: the bar keeps its place, or slides left only as far as it must",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 390, right heading: Alt+F10 and ArrowRight reach each tool that shows, each inside the window",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 390, right heading: a pointer reaches every tool",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1024, left heading: the bar shows wholly inside the window and the stage",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1024, left heading: the bar is off the words being written",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1024, left heading: the style label Heading 2 is on one line",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1024, left heading: the bar keeps its place, or slides left only as far as it must",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1024, left heading: Alt+F10 and ArrowRight reach each tool that shows, each inside the window",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1024, left heading: a pointer reaches every tool",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1024, middle heading: the bar shows wholly inside the window and the stage",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1024, middle heading: the bar is off the words being written",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1024, middle heading: the style label Heading 2 is on one line",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1024, middle heading: the bar keeps its place, or slides left only as far as it must",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1024, middle heading: Alt+F10 and ArrowRight reach each tool that shows, each inside the window",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1024, middle heading: a pointer reaches every tool",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1024, right heading: the bar shows wholly inside the window and the stage",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1024, right heading: the bar is off the words being written",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1024, right heading: the style label Heading 2 is on one line",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1024, right heading: the bar keeps its place, or slides left only as far as it must",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1024, right heading: Alt+F10 and ArrowRight reach each tool that shows, each inside the window",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1024, right heading: a pointer reaches every tool",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1440, left heading: the bar shows wholly inside the window and the stage",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1440, left heading: the bar is off the words being written",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1440, left heading: the style label Heading 2 is on one line",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1440, left heading: the bar keeps its place, or slides left only as far as it must",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1440, left heading: Alt+F10 and ArrowRight reach each tool that shows, each inside the window",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1440, left heading: a pointer reaches every tool",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1440, middle heading: the bar shows wholly inside the window and the stage",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1440, middle heading: the bar is off the words being written",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1440, middle heading: the style label Heading 2 is on one line",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1440, middle heading: the bar keeps its place, or slides left only as far as it must",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1440, middle heading: Alt+F10 and ArrowRight reach each tool that shows, each inside the window",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1440, middle heading: a pointer reaches every tool",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1440, right heading: the bar shows wholly inside the window and the stage",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1440, right heading: the bar is off the words being written",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1440, right heading: the style label Heading 2 is on one line",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1440, right heading: the bar keeps its place, or slides left only as far as it must",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1440, right heading: Alt+F10 and ArrowRight reach each tool that shows, each inside the window",
+      "same": true
+    },
+    {
+      "name": "text bar slides left 1440, right heading: a pointer reaches every tool",
       "same": true
     },
     {
