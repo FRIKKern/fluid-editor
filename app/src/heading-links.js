@@ -3,7 +3,9 @@
 // reaches it), named 'Copy link to <heading>'. A press copies this page's address ending #our-team and says 'Link copied'
 // for 2 s; the address bar stays as it was. Opened with such an address, the page scrolls to the heading below a fixed
 // header. The site header, footer, accordion titles, the canvas and Preview get no button; print leaves it out.
-// The button is absolutely placed where it would sit after the words, so it never wraps a heading onto a new line.
+// The button is absolutely placed where it would sit after the words, so it never wraps a heading onto a new line. One that
+// would end past the window's right edge (a phone) hangs at 0.45 size left of the heading's first line instead
+// (fe-hlink-in), still absolutely placed, so no heading moves; with no room there either it stays after the words.
 // page-a11y.js appends HEADING_LINKS_SCRIPT, so the functions are written into the page as text: they import nothing.
 
 // A heading's id from its words, one not in taken (which then holds it): lower case, marks dropped, spaces as '-'.
@@ -54,6 +56,7 @@ export function bindHeadingLinks(doc, headingSlug, anchorHeadings) {
   const style = doc.createElement('style');
   style.textContent = '.fe-hlink{position:absolute;margin-left:.35em;padding:0 .2em;border:0;background:none;color:inherit;font:inherit;'
     + 'line-height:inherit;cursor:pointer;opacity:0;transition:opacity .15s}'
+    + '.fe-hlink-h:has(>.fe-hlink-in){position:relative}.fe-hlink.fe-hlink-in{right:100%;top:0;margin:0;padding:0 .1em;font-size:.45em;line-height:2.67}'
     + '.fe-hlink::after{content:"#"}'
     + '.fe-hlink-h:hover .fe-hlink,.fe-hlink:focus,.fe-hlink:focus-visible{opacity:.6}.fe-hlink:hover{opacity:1}'
     + '.fe-hlink:focus-visible{outline:2px solid currentColor;outline-offset:2px}'
@@ -105,6 +108,13 @@ export function bindHeadingLinks(doc, headingSlug, anchorHeadings) {
       });
       h.append(b);
     }
+    // A '#' past the window's right edge hangs left of its heading instead, inside the window; where the heading has no
+    // room at its left it goes back. All are put back first and read in one pass, so a wider window takes each back.
+    const all = [...doc.querySelectorAll('.fe-hlink')], edge = doc.documentElement.clientWidth;
+    for (const b of all) b.classList.remove('fe-hlink-in');
+    const past = all.filter((b) => b.getBoundingClientRect().right > edge + 0.5);
+    for (const b of past) b.classList.add('fe-hlink-in');
+    for (const b of past) if (b.getBoundingClientRect().left < -0.5) b.classList.remove('fe-hlink-in');
     // The ids are new, so the browser found nothing at the address's # when the page opened: go there now.
     if (jumped || !win.location.hash) return;
     let want = '';

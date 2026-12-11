@@ -4,12 +4,14 @@
 // closes both and gives the focus back to the block; so does an item's action, if the block is still there. Home and End focus
 // the first and last item that is on; a typed letter the next one on whose name starts with it, going round. Tab and
 // Shift+Tab close both too, as the Outline menu does, and the browser's own Tab move goes on from there. A right press
-// opens the menu as before, the focus where it was. Not read on the oracle.
+// opens the menu as before, the focus where it was; then the first ArrowDown (ArrowUp) moves the focus to its first (last)
+// item that is on, as Shift+F10 does, and Escape gives it back to the block. While the menu is open no arrow key with the
+// focus outside it moves a block (scout 7: 25 ArrowDowns moved the block under it 25 rows). Not read on the oracle.
 const items = (m) => [...m.querySelectorAll('[role="menuitem"]')].filter((b) => !b.disabled);
 const isMenuKey = (e) => e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey);
 
 export function blockMenuKeys({ menu, sub, openSub }) {
-  let byKey = false, hold = false, back = null;
+  let byKey = false, hold = false, back = null, block = null, drawn = null;
   const giveBack = () => {
     const b = back?.();
     back = null;
@@ -63,11 +65,28 @@ export function blockMenuKeys({ menu, sub, openSub }) {
       const letGo = (e) => { if (hold && (e.key === 'F10' || e.key === 'ContextMenu')) setTimeout(() => { hold = false; }); };
       for (const d of [doc, menu.ownerDocument]) d.addEventListener('keyup', letGo, true);
       doc.addEventListener('pointerdown', () => { hold = false; }, true);
+      // An arrow with the menu open and the focus outside both menus (on the block or the canvas after a right press) is
+      // the menu's: ArrowDown and ArrowUp go into it, ArrowLeft and ArrowRight do nothing. Before the editor's own keys.
+      const into = (e) => {
+        if (menu.hidden || !e.key.startsWith('Arrow')) return;
+        const at = e.target?.ownerDocument?.activeElement ?? e.target;
+        if (menu.contains(at) || sub.contains(at)) return;
+        e.preventDefault(); e.stopPropagation();
+        if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+        const list = items(menu);
+        if (!list.length) return;
+        // The block is the menu's only while the menu drawn for it is: the section menu and the list of blocks under the
+        // pointer (pick-under.js) draw their own rows in the same element, with no block.
+        back = drawn && menu.firstElementChild === drawn ? block : null;
+        (e.key === 'ArrowDown' ? list[0] : list.at(-1)).focus({ preventScroll: true });
+      };
+      for (const d of new Set([doc, menu.ownerDocument])) d.addEventListener('keydown', into, true);
       doc.addEventListener('contextmenu', (e) => { if (hold && e.isTrusted) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
     },
     // The menu has opened on a block; block() finds that block again, as a redraw may have replaced it.
-    opened(block) {
-      back = byKey ? block : null;
+    opened(found) {
+      block = found; drawn = menu.firstElementChild;
+      back = byKey ? found : null;
       if (!back) return;
       items(menu)[0]?.focus({ preventScroll: true });
     },
