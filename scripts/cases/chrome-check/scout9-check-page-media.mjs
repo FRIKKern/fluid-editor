@@ -16,7 +16,7 @@ const READ = `(() => { const p = document.getElementById('page-check'), a = docu
     focus: a?.closest?.('.page-check-row') ? a.querySelector('.page-check-what')?.textContent : a?.closest?.('#block-panel') ? (a.getAttribute('data-content') || a.getAttribute('data-video-act')) : a?.className || a?.tagName,
     sel: fe.sel?.bid ?? null, tab: document.querySelector('#block-panel [data-btab][aria-selected="true"], #block-panel [data-btab].is-on')?.dataset.btab ?? null, top, seen }); })()`;
 
-export default async ({ S, evalJs, waitFor, viewport, pause, browser, cleanStart, goto, add, PORT }) => {
+export default async ({ S, evalJs, waitFor, viewport, pause, browser, cleanStart, goto, add, PORT, shot = () => {} }) => {
   const BASE = `http://127.0.0.1:${PORT}`;
   const J = (x) => (typeof x === 'string' ? JSON.parse(x) : x);
   for (const [w, h] of [[1440, 900], [390, 844], [320, 640]]) {
@@ -39,6 +39,7 @@ export default async ({ S, evalJs, waitFor, viewport, pause, browser, cleanStart
       return J(evalJs(S, READ));
     };
     const listed = await open();
+    shot(`checkpage-${w}-list`);
     const mine = ROWS.map(([what]) => listed.rows.find(([x]) => x === what));
     const places = mine.map((r) => r?.[1]?.replace(/^\w+ in /, ''));
     row('Check Page lists the four rows, each naming its block and a section of its own',
@@ -51,6 +52,7 @@ export default async ({ S, evalJs, waitFor, viewport, pause, browser, cleanStart
       const on = J(evalJs(S, READ)).focus;
       browser(S, 'press', 'Enter'); await pause(700);
       const fixed = J(evalJs(S, READ));
+      if (kind === 'Map') shot(`checkpage-${w}-map-enter`);
       row(`Enter on "${what}" selects the ${kind} and focuses its ${field} field, in view and on top${w < 768 ? ', Check Page closed' : ''}`,
         at >= 0 && on === what && fixed.sel === ids[key] && fixed.focus === field && fixed.top && fixed.seen && (w >= 768 || !fixed.open), { at, on, ids, fixed });
     }
