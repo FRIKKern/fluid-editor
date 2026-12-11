@@ -1185,6 +1185,40 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
   add('reading progress: the rows read Off, Accent and 3', rpRows.includes('[readingProgress.on|Reading progress|Off]') && rpRows.includes('[readingProgress.color|Colour|Accent]') && rpRows.includes('[readingProgress.height|Height|3]'), rpRows);
 }
 
+// The focus when Site Styles opens and closes from the keys (ours; scout 4 found it left behind at 1440, so Tab walked the page
+// and its section chrome, about 25 stops, before it reached the panel). Real key presses from the top bar's Site Styles button:
+// at 1440 by 900 Enter opens the side panel with the focus on its first control, Close, with a ring; Tab stays in the panel;
+// Close by Enter shuts it with the focus back on the button, with its ring. A pointer press leaves the focus where it was. At
+// 390 by 844 the sheet does the same with Done (ss-sheet.js).
+for (const [w, h] of [[1440, 900], [390, 844]]) {
+  const N = `focus by keys ${w}`, wide = w >= 768;
+  viewport(S, w, h); goto(S, `${BASE}/index.html`); await pause(1500);
+  const where = () => evalJs(S, `(() => { const a = document.activeElement, P = document.getElementById('site-styles');
+    return JSON.stringify({ open: !P.hidden, focus: a === document.body ? 'body' : a?.id === 'site-styles-toggle' ? 'toggle' : a?.matches?.('[data-ss="close"]') ? (a.classList.contains('ss-done') ? 'done' : 'close') : P.contains(a) ? 'in panel' : (a?.id || a?.className || a?.tagName || ''), ring: !!a && a !== document.body && a.matches(':focus-visible') }); })()`);
+  // Shift+Tab from the control after it in the bar puts a keyboard focus on the button.
+  evalJs(S, `(() => { const t = document.getElementById('site-styles-toggle'), all = [...document.querySelectorAll('#top-bar button:not([disabled]), #top-bar a[href]')].filter((e) => e.getClientRects().length); (all[all.indexOf(t) + 1] || t).focus(); return 'true'; })()`);
+  if (where().focus !== 'toggle') { browser(S, 'press', 'Shift+Tab'); await pause(150); }
+  const before = where();
+  browser(S, 'press', 'Enter'); await pause(400);
+  const opened = where();
+  browser(S, 'press', 'Tab'); await pause(150);
+  const tabbed = where();
+  browser(S, 'press', 'Shift+Tab'); await pause(150);
+  browser(S, 'press', 'Enter'); await pause(400);
+  const closed = where();
+  const first = wide ? 'close' : 'done';
+  add(`${N}: Enter on Site Styles opens it with the focus on its ${wide ? 'Close' : 'Done'}, with a ring`, before.focus === 'toggle' && opened.open && opened.focus === first && opened.ring, JSON.stringify({ before, opened }));
+  add(`${N}: Tab from there stays in the panel`, tabbed.open && tabbed.focus === 'in panel', JSON.stringify(tabbed));
+  add(`${N}: ${wide ? 'Close' : 'Done'} by Enter shuts it with the focus back on the button, with its ring`, !closed.open && closed.focus === 'toggle' && closed.ring, JSON.stringify(closed));
+  if (wide) {
+    const c = evalJs(S, `(() => { const r = document.getElementById('site-styles-toggle').getBoundingClientRect(); return JSON.stringify([Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)]); })()`);
+    mouse(S, 'move', ...c); mouse(S, 'down', ...c, { buttons: 1 }); mouse(S, 'up', ...c); await pause(400);
+    const pressed = where();
+    add(`${N}: a pointer press opens it and leaves the focus out of the panel`, pressed.open && pressed.focus !== 'close' && pressed.focus !== 'in panel', JSON.stringify(pressed));
+    mouse(S, 'down', ...c, { buttons: 1 }); mouse(S, 'up', ...c); await pause(300);
+  }
+}
+
 console.log(`Site Styles: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/site-styles-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails }, null, 2)}\n`);
 if (!total || pass !== total) process.exit(1);

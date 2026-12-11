@@ -1,7 +1,9 @@
 // Block-panel lists share their click actions with the keyboard. The opener may be redrawn by a pick.
 const OPENER_ATTRS = ['data-appear', 'data-image-sel', 'data-fx-sel', 'data-acc-menu', 'data-ff-menu'];
 const MAP_STYLE = '[data-shape-act="mapstyle"]';
-const POPUP_OPENERS = [...OPENER_ATTRS.map((attr) => `[${attr}]`), MAP_STYLE, '[data-anim="sel"]'];
+// An Image's Edit menu (Edit with AI, Reshoot, Edit image): its sibling buttons share data-image-act but open no list.
+const IMAGE_EDIT = '[data-image-act="edit"]';
+const POPUP_OPENERS = [...OPENER_ATTRS.map((attr) => `[${attr}]`), MAP_STYLE, IMAGE_EDIT, '[data-anim="sel"]'];
 const OPTION = ':is([role="option"], [role="menuitem"]):not(:disabled, [aria-disabled="true"], [hidden])';
 const isPickKey = (key) => key === 'Enter' || key === ' ';
 const isOpenKey = (key) => isPickKey(key) || key === 'ArrowDown';
@@ -9,6 +11,7 @@ const isOpenKey = (key) => isPickKey(key) || key === 'ArrowDown';
 function openerSelector(button) {
   if (button.dataset.anim === 'sel') return `[data-anim="sel"][data-key="${CSS.escape(button.dataset.key)}"]`;
   if (button.matches(MAP_STYLE)) return MAP_STYLE;
+  if (button.matches(IMAGE_EDIT)) return IMAGE_EDIT;
   const attr = OPENER_ATTRS.find((a) => button.hasAttribute(a));
   return `[${attr}="${CSS.escape(button.getAttribute(attr))}"]`;
 }

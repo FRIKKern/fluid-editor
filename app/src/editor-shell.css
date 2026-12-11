@@ -1152,7 +1152,15 @@ body.is-preview #section-chrome, body.is-preview #block-toolbar, body.is-preview
 .undo-toast-btn:hover { background: #f2f2f2; }
 .as-saved-add.is-renaming:hover { background: #f2f2f2; }
 .as-saved-name { width: 100%; box-sizing: border-box; padding: 2px 6px; border: 1px solid #0e0e0e; border-radius: 3px; background: #fff; color: #0e0e0e; font: 500 14px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; }
-.as-classic { display: block; margin-top: 20px; font-size: 12px; color: #666; }
+.as-classic { display: block; margin: 20px 0 0; font-size: 12px; line-height: 16px; color: #666; }
+/* A category with no templates of ours, and Classic Editor: plain words, not links (ours). Read at full strength, not the
+   faded data-unbuilt look, as they are words to read (WCAG 1.4.3: #767676 and #666 on white are 4.5:1 and 5.7:1). */
+.as-none[data-unbuilt], .as-classic[data-unbuilt] { opacity: 1; }
+.as-none { color: #767676; font-weight: 400; cursor: default; }
+.as-none small { font-size: 12px; line-height: 16px; color: #767676; }
+.as-none small::before { content: '·'; margin-right: 6px; }
+.as-none-note { margin: 16px 0 0; font-size: 12px; line-height: 16px; color: #666; }
+.as-none-pane .as-note { margin-bottom: 12px; }
 .as-terms { display: block; margin-top: 27px; font-size: 12px; color: #666; }
 .as-templates { overflow: hidden; padding-top: 12px; }
 .as-note { margin: 0 0 12px; font-size: 13px; color: #6f6f6f; }
