@@ -1,5 +1,6 @@
 // Check Page (ours, not read on the oracle): the developer menu's Check Page, or Cmd+Alt+K (Ctrl+Alt+K off a Mac), opens
-// a panel listing what a visitor with a screen reader or weak sight trips on: an Image with no alt text, a Button with no
+// a panel listing what a visitor with a screen reader or weak sight trips on: an Image with no picture (a blank box once
+// published), an Image with no alt text, a Button with no
 // words or no address, a link in a Text with no words or no address, a heading level skipped (an H1 then an H3), more than
 // one H1, a link that leads nowhere (check-links.js: a #name not on the page, a site page that does not exist, a
 // malformed mailto: or tel:), a heavy picture, an overlong heading or an empty section (check-weight.js; an empty
@@ -67,6 +68,8 @@ export function pageIssues(model, words, { doc, win, blockEl, pages = pageNames(
     for (const b of ordered(s)) {
       const row = (what, tab = null, field = null) => out.push({ sid: s.id, bid: b.id, what, where, block: kind(b), tab, field });
       const linkRow = (what) => what && row(what, 'Content', '[data-link="open"], [data-link="edit"]');
+      // A template's Image with no picture is a blank box on the published page; its row opens Add an Image.
+      if (b.type === 'image' && (b.empty || !b.src)) row('Image with no picture', 'Content', '[data-image-act="replace"]');
       if (b.type === 'image' && needsAlt(b)) row('Picture without alt text', 'Content', 'input[data-content="alt"]');
       if (b.type === 'image' && !b.lightbox) linkRow(linkIssues(b.href, links));
       if (b.type === 'button') {
@@ -148,7 +151,9 @@ export function bindPageCheck(menu, frame, ed) {
     const left = list.querySelectorAll('.page-check-row');
     (left[Math.min(at, left.length - 1)] || panel.querySelector('.page-check-close')).focus();
   };
-  list.addEventListener('click', (e) => { if (e.target.closest('[data-fix-all]')) { fixHeadings(rows, 0); return; } const f = e.target.closest('[data-fix]'); if (f) { fixHeadings([rows[Number(f.dataset.fix)]], Number(f.dataset.fix)); return; } if (e.target.closest('[data-fill-alt]')) { close(); ed.fillAlt(); return; } const b = e.target.closest('[data-row]'); const r = b && rows[Number(b.dataset.row)]; if (r?.bid) ed.fix(r); else if (r) frame?.contentDocument?.querySelector(`section[data-section-id="${r.sid}"]`)?.scrollIntoView({ block: 'start' }); });
+  // Under 768 px wide the Block Editor opens under this panel, so a row that opens one closes the panel, the focus left on
+  // the field it opened (Cmd+Alt+K opens the list again).
+  list.addEventListener('click', (e) => { if (e.target.closest('[data-fix-all]')) { fixHeadings(rows, 0); return; } const f = e.target.closest('[data-fix]'); if (f) { fixHeadings([rows[Number(f.dataset.fix)]], Number(f.dataset.fix)); return; } if (e.target.closest('[data-fill-alt]')) { close(); ed.fillAlt(); return; } const b = e.target.closest('[data-row]'); const r = b && rows[Number(b.dataset.row)]; if (r?.bid) { ed.fix(r); if (r.tab && innerWidth < 768) panel.hidden = true; } else if (r) frame?.contentDocument?.querySelector(`section[data-section-id="${r.sid}"]`)?.scrollIntoView({ block: 'start' }); });
   panel.addEventListener('keydown', (e) => {
     e.stopPropagation(); // the panel's keys are its own
     if (e.key === 'Escape') { e.preventDefault(); close(); return; }

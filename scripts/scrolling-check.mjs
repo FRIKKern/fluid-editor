@@ -21,6 +21,7 @@ import { belowRows } from './scrolling-below.mjs';
 import { jumpRows, jumpRows2 } from './scrolling-jumps.mjs';
 import { refitRows } from './scrolling-refit.mjs';
 import { layoutRows } from './scrolling-layouts.mjs';
+import { stopRows } from './scrolling-stop.mjs';
 
 if (!process.env.FLUID_SURFACE) throw new Error('set FLUID_SURFACE');
 const S = process.env.FLUID_SURFACE;
@@ -689,6 +690,8 @@ await onPage('The saved page', 'http:');
 const exported = qs(`const { exportHtml } = await import('./src/render.js'); const css = await (await fetch('src/site.css')).text(); return JSON.stringify(URL.createObjectURL(new Blob([exportHtml(JSON.parse(localStorage.getItem(${JSON.stringify(KEY)})), css)], { type: 'text/html' })));`);
 goto(S, exported); await pause(1500);
 await onPage('The exported page', 'blob:');
+// A visitor stops the words by Tab and Space or a press, at 1440 and 390, and reduced motion starts them held: scrolling-stop.mjs.
+await stopRows({ qs, add, pause, mouse, browser, goto, viewport, evalJs, S, BASE, KEY });
 }
 // The cases are counted: a findings change that drops a row must not shrink the check unseen.
 if (asked !== PARTS.length) throw new Error(`${asked} of ${PARTS.length} parts asked: each part in PARTS needs its part() call`);
@@ -700,7 +703,7 @@ if (shard) {
   console.log(`\n${pass}/${total} match in shard ${name} (${ran.join(', ') || 'no parts'})`);
   process.exit(pass === total && total > 0 ? 0 : 1);
 }
-const CASES = 2007;
+const CASES = 2017;
 writeFileSync(new URL('../parity/scrolling-check.json', import.meta.url), `${JSON.stringify({ check, pass, total, results }, null, 1)}\n`);
 console.log(`\n${pass}/${total} match${total === CASES ? '' : ` (expected ${CASES} cases)`}`);
 process.exit(pass === total && total === CASES ? 0 : 1);
