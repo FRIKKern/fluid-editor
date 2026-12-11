@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startChrome, stopOwnedChrome, chromeUp, profileDir } from './lib/chrome.mjs';
 import { stopChrome } from './lib/chrome-process.mjs';
-import { assertBrowserAllowed, NO_BROWSER_MARKER } from './lib/no-browser.mjs';
+import { assertBrowserAllowed, NO_BROWSER_MARKER, NO_BROWSER_MARKERS, NO_BROWSER_MESSAGE } from './lib/no-browser.mjs';
 
 // A free port for each run: `npm run check` runs in every lane, and two runs on one port see each other's stand-in as up.
 const freePort = () => new Promise((r) => { const q = createServer().listen(0, '127.0.0.1', () => { const { port: n } = q.address(); q.close(() => r(n)); }); });
@@ -38,8 +38,20 @@ let guardError;
 try { assertBrowserAllowed(marker); } catch (e) { guardError = e; }
 is('the guard refuses when the marker exists, naming mac-run.sh', refused(guardError));
 is('and returns when it is absent', assertBrowserAllowed(join(dir, 'absent')) === undefined);
+// Two markers: the machine-wide one first (CI runners with their own HOME), then the home one.
+const shared = fake('shared-no-browser', ''), home = fake('home-no-browser', ''), absent = join(dir, 'absent');
+const refusal = (markers) => { try { assertBrowserAllowed(markers); } catch (e) { return e; } };
+const sharedError = refusal([shared, home]);
+is('the machine-wide marker is checked first and named', refused(sharedError) && sharedError.marker === shared && sharedError.message.includes(shared));
+const homeError = refusal([absent, home]);
+is('only the home marker still refuses', refused(homeError) && homeError.marker === home);
+is('neither marker lets the start go on', refusal([absent, join(dir, 'absent-too')]) === undefined);
 const realExists = fs.existsSync;
-fs.existsSync = (p) => p === NO_BROWSER_MARKER || realExists(p);
+// The defaults: the machine-wide marker hidden, the home one present, so the message names ~/.config as before.
+fs.existsSync = (p) => (NO_BROWSER_MARKERS.includes(p) ? p === NO_BROWSER_MARKER : realExists(p));
+syncBuiltinESMExports();
+const defaultError = refusal();
+is('the home marker alone refuses with the message as before', refused(defaultError) && defaultError.marker === NO_BROWSER_MARKER && defaultError.message === NO_BROWSER_MESSAGE);
 syncBuiltinESMExports();
 process.env.CHROME = fake('ran', `#!/bin/sh\ntouch ${JSON.stringify(join(dir, 'ran-file'))}\nexec sleep 60\n`);
 let startError;
@@ -54,8 +66,8 @@ const scriptFiles = execFileSync('git', ['ls-files', 'scripts/*.mjs', 'scripts/*
 const launchers = scriptFiles.filter((f) => LAUNCH.test(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')));
 const unguarded = launchers.filter((f) => !/assertBrowserAllowed\(|startChrome\(/.test(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')));
 is(`every launcher calls the guard (${unguarded.join(', ') || 'none missing'})`, launchers.includes('scripts/lib/chrome.mjs') && !unguarded.length);
-// On the marked machine itself the real launcher refuses too, and the start and teardown cases below run on CI.
-if (realExists(NO_BROWSER_MARKER)) {
+// On a marked machine (either marker) the real launcher refuses too, and the start and teardown cases below run on CI.
+if (NO_BROWSER_MARKERS.some((m) => realExists(m))) {
   const real = spawnSync(process.execPath, [fileURLToPath(new URL('headless.mjs', import.meta.url)), '--', 'true'], {
     encoding: 'utf8', timeout: 30_000, killSignal: 'SIGKILL', env: { ...process.env, CDP_PORT: String(port) },
   });
