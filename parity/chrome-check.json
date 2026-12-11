@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1279,
-  "total": 1279,
+  "pass": 1291,
+  "total": 1291,
   "results": [
     {
       "name": "text",
@@ -3786,7 +3786,7 @@
       "same": true
     },
     {
-      "name": "Export: Whole site by keyboard closes the dialog and shows \"Saved your-site-title.zip · 6 pages, llms.txt, sitemap\" in a status line, the focus back on Pages",
+      "name": "Export: Whole site by keyboard closes the dialog and shows \"Saved your-site-title.zip · 6 pages\" and \"a page list for search engines\" in a status line, no file names, the focus back on Pages",
       "same": true
     },
     {
@@ -3886,7 +3886,7 @@
       "same": true
     },
     {
-      "name": "export made pages (1440): the result names what the zip holds, and the made pages are Published",
+      "name": "export made pages (1440): the result names what the zip holds and that the made pages are Published, in plain words",
       "same": true
     },
     {
@@ -3938,7 +3938,7 @@
       "same": true
     },
     {
-      "name": "export made pages (390): the result names what the zip holds, and the made pages are Published",
+      "name": "export made pages (390): the result names what the zip holds and that the made pages are Published, in plain words",
       "same": true
     },
     {
@@ -3947,6 +3947,54 @@
     },
     {
       "name": "export made pages (390): a published made page's status line reads Page · Published",
+      "same": true
+    },
+    {
+      "name": "export unsaved made page (1440): with unsaved changes the dialog says Export site saves them first, only with Publish and include",
+      "same": true
+    },
+    {
+      "name": "export unsaved made page (1440): Export without them saves nothing and publishes nothing: the page stays unsaved and Not Published",
+      "same": true
+    },
+    {
+      "name": "export unsaved made page (1440): Publish and include saves the page first: Save goes dark and the page is Published",
+      "same": true
+    },
+    {
+      "name": "export unsaved made page (1440): the zip holds the saved version, and the result says it was saved first and is Published",
+      "same": true
+    },
+    {
+      "name": "export unsaved made page (1440): after a reload the page is the version in the zip, Published, with no Restore bar",
+      "same": true
+    },
+    {
+      "name": "export unsaved made page (1440): a save the browser refuses stops the export: no zip, still Not Published, and the result says so",
+      "same": true
+    },
+    {
+      "name": "export unsaved made page (390): with unsaved changes the dialog says Export site saves them first, only with Publish and include",
+      "same": true
+    },
+    {
+      "name": "export unsaved made page (390): Export without them saves nothing and publishes nothing: the page stays unsaved and Not Published",
+      "same": true
+    },
+    {
+      "name": "export unsaved made page (390): Publish and include saves the page first: Save goes dark and the page is Published",
+      "same": true
+    },
+    {
+      "name": "export unsaved made page (390): the zip holds the saved version, and the result says it was saved first and is Published",
+      "same": true
+    },
+    {
+      "name": "export unsaved made page (390): after a reload the page is the version in the zip, Published, with no Restore bar",
+      "same": true
+    },
+    {
+      "name": "export unsaved made page (390): a save the browser refuses stops the export: no zip, still Not Published, and the result says so",
       "same": true
     },
     {
