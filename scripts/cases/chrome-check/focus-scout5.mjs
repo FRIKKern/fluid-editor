@@ -6,7 +6,8 @@
 //   hover grey, so it no longer looks the same as the hovered row.
 // - The link editor: its address field with the focus rings its grey row.
 // - Site Styles: Escape with the focus in the panel closes it and gives the focus back to the Site Styles button, the side
-//   panel (1440) as the sheet (390) already did.
+//   panel (1440) as the sheet (390) already did. Since scout 8 Escape in a level below the top goes back one level first, so
+//   from Fonts > Headings it takes three: to Fonts, to the top, and closed.
 import { BASE } from '../../lib/base.mjs';
 
 export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, cleanStart, add, capture = () => {} }) => {
@@ -173,8 +174,7 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
     const list = read(`({ listOpen: ${listOpen}, listClosed: !document.querySelector('#site-styles .ss-options[role="listbox"]'), panelOpen: !document.getElementById('site-styles').hidden,
       focus: document.activeElement?.dataset?.ssSelect || null })`);
     add(`${N}: Escape in an open list of Site Styles closes only the list`, list.listOpen && list.listClosed && list.panelOpen && list.focus === 'type.h.weight', JSON.stringify(list));
-    press('Escape');
-    await pause(400);
+    for (let i = 0; i < 3; i++) { press('Escape'); await pause(i < 2 ? 250 : 400); } // Headings to Fonts, Fonts to the top, closed
     const esc = read(`(() => { ${RING} const t = document.getElementById('site-styles-toggle');
       const cs = getComputedStyle(t);
       return { closed: document.getElementById('site-styles').hidden, focus: document.activeElement === t, ring: ring(t), outline: cs.outlineStyle + ' ' + cs.outlineWidth, pressed: t.getAttribute('aria-pressed') }; })()`);
