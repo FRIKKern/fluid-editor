@@ -641,7 +641,7 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
 }
 // The Desktop view's tablet widths (ours, tablet-width.js): their names, their landscape, and the chip's list order.
 {
-  for (const [w, want] of [[768, 'Tablet 768'], [834, 'Tablet 834'], [1280, '1280 px'], [0, 'Fit']]) if (deskWidthName(w) !== want) errors.push(`deskWidthName(${w}): want ${want}, got ${deskWidthName(w)}`);
+  for (const [w, want] of [[768, 'Tablet 768'], [834, 'Tablet 834'], [1280, '1280 px'], [0, 'Fit to window']]) if (deskWidthName(w) !== want) errors.push(`deskWidthName(${w}): want ${want}, got ${deskWidthName(w)}`);
   for (const [w, want] of [[768, 1024], [834, 1194], [1280, null]]) if (tabletSideways(w) !== want) errors.push(`tabletSideways(${w}): want ${want}, got ${tabletSideways(w)}`);
   const list = deskWidthListHtml(), at = list.indexOf('>Tablet 768<'), at1024 = list.indexOf('>1024 px<');
   if (at < 0 || at1024 < 0 || at > at1024) errors.push(`the Desktop width list has no 'Tablet 768' before '1024 px': ${list}`);

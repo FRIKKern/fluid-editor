@@ -67,6 +67,15 @@ export function stepNames(stack, n = HISTORY_ROWS, side = 'undo') {
   }
   return out;
 }
+// The menu's left edge: under the button's left, moved left just as far as keeps its right edge MENU_EDGE inside the window
+// (at 390 the box and its This block switch ran past the right edge), never past MENU_EDGE on the left. A menu that fits
+// stays where it was.
+export const MENU_EDGE = 16;
+export function menuLeft(left, width, view) {
+  const room = view - MENU_EDGE - width;
+  return Math.round(left <= room ? left : Math.max(MENU_EDGE, room));
+}
+
 const esc = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 // kept(): how many steps at the foot of the stack came from before a reload (undo-keep.js keptBelow); a thin 'Before reload'
 // divider sits above the first of them when it is listed.
@@ -134,8 +143,9 @@ export function undoHistoryMenu({ button, stack, off, undoSteps, side = 'undo', 
     if (b) { f.style.cssText += ';display:flex;gap:6px;align-items:center'; f.insertAdjacentHTML('beforeend', blockSwitchHtml(thisBlock, b.name)); }
     draw();
     const r = button.getBoundingClientRect();
-    menu.style.left = `${Math.round(r.left)}px`; menu.style.top = `${Math.round(r.bottom + 4)}px`;
+    menu.style.left = '0px'; menu.style.top = `${Math.round(r.bottom + 4)}px`; // measured at its full width, then placed
     menu.hidden = false;
+    menu.style.left = `${menuLeft(r.left, menu.getBoundingClientRect().width, document.documentElement.clientWidth)}px`;
     (rows()[0] || box()).focus();
   };
   const pick = (row) => { if (row.matches('[data-marks]')) { showMarks(sub().hidden); return; } const n = Number(row.dataset.steps); close(true); undoSteps(n); };

@@ -1,5 +1,5 @@
 // The Desktop view's width chip (ours, not read on the oracle): as the phone chip (phone-width.js), a chip above the canvas
-// reads the width it is drawn at and opens a list: Fit (the stage's own width), Tablet 768 and Tablet 834 (tablet-width.js),
+// reads the width it is drawn at and opens a list: Fit to window (the stage's own width), Tablet 768 and Tablet 834 (tablet-width.js),
 // 1024, 1280, 1440 and 1920. A tablet width reads 'Tablet 768', with a note under the chip that the desktop layout is drawn
 // at 768 px; in Preview a Rotate beside the chip turns it to its landscape (1024 or 1194). A pick redraws the
 // canvas at that width, centred on grey, as a window resize would; the page, the undo list and the Mobile view are untouched,

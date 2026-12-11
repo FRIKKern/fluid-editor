@@ -3,9 +3,10 @@
 export const TABLET_WIDTHS = [768, 834];
 const LANDSCAPE = { 768: 1024, 834: 1194 };
 
-// The name the chip and its list give a width: 0 is Fit.
+// The name the chip and its list give a width: 0 is Fit, named for what it fits (scout 5: a bare 'Fit' told a first-time
+// author nothing).
 export function deskWidthName(w) {
-  if (!w) return 'Fit';
+  if (!w) return 'Fit to window';
   return TABLET_WIDTHS.includes(w) ? `Tablet ${w}` : `${w} px`;
 }
 

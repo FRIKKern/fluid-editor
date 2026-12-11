@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1496,
-  "total": 1496,
+  "pass": 1502,
+  "total": 1502,
   "results": [
     {
       "name": "text",
@@ -1242,7 +1242,7 @@
       "same": true
     },
     {
-      "name": "desk width: on Desktop the chip reads 'Fit' over a frame as wide as the stage",
+      "name": "desk width: on Desktop the chip reads 'Fit to window' over a frame as wide as the stage",
       "same": true
     },
     {
@@ -4703,6 +4703,30 @@
     },
     {
       "name": "Preview page link styles Open as primary and Stay as secondary",
+      "same": true
+    },
+    {
+      "name": "undo history at 1440: under the Undo button's left, as before",
+      "same": true
+    },
+    {
+      "name": "panel placeholders, 1440 wide: each reads 4.5:1 or more against its field (WCAG 1.4.3), Search styles, Add Section and the Undo Filter among them",
+      "same": true
+    },
+    {
+      "name": "undo history at 390: its right edge and its This block switch are 16 px or more inside the window",
+      "same": true
+    },
+    {
+      "name": "panel placeholders, 390 wide: each reads 4.5:1 or more against its field (WCAG 1.4.3), Search styles, Add Section and the Undo Filter among them",
+      "same": true
+    },
+    {
+      "name": "phone width chip at 390: names the width the canvas is drawn at",
+      "same": true
+    },
+    {
+      "name": "desktop width chip at 1440: reads 'Fit to window', 24 px tall",
       "same": true
     },
     {

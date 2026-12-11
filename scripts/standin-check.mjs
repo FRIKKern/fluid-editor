@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, drag, mouse, wheel, screenshot, browser, cdp } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
+import { placeholderOk, placeholderRatio } from './lib/placeholder-contrast.mjs';
 import { menuParse, MENU_TEXT, tileHtml } from '../app/src/standin-tiles.js';
 import { imageShapesOf } from '../app/src/image-shapes.js';
 
@@ -324,8 +325,9 @@ viewport(S, 1600, 1400);
   await press('input[data-nl-set="nlReqLast"]');
   const formReq = nlForm();
   await press('#undo'); await press('#undo');
-  // CAP-T12READS-H.json: the requires change nothing on the block; the panel's placeholders are rgb(148, 148, 148).
-  add('Newsletter: Require First and Last Name leave the block as it was; panel placeholders grey 148', JSON.stringify(formWas) === JSON.stringify(formReq) && phColor.length === 3 && phColor.every((c) => c === 'rgb(148, 148, 148)'), JSON.stringify({ phColor, formWas, formReq }));
+  // CAP-T12READS-H.json: the requires change nothing on the block; the panel's placeholders read rgb(148, 148, 148), 3.03:1
+  // on the panel's white. Ours are --muted, 4.5:1 or more (WCAG 1.4.3, an intended difference); the row's name is kept.
+  add('Newsletter: Require First and Last Name leave the block as it was; panel placeholders grey 148', JSON.stringify(formWas) === JSON.stringify(formReq) && phColor.length === 3 && phColor.every((c) => placeholderOk(c, 'rgb(148, 148, 148)')), JSON.stringify({ phColor, ratios: phColor.map((c) => placeholderRatio(c)), formWas, formReq }));
   await press('input[data-nl-set="nlReqFirst"]');
   const req = qs(`const b = fe.model.sections[1].blocks[0]; return JSON.stringify(b.nlReqFirst === true);`);
   await press('#undo');

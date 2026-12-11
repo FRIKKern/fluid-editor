@@ -10,6 +10,7 @@ import { evalJs, goto, viewport, pause, ensureVisible, browser, drag, mouse } fr
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 import { lookJs } from './lib/sample-look.mjs';
+import { placeholderOk, placeholderRatio } from './lib/placeholder-contrast.mjs';
 import { matchOf as jumpOf } from '../app/src/code-look.js';
 import { toggleComment, codeEnter, duplicateLines, deleteLines } from '../app/src/code-keys.js';
 import { codePair, codeUnpair } from '../app/src/code-pairs.js';
@@ -945,7 +946,9 @@ const edEl = lookRead('empty', 'cm-editor')[0];
 add('Editor box and colour', nearBox(emptyLook.box, edEl.box.slice(2)) && emptyLook.bg === edEl.bg, JSON.stringify([emptyLook.box, emptyLook.bg]));
 add('One digit: the numbers\' width', Math.abs(emptyLook.gutter[2] - lookRead('empty', 'cm-gutters')[0].box[2]) < 0.1, emptyLook.gutter[2]);
 add('Number colour', emptyLook.gutterColor === lookRead('empty', 'cm-gutters')[0].color, emptyLook.gutterColor);
-add('Placeholder colour', emptyLook.placeholder === lookRead('empty', 'cm-placeholder')[0].color, emptyLook.placeholder);
+// The oracle's #888 is 3.17:1 on the field's #f2f2f2; ours is --muted, 4.5:1 or more (WCAG 1.4.3, an intended difference).
+const phOracle = lookRead('empty', 'cm-placeholder')[0].color;
+add('Placeholder colour', placeholderOk(emptyLook.placeholder, phOracle, emptyLook.bg), `${emptyLook.placeholder} on ${emptyLook.bg}: ${placeholderRatio(emptyLook.placeholder, emptyLook.bg)}:1 (oracle ${phOracle}, ${placeholderRatio(phOracle, emptyLook.bg)}:1)`);
 add('The empty field has its band', emptyLook.band[3] === 22 && emptyLook.rows.length === 1, JSON.stringify(emptyLook.band));
 await setMd(LOOK_TEXT); await pause(150);
 // Runs of one look, leaving plain letters out: the oracle has an element per word, ours a span per run.

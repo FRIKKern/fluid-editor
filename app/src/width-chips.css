@@ -1,0 +1,4 @@
+/* The width chips over the canvas (phone-width.js, desk-width.js) and the Rotate and Phone order buttons beside them: 24 px
+   tall, the smallest target WCAG 2.5.8 allows (ours; editor-shell.css drew them 20). Read after editor-shell.css. */
+.pw-chip, .pd-rotate, .pw-order { height: 24px; border-radius: 12px; }
+.pw-list { top: 28px; }
