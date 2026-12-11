@@ -1007,18 +1007,25 @@ if (!tintOk) process.exitCode = 1;
 
 // Export HTML and Export Site look the pages over first (export-check.js): a Button to a page the site lacks, a #name
 // the page lacks and a picture the tab no longer holds are named; a link to the About page's 'team' anchor is not. The
-// site as imported, the demo first, is clean.
+// site as imported, the demo first, is clean. A relative address leads nowhere: named, with the page it may mean
+// (bakery for Our Bakery), or as an email without mailto:; the web, mail and phone are not ours to judge.
 const ecSite = [
   { name: null, title: 'Home', model: { sections: [{ id: 'e1', blocks: [
     { id: 'eb', type: 'button', label: 'Book', href: '/pricing' },
     { id: 'et', type: 'text', html: '<p><a href="#nowhere">Jump</a> to <a href="/about#team">the team</a></p>' },
-    { id: 'ei', type: 'image', alt: 'Cat', src: 'blob:x' }] }] } },
+    { id: 'ei', type: 'image', alt: 'Cat', src: 'blob:x' },
+    { id: 'er', type: 'button', label: 'Bread', href: 'bakery' },
+    { id: 'em', type: 'text', html: '<p><a href="hello@bakery.no">Mail</a> <a href="https://x.no">x</a> <a href="mailto:a@b.no">m</a> <a href="tel:1">t</a> <a href="./zzqx">z</a></p>' }] }] } },
   { name: 'about', title: 'About', model: { sections: [{ id: 'a1', anchor: 'team', blocks: [] }] } },
+  { name: 'our-bakery', title: 'Our Bakery', model: { sections: [] } },
 ];
 const ecRows = await exportProblems(ecSite, async (src) => { if (src === 'blob:x') throw new Error('gone'); return { size: 1 }; }, [null]);
 const ecClean = await exportProblems(sitePages().map((p, i) => ({ ...p, model: allPages[i] })), async () => ({ size: 1 }));
-const ecOk = ecRows.length === 3 && ecRows[0].bid === 'eb' && ecRows[0].text.includes('/pricing is not a page of this site')
+const ecOk = ecRows.length === 6 && ecRows[0].bid === 'eb' && ecRows[0].text.includes('/pricing is not a page of this site')
   && ecRows[1].bid === 'et' && ecRows[1].text.includes('#nowhere') && ecRows[2].bid === 'ei' && ecRows[2].text.startsWith('Home, section 1, Image "Cat"')
+  && ecRows[3].bid === 'er' && ecRows[3].text.endsWith('bakery leads nowhere: it is no page of this site and no web address. Did you mean Our Bakery? Pick it in the link editor, or write the whole address with https://')
+  && ecRows[4].bid === 'em' && ecRows[4].text.endsWith('hello@bakery.no leads nowhere: an email address needs mailto: in front. Type it again in the link editor, or pick Email there')
+  && ecRows[5].bid === 'em' && ecRows[5].text.endsWith('./zzqx leads nowhere: it is no page of this site and no web address. Pick a page in the link editor, or write the whole address with https://')
   && ecClean.length === 0;
 console.log(`Export names broken site links, missing anchors and lost pictures first: ${ecOk ? 'yes' : `NO ${JSON.stringify([ecRows, ecClean])}`}`);
 if (!ecOk) process.exitCode = 1;
