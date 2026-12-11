@@ -95,8 +95,11 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
     // Miscellaneous > Back to Top: its own rows, Back focused; Escape back to Miscellaneous with Back to Top's row focused.
     await again('Miscellaneous', 'BackToTop');
     const btt = read('[data-ss-back]');
-    add(`${N}: Miscellaneous > Back to Top shows Back to Top's rows, the focus on Back`,
-      btt.title === 'Back to Top' && ['Back to Top', 'Position'].every((r) => btt.rows.includes(r)) && on(btt), JSON.stringify(btt));
+    // Its rows and words, top to bottom: none starts above the one before it ends.
+    const stack = evalJs(S, `JSON.stringify([...document.querySelectorAll('#site-styles :is(.ss-lead, .ss-sel-row, .ss-slide)')].map((e) => { const q = e.getBoundingClientRect(); return [e.className, Math.round(q.top), Math.round(q.bottom)]; }))`);
+    const over = stack.filter((r, i) => i && r[1] < stack[i - 1][2] - 1);
+    add(`${N}: Miscellaneous > Back to Top shows Back to Top's rows, none over another, the focus on Back`,
+      btt.title === 'Back to Top' && ['Back to Top', 'Position', 'Look', 'Reading progress'].every((r) => btt.rows.includes(r)) && !over.length && on(btt), JSON.stringify({ btt, over }));
     shot('back-to-top');
     await press('Escape');
     const bttUp = read('[data-ss-view="BackToTop"]');
