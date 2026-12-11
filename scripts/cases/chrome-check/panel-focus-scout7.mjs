@@ -158,7 +158,10 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
     open();
     const at = read(`(async () => { const s = fe.model.sections[0], b = s.blocks.find((x) => !x.layout.mobile.hidden && !x.layout.desktop.hidden); fe.select(s.id, b.id); await new Promise((r) => setTimeout(r, 300));
       const f = document.getElementById('site-frame'), el = f.contentDocument.querySelector('.fe-block[data-block-id="' + b.id + '"]'); el.scrollIntoView({ block: 'center' }); await new Promise((r) => setTimeout(r, 200));
-      const q = el.getBoundingClientRect(), o = f.getBoundingClientRect(); return { bid: b.id, x: Math.round(o.left + q.left + Math.min(20, q.width / 2)), y: Math.round(o.top + q.top + Math.min(20, q.height / 2)) }; })()`);
+      const q = el.getBoundingClientRect(), o = f.getBoundingClientRect(); // a point of the block that the frame itself gets (the section's buttons sit over its top corner)
+      for (const [fx, fy] of [[0.5, 0.5], [0.5, 0.75], [0.75, 0.5], [0.25, 0.75]]) { const x = Math.round(o.left + q.left + q.width * fx), y = Math.round(o.top + q.top + q.height * fy);
+        if (document.elementFromPoint(x, y) === f && f.contentDocument.elementFromPoint(x - o.left, y - o.top)?.closest('.fe-block') === el) return { bid: b.id, x, y }; }
+      return { bid: b.id, x: Math.round(o.left + q.left + q.width / 2), y: Math.round(o.top + q.top + q.height / 2) }; })()`);
     mouse(S, 'move', at.x, at.y); mouse(S, 'down', at.x, at.y, { button: 'right' }); mouse(S, 'up', at.x, at.y, { button: 'right' });
     await pause(300);
     const menuOpen = read(`(() => { const m = document.getElementById('context-menu'); const f = document.getElementById('site-frame'), o = f.getBoundingClientRect(), hit = f.contentDocument.elementFromPoint(${at.x} - o.left, ${at.y} - o.top);
