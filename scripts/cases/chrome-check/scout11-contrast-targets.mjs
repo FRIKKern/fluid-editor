@@ -27,7 +27,7 @@ const HIT = `(e) => { if (!e) return null; const r = e.getBoundingClientRect(), 
   let whole = true; for (let x = cx - L + 0.3; x < cx + R; x += 2) for (let y = cy - T + 0.3; y < cy + B; y += 2) if (!on(x, y)) whole = false;
   return { drawn: [r.width, r.height], hit: [L + R, T + B], box: [cx - L, cy - T, cx + R, cy + B].map((v) => Math.round(v * 4) / 4), whole }; }`;
 
-export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browser, cleanStart, add }) => {
+export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browser, cleanStart, add, capture = () => {} }) => {
   const read = (js) => evalJs(S, js);
   const J = JSON.stringify;
   const ratio = (c) => (c ? placeholderRatio(c.fg, c.bg) : 0);
@@ -59,11 +59,13 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
   // Contrast, at 1440.
   await fresh(1440, 900);
   await chrome();
+  capture('1440-add-section');
   const addSection = read(`(() => JSON.stringify((${INK})(document.querySelector('#section-chrome [data-sc="add-section-below"]'))))()`);
   add('scout 11 contrast: the section\'s Add Section words read 4.5:1 or more on their fill', ratio(addSection) >= MIN, J({ ...addSection, ratio: ratio(addSection) }));
 
   browser(S, 'click', '#section-chrome [data-sc="edit"]');
   tryWait(`(() => !!document.querySelector('#section-panel .sp-anchor span')?.offsetWidth)()`);
+  capture('1440-edit-section');
   const hash = read(`(() => JSON.stringify((${INK})(document.querySelector('#section-panel .sp-anchor span'))))()`);
   add('scout 11 contrast: Edit Section\'s anchor "#" reads 4.5:1 or more on its box', ratio(hash) >= MIN, J({ ...hash, ratio: ratio(hash) }));
   await key('Escape', 300);
@@ -84,23 +86,28 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
 
   // The Scale link and the X box's Reset (shown with the X box focused off its default).
   read(`(() => { const l = document.querySelector('#block-panel .sc-link'); l?.closest('.bp-trow')?.scrollIntoView({ block: 'center' }); return 1; })()`); await pause(200);
+  capture('1440-block-design');
   const link = read(`(() => JSON.stringify((${HIT})(document.querySelector('#block-panel .sc-link'))))()`);
   add('scout 11 targets: the Scale link keeps its drawn 14 x 14 and is pressed over 24 x 24 or more',
     !!link && link.drawn.join() === '14,14' && link.hit[0] >= 23.5 && link.hit[1] >= 23.5 && link.whole, J(link));
   const xIn = `document.querySelector('#block-panel .sc-link').closest('.bp-pair').querySelector('.sc-box input')`;
   read(`(() => { const i = ${xIn}; i.focus(); i.select(); return 1; })()`);
-  await key('5', 100); await key('0', 100);
+  await key('5', 100); await key('0', 100); await key('Enter', 300);
+  // The panel draws the Reset from the kept value; the focus back in the X box shows it.
+  read(`(() => { ${xIn}.focus(); return 1; })()`);
   await pause(250);
+  capture('1440-reset-shown');
   const reset = read(`(() => { const i = ${xIn}, rs = i.closest('.sc-box').querySelector('.sc-reset'), l = document.querySelector('#block-panel .sc-link');
     const a = (${HIT})(rs), b = (${HIT})(l); const apart = !!a && !!b && (a.box[2] <= b.box[0] || b.box[2] <= a.box[0] || a.box[3] <= b.box[1] || b.box[3] <= a.box[1]);
     return JSON.stringify({ shown: getComputedStyle(rs).opacity === '1', focus: document.activeElement === i, value: i.value, reset: a, link: b, apart }); })()`);
   add('scout 11 targets: the X box\'s Reset keeps its drawn 16 x 16 and is pressed over 24 x 24 or more, never where the Scale link is',
     reset.shown && reset.focus && reset.reset?.drawn.join() === '16,16' && reset.reset.hit[0] >= 23.5 && reset.reset.hit[1] >= 23.5 && reset.reset.whole
       && reset.link?.hit[0] >= 23.5 && reset.link?.hit[1] >= 23.5 && reset.apart, J(reset));
-  await key('Escape', 200);
+  read(`(() => { document.activeElement?.blur(); return 1; })()`); await pause(150);
 
   // Anchor's Position popup: its X and Y.
   const anchorOpen = await press('#block-panel .bp-anchor', 400);
+  capture('1440-anchor-pop');
   const anchorAxes = read(`(() => JSON.stringify([...document.querySelectorAll('.an-anchor-box .an-axis')].filter((e) => e.getClientRects().length).map((e) => (${INK})(e))))()`)
     .map((c) => ({ ...c, ratio: ratio(c) }));
   add('scout 11 contrast: X and Y in Anchor\'s Position popup read 4.5:1 or more on their fields',
@@ -111,6 +118,7 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
   await fresh(1440, 900);
   await press('#site-styles-toggle', 500);
   await press('#site-styles .ss-card[data-ss-pop="Themes"]', 500);
+  capture('1440-ss-themes-open');
   const card = read(`(() => { const c = document.querySelector('#site-styles .ss-card[data-ss-pop="Themes"]'); return JSON.stringify({ open: c?.getAttribute('aria-expanded'), ...(${INK})(c?.querySelector('.ss-name')) }); })()`);
   add('scout 11 contrast: an open Site Styles card\'s name reads 4.5:1 or more on its open fill', card.open === 'true' && ratio(card) >= MIN, J({ ...card, ratio: ratio(card) }));
 
@@ -128,13 +136,16 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
     read(`(() => { document.querySelector('#page-list [data-starter="blank"]')?.focus(); return 1; })()`); await pause(150);
     const hint = w === 1440 ? read(`(() => JSON.stringify((${INK})(document.querySelector('#page-list [data-starter="blank"] .pl-hint'))))()`) : null;
     if (hint) add('scout 11 contrast: Start from\'s hint reads 4.5:1 or more on the focused row', ratio(hint) >= MIN, J({ ...hint, ratio: ratio(hint) }));
+    capture(`${w}-start-from`);
     const back = read(`(() => JSON.stringify((${SIZE})('#page-list .pl-back')))()`);
     await press('#page-list [data-back-pages]', 300);
     // The made page's row, hovered so its buttons show.
     const at = read(`(() => { const r = document.querySelector('#page-list [data-page="scout-eleven"]'); if (!r) return 'null'; r.scrollIntoView({ block: 'nearest' }); const q = r.getBoundingClientRect(); return JSON.stringify([Math.round(q.left + 20), Math.round(q.top + q.height / 2)]); })()`);
     if (at) { mouse(S, 'move', ...at); await pause(250); }
+    capture(`${w}-made-row`);
     const row = read(`(() => JSON.stringify((${SIZE})('#page-list [data-page="scout-eleven"] .pl-remove')))()`);
     await press('#page-list [data-page="scout-eleven"] [data-remove]', 300);
+    capture(`${w}-remove-ask`);
     const ask = read(`(() => JSON.stringify((${SIZE})('#page-list [data-remove-yes], #page-list [data-remove-no]')))()`);
     const all = [...back, ...row, ...ask];
     add(`scout 11 targets ${w}: Pages' Back, Rename, Remove and Cancel are 24 px tall and wide or more`,
@@ -154,6 +165,7 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
     await key('Enter', 400);
     tryWait(`(() => !document.querySelector('#add-section-panel').hidden)()`);
     await press('#add-section-panel [data-as-cat="Saved"]', 500);
+    capture(`${w}-saved-30`);
     const tiles = read(`(() => { const W = document.documentElement.clientWidth, t = [...document.querySelectorAll('#add-section-panel .as-saved-tile')];
       const out = t.filter((x) => { const r = x.getBoundingClientRect(); return r.left < -0.5 || r.right > W + 0.5; }).length;
       const cut = t.map((x) => { const n = x.querySelector('.as-saved-add strong'), T = x.getBoundingClientRect(), N = n?.getBoundingClientRect();
