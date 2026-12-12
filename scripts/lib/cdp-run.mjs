@@ -13,6 +13,7 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { isClipKey, CLIP_EVENTS, STUBBED_JS, ARM_JS, fireJs, refusal } from './clip-guard.mjs';
+import { assertBrowserAllowed } from './no-browser.mjs';
 
 const cmd = JSON.parse(process.argv[2]);
 // Every op, and whether it brings the tab to front first: a tab behind another is hidden, it stops answering input,
@@ -28,7 +29,12 @@ const getJson = async (path, opts) => { try { return await (await fetch(`${base}
 const list = await getJson('/json/list');
 // A stray chrome:// tab must never become the page we drive.
 let page = list.find((t) => t.type === 'page' && !t.url.startsWith('chrome://'));
-if (!page) page = await getJson('/json/new?about:blank', { method: 'PUT' });
+// No page yet: a new tab is a window on whatever Chrome holds the port, so a machine marked no-browser refuses first
+// (no-browser.mjs). Driving a page that is already there opens nothing.
+if (!page) {
+  try { assertBrowserAllowed(); } catch (e) { fail(e.message); }
+  page = await getJson('/json/new?about:blank', { method: 'PUT' });
+}
 const ws = new WebSocket(page.webSocketDebuggerUrl);
 await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; }).catch(() => fail(gone));
 let seq = 0;
