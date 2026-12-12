@@ -108,7 +108,7 @@ process.env.CHROME = fake('slow', `#!${process.execPath}\nrequire('node:fs').wri
 const pid = await startChrome(port, { waitMs: 60000 });
 is('a slow start returns its pid', alive(pid) && await chromeUp(port));
 is('and has it on file', readFileSync(pidFile, 'utf8') === String(pid));
-is('and starts Chrome with no code-sign clone', JSON.parse(readFileSync(join(dir, 'argv'), 'utf8')).includes('--disable-features=MacAppCodeSignClone'));
+is('and starts Chrome with no code-sign clone', JSON.parse(readFileSync(join(dir, 'argv'), 'utf8')).some((a) => /^--disable-features=(.*,)?MacAppCodeSignClone(,|$)/.test(a)));
 is('and with a mock keychain', JSON.parse(readFileSync(join(dir, 'argv'), 'utf8')).includes('--use-mock-keychain'));
 is('and with real scrollbars', ((a) => !a.some((x) => x.startsWith('--hide-scrollbars')) && a.includes('--disable-features=MacAppCodeSignClone,OverlayScrollbar'))(JSON.parse(readFileSync(join(dir, 'argv'), 'utf8'))));
 await stopOwnedChrome(port, pid);
