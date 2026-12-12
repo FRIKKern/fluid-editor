@@ -110,6 +110,7 @@ is('a slow start returns its pid', alive(pid) && await chromeUp(port));
 is('and has it on file', readFileSync(pidFile, 'utf8') === String(pid));
 is('and starts Chrome with no code-sign clone', JSON.parse(readFileSync(join(dir, 'argv'), 'utf8')).includes('--disable-features=MacAppCodeSignClone'));
 is('and with a mock keychain', JSON.parse(readFileSync(join(dir, 'argv'), 'utf8')).includes('--use-mock-keychain'));
+is('and with scrollbars hidden', JSON.parse(readFileSync(join(dir, 'argv'), 'utf8')).includes('--hide-scrollbars'));
 await stopOwnedChrome(port, pid);
 is('normal shutdown removes the profile', !existsSync(profileDir(port)));
 
