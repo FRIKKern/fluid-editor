@@ -1,7 +1,7 @@
 {
  "check": "image Focal point, Corner, Overlay, Lightbox, Stretch",
- "pass": 59,
- "total": 59,
+ "pass": 130,
+ "total": 130,
  "results": [
   {
    "what": "Thumbnail box",
@@ -65,6 +65,14 @@
   },
   {
    "what": "The block stayed selected",
+   "ok": true
+  },
+  {
+   "what": "focal spots: Bottom right",
+   "ok": true
+  },
+  {
+   "what": "focal spots: one Cmd+Z goes back",
    "ok": true
   },
   {
@@ -216,6 +224,10 @@
    "ok": true
   },
   {
+   "what": "One Lightbox picture: no counter",
+   "ok": true
+  },
+  {
    "what": "Close button",
    "ok": true
   },
@@ -224,7 +236,15 @@
    "ok": true
   },
   {
+   "what": "Lightbox: a wheel of 300 does not scroll the page",
+   "ok": true
+  },
+  {
    "what": "The close button ends it",
+   "ok": true
+  },
+  {
+   "what": "Closing it gives back the old overflow and scroll",
    "ok": true
   },
   {
@@ -237,6 +257,270 @@
   },
   {
    "what": "No other image changed",
+   "ok": true
+  },
+  {
+   "what": "Two pictures: Previous, Next, Captions, Zoom and Play by Close, then the strip",
+   "ok": true
+  },
+  {
+   "what": "Arrow Right shows the second picture",
+   "ok": true
+  },
+  {
+   "what": "Arrow Right on the last wraps to the first",
+   "ok": true
+  },
+  {
+   "what": "Arrow Left wraps back to the second",
+   "ok": true
+  },
+  {
+   "what": "Escape gives the focus to the picture last shown",
+   "ok": true
+  },
+  {
+   "what": "Three pictures: the second reads 2 of 3",
+   "ok": true
+  },
+  {
+   "what": "Arrow Right makes it 3 of 3",
+   "ok": true
+  },
+  {
+   "what": "Arrow Right again wraps to 1 of 3",
+   "ok": true
+  },
+  {
+   "what": "Strip: three buttons, the first current",
+   "ok": true
+  },
+  {
+   "what": "Strip: a press on the third reads 3 of 3",
+   "ok": true
+  },
+  {
+   "what": "Play: 4 s later 1 of 3, named Pause",
+   "ok": true
+  },
+  {
+   "what": "Play: a hover on the picture pauses it",
+   "ok": true
+  },
+  {
+   "what": "Play: Escape closes it and no timer steps on",
+   "ok": true
+  },
+  {
+   "what": "Touch swipe left shows the second picture",
+   "ok": true
+  },
+  {
+   "what": "A 20px swipe changes nothing",
+   "ok": true
+  },
+  {
+   "what": "Page: Back closes the lightbox and stays",
+   "ok": true
+  },
+  {
+   "what": "Page: Escape leaves no lightbox entry",
+   "ok": true
+  },
+  {
+   "what": "Page: a double-click zooms to 2x",
+   "ok": true
+  },
+  {
+   "what": "Page: a drag of 100px left moves it 100px",
+   "ok": true
+  },
+  {
+   "what": "Page: 0 fits it again",
+   "ok": true
+  },
+  {
+   "what": "Page: fitted, Arrow Right steps to 2 of",
+   "ok": true
+  },
+  {
+   "what": "Page: at 100ms the picture is still growing",
+   "ok": true
+  },
+  {
+   "what": "Page: at 400ms the picture is at rest",
+   "ok": true
+  },
+  {
+   "what": "Page: Escape after the morph leaves focus on the picture",
+   "ok": true
+  },
+  {
+   "what": "Page: less motion opens it at rest at once",
+   "ok": true
+  },
+  {
+   "what": "Page: the caption reads the alt, under it",
+   "ok": true
+  },
+  {
+   "what": "Page: a picture without alt has no caption",
+   "ok": true
+  },
+  {
+   "what": "Page: CC hides the caption",
+   "ok": true
+  },
+  {
+   "what": "Page: after a reload captions stay hidden",
+   "ok": true
+  },
+  {
+   "what": "Page: CC shows it again",
+   "ok": true
+  },
+  {
+   "what": "Page: a press writes the picture's address, no new entry",
+   "ok": true
+  },
+  {
+   "what": "Page: Escape clears the address",
+   "ok": true
+  },
+  {
+   "what": "Page: opened at #image-<block>, the lightbox shows it",
+   "ok": true
+  },
+  {
+   "what": "Page: a hashchange to another picture shows it",
+   "ok": true
+  },
+  {
+   "what": "Page: Share copies the address, Link copied",
+   "ok": true
+  },
+  {
+   "what": "Phone: a picture hidden on mobile is not counted",
+   "ok": true
+  },
+  {
+   "what": "Phone: Next skips it to the third picture",
+   "ok": true
+  },
+  {
+   "what": "Desktop: the same page counts all three",
+   "ok": true
+  },
+  {
+   "what": "zoom lens: lensAt keeps the middle",
+   "ok": true
+  },
+  {
+   "what": "zoom lens: 2x in Preview, twice the picture under the pointer",
+   "ok": true
+  },
+  {
+   "what": "zoom lens: pointer away hides it",
+   "ok": true
+  },
+  {
+   "what": "zoom lens: the canvas shows no lens",
+   "ok": true
+  },
+  {
+   "what": "zoom lens: a linked image shows no lens",
+   "ok": true
+  },
+  {
+   "what": "hotspots: pointOnPicture through a cover crop",
+   "ok": true
+  },
+  {
+   "what": "hotspots: the canvas draws the point",
+   "ok": true
+  },
+  {
+   "what": "hotspots: the canvas opens no card",
+   "ok": true
+  },
+  {
+   "what": "hotspots: in Preview a press opens the card",
+   "ok": true
+  },
+  {
+   "what": "hotspots: Escape closes it, the focus on the button",
+   "ok": true
+  },
+  {
+   "what": "hotspots: published, a button named Lamp at 25%, 50%",
+   "ok": true
+  },
+  {
+   "what": "compare: splitAt across a box",
+   "ok": true
+  },
+  {
+   "what": "compare: the canvas draws two pictures and the handle at the middle",
+   "ok": true
+  },
+  {
+   "what": "compare: in Preview ArrowRight 10 times -> 60, After cut at 60%",
+   "ok": true
+  },
+  {
+   "what": "compare: End -> 100",
+   "ok": true
+  },
+  {
+   "what": "compare: published, two imgs and a slider named 'Before and after' at 50",
+   "ok": true
+  },
+  {
+   "what": "poster layout: Layout Poster is one undo step",
+   "ok": true
+  },
+  {
+   "what": "poster layout: Content has the Title, Subtitle, Button and link boxes",
+   "ok": true
+  },
+  {
+   "what": "poster layout: the canvas draws 'Spring' and 'Shop' over the picture",
+   "ok": true
+  },
+  {
+   "what": "poster layout: undo gives Inline back, no title",
+   "ok": true
+  },
+  {
+   "what": "poster layout: published, img, h2 'Spring', a[href='/shop'] 'Shop', centred",
+   "ok": true
+  },
+  {
+   "what": "poster layout: Inline, published, draws no title or button",
+   "ok": true
+  },
+  {
+   "what": "Lightbox at 1440: no two buttons overlap, each 24×24 or more and on top",
+   "ok": true
+  },
+  {
+   "what": "Lightbox at 1440: Tab and Shift+Tab go round the buttons in the order they are drawn",
+   "ok": true
+  },
+  {
+   "what": "Lightbox at 390: no two buttons overlap, each 24×24 or more and on top",
+   "ok": true
+  },
+  {
+   "what": "Lightbox at 390: Tab and Shift+Tab go round the buttons in the order they are drawn",
+   "ok": true
+  },
+  {
+   "what": "Lightbox at 320: no two buttons overlap, each 24×24 or more and on top",
+   "ok": true
+  },
+  {
+   "what": "Lightbox at 320: Tab and Shift+Tab go round the buttons in the order they are drawn",
    "ok": true
   }
  ]
