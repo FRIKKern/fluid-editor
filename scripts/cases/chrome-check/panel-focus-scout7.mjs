@@ -183,19 +183,18 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
       !!item && pHid && pSaid === 'Hidden on mobile' && pFocus.in === 'frame' && !!pFocus.block && (w < 768 || pFocus.block === at.bid), JSON.stringify({ at, menuOpen, item, pHid, pSaid, pFocus }));
     shot('hide-mobile-pointer');
   }
-  // Scout 10: Escape from a row closes Layers before the editor can let go of the block and the opener.
+  // Scout 10: walking the rows of a long section can scroll the selected block out of view while Layers stays open.
   for (const [w, h] of [[1440, 900], [390, 844], [320, 640]]) {
     viewport(S, w, h);
     cleanStart(S, BASE);
     open();
     const sid = read(`(() => {
-      const f = document.getElementById('site-frame'), block = f.contentDocument.querySelector('.fe-block');
-      const sid = block.closest('section').dataset.sectionId;
-      fe.select(sid, block.dataset.blockId);
-      block.focus({ preventScroll: true });
+      const sid = fe.addSection();
+      for (let i = 0; i < 40; i++) fe.addBlock(sid, i % 3 ? 'Text' : 'Image', true);
+      fe.select(sid, fe.model.sections.find((s) => s.id === sid).blocks[0].id);
       return sid;
     })()`);
-    press('Alt+Shift+e');
+    await pause(500);
     read(`document.querySelector('#section-chrome [data-sc="layers"]')?.focus({ preventScroll: true })`);
     press('Enter');
     await pause(250);
@@ -208,8 +207,8 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
       const p = document.getElementById('layers-panel'), a = document.activeElement;
       return !p.hidden && a.matches('.lp-filter') && a.value === '';
     })()`);
-    press('ArrowDown');
-    press('ArrowDown');
+    press('Tab');
+    press('End');
     await pause(180);
     const row = read(`document.activeElement.matches('#layers-panel li[data-layer]') ? document.activeElement.dataset.layer : null`);
     capture(`layers-row-before-escape-${w}`);
