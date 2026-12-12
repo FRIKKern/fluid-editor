@@ -347,8 +347,12 @@ export function packFontLinks() {
 // Measured (window 1000 tall): the popover sat at its card's top, except that its bottom stopped at
 // 962 (Buttons at 441, Forms at 540). Themes is 650 tall and scrolls.
 export const POPOVER_HEIGHT = { Themes: 650, Fonts: 521, Colors: 521, Buttons: 521, Forms: 422 };
-export function stylePopoverPosition(kind, cardTop, frameRight, windowHeight) {
-  return { left: frameRight - 22 - 342, top: Math.max(16, Math.min(cardTop, windowHeight - 38 - POPOVER_HEIGHT[kind])), height: POPOVER_HEIGHT[kind] };
+// Its left edge is placed for the side panel (342 px wide, 22 px in from the frame's right). In a window too narrow for that
+// (the sheet at 320 put it at -44, scout 11) it is held 8 px inside the window on both sides, width being the popover's
+// drawn width (.ss-pop's max-width keeps it 16 px under the window's).
+export function stylePopoverPosition(kind, cardTop, frameRight, windowHeight, windowWidth = Infinity, width = 342) {
+  const left = Math.max(8, Math.min(frameRight - 22 - 342, windowWidth - 8 - width));
+  return { left, top: Math.max(16, Math.min(cardTop, windowHeight - 38 - POPOVER_HEIGHT[kind])), height: POPOVER_HEIGHT[kind] };
 }
 // ArrowUp and ArrowDown in a slider row's value box (ours): the value one press gives, the slider's step, ten with Shift,
 // held to the slider's range. Null for any other key or field.

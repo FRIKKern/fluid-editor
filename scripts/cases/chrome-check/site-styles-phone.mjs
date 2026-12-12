@@ -26,6 +26,19 @@ const READ = `(() => {
     pop: !document.getElementById('ss-popover').hidden, popBox: box(document.getElementById('ss-popover')), headBox: box(head), bp: fe.bp, note: document.getElementById('view-fit-note')?.hidden === false,
     deskOff: document.getElementById('bp-desktop').getAttribute('aria-disabled') });
 })()`;
+// An open pack popover (scout 11): its box, how far its content runs past its own width, any tile or tile part that runs
+// past the popover's sides, its card's box and state, the sheet header's box, the panel's box and where the focus is.
+const POP = `(() => {
+  const box = (e) => { if (!e || !e.getClientRects().length) return null; const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom].map((v) => Math.round(v)); };
+  const p = document.getElementById('ss-popover'), ss = document.getElementById('site-styles'), a = document.activeElement;
+  const pb = box(p), right = pb && pb[0] + p.clientLeft + p.clientWidth, card = ss.querySelector('[data-ss-pop][aria-expanded="true"]');
+  const cut = pb ? [...p.querySelectorAll('.ss-tile, .ss-tile *')].filter((e) => e.getClientRects().length).map((e) => [e.className || e.tagName, box(e)])
+    .filter(([, b]) => b[0] < pb[0] - 1 || b[2] > right + 1).map(([n, b]) => n + ' ' + b.join(',')).slice(0, 6) : [];
+  return JSON.stringify({ pop: !p.hidden, box: pb, over: p.scrollWidth - p.clientWidth, cut, card: card?.dataset.ssPop || null, cardBox: box(card),
+    head: box(ss.querySelector(':scope > .ss-sheet-head')), panel: box(ss), inPop: !!a && p.contains(a), tile: !!a?.matches?.('button[data-ss-pick]'),
+    focus: a?.dataset?.ssPop ? 'card ' + a.dataset.ssPop : a?.id || a?.className || a?.tagName });
+})()`;
+const KINDS = ['Themes', 'Fonts', 'Colors', 'Buttons', 'Forms'];
 const same = (a, b) => !!a && !!b && a.every((v, k) => Math.abs(v - b[k]) <= 1);
 const covers = (s, c) => !!s && !!c && s[0] <= c[0] && s[1] <= c[1] + 1 && s[2] >= c[2] && s[3] >= c[3];
 
@@ -89,6 +102,35 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
   add('site styles 390: Enter on Site Styles opens the sheet on Done, Enter on Done closes it and the focus is back on Site Styles',
     again.open && again.focus === 'ss-done' && !done.open && !done.scrim && done.focus === 'site-styles-toggle', JSON.stringify({ again: again.focus, done }));
 
+  // Scout 11: each pack popover in the sheet at 320 and 390 is whole inside the window (at 320 it started 44 px off the left
+  // edge, "Themes" and its samples cut), nothing in it runs past its sides, it opens over its own card, and the focus goes
+  // into it by keys and by a tap (in the sheet it covers its card); Escape closes it with the focus back on its card.
+  for (const [w, h] of [[320, 640], [390, 844]]) {
+    await fresh(w, h);
+    browser(S, 'click', '#site-styles-toggle'); await pause(600);
+    const keyed = [], tapped = [];
+    for (const kind of KINDS) {
+      evalJs(S, `(() => { document.querySelector('#site-styles [data-ss-pop="${kind}"]').focus(); return 1; })()`);
+      browser(S, 'press', 'Enter'); await pause(400);
+      const o = evalJs(S, POP);
+      browser(S, 'press', 'Escape'); await pause(200);
+      keyed.push({ kind, ...o, after: evalJs(S, POP).focus });
+      browser(S, 'click', `#site-styles [data-ss-pop="${kind}"]`); await pause(400);
+      const t = evalJs(S, POP);
+      browser(S, 'press', 'Escape'); await pause(200);
+      tapped.push({ kind, ...t, after: evalJs(S, POP).focus });
+    }
+    const all = [...keyed, ...tapped];
+    add(`site styles ${w}: each pack popover is whole inside the window, nothing in it cut at its sides`,
+      all.every((o) => o.pop && !!o.box && o.box[0] >= 0 && o.box[2] <= w && o.box[1] >= 0 && o.box[3] <= h && o.over <= 0 && o.cut.length === 0),
+      JSON.stringify(all.map((o) => [o.kind, o.box, o.over, o.cut])));
+    add(`site styles ${w}: each pack popover opens over its own card, under the sheet's header`,
+      all.every((o) => o.card === o.kind && !!o.cardBox && !!o.head && o.box[1] >= o.head[3] && o.box[1] <= o.cardBox[3] && o.box[3] > o.cardBox[1]),
+      JSON.stringify(all.map((o) => [o.kind, o.card, o.box, o.cardBox, o.head])));
+    add(`site styles ${w}: a pack popover opened by Enter or by a tap has the focus on a tile in it; Escape gives it back to its card`,
+      all.every((o) => o.inPop && o.tile && o.after === `card ${o.kind}`), JSON.stringify(all.map((o) => [o.kind, o.focus, o.after])));
+  }
+
   // Desktop widths keep the measured panel (U12): no sheet, 320 px on the right.
   for (const [w, h] of [[1024, 800], [1440, 900]]) {
     await fresh(w, h);
@@ -98,6 +140,18 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
     add(`site styles ${w}: the measured side panel, 320 px on the right, no sheet; the canvas ${mobile ? 'shows Mobile View with the note, Desktop View greyed' : 'stays in Desktop View'}`,
       p.open && !p.sheet && p.modal === null && !p.scrim && !!p.panel && p.panel[2] - p.panel[0] === 320 && p.panel[2] === w && p.stage[2] - p.stage[0] === w - 336
       && (mobile ? p.bp === 'mobile' && p.note && p.deskOff === 'true' : p.bp === 'desktop' && !p.note), JSON.stringify(p));
+    if (w === 1440) {
+      // Scout 11: beside the side panel the pack popovers stay as measured: whole in the window, left of the panel, at their card's top.
+      const outs = [];
+      for (const kind of KINDS) {
+        browser(S, 'click', `#site-styles [data-ss-pop="${kind}"]`); await pause(400);
+        outs.push({ kind, ...evalJs(S, POP) });
+        browser(S, 'click', `#site-styles [data-ss-pop="${kind}"]`); await pause(200);
+      }
+      add('site styles 1440: each pack popover is whole in the window, beside the side panel, at its card\'s top',
+        outs.every((o) => o.pop && o.card === o.kind && o.box[0] >= 0 && o.box[3] <= h && o.box[2] <= o.panel[0] && o.box[2] - o.box[0] === 342 && o.over <= 0 && o.cut.length === 0 && Math.abs(o.box[1] - Math.max(16, Math.min(o.cardBox[1], h - 38 - (o.box[3] - o.box[1])))) <= 1),
+        JSON.stringify(outs.map((o) => [o.kind, o.box, o.cardBox, o.panel, o.over, o.cut])));
+    }
     browser(S, 'click', '#site-styles [data-ss="close"]'); await pause(600);
     const c = read();
     add(`site styles ${w}: Close gives the canvas back in Desktop View`, !c.open && c.bp === 'desktop' && !c.note && c.stage[2] - c.stage[0] === w, JSON.stringify(c));

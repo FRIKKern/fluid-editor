@@ -10039,7 +10039,9 @@ siteStyles.addEventListener('click', (e) => {
     note(ssStylesNote); renderSsPanel(); return;
   }
   const card = e.target.closest('[data-ss-pop]');
-  if (card) { openStylePopover(card.dataset.ssPop); if (!e.detail) focusPackTile(stylePop); return; } // a key press (detail 0) puts the focus on the picked tile (ss-pack-keys.js)
+  // A key press (detail 0) puts the focus on the picked tile (ss-pack-keys.js); so does a press or tap in the sheet, where the
+  // popover covers its card and the focus left on the card would be hidden under it (scout 11).
+  if (card) { openStylePopover(card.dataset.ssPop); if (!e.detail || ssSheet.sheet) focusPackTile(stylePop); return; }
   const tierBtn = e.target.closest('[data-ss-tier]');
   if (tierBtn) {
     ssTier = tierBtn.dataset.ssTier; ssTierFont = false;
@@ -10746,9 +10748,9 @@ function openStylePopover(kind) {
   const card = siteStyles.querySelector(`[data-ss-pop="${kind}"]`);
   card.setAttribute('aria-expanded', 'true');
   stylePop.setAttribute('aria-label', `${kind} style pack`);
-  const p = stylePopoverPosition(kind, card.getBoundingClientRect().top, frame.getBoundingClientRect().right, innerHeight);
+  stylePop.hidden = false; // shown before it is placed: the left edge needs its drawn width
+  const p = stylePopoverPosition(kind, card.getBoundingClientRect().top, frame.getBoundingClientRect().right, innerHeight, document.documentElement.clientWidth, stylePop.offsetWidth);
   stylePop.style.left = `${p.left}px`; stylePop.style.top = `${p.top}px`; stylePop.style.height = `${p.height}px`;
-  stylePop.hidden = false;
   ssSheet.fit(stylePop); // under 768 px, below the sheet's header (ss-sheet.js)
 }
 function applyStylePick(t) {
