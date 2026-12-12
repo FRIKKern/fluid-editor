@@ -9,7 +9,7 @@
 // - the published page at 390: every heading's '#' (Copy link) lies inside the window (was cut off at the right edge;
 //   one that would be hangs left of its heading), still absolutely placed, so each heading is as tall as with no '#'
 //   (J13 and Y5 hold the page to that); at 1440 none moves.
-// The stylesheet half: scripts/cases/chrome/scout7-fit.mjs.
+// The stylesheet half: scripts/cases/chrome/scout7-fit.mjs (scout 10's: scripts/cases/chrome/scout10-fit.mjs).
 import { BASE } from '../../lib/base.mjs';
 
 const LAYERS = `(() => {
@@ -101,6 +101,86 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
       add('scout7 published 1440: no heading\'s # moves; each is placed after its words as before, inside the window',
         hl.all.length > 0 && hl.moved === 0 && hl.past.length === 0 && hl.all.every((b) => b.pos === 'absolute') && hl.grew.length === 0, JSON.stringify(hl));
     }
+  }
+
+  // Scout 10 (main 5ed44bc3, slices 1, 2, 6 and 13 of its list; ours, not read on the oracle). The Block Editor in a short
+  // window: at 320 by 640 and at 720 by 450 (1440 at 200 % zoom) its foot is 8 px or more inside the window (was 500 tall,
+  // 41 px under it at 320), and with its last row focused by a real Tab its tabs and that row are on screen (at 720 the
+  // stage scrolled the panel up to -50, its tabs off the top). A Code block's Content tab at 390 and 320 lies inside the
+  // window with Display Source Code whole (was 575 wide, the label cut to "Dis"); at 1440 it is 575 wide as before. The Pages
+  // menu with a 70-letter page name at 390 and 320 lies inside the window, the name wrapped and read whole (was 706 wide,
+  // off both edges); the Made here tag on a focused row reads 4.5:1 or more (was #6f6f6f on #f2f2f2, 4.49:1).
+  const lay = (d, m) => ({ desktop: { area: d, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: m, z: 1, justify: 'flex-start', align: 'flex-start' } });
+  const S10 = { version: 1, title: 'Scout 10', sections: [{ id: 's10', theme: '', height: 'medium', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 14, mobile: 14 }, blocks: [
+    { id: 's10t', type: 'text', html: '<p>Words for the panel</p>', layout: lay([2, 2, 5, 12], [2, 2, 5, 10]) },
+    { id: 's10c', type: 'code', html: '<p>Code</p>', codeMode: 'html', showSource: false, layout: lay([6, 2, 10, 12], [6, 2, 10, 10]) }] }] };
+  const BLOCK = `(() => { const p = document.getElementById('block-panel'), a = document.activeElement;
+    const box = (e) => { if (!e || !e.getClientRects().length) return null; const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom].map((v) => Math.round(v)); };
+    const src = p.querySelector('.bp-code-source .sp-label'), code = p.querySelector('.bp-code');
+    return JSON.stringify({ open: !p.hidden, panel: box(p), tabs: box(p.querySelector('.sp-tabs')), view: [innerWidth, innerHeight], tab: p.querySelector('.sp-tab.is-on')?.textContent,
+      focus: a && a !== p && p.contains(a) ? box(a) : null, scrolls: p.scrollHeight > p.clientHeight,
+      source: src ? { box: box(src), text: src.textContent, cut: src.scrollWidth > src.clientWidth } : null, code: box(code),
+      wide: document.documentElement.scrollWidth }); })()`;
+  const openBlock = async (w, h, bid, tab) => {
+    await fresh(w, h);
+    read(`(async () => { fe.load(${JSON.stringify(S10)}); await new Promise((r) => setTimeout(r, 300)); fe.select('s10', '${bid}'); await new Promise((r) => setTimeout(r, 300)); return 1; })()`);
+    try { browser(S, 'click', '#block-toolbar [data-tb="edit"]'); } catch {}
+    waitFor(S, `(() => !document.getElementById('block-panel').hidden)()`, 10);
+    await pause(300);
+    if (tab && read(`document.querySelector('#block-panel .sp-tab.is-on')?.textContent || ''`) !== tab) { try { browser(S, 'click', `#block-panel .sp-tab[data-btab="${tab}"]`); } catch {} await pause(400); }
+    return read(BLOCK);
+  };
+  const inWin = (b, v, gap = 0) => !!b && b[0] >= 0 && b[1] >= 0 && b[2] <= v[0] && b[3] <= v[1] - gap;
+  for (const [w, h, what] of [[320, 640, '320 by 640'], [720, 450, '720 by 450 (1440 at 200 % zoom)']]) {
+    const B0 = await openBlock(w, h, 's10t');
+    add(`scout10 Block Editor ${what}: its foot 8 px or more inside the window, its tabs on screen, its rows scrolling inside it`,
+      B0.open && inWin(B0.panel, B0.view, 8) && inWin(B0.tabs, B0.view) && B0.scrolls, JSON.stringify(B0));
+    // The panel's last control but one by focus(), then a real Tab to its last: the browser scrolls what it must.
+    read(`(() => { const p = document.getElementById('block-panel'), f = [...p.querySelectorAll('button, input, select, textarea, [tabindex]')].filter((e) => e.tabIndex >= 0 && !e.disabled && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden'); f.at(-2)?.focus(); return f.length; })()`);
+    browser(S, 'press', 'Tab'); await pause(300);
+    const B1 = read(BLOCK);
+    add(`scout10 Block Editor ${what}: Tab to its last row keeps the tabs and the focused row on screen, inside the panel`,
+      B1.open && !!B1.focus && inWin(B1.tabs, B1.view) && inWin(B1.panel, B1.view, 8) && inWin(B1.focus, B1.view) && B1.focus[1] >= B1.tabs[3] - 1 && B1.focus[3] <= B1.panel[3], JSON.stringify(B1));
+  }
+  for (const [w, h] of [[390, 844], [320, 640], [1440, 900]]) {
+    const C = await openBlock(w, h, 's10c', 'Content');
+    if (w < 600) {
+      add(`scout10 Code Content ${w}: the panel inside the window, Display Source Code whole, the code box inside the panel`,
+        C.open && C.tab === 'Content' && inWin(C.panel, C.view) && C.wide <= w && !!C.source && C.source.text === 'Display Source Code' && !C.source.cut
+        && C.source.box[2] <= C.panel[2] && !!C.code && C.code[0] >= C.panel[0] && C.code[2] <= C.panel[2], JSON.stringify(C));
+    } else {
+      add('scout10 Code Content 1440: the panel 575 wide as before, Display Source Code whole',
+        C.open && C.tab === 'Content' && C.panel[2] - C.panel[0] === 575 && !!C.source && !C.source.cut, JSON.stringify(C));
+    }
+  }
+  // The Pages menu with one made page under a 70-letter name (one word of 68 letters, the worst case).
+  const LONG = `Pagename${'x'.repeat(60)} ok`;
+  for (const [w, h] of [[390, 844], [320, 640]]) {
+    viewport(S, w, h);
+    cleanStart(S, BASE);
+    evalJs(S, `(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('fluid-editor:pages:v1', JSON.stringify([{ name: 'scout-ten', title: ${JSON.stringify(LONG)} }])); return 1; })()`);
+    goto(S, `${BASE}/index.html`);
+    waitFor(S, '(() => !!window.fe && !!document.getElementById("site-frame").contentDocument?.querySelector(".fe-block"))()', 20);
+    await pause(600);
+    if (read('!!document.querySelector(".draft-bar")')) browser(S, 'click', '.draft-bar button:last-of-type');
+    browser(S, 'click', '#pages-toggle');
+    waitFor(S, `(() => !document.getElementById('page-list').hidden)()`, 10);
+    await pause(300);
+    const P = read(`(() => { const l = document.getElementById('page-list'), row = l.querySelector('.pl-page[data-page="scout-ten"]');
+      const box = (e) => { if (!e || !e.getClientRects().length) return null; const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom].map((v) => Math.round(v)); };
+      const t = row?.querySelector('.pl-title'), tag = row?.querySelector('.pl-made');
+      row?.focus(); const bg = row && getComputedStyle(row).backgroundColor, fg = tag && getComputedStyle(tag).color;
+      const lum = (c) => { const [r, g, b] = c.match(/[\\d.]+/g).slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      const ratio = bg && fg ? Math.round(((Math.max(lum(fg), lum(bg)) + 0.05) / (Math.min(lum(fg), lum(bg)) + 0.05)) * 100) / 100 : null;
+      return JSON.stringify({ view: [innerWidth, innerHeight], list: box(l), row: box(row), title: t?.textContent, titleCut: !t || t.scrollWidth > t.clientWidth, titleBox: box(t),
+        hidden: !!t?.closest('[aria-hidden="true"]'), side: [...(row?.querySelectorAll('.pl-side > *') || [])].map(box), wide: document.documentElement.scrollWidth, bg, fg, ratio,
+        focused: document.activeElement === row }); })()`);
+    add(`scout10 Pages ${w}: with a 70-letter page name the menu lies inside the window, at most 360 wide, nothing scrolling sideways`,
+      !!P.list && inWin(P.list, P.view) && P.list[2] - P.list[0] <= 360 && P.wide <= w, JSON.stringify(P));
+    add(`scout10 Pages ${w}: the long name wraps inside its row, read whole, its Made here, Rename and Remove inside the menu`,
+      P.title === LONG && !P.titleCut && !P.hidden && !!P.titleBox && P.titleBox[2] <= P.list[2] && P.side.length === 3 && P.side.every((b) => !!b && b[0] >= P.list[0] && b[2] <= P.list[2]), JSON.stringify(P));
+    add(`scout10 Pages ${w}: Made here on a focused row reads 4.5:1 or more (WCAG 1.4.3)`, P.focused && P.ratio >= 4.5, JSON.stringify({ bg: P.bg, fg: P.fg, ratio: P.ratio }));
+    browser(S, 'press', 'Escape'); await pause(200);
   }
   viewport(S, 1600, 1000);
 };
