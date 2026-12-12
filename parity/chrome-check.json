@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1718,
-  "total": 1718,
+  "pass": 1739,
+  "total": 1739,
   "results": [
     {
       "name": "text",
@@ -5659,6 +5659,90 @@
     },
     {
       "name": "scout 11 fit 320: Saved with a 50-letter name keeps every tile inside the window and every name whole in its tile",
+      "same": true
+    },
+    {
+      "name": "scout11 focus 1440: slice 2, after Row Count refuses 0 (it says so under the box), Escape closes Edit Section with the focus on Edit Section (or Save), not <body>",
+      "same": true
+    },
+    {
+      "name": "scout11 focus 1440: slice 2, Escape from Row Count, Fill Screen and Anchor Link in Edit Section, each reached by Tab, closes it with the focus on Edit Section (or Save), not <body>",
+      "same": true
+    },
+    {
+      "name": "scout11 focus 1440: slice 6, Enter on Undo for the last step greys Undo and gives the focus to Redo, not <body>",
+      "same": true
+    },
+    {
+      "name": "scout11 focus 1440: slice 5, Quote, Chart, Menu, Newsletter and Summary added by keys take the focus named by their kind (as their pill), not \"Shape\"",
+      "same": true
+    },
+    {
+      "name": "scout11 focus 1440: slice 4, removing a made page that isn't open by keys keeps Pages open with the focus on the row that took its place, and says \"Removed Scout eleven B.\" in a status line inside the window, over the list",
+      "same": true
+    },
+    {
+      "name": "scout11 focus 1440: slice 4, removing the last made page by mouse keeps Pages open with the focus on New Page, and says \"Removed Scout eleven C.\" in a status line inside the window, over the list",
+      "same": true
+    },
+    {
+      "name": "scout11 focus 1440: slice 4, the removed line goes on the list's next key, so it never covers the row the focus moves to",
+      "same": true
+    },
+    {
+      "name": "scout11 focus 390: slice 2, after Row Count refuses 0 (it says so under the box), Escape closes Edit Section with the focus on Edit Section (or Save), not <body>",
+      "same": true
+    },
+    {
+      "name": "scout11 focus 390: slice 2, Escape from Row Count, Fill Screen and Anchor Link in Edit Section, each reached by Tab, closes it with the focus on Edit Section (or Save), not <body>",
+      "same": true
+    },
+    {
+      "name": "scout11 focus 390: slice 6, Enter on Undo for the last step greys Undo and gives the focus to Redo, not <body>",
+      "same": true
+    },
+    {
+      "name": "scout11 focus 390: slice 5, Quote, Chart, Menu, Newsletter and Summary take the focus named by their kind (as their pill), not \"Shape\"",
+      "same": true
+    },
+    {
+      "name": "scout11 focus 390: slice 4, removing a made page that isn't open by keys keeps Pages open with the focus on the row that took its place, and says \"Removed Scout eleven B.\" in a status line inside the window, over the list",
+      "same": true
+    },
+    {
+      "name": "scout11 focus 390: slice 4, removing the last made page by mouse keeps Pages open with the focus on New Page, and says \"Removed Scout eleven C.\" in a status line inside the window, over the list",
+      "same": true
+    },
+    {
+      "name": "scout11 focus 390: slice 4, the removed line goes on the list's next key, so it never covers the row the focus moves to",
+      "same": true
+    },
+    {
+      "name": "scout11 focus 320: slice 2, after Row Count refuses 0 (it says so under the box), Escape closes Edit Section with the focus on Edit Section (or Save), not <body>",
+      "same": true
+    },
+    {
+      "name": "scout11 focus 320: slice 2, Escape from Row Count, Fill Screen and Anchor Link in Edit Section, each reached by Tab, closes it with the focus on Edit Section (or Save), not <body>",
+      "same": true
+    },
+    {
+      "name": "scout11 focus 320: slice 6, Enter on Undo for the last step greys Undo and gives the focus to Redo, not <body>",
+      "same": true
+    },
+    {
+      "name": "scout11 focus 320: slice 5, Quote, Chart, Menu, Newsletter and Summary take the focus named by their kind (as their pill), not \"Shape\"",
+      "same": true
+    },
+    {
+      "name": "scout11 focus 320: slice 4, removing a made page that isn't open by keys keeps Pages open with the focus on the row that took its place, and says \"Removed Scout eleven B.\" in a status line inside the window, over the list",
+      "same": true
+    },
+    {
+      "name": "scout11 focus 320: slice 4, removing the last made page by mouse keeps Pages open with the focus on New Page, and says \"Removed Scout eleven C.\" in a status line inside the window, over the list",
+      "same": true
+    },
+    {
+      "name": "scout11 focus 320: slice 4, the removed line goes on the list's next key, so it never covers the row the focus moves to",
       "same": true
     },
     {
