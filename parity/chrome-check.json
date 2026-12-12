@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1679,
-  "total": 1679,
+  "pass": 1697,
+  "total": 1697,
   "results": [
     {
       "name": "text",
@@ -4338,6 +4338,18 @@
       "same": true
     },
     {
+      "name": "scout10 Layers 1440: for a low section the panel fits below its opener and focuses Filter blocks",
+      "same": true
+    },
+    {
+      "name": "scout10 Layers 390: for a low section the panel fits below its opener and focuses Filter blocks",
+      "same": true
+    },
+    {
+      "name": "scout10 Layers 320: for a low section the panel fits below its opener and focuses Filter blocks",
+      "same": true
+    },
+    {
       "name": "focus scout 5 1440: a section added by Enter gives the focus to its first block, ring drawn",
       "same": true
     },
@@ -4423,6 +4435,30 @@
     },
     {
       "name": "section search: ArrowDown from \"gallery\" reaches Three in a row, and Enter adds it with its three pictures, one undo step",
+      "same": true
+    },
+    {
+      "name": "scout10 history 1440: Enter on the last Redo gives focus to the selected block",
+      "same": true
+    },
+    {
+      "name": "scout10 history 1440: Undo of a pasted section returns focus to the canvas",
+      "same": true
+    },
+    {
+      "name": "scout10 history 390: Enter on the last Redo gives focus to the selected block",
+      "same": true
+    },
+    {
+      "name": "scout10 history 390: Undo of a pasted section returns focus to the canvas",
+      "same": true
+    },
+    {
+      "name": "scout10 history 320: Enter on the last Redo gives focus to the selected block",
+      "same": true
+    },
+    {
+      "name": "scout10 history 320: Undo of a pasted section returns focus to the canvas",
       "same": true
     },
     {
@@ -5230,6 +5266,18 @@
       "same": true
     },
     {
+      "name": "scout10 Layers 1440: Escape clears the filter first and Escape on a row returns focus to the Layers opener",
+      "same": true
+    },
+    {
+      "name": "scout10 Layers 390: Escape clears the filter first and Escape on a row returns focus to the Layers opener",
+      "same": true
+    },
+    {
+      "name": "scout10 Layers 320: Escape clears the filter first and Escape on a row returns focus to the Layers opener",
+      "same": true
+    },
+    {
       "name": "undo history at 1440: under the Undo button's left, as before",
       "same": true
     },
@@ -5959,6 +6007,30 @@
     },
     {
       "name": "section chrome 1024: with Edit Section open, the lock and the grip are shown clear of the panel, each reachable",
+      "same": true
+    },
+    {
+      "name": "scout10 section clipboard 1440: paste with an empty section clipboard explains what to copy and keeps focus",
+      "same": true
+    },
+    {
+      "name": "scout10 section clipboard 1440: Copy and Paste with a selected block add a section and focus its Edit Section",
+      "same": true
+    },
+    {
+      "name": "scout10 section clipboard 390: paste with an empty section clipboard explains what to copy and keeps focus",
+      "same": true
+    },
+    {
+      "name": "scout10 section clipboard 390: Copy and Paste with a selected block add a section and focus its Edit Section",
+      "same": true
+    },
+    {
+      "name": "scout10 section clipboard 320: paste with an empty section clipboard explains what to copy and keeps focus",
+      "same": true
+    },
+    {
+      "name": "scout10 section clipboard 320: Copy and Paste with a selected block add a section and focus its Edit Section",
       "same": true
     },
     {
