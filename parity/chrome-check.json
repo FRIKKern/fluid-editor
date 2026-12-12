@@ -4438,39 +4438,39 @@
       "same": true
     },
     {
-      "name": "highlight bands at 320, 100 % and 200 % text: on Home, About and Services each band is drawn and covers no pixel of its words",
+      "name": "highlighted words at 320, 100 % and 200 % text: on Home, About and Services each band is drawn, its words reach 4.5:1 over it and no letter pixel is lost under it",
       "same": true
     },
     {
-      "name": "highlight bands at 320 with text spacing, 100 % and 200 % text: on Home, About and Services each band is drawn and covers no pixel of its words",
+      "name": "highlighted words at 320 with text spacing, 100 % and 200 % text: on Home, About and Services each band is drawn, its words reach 4.5:1 over it and no letter pixel is lost under it",
       "same": true
     },
     {
-      "name": "highlight bands at 320 in each section's dark theme, 200 % text and text spacing: on Home, About and Services each band is drawn and covers no pixel of its words",
+      "name": "highlighted words at 320 in each section's dark theme, 200 % text and text spacing: on Home, About and Services each band is drawn, its words reach 4.5:1 over it and no letter pixel is lost under it",
       "same": true
     },
     {
-      "name": "highlight bands at 390, 100 % and 200 % text: on Home, About and Services each band is drawn and covers no pixel of its words",
+      "name": "highlighted words at 390, 100 % and 200 % text: on Home, About and Services each band is drawn, its words reach 4.5:1 over it and no letter pixel is lost under it",
       "same": true
     },
     {
-      "name": "highlight bands at 390 with text spacing, 100 % and 200 % text: on Home, About and Services each band is drawn and covers no pixel of its words",
+      "name": "highlighted words at 390 with text spacing, 100 % and 200 % text: on Home, About and Services each band is drawn, its words reach 4.5:1 over it and no letter pixel is lost under it",
       "same": true
     },
     {
-      "name": "highlight bands at 390 in each section's dark theme, 200 % text and text spacing: on Home, About and Services each band is drawn and covers no pixel of its words",
+      "name": "highlighted words at 390 in each section's dark theme, 200 % text and text spacing: on Home, About and Services each band is drawn, its words reach 4.5:1 over it and no letter pixel is lost under it",
       "same": true
     },
     {
-      "name": "highlight bands at 1440, 100 % and 200 % text: on Home, About and Services each band is drawn and covers no pixel of its words",
+      "name": "highlighted words at 1440, 100 % and 200 % text: on Home, About and Services each band is drawn, its words reach 4.5:1 over it and no letter pixel is lost under it",
       "same": true
     },
     {
-      "name": "highlight bands at 1440 with text spacing, 100 % and 200 % text: on Home, About and Services each band is drawn and covers no pixel of its words",
+      "name": "highlighted words at 1440 with text spacing, 100 % and 200 % text: on Home, About and Services each band is drawn, its words reach 4.5:1 over it and no letter pixel is lost under it",
       "same": true
     },
     {
-      "name": "highlight bands at 1440 in each section's dark theme, 200 % text and text spacing: on Home, About and Services each band is drawn and covers no pixel of its words",
+      "name": "highlighted words at 1440 in each section's dark theme, 200 % text and text spacing: on Home, About and Services each band is drawn, its words reach 4.5:1 over it and no letter pixel is lost under it",
       "same": true
     },
     {
