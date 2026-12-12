@@ -146,14 +146,15 @@ export const pageListHtml = (current, edited = isEdited, made = madePages()) => 
 // editor's own 'Removed …' note (undo-toast.js) but by its inline style (ours), inside the window at 320; the focus goes
 // to the Pages button unless something took it (its ring is .page-name:focus-visible's). The line goes on the next press,
 // or when Pages opens, or after 15 s. Said while the list is still open (a made page that isn't open, removed), it also
-// goes on the list's next key, so it never covers a row the focus moves to at the list's foot (a phone's list ends there).
+// is drawn over the list (its z-index is 70; a phone's list runs to the window's foot and hid the line) and goes on the
+// list's next key, so it never covers a row the focus moves to.
 function sayRemoved(button, words, { focus = true, list = null } = {}) {
   for (const was of document.querySelectorAll('.pl-removed-note')) was.remove();
   const line = document.createElement('p');
   line.className = 'pl-removed-note';
   line.setAttribute('role', 'status');
-  line.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;box-sizing:border-box;width:max-content;max-width:calc(100vw - 16px);'
-    + 'margin:0;padding:8px 14px;background:#f2f2f2;border-radius:3px;box-shadow:0 2px 10px rgba(0,0,0,.15);font:13px/1.3 "Helvetica Neue",Helvetica,Arial,sans-serif;color:#0e0e0e;overflow-wrap:anywhere';
+  line.style.cssText = `position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:${list ? 71 : 60};box-sizing:border-box;width:max-content;max-width:calc(100vw - 16px);'
+    + 'margin:0;padding:8px 14px;background:#f2f2f2;border-radius:3px;box-shadow:0 2px 10px rgba(0,0,0,.15);font:13px/1.3 "Helvetica Neue",Helvetica,Arial,sans-serif;color:#0e0e0e;overflow-wrap:anywhere`;
   document.body.append(line);
   let timer = 0;
   const hide = () => { clearTimeout(timer); line.remove(); document.removeEventListener('pointerdown', hide, true); button.removeEventListener('click', hide); list?.removeEventListener('keydown', hide, true); };

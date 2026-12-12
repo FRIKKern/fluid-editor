@@ -6,7 +6,8 @@
 //            button in it; before, it fell to <body> and the next Tab started at the top bar (section-escape.js).
 //   slice 4  Removing a made page that isn't open, by keys and by mouse, keeps Pages open with the focus on the row that
 //            took its place (the next made page, or New Page) and says "Removed <title>." in a polite status line, inside
-//            the window; before, it said nothing and the focus went to the list's first row (page-list.js).
+//            the window and drawn over the open list; before, it said nothing and the focus went to the list's first row
+//            (page-list.js).
 //   slice 5  A stand-in block (Quote, Chart, Menu, Newsletter, Summary) is named by its kind when focused, as its pill
 //            says; before, a screen reader read "Shape" (block-kind.js, grid-aria.js). At 1440 added by keys from Add
 //            Block's search; under 768 Mobile View has no Add Block (scout 11's slice 9), so added by fe.addBlock.
@@ -118,7 +119,8 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
       return { open: !l.hidden, row: row ? (row.dataset.page || (row.hasAttribute('data-new') ? 'new' : row.className)) : null, on: a?.hasAttribute?.('data-remove-yes') ? 'remove' : a?.hasAttribute?.('data-remove-no') ? 'cancel' : a?.id || a?.tagName || '',
         body: !a || a === document.body, made: JSON.parse(localStorage.getItem('fluid-editor:pages:v1') || '[]').map((p) => p.name), search: location.search,
         asked: l.querySelector('[data-remove-no]')?.closest('.pl-page')?.querySelector('.pl-title')?.textContent || '',
-        note: n?.textContent || '', noteRole: n?.getAttribute('role') || '', noteBox: r ? [Math.round(r.left), Math.round(r.right), Math.round(r.bottom), innerWidth, innerHeight] : null }; })()`;
+        note: n?.textContent || '', noteRole: n?.getAttribute('role') || '', noteBox: r ? [Math.round(r.left), Math.round(r.right), Math.round(r.bottom), innerWidth, innerHeight] : null,
+        noteSeen: !!r && !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('.pl-removed-note') }; })()`;
     const pages = () => read(PAGES);
     let p = pages();
     for (let i = 0; i < 30 && p.row !== 's11-b'; i++) { await key('ArrowDown', 50); p = pages(); }
@@ -129,8 +131,8 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
     await key('Enter', 450);
     const byKeys = pages();
     capture(`s11-4-removed-by-keys-${w}`);
-    const inside = (q) => !!q.noteBox && q.noteBox[0] >= 0 && q.noteBox[1] <= q.noteBox[3] && q.noteBox[2] <= q.noteBox[4];
-    add(`${N}: slice 4, removing a made page that isn't open by keys keeps Pages open with the focus on the row that took its place, and says "Removed Scout eleven B." in a status line inside the window`,
+    const inside = (q) => !!q.noteBox && q.noteBox[0] >= 0 && q.noteBox[1] <= q.noteBox[3] && q.noteBox[2] <= q.noteBox[4] && q.noteSeen; // inside the window, and on top
+    add(`${N}: slice 4, removing a made page that isn't open by keys keeps Pages open with the focus on the row that took its place, and says "Removed Scout eleven B." in a status line inside the window, over the list`,
       asked.asked.includes("This can't be undone.") && onRemove.on === 'remove' && byKeys.open && byKeys.row === 's11-c' && byKeys.search === '' && byKeys.made.join() === 's11-a,s11-c'
         && byKeys.note === 'Removed Scout eleven B.' && byKeys.noteRole === 'status' && inside(byKeys), J({ asked, onRemove, byKeys }));
     // The last made page by mouse: its Remove, then the question's Remove; New Page takes its place.
@@ -139,7 +141,7 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
     act('click', '.pl-page[data-page="s11-c"] [data-remove-yes]'); await pause(450);
     const byMouse = pages();
     capture(`s11-4-removed-by-mouse-${w}`);
-    add(`${N}: slice 4, removing the last made page by mouse keeps Pages open with the focus on New Page, and says "Removed Scout eleven C." in a status line inside the window`,
+    add(`${N}: slice 4, removing the last made page by mouse keeps Pages open with the focus on New Page, and says "Removed Scout eleven C." in a status line inside the window, over the list`,
       askedMouse.asked.includes("This can't be undone.") && byMouse.open && byMouse.row === 'new' && byMouse.made.join() === 's11-a'
         && byMouse.note === 'Removed Scout eleven C.' && byMouse.noteRole === 'status' && inside(byMouse), J({ askedMouse, byMouse }));
     await key('ArrowDown', 150);
