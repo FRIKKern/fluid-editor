@@ -1,7 +1,7 @@
 {
   "check": "accordion block",
-  "pass": 90,
-  "total": 90,
+  "pass": 101,
+  "total": 101,
   "results": [
     {
       "what": "Opens on Content",
@@ -188,6 +188,38 @@
       "ok": true
     },
     {
+      "what": "A link to a title opens its item",
+      "ok": true
+    },
+    {
+      "what": "A later hash opens that item alone",
+      "ok": true
+    },
+    {
+      "what": "Opening a title names it in the address",
+      "ok": true
+    },
+    {
+      "what": "That address reopens the item",
+      "ok": true
+    },
+    {
+      "what": "Closing it clears the address",
+      "ok": true
+    },
+    {
+      "what": "A pressed item slides open and shut",
+      "ok": true
+    },
+    {
+      "what": "Under reduced motion it opens at once",
+      "ok": true
+    },
+    {
+      "what": "5 items: Expand all opens all, then Collapse all",
+      "ok": true
+    },
+    {
       "what": "Phone: new, 286 high",
       "ok": true
     },
@@ -352,6 +384,14 @@
       "ok": true
     },
     {
+      "what": "A typed title, still focused",
+      "ok": true
+    },
+    {
+      "what": "A typed title is one undo step",
+      "ok": true
+    },
+    {
       "what": "Desktop bar and spacing",
       "ok": true
     },
@@ -361,6 +401,10 @@
     },
     {
       "what": "Align Bottom on 11 rows: 140.1 down",
+      "ok": true
+    },
+    {
+      "what": "Preview title keys move the focus",
       "ok": true
     }
   ]
