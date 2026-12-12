@@ -5,6 +5,7 @@ import { evalJs, goto, viewport, pause, ensureVisible, mouse, browser, cdp } fro
 import { BASE } from './lib/base.mjs';
 import { KEY } from '../app/src/model-key.js';
 import { runCaseFiles } from './lib/case-files.mjs';
+const CASES = 568; // the rows anim-check runs: scripts/lib/cases-count.mjs
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/ANIMFLOW.json', import.meta.url)));

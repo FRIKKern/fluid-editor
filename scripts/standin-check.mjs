@@ -7,6 +7,7 @@ import { near } from './lib/near.mjs';
 import { placeholderOk, placeholderRatio } from './lib/placeholder-contrast.mjs';
 import { menuParse, MENU_TEXT, tileHtml } from '../app/src/standin-tiles.js';
 import { imageShapesOf } from '../app/src/image-shapes.js';
+const CASES = 262; // the rows standin-check runs: scripts/lib/cases-count.mjs
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/STANDINS.json', import.meta.url)));
