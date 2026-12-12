@@ -1,6 +1,6 @@
 {
-  "pass": 239,
-  "total": 239,
+  "pass": 249,
+  "total": 249,
   "results": [
     {
       "what": "A new Shape lands at 1/2/7/8",
@@ -623,6 +623,14 @@
       "ok": true
     },
     {
+      "what": "Custom map: a Tab stop, ArrowRight x5 adds 5",
+      "ok": true
+    },
+    {
+      "what": "Custom map: Cmd+Z takes back one key",
+      "ok": true
+    },
+    {
       "what": "Color popup: the side it takes, at each place read",
       "ok": true
     },
@@ -956,6 +964,38 @@
     },
     {
       "what": "Format menu: a row sets the format and closes",
+      "ok": true
+    },
+    {
+      "what": "Gradient: the fill references a gradient",
+      "ok": true
+    },
+    {
+      "what": "Gradient: stops #FF0000 and #0000FF at 90",
+      "ok": true
+    },
+    {
+      "what": "Gradient: the Color swatch shows it",
+      "ok": true
+    },
+    {
+      "what": "Gradient: the published HTML holds it",
+      "ok": true
+    },
+    {
+      "what": "Gradient: Radial is a radial gradient, one Cmd+Z",
+      "ok": true
+    },
+    {
+      "what": "Gradient: Angle 45, one Cmd+Z",
+      "ok": true
+    },
+    {
+      "what": "Gradient: Solid puts back #FF0000",
+      "ok": true
+    },
+    {
+      "what": "Gradient: Solid is one Cmd+Z",
       "ok": true
     }
   ]
