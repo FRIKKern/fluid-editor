@@ -1,6 +1,9 @@
 // Site Styles > Custom CSS's problem list (ours): a small reader that names a missing brace, colon or semicolon, an
 // unclosed comment or string, each with its line. Advice only: the box still saves what is typed, as before.
 // Braces in strings, comments and url() are not counted; @media and the other group rules nest as CSS does.
+// In a browser it also names a rule the browser drops (scout 9): a property it doesn't know ("colr") and a value the
+// property doesn't take ("color: notacolor"), asked of CSS.supports. Custom properties (--x), vendor names (-webkit-…),
+// values with var(), env() or attr(), and the descriptors of @font-face, @page and the like are not asked.
 import { fullOf, unfoldAll } from './code-fold.js';
 import { bindCssComplete } from './css-complete.js';
 
@@ -9,7 +12,11 @@ const GROUP = /^@(?:-[a-z]+-)?(?:media|supports|container|layer|document|scope|s
 // A new declaration's start on its own line: a name and a colon.
 const NEXT = /\n[ \t]*(-{0,2}[a-z_][\w-]*)[ \t]*:/gi;
 
-export function cssProblems(text = '') {
+const askable = (name, value) => /^[a-z][a-z-]*$/i.test(name) && !/\b(?:var|env|attr)\(/i.test(value);
+const supportsOf = () => (typeof CSS !== 'undefined' && typeof CSS.supports === 'function' ? (p, v) => CSS.supports(p, v) : null);
+
+// supports(property, value): CSS.supports in a browser; none in Node, where only the shape is read.
+export function cssProblems(text = '', supports = supportsOf()) {
   const n = text.length, out = [], starts = [0];
   for (let i = 0; i < n; i++) if (text[i] === '\n') starts.push(i + 1);
   const lineAt = (i) => { let lo = 0, hi = starts.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (starts[m] <= i) lo = m; else hi = m - 1; } return lo + 1; };
@@ -37,7 +44,16 @@ export function cssProblems(text = '') {
   const s = m.join('');
   // A declaration: each new name-and-colon line after the first is one more declaration that lacks its semicolon.
   const short = (a, b) => { let t = ''; for (let k = a; k < b; k++) t += s[k] === 'x' ? text[k] : s[k]; t = t.replace(/\s+/g, ' ').trim(); return t.length > 40 ? `${t.slice(0, 39)}…` : t; };
-  const checkDecl = (from, to) => {
+  const whole = (a, b) => { let t = ''; for (let k = a; k < b; k++) t += s[k] === 'x' ? text[k] : s[k]; return t; };
+  const said = (t) => (t.length > 40 ? `${t.slice(0, 39)}…` : t);
+  const dropped = (at, piece) => {
+    const c = piece.indexOf(':'), name = piece.slice(0, c).trim(), value = piece.slice(c + 1).replace(/!\s*important\s*$/i, '').replace(/\s+/g, ' ').trim();
+    if (!value) { add(at, `${said(name)} needs a value`); return; }
+    if (!supports || !askable(name, value)) return;
+    if (!supports(name, 'inherit')) add(at, `${said(name)} is not a CSS property`);
+    else if (!supports(name, value)) add(at, `${said(value)} is not a value ${name} takes`);
+  };
+  const checkDecl = (from, to, props = true) => {
     const raw = s.slice(from, to), lead = raw.search(/\S/);
     if (lead < 0 || raw[lead] === '@') return;
     const cuts = [from + lead];
@@ -47,19 +63,22 @@ export function cssProblems(text = '') {
       const piece = s.slice(cuts[k], cuts[k + 1]);
       if (!piece.includes(':')) add(cuts[k], `${short(cuts[k], cuts[k + 1])} needs a colon`);
       else if (k > 0 && s.slice(cuts[k - 1], cuts[k]).includes(':')) add(cuts[k], 'a declaration before this one needs a semicolon');
+      else if (props && cuts.length === 2) dropped(cuts[k], whole(cuts[k], cuts[k + 1]));
     }
   };
   // Second pass: braces open and close blocks; a block holds declarations unless it is the top or a group rule there.
   const stack = [];
   const holds = () => stack.at(-1)?.decl ?? false;
+  // props: the block holds properties, not the descriptors of @font-face, @page, @property and the like.
+  const props = () => stack.at(-1)?.props ?? true;
   let start = 0;
   for (let i = 0; i < n; i++) {
     const c = s[i];
-    if (c === '{') { stack.push({ at: i, decl: GROUP.test(s.slice(start, i).trim()) ? holds() : true }); start = i + 1; }
-    else if (c === '}') { if (!stack.length) add(i, '} without an opening {'); else { if (holds()) checkDecl(start, i); stack.pop(); } start = i + 1; }
-    else if (c === ';') { if (holds()) checkDecl(start, i); start = i + 1; }
+    if (c === '{') { const head = s.slice(start, i).trim(), group = GROUP.test(head); stack.push({ at: i, decl: group ? holds() : true, props: props() && (group || head[0] !== '@') }); start = i + 1; }
+    else if (c === '}') { if (!stack.length) add(i, '} without an opening {'); else { if (holds()) checkDecl(start, i, props()); stack.pop(); } start = i + 1; }
+    else if (c === ';') { if (holds()) checkDecl(start, i, props()); start = i + 1; }
   }
-  if (holds()) checkDecl(start, n);
+  if (holds()) checkDecl(start, n, props());
   for (const b of stack) add(b.at, '{ is never closed');
   return out.sort((a, b) => a.line - b.line);
 }
