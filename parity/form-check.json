@@ -1,7 +1,7 @@
 {
  "check": "Add Block > Form",
- "pass": 979,
- "total": 979,
+ "pass": 1077,
+ "total": 1077,
  "results": [
   {
    "what": "The menu makes a form block",
@@ -208,7 +208,7 @@
    "ok": true
   },
   {
-   "what": "Form Style does nothing yet",
+   "what": "Form Style: a button naming the site's field shape",
    "ok": true
   },
   {
@@ -360,6 +360,22 @@
    "ok": true
   },
   {
+   "what": "Form Style opens Site Styles at Forms",
+   "ok": true
+  },
+  {
+   "what": "Field Shape there repaints the form's inputs",
+   "ok": true
+  },
+  {
+   "what": "Close: back with the form still selected",
+   "ok": true
+  },
+  {
+   "what": "Field Shape: two undo steps back",
+   "ok": true
+  },
+  {
    "what": "Lightbox on: the form gives way to the button",
    "ok": true
   },
@@ -445,6 +461,10 @@
   },
   {
    "what": "Lightbox in preview: ours opens with the color and the form",
+   "ok": true
+  },
+  {
+   "what": "Lightbox in preview: Escape, then open again keeps what was typed",
    "ok": true
   },
   {
@@ -1100,6 +1120,22 @@
    "ok": true
   },
   {
+   "what": "Add Field keys: the focus opens on Name",
+   "ok": true
+  },
+  {
+   "what": "Add Field keys: ArrowDown a row, End the last",
+   "ok": true
+  },
+  {
+   "what": "Add Field keys: f then Enter adds File Upload",
+   "ok": true
+  },
+  {
+   "what": "Add Field keys: Escape back on Add Field",
+   "ok": true
+  },
+  {
    "what": "The list scrolls, Back stays on top",
    "ok": true
   },
@@ -1672,6 +1708,54 @@
    "ok": true
   },
   {
+   "what": "List: Required under the required fields",
+   "ok": true
+  },
+  {
+   "what": "List: Duplicate on row 2 puts a copy at 3",
+   "ok": true
+  },
+  {
+   "what": "List: Duplicate is one undo step",
+   "ok": true
+  },
+  {
+   "what": "Field sets: Contact, Event Sign-up, Feedback, Booking, Newsletter, Job application, Order",
+   "ok": true
+  },
+  {
+   "what": "Field sets: Contact adds four at the end",
+   "ok": true
+  },
+  {
+   "what": "Field sets: Name and Email required",
+   "ok": true
+  },
+  {
+   "what": "Field sets: back on the list, the first in sight",
+   "ok": true
+  },
+  {
+   "what": "Field sets: one undo step",
+   "ok": true
+  },
+  {
+   "what": "paste questions: Your name* is a required Text",
+   "ok": true
+  },
+  {
+   "what": "paste questions: Size: Small, Medium, Large is a Dropdown",
+   "ok": true
+  },
+  {
+   "what": "paste questions: [one of …] is a Radio, Email address an Email",
+   "ok": true
+  },
+  {
+   "what": "paste questions: a blank line none, 41 lines refused",
+   "ok": true
+  },
+  {
    "what": "Grip: Message moves up two, the page follows",
    "ok": true
   },
@@ -1801,6 +1885,10 @@
   },
   {
    "what": "Back: the form returns, the words are kept",
+   "ok": true
+  },
+  {
+   "what": "A submit with a required field empty is held, no message",
    "ok": true
   },
   {
@@ -2728,6 +2816,30 @@
    "ok": true
   },
   {
+   "what": "Option menu on the last option: Duplicate, Move to Top and Sort Z to A, no Move to Bottom",
+   "ok": true
+  },
+  {
+   "what": "Option menu: Move to Top on C gives C, A, B",
+   "ok": true
+  },
+  {
+   "what": "Option menu: Duplicate on A gives C, A, A, B",
+   "ok": true
+  },
+  {
+   "what": "Option menu: Duplicate and Move to Top are one undo step each",
+   "ok": true
+  },
+  {
+   "what": "Paste of several lines into Option 1: Small, Medium, Large, Option 2, the focus on Large",
+   "ok": true
+  },
+  {
+   "what": "Options pasted is one undo step",
+   "ok": true
+  },
+  {
    "what": "Phone: a new form is 16 rows, 376.7 wide",
    "ok": true
   },
@@ -3296,6 +3408,18 @@
    "ok": true
   },
   {
+   "what": "Cmd+K on selected words: the Link menu opens, the box unchanged",
+   "ok": true
+  },
+  {
+   "what": "Cmd+K: /about and Enter, then a press away, links just the words",
+   "ok": true
+  },
+  {
+   "what": "Cmd+K: the link is one undo step",
+   "ok": true
+  },
+  {
    "what": "Message paste: Plain one",
    "ok": true
   },
@@ -3377,6 +3501,14 @@
   },
   {
    "what": "Menu open: closed after that, Underline stays off",
+   "ok": true
+  },
+  {
+   "what": "Menu open: Escape closes just the menu, the bar stays, the focus stays in the box",
+   "ok": true
+  },
+  {
+   "what": "Menu open: ArrowDown lights the first style, Enter takes it and shuts the menu",
    "ok": true
   },
   {
@@ -3917,6 +4049,266 @@
   },
   {
    "what": "Push to desktop: Lightbox on desktop, places kept, the button off",
+   "ok": true
+  },
+  {
+   "what": "File Upload, published: picked files list by name; Remove takes one out",
+   "ok": true
+  },
+  {
+   "what": "Published submit, Spinner: the mark while it sends, then the message",
+   "ok": true
+  },
+  {
+   "what": "Published submit, Label: the mark while it sends, then the message",
+   "ok": true
+  },
+  {
+   "what": "Published Lightbox: the popup is titled and named by its Form Name, else the page's Form",
+   "ok": true
+  },
+  {
+   "what": "Published form: a line under each field held back, the focus on the first",
+   "ok": true
+  },
+  {
+   "what": "Published form: its words follow the page's language, else English",
+   "ok": true
+  },
+  {
+   "what": "Published Text Area: grows with its words, counts them; Ctrl+Enter sends",
+   "ok": true
+  },
+  {
+   "what": "Published form: a mistyped email domain gets a suggestion",
+   "ok": true
+  },
+  {
+   "what": "Published form: typed words stay through a reload until sent",
+   "ok": true
+  },
+  {
+   "what": "Post-Submit HTML: runs once after a send, not on load (page.html)",
+   "ok": true
+  },
+  {
+   "what": "Post-Submit HTML: runs once after a send, not on load (exported file)",
+   "ok": true
+  },
+  {
+   "what": "Keep a copy: a sent form offers its answers as a .txt",
+   "ok": true
+  },
+  {
+   "what": "Keep a copy: none on a form set to redirect",
+   "ok": true
+  },
+  {
+   "what": "Send another response: Keep my details keeps Name and Email",
+   "ok": true
+  },
+  {
+   "what": "Send another response: unticked, every field is empty",
+   "ok": true
+  },
+  {
+   "what": "Link to #form-<id>: opens the popup, Back closes it",
+   "ok": true
+  },
+  {
+   "what": "Field Type: Text to Email keeps label, required, placeholder",
+   "ok": true
+  },
+  {
+   "what": "Field Type: the Email publishes as a required email input",
+   "ok": true
+  },
+  {
+   "what": "Field Type: one undo gives the Text back",
+   "ok": true
+  },
+  {
+   "what": "Field Type: Dropdown to Radio keeps options and follow-ups, no list on Name",
+   "ok": true
+  },
+  {
+   "what": "number bounds: Minimum, Maximum, Step; a Maximum under the Minimum refused",
+   "ok": true
+  },
+  {
+   "what": "number bounds: a send outside them is held with its line",
+   "ok": true
+  },
+  {
+   "what": "number bounds: published as a number input with a Step, else a grouped decimal box",
+   "ok": true
+  },
+  {
+   "what": "number format: Currency grouped on leaving, plain in the field and when sent",
+   "ok": true
+  },
+  {
+   "what": "number format: read and written in the page's language",
+   "ok": true
+  },
+  {
+   "what": "character limit: the box keeps 10, refuses x",
+   "ok": true
+  },
+  {
+   "what": "character limit: Preview holds 10 letters and counts them",
+   "ok": true
+  },
+  {
+   "what": "character limit: none without one, none on other kinds",
+   "ok": true
+  },
+  {
+   "what": "Forms Effects tiles: Spinner turns while pointed at, Scale grows on focus",
+   "ok": true
+  },
+  {
+   "what": "Forms Effects tiles: still under reduced motion",
+   "ok": true
+  },
+  {
+   "what": "Form inputs: each has a unique id a label names",
+   "ok": true
+  },
+  {
+   "what": "Form inputs: autocomplete purpose per kind, and the Newsletter's",
+   "ok": true
+  },
+  {
+   "what": "Survey: its title names the questions, no label for an absent id",
+   "ok": true
+  },
+  {
+   "what": "Open Form button: aria-haspopup=\"dialog\"",
+   "ok": true
+  },
+  {
+   "what": "page break: the canvas draws every field and the break's title",
+   "ok": true
+  },
+  {
+   "what": "page break: Preview shows step 1 with Next and no Send",
+   "ok": true
+  },
+  {
+   "what": "page break: Next with Email empty shows its line and stays",
+   "ok": true
+  },
+  {
+   "what": "page break: filled, Next shows the Text Area and Next, no Send yet",
+   "ok": true
+  },
+  {
+   "what": "page break: Back shows Name again with its value kept",
+   "ok": true
+  },
+  {
+   "what": "page break: stepsOf gives 2 steps",
+   "ok": true
+  },
+  {
+   "what": "Check your answers: the last step lists Name: Ada with Change, then Send",
+   "ok": true
+  },
+  {
+   "what": "Check your answers: Change shows step 1 with the Name box focused",
+   "ok": true
+  },
+  {
+   "what": "Check your answers: after a Change, Next goes straight back",
+   "ok": true
+  },
+  {
+   "what": "Check your answers: checkStepHtml writes an empty answer as Not answered",
+   "ok": true
+  },
+  {
+   "what": "Check your answers: no row for a follow-up whose option was not picked",
+   "ok": true
+  },
+  {
+   "what": "half width: side by side on the canvas, each half less the gap",
+   "ok": true
+  },
+  {
+   "what": "half width: side by side in Preview",
+   "ok": true
+  },
+  {
+   "what": "half width: the phone draws each full width",
+   "ok": true
+  },
+  {
+   "what": "half width: the Width row reads Full and Half, Half on",
+   "ok": true
+  },
+  {
+   "what": "half width: Full puts Phone under Email",
+   "ok": true
+  },
+  {
+   "what": "half width: one undo puts it back beside",
+   "ok": true
+  },
+  {
+   "what": "rating: the canvas draws 5 stars, none filled",
+   "ok": true
+  },
+  {
+   "what": "rating: one radio group named Rating, 1 to 5 of 5 stars",
+   "ok": true
+  },
+  {
+   "what": "rating: a send with none picked says Rating is required.",
+   "ok": true
+  },
+  {
+   "what": "rating: the 4th star fills 4 and clears the line",
+   "ok": true
+  },
+  {
+   "what": "rating: ArrowRight picks 5",
+   "ok": true
+  },
+  {
+   "what": "rating: the sent copy holds Rating: 4",
+   "ok": true
+  },
+  {
+   "what": "Promotional Pop-up: none at the top, Join us at 60% with the focus",
+   "ok": true
+  },
+  {
+   "what": "Promotional Pop-up: Escape closes it and the focus leaves it",
+   "ok": true
+  },
+  {
+   "what": "Promotional Pop-up: not again after a reload",
+   "ok": true
+  },
+  {
+   "what": "Promotional Pop-up: a sign-up with a@b.co shows Thank you!",
+   "ok": true
+  },
+  {
+   "what": "option sort: A to Z, Other last, follow-ups with their options",
+   "ok": true
+  },
+  {
+   "what": "option sort: Size 2 before Size 10",
+   "ok": true
+  },
+  {
+   "what": "option sort: a, b, c is sorted A to Z",
+   "ok": true
+  },
+  {
+   "what": "option sort: two options get no sort rows",
    "ok": true
   }
  ]

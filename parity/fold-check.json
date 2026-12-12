@@ -1,7 +1,7 @@
 {
   "check": "folding",
-  "pass": 188,
-  "total": 188,
+  "pass": 194,
+  "total": 194,
   "results": [
     {
       "what": "Chevrons: blank before next heading",
@@ -636,6 +636,18 @@
       "ok": true
     },
     {
+      "what": "Cmd+Alt+[ folds at the caret",
+      "ok": true
+    },
+    {
+      "what": "Cmd+Alt+] opens it again",
+      "ok": true
+    },
+    {
+      "what": "Cmd+Alt+[ with nothing to fold",
+      "ok": true
+    },
+    {
       "what": "Placeholder: size",
       "ok": true
     },
@@ -749,6 +761,18 @@
     },
     {
       "what": "JavaScript: the else has no chevron then",
+      "ok": true
+    },
+    {
+      "what": "Cmd+Alt+Shift+[ shuts every fold",
+      "ok": true
+    },
+    {
+      "what": "Cmd+Alt+Shift+] opens them all",
+      "ok": true
+    },
+    {
+      "what": "Cmd+Alt+Shift+1 shuts what the top level holds",
       "ok": true
     },
     {

@@ -1,7 +1,7 @@
 {
  "check": "Image import",
- "pass": 86,
- "total": 86,
+ "pass": 117,
+ "total": 117,
  "results": [
   {
    "what": "Overlay on, with its blend",
@@ -45,6 +45,130 @@
   },
   {
    "what": "An unknown shape stops the import",
+   "ok": true
+  },
+  {
+   "what": "A dropped picture file is taken by the section",
+   "ok": true
+  },
+  {
+   "what": "It adds an Image block holding the picture",
+   "ok": true
+  },
+  {
+   "what": "At the cell under the drop, 6 by 6",
+   "ok": true
+  },
+  {
+   "what": "Selected, one undo step",
+   "ok": true
+  },
+  {
+   "what": "Replace with a 21 MB picture is refused with its note",
+   "ok": true
+  },
+  {
+   "what": "A file over 20 MB adds nothing",
+   "ok": true
+  },
+  {
+   "what": "Three dropped pictures add three Image blocks",
+   "ok": true
+  },
+  {
+   "what": "Their areas do not overlap, left to right",
+   "ok": true
+  },
+  {
+   "what": "Selected together, one undo step, undone at once",
+   "ok": true
+  },
+  {
+   "what": "The skipped file is named in the note",
+   "ok": true
+  },
+  {
+   "what": "A dropped .md adds one Text",
+   "ok": true
+  },
+  {
+   "what": "Its html has an h1 Hi and a p There",
+   "ok": true
+  },
+  {
+   "what": "Its desktop area starts at 4/3",
+   "ok": true
+  },
+  {
+   "what": "Two .txt files add two Texts in one undo step",
+   "ok": true
+  },
+  {
+   "what": "A 2 MB .txt adds nothing, named in the note",
+   "ok": true
+  },
+  {
+   "what": "A picture dropped on an Image block replaces it",
+   "ok": true
+  },
+  {
+   "what": "The Image block is outlined while dragged over",
+   "ok": true
+  },
+  {
+   "what": "Replaced in place, selected, one undo step",
+   "ok": true
+  },
+  {
+   "what": "A pasted picture adds one Image block",
+   "ok": true
+  },
+  {
+   "what": "It keeps the picture's 4:3 aspect",
+   "ok": true
+  },
+  {
+   "what": "Selected, one undo step",
+   "ok": true
+  },
+  {
+   "what": "A pasted .txt file adds nothing",
+   "ok": true
+  },
+  {
+   "what": "A dropped picture address adds an Image at 3/4",
+   "ok": true
+  },
+  {
+   "what": "A dropped YouTube address adds a Video",
+   "ok": true
+  },
+  {
+   "what": "A dropped link adds a Button with its words",
+   "ok": true
+  },
+  {
+   "what": "A dropped javascript: address adds nothing",
+   "ok": true
+  },
+  {
+   "what": "30 large pictures are added",
+   "ok": true
+  },
+  {
+   "what": "Save keeps them: Saved to this browser",
+   "ok": true
+  },
+  {
+   "what": "The saved page holds store: references, no pictures",
+   "ok": true
+  },
+  {
+   "what": "Reloaded, the editor shows all 30 pictures",
+   "ok": true
+  },
+  {
+   "what": "page.html?saved draws all 30 pictures",
    "ok": true
   },
   {
