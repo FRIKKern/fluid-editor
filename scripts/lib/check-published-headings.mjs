@@ -7,9 +7,10 @@ const idsOf = (nodes) => nodes.map((node) => node.id).join(', ');
 function page(rows, hash = '', inEditor = false) {
   const fixture = { nodes: [], scrolledTo: null };
   fixture.draw = (entries) => {
-    // linkRight: where the heading's '#' button would end, absolutely placed (its getBoundingClientRect().right).
-    fixture.nodes = entries.map(([tag, textContent, id = '', area = 'block', linkRight = 0]) => ({
-      tag, textContent, id, area, linkRight, children: [],
+    // linkRight: where the heading's '#' button would end, absolutely placed (its getBoundingClientRect().right); inLeft:
+    // where it would start hung left of the heading (fe-hlink-in), 4 unless given.
+    fixture.nodes = entries.map(([tag, textContent, id = '', area = 'block', linkRight = 0, inLeft = 4]) => ({
+      tag, textContent, id, area, linkRight, inLeft, children: [],
       matches: (selector) => selector.split(', ').includes(tag),
       closest: (selector) => area === 'editable' && selector.includes('[contenteditable]'),
       querySelector(selector) { return this.children.find((child) => `.${child.className}` === selector); },
@@ -33,9 +34,13 @@ function page(rows, hash = '', inEditor = false) {
     createElement: () => {
       const on = new Set();
       return { setAttribute() {}, addEventListener() {}, style: {},
-        classList: { contains: (c) => on.has(c), add: (c) => on.add(c), remove: (c) => on.delete(c) },
-        // Moved left of its heading (fe-hlink-in), it ends at the heading's left, 22 in.
-        getBoundingClientRect() { return on.has('fe-hlink-in') ? { left: 4, right: 22 } : { left: 0, right: this.parent?.linkRight ?? 0 }; } };
+        classList: { contains: (c) => on.has(c), add: (...c) => c.forEach((x) => on.add(x)), remove: (...c) => c.forEach((x) => on.delete(x)) },
+        // Moved left of its heading (fe-hlink-in), it starts at inLeft (4: 22 in, room enough); flowing after the words
+        // (fe-hlink-wrap), it drops under the last one, inside the window.
+        getBoundingClientRect() {
+          if (on.has('fe-hlink-in')) { const left = this.parent?.inLeft ?? 4; return { left, right: left + 18 }; }
+          return on.has('fe-hlink-wrap') ? { left: 16, right: 40 } : { left: 0, right: this.parent?.linkRight ?? 0 };
+        } };
     },
     documentElement: { style: { setProperty() {} }, clientWidth: 390 },
     head: { append() {} },
@@ -107,6 +112,14 @@ export function checkPublishedHeadings(html) {
     "a heading's '#' that would end past the window's right edge moves left of the heading; one inside the window stays placed");
   query(HEADING_LINKS_SCRIPT.includes('.fe-hlink.fe-hlink-in{right:100%;top:0;') && !/fe-hlink-in\{[^}]*position:static/.test(HEADING_LINKS_SCRIPT),
     "the moved '#' stays absolutely placed (no heading wraps or moves), ending at the heading's left edge");
+  // Scout 10 at 390 with 200 % text: About's '#' ended at 425 and had no room left of its heading either (it would start
+  // at -30), so it hung back past the edge; with text spacing every page scrolled sideways (438 in 390).
+  const big = page([['h2', 'Our story so far', '', 'block', 425, -30], ['h2', 'Near', '', 'block', 425, -3], ['h3', 'Fits', '', 'block', 380]]);
+  const placed = big.nodes.map((node) => { const b = node.querySelector('.fe-hlink'); return [b?.classList.contains('fe-hlink-in'), b?.classList.contains('fe-hlink-wrap'), b?.getBoundingClientRect().right]; });
+  query(JSON.stringify(placed.map(([i, w]) => [!!i, !!w])) === '[[false,true],[true,false],[false,false]]' && placed.every(([, , r]) => r <= 390),
+    `200 % text at 390: a '#' with no room on either side of its heading flows after its words (fe-hlink-wrap), not past the window; one a few px short still hangs left; none ends past 390: ${JSON.stringify(placed)}`);
+  query(/\.fe-hlink\.fe-hlink-wrap\{position:static;display:inline-block[;}]/.test(HEADING_LINKS_SCRIPT),
+    "the flowing '#' is an inline box after the heading's last word (position static, inline-block), so it wraps under it inside the window");
   // Scout 9 at 390: each '#' was 16 to 22 wide and rested at .4 on a touch screen, 2.3:1 on the starter purple.
   const rule = (sel) => HEADING_LINKS_SCRIPT.match(new RegExp(`(?:^|[}'])${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\{([^}]*)\\}`))?.[1] || '';
   const base = rule('.fe-hlink');

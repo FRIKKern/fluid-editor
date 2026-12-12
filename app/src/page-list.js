@@ -13,7 +13,8 @@
 // (blank, or a copy of the one being edited) is kept under its own key in this browser and the editor opens on it.
 // Open page file… runs the file picker and gets focus back on cancel. Last, Export… opens the Export dialog.
 // Pages made here are listed after the site's, tagged Made here, each with a Remove that asks first (or Delete on its
-// row); a site page has none. A made page is in no site navigation and Export Site leaves it out until it is published
+// row), saying it can't be undone; Tab and the side arrows go between its Remove and Cancel, Escape goes back to the row.
+// Removing the page being edited opens the demo with the focus on Pages and a line saying so. A site page has none. A made page is in no site navigation and Export Site leaves it out until it is published
 // (the Export dialog's Publish and include, export-dialog.js), so until then its status line reads 'Page · Not Published'
 // (pageStatus), where a site page reads the oracle's 'Page · Published' (TOPBAR.json). A
 // name that clashes with a listed page gets ' 2' (then ' 3'). With starters (page-starters.js, handed in by the editor),
@@ -41,6 +42,15 @@ export const pageHref = (name) => (name ? `index.html?page=${name}` : 'index.htm
 const MADE_FOCUS = 'fluid-editor:made-focus';
 export const markMadeFocus = (name, store = globalThis.sessionStorage) => { try { store.setItem(MADE_FOCUS, name); } catch {} };
 export const takeMadeFocus = (name, store = globalThis.sessionStorage) => { try { const kept = store.getItem(MADE_FOCUS); store.removeItem(MADE_FOCUS); return !!name && kept === name; } catch { return false; } };
+// Removing the page being edited opens the demo (scout 10's slice 12: it opened with the focus on <body> and no words):
+// the removed page's title is kept in session storage until the editor opens, and bindPageList then says 'Removed <title>'
+// in a line under the Pages button, with the focus on it. Any other opening clears it.
+const REMOVED = 'fluid-editor:removed-page';
+export const markRemoved = (title, store = globalThis.sessionStorage) => { try { store.setItem(REMOVED, title); } catch {} };
+export const takeRemoved = (store = globalThis.sessionStorage) => { try { const kept = store.getItem(REMOVED); store.removeItem(REMOVED); return kept || ''; } catch { return ''; } };
+export const removedWords = (title) => `Removed ${title}. The demo page is open.`;
+// A made page or a starter is deleted at once and has no Undo, so the question says so.
+export const NO_UNDO = 'This can\'t be undone.';
 export const isEdited = (name, store = globalThis.localStorage) => { try { return store.getItem(keyFor(name)) != null; } catch { return false; } };
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -128,6 +138,33 @@ export const pageListHtml = (current, edited = isEdited, made = madePages()) => 
   + ACT('data-open-file', 'Open page file…', 'pl-make')
   + EXPORT_ROW;
 
+// The line under the Pages button after the page being edited was removed: a status (said politely), drawn by its inline
+// style (ours), placed under the button and inside the window; the focus goes to the button unless something took it.
+// It goes on the next press, or when Pages opens, or after 15 s.
+function sayRemoved(button, title) {
+  const line = document.createElement('p');
+  line.className = 'pl-removed-note';
+  line.setAttribute('role', 'status');
+  line.style.cssText = 'position:fixed;z-index:60;margin:0;padding:8px 12px;max-width:min(360px,calc(100vw - 16px));box-sizing:border-box;'
+    + 'border-radius:6px;background:#161616;color:#fff;font:13px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-wrap:anywhere;box-shadow:0 2px 8px rgba(0,0,0,.25)';
+  document.body.append(line);
+  let timer = 0;
+  const hide = () => { clearTimeout(timer); line.remove(); document.removeEventListener('pointerdown', hide, true); button.removeEventListener('click', hide); };
+  const place = () => {
+    const r = button.getBoundingClientRect(), w = line.getBoundingClientRect().width;
+    line.style.top = `${Math.round(r.bottom + 6)}px`;
+    line.style.left = `${Math.round(Math.max(8, Math.min(r.left, innerWidth - w - 8)))}px`;
+  };
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    line.textContent = removedWords(title);
+    place();
+    if (!document.activeElement || document.activeElement === document.body) button.focus({ preventScroll: true });
+    document.addEventListener('pointerdown', hide, true);
+    button.addEventListener('click', hide);
+    timer = setTimeout(hide, 15000);
+  }));
+}
+
 // The name step: Back and the step's title, a labelled name box and its button, and a note for a refused name.
 export const nameStepHtml = ({ title, field, submit, backLabel }) => `<li class="pl-name-row" role="none"><form class="pl-name-form" novalidate><div class="pl-step-head"><button type="button" class="pl-back" aria-label="${esc(backLabel)}">Back</button><span class="pl-step-title">${esc(title)}</span></div><label class="pl-name-label" for="pages-name-box">${esc(field)}</label><div class="pl-name-line"><input type="text" id="pages-name-box" class="pl-name" maxlength="80" autocomplete="off" spellcheck="false" aria-describedby="pages-name-note"><button type="submit" class="pl-create">${esc(submit)}</button></div><span class="pl-rename-note" id="pages-name-note" role="status"></span></form></li>`;
 // Start from's head: Back to the pages and the step's title.
@@ -197,10 +234,12 @@ export function bindPageList(button, list, { current, go, title, settings, heade
     const title = row.querySelector('.pl-title')?.textContent || '', name = row.dataset.page;
     const id = name ? ` id="pages-remove-${name}"` : '', description = name ? ` aria-describedby="pages-remove-${name}"` : '';
     const n = name ? linksTo(name, storedPages()).reduce((sum, page) => sum + page.count, 0) : 0;
-    const count = name ? `<br><span class="pl-edited">${n === 1 ? '1 link goes here.' : `${n} links go here.`}</span>` : '';
-    row.innerHTML = `<span class="pl-title"${id}>Remove ${esc(title)}?${count}</span><span class="pl-side"><button type="button" class="pl-remove" data-remove-yes${description}>Remove</button><button type="button" class="pl-remove" data-remove-no${description}>Cancel</button></span>`;
+    const count = name ? `<br><span class="pl-edited">${n === 1 ? '1 link goes here.' : n ? `${n} links go here.` : 'No links go here.'}</span>` : '';
+    row.innerHTML = `<span class="pl-title"${id}>Remove ${esc(title)}?${count}<br><span class="pl-edited pl-no-undo">${NO_UNDO}</span></span><span class="pl-side"><button type="button" class="pl-remove" data-remove-yes${description}>Remove</button><button type="button" class="pl-remove" data-remove-no${description}>Cancel</button></span>`;
     row.querySelector('[data-remove-no]').focus();
   };
+  // Escape in the question (or its Cancel) goes back to the row, the list open; an owner's starter goes back to Start from.
+  const cancelRemove = (row) => (row.dataset.starter ? showStarters(row.dataset.starter) : redraw(row.dataset.page));
   // New Page's starters: Blank as before, or a starter's sections under the blank page's header, named as freeName would.
   // Start from is a step of its own, under its heading; Escape or Back goes back to the pages, on New Page.
   const showStarters = (kind = 'blank') => { show('starters', 'Start from', START_HEAD + starters.list()); (options().find((o) => o.dataset.starter === kind) || options()[0])?.focus(); };
@@ -279,13 +318,27 @@ export function bindPageList(button, list, { current, go, title, settings, heade
     if (own && e.target.closest('[data-remove-yes]')) { starters.remove(own); return showStarters(); }
     if (e.target.closest('[data-remove-no]')) return redraw(name);
     if (e.target.closest('[data-remove-yes]')) {
+      const gone = madePages().find((p) => p.name === name)?.title || name;
       removePage(name);
-      if (name === current) { close(false); location.assign(pageHref(null)); return; } // the page being edited is gone: the demo opens
+      if (name === current) { markRemoved(gone); close(false); location.assign(pageHref(null)); return; } // the page being edited is gone: the demo opens, and says so
       return redraw(null);
     }
     if (row) pick(row);
   });
   list.addEventListener('keydown', (e) => {
+    // The remove question (Remove and Cancel, scout 10's slice 5): Tab, Shift+Tab, ArrowLeft and ArrowRight move between its
+    // two buttons and never leave it, Escape cancels back to the row, Enter and Space are the focused button's own press.
+    const answer = e.target.closest?.('[data-remove-yes], [data-remove-no]');
+    if (answer) {
+      const row = answer.closest('.pl-page');
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancelRemove(row); return; }
+      if (e.key === 'Tab' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault(); e.stopPropagation();
+        row.querySelector(answer.matches('[data-remove-no]') ? '[data-remove-yes]' : '[data-remove-no]')?.focus();
+        return;
+      }
+      if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); return; }
+    }
     const all = options(), at = all.indexOf(document.activeElement);
     let to = null;
     if (e.key === 'ArrowDown') to = (at + 1) % all.length;
@@ -302,5 +355,7 @@ export function bindPageList(button, list, { current, go, title, settings, heade
     all[to]?.focus();
   });
   document.addEventListener('pointerdown', (e) => { if (!list.hidden && !list.contains(e.target) && !button.contains(e.target)) close(false); }, true);
+  const removed = takeRemoved();
+  if (removed && !current) sayRemoved(button, removed);
   return { open, close };
 }
