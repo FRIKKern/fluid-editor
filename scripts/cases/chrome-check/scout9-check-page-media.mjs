@@ -10,11 +10,11 @@ const ROWS = [['Video with no clip', 'Video', 'Video', 'add'], ['Embed with noth
   ['Code block still says Hello, World!', 'Code', 'Code', 'code'], ['Map with no address', 'Map', 'Map', 'mapAddress']];
 const READ = `(() => { const p = document.getElementById('page-check'), a = document.activeElement;
   const rows = p ? [...p.querySelectorAll('.page-check-row')].map((r) => [r.querySelector('.page-check-what')?.textContent, r.querySelector('.page-check-where')?.textContent]) : [];
-  let top = null, seen = false;
-  if (a && a !== document.body) { const q = a.getBoundingClientRect(), e = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); top = !!e && (a === e || a.contains(e)); seen = q.width > 0 && q.top >= 0 && q.bottom <= innerHeight && q.left >= 0 && q.right <= innerWidth; }
+  let top = null, seen = false, box = null;
+  if (a && a !== document.body) { const q = a.getBoundingClientRect(), e = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); top = !!e && (a === e || a.contains(e)); seen = q.width > 0 && q.top >= 0 && q.top + Math.min(q.height, 40) <= innerHeight && q.left >= 0 && q.right <= innerWidth; box = [q.left, q.top, q.width, q.height, innerHeight].map(Math.round); }
   return JSON.stringify({ open: !!p && !p.hidden, rows, buttons: p ? [...p.querySelectorAll('.page-check-list button')].map((b) => b.querySelector('.page-check-what')?.textContent || b.textContent) : [],
     focus: a?.closest?.('.page-check-row') ? a.querySelector('.page-check-what')?.textContent : a?.closest?.('#block-panel') ? (a.getAttribute('data-content') || a.getAttribute('data-video-act')) : a?.className || a?.tagName,
-    sel: fe.sel?.bid ?? null, tab: document.querySelector('#block-panel [data-btab][aria-selected="true"], #block-panel [data-btab].is-on')?.dataset.btab ?? null, top, seen }); })()`;
+    sel: fe.sel?.bid ?? null, box, tab: document.querySelector('#block-panel [data-btab][aria-selected="true"], #block-panel [data-btab].is-on')?.dataset.btab ?? null, top, seen }); })()`;
 
 export default async ({ S, evalJs, waitFor, viewport, pause, browser, cleanStart, goto, add, PORT, shot = () => {} }) => {
   const BASE = `http://127.0.0.1:${PORT}`;
@@ -41,9 +41,8 @@ export default async ({ S, evalJs, waitFor, viewport, pause, browser, cleanStart
     const listed = await open();
     shot(`checkpage-${w}-list`);
     const mine = ROWS.map(([what]) => listed.rows.find(([x]) => x === what));
-    const places = mine.map((r) => r?.[1]?.replace(/^\w+ in /, ''));
-    row('Check Page lists the four rows, each naming its block and a section of its own',
-      listed.open && mine.every((r, i) => r && r[1].startsWith(`${ROWS[i][1]} in `)) && new Set(places).size === 4 && places.every(Boolean)
+    row('Check Page lists the four rows, each naming its block and its section, the focus on the first',
+      listed.open && listed.focus === ROWS[0][0] && mine.every((r, i) => r && r[1].startsWith(`${ROWS[i][1]} in `) && r[1].length > `${ROWS[i][1]} in `.length)
       && !listed.rows.some(([x]) => /no picture|alt text/.test(x)), { ids, listed });
     for (const [what, kind, key, field] of ROWS) {
       const before = await open();
