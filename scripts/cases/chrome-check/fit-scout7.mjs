@@ -23,7 +23,7 @@ const LAYERS = `(() => {
     scrolls: p.scrollHeight > p.clientHeight, rows: p.querySelectorAll('li[data-layer]').length });
 })()`;
 
-export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, cleanStart, add }) => {
+export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, cleanStart, add, capture = () => {} }) => {
   const read = (js) => evalJs(S, js);
   const fresh = async (w, h) => {
     viewport(S, w, h);
@@ -181,6 +181,26 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
       P.title === LONG && !P.titleCut && !P.hidden && !!P.titleBox && P.titleBox[2] <= P.list[2] && P.side.length === 3 && P.side.every((b) => !!b && b[0] >= P.list[0] && b[2] <= P.list[2]), JSON.stringify(P));
     add(`scout10 Pages ${w}: Made here on a focused row reads 4.5:1 or more (WCAG 1.4.3)`, P.focused && P.ratio >= 4.5, JSON.stringify({ bg: P.bg, fg: P.fg, ratio: P.ratio }));
     browser(S, 'press', 'Escape'); await pause(200);
+  }
+  // Scout 10: a section low in the canvas leaves less than 500 px for Layers.
+  for (const [w, h] of [[1440, 900], [390, 844], [320, 640]]) {
+    await fresh(w, h);
+    read(`(() => {
+      const f = document.getElementById('site-frame'), win = f.contentWindow;
+      const sec = f.contentDocument.querySelectorAll('main section.page-section')[2];
+      win.scrollBy({ top: sec.getBoundingClientRect().top - Math.round(win.innerHeight * 0.47), behavior: 'instant' });
+      sec.querySelector('.fe-block[tabindex="0"]').focus({ preventScroll: true });
+      return 1;
+    })()`);
+    browser(S, 'press', 'Alt+Shift+e');
+    read(`document.querySelector('#section-chrome [data-sc="layers"]')?.focus({ preventScroll: true })`);
+    browser(S, 'press', 'Enter');
+    await pause(300);
+    const L = read(LAYERS), focus = read(`document.activeElement.getAttribute('aria-label') || document.activeElement.tagName`);
+    add(`scout10 Layers ${w}: for a low section the panel fits below its opener and focuses Filter blocks`,
+      L.open && !!L.panel && !!L.button && L.button[1] > h * 0.4 && L.panel[1] > L.button[3] && L.panel[3] <= h - 15 && focus === 'Filter blocks',
+      JSON.stringify({ ...L, focus }));
+    capture(`layers-low-${w}`);
   }
   viewport(S, 1600, 1000);
 };

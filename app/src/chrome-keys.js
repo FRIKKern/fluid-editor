@@ -52,7 +52,7 @@ export function sectionChromeKeys({ chrome, place, block }) {
   doc.addEventListener('pointerdown', press, true);
   return {
     // alone: opened with no block selected; a block selected later ends it.
-    open(s, free = false) { sid = s; alone = free; place(); chrome.querySelector('button[data-sc="edit"]')?.focus({ preventScroll: true }); },
+    open(s, free = false, act = 'edit') { sid = s; alone = free; place(); chrome.querySelector(`button[data-sc="${act}"]`)?.focus({ preventScroll: true }); },
     // The section shown by the keys, while its block stays selected (or, opened alone, while none is).
     sid: () => sid,
     alone: () => alone,

@@ -183,4 +183,47 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
       !!item && pHid && pSaid === 'Hidden on mobile' && pFocus.in === 'frame' && !!pFocus.block && (w < 768 || pFocus.block === at.bid), JSON.stringify({ at, menuOpen, item, pHid, pSaid, pFocus }));
     shot('hide-mobile-pointer');
   }
+  // Scout 10: Escape from a row closes Layers before the editor can let go of the block and the opener.
+  for (const [w, h] of [[1440, 900], [390, 844], [320, 640]]) {
+    viewport(S, w, h);
+    cleanStart(S, BASE);
+    open();
+    const sid = read(`(() => {
+      const f = document.getElementById('site-frame'), block = f.contentDocument.querySelector('.fe-block');
+      const sid = block.closest('section').dataset.sectionId;
+      fe.select(sid, block.dataset.blockId);
+      block.focus({ preventScroll: true });
+      return sid;
+    })()`);
+    press('Alt+Shift+e');
+    read(`document.querySelector('#section-chrome [data-sc="layers"]')?.focus({ preventScroll: true })`);
+    press('Enter');
+    await pause(250);
+    const filter = focus();
+    browser(S, 'fill', '.lp-filter', 'no-such-layer-2048');
+    const empty = read(`!!document.querySelector('#layers-panel .lp-none:not([hidden])')?.getClientRects().length`);
+    capture(`layers-no-matches-${w}`);
+    press('Escape');
+    const cleared = read(`(() => {
+      const p = document.getElementById('layers-panel'), a = document.activeElement;
+      return !p.hidden && a.matches('.lp-filter') && a.value === '';
+    })()`);
+    press('ArrowDown');
+    press('ArrowDown');
+    await pause(180);
+    const row = read(`document.activeElement.matches('#layers-panel li[data-layer]') ? document.activeElement.dataset.layer : null`);
+    capture(`layers-row-before-escape-${w}`);
+    press('Escape');
+    await pause(180);
+    const back = read(`(() => {
+      const a = document.activeElement, c = a.closest('#section-chrome');
+      return { focus: a.dataset.sc || a.tagName, sid: c?.dataset.key.split('|')[0], expanded: a.getAttribute('aria-expanded'),
+        visible: a.matches(':focus-visible'), shut: document.getElementById('layers-panel').hidden };
+    })()`);
+    add(`scout10 Layers ${w}: Escape clears the filter first and Escape on a row returns focus to the Layers opener`,
+      filter.label === 'Filter blocks' && empty && cleared && !!row && back.focus === 'layers' && back.sid === sid && back.expanded === 'false' && back.visible && back.shut,
+      JSON.stringify({ sid, filter, empty, cleared, row, back }));
+    capture(`layers-row-after-escape-${w}`);
+  }
+
 };

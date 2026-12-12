@@ -1,6 +1,6 @@
-// Cmd+C, Cmd+X and Cmd+V on a section's chrome (ours, not read on the oracle). With the focus on the chrome (Alt+Shift+E)
-// and no block selected, Cmd+C copies the whole section, its look and its blocks, and Cmd+X cuts it; Cmd+V there, or on the
-// canvas with the pointer over a section and nothing selected, pastes a copy below that section. The clip lives in the
+// With focus on a section's chrome (Alt+Shift+E), Cmd+C copies the whole section, its look and its blocks. Cmd+X cuts it
+// when no block is selected. Cmd+V there, or on the canvas with the pointer over a section and nothing selected, pastes
+// a copy below that section. The clip lives in the
 // browser's storage beside the block clip (block-clip.js), so it pastes in another tab or on another page. On the canvas
 // the clip copied last wins: a block Copy made after the section's pastes the block.
 import { readClip, clipAt } from './block-clip.js';
@@ -29,23 +29,22 @@ export function sectionClipKey(e) {
   return { KeyC: 'c', KeyX: 'x', KeyV: 'v' }[e.code] || null;
 }
 
-// sid(): the section whose chrome holds the focus with no block selected, else null. ok(sid): the section may be copied,
-// cut or pasted below (editable, not the footer, not in Preview). cut(sid) and paste(section, belowSid) make the change.
-export function bindSectionClip({ chrome, sid, ok, cut, paste }) {
+// sid(key): the section whose controls hold the focus and accept the key. ok(sid): that section can be edited.
+export function bindSectionClip({ chrome, sid, ok, noClip, cut, paste }) {
   const run = (k, s) => {
-    if (k === 'c') { writeSectionClip(s); return true; }
-    if (k === 'x') { writeSectionClip(s); cut(s.id); return true; }
+    if (k === 'c') { writeSectionClip(s); return; }
+    if (k === 'x') { writeSectionClip(s); cut(s.id); return; }
     const clip = readSectionClip();
-    if (!clip?.section) return false;
-    paste(JSON.parse(JSON.stringify(clip.section)), s.id);
-    return true;
+    if (clip?.section) paste(JSON.parse(JSON.stringify(clip.section)), s.id);
+    else noClip();
   };
   const doc = chrome.ownerDocument;
   chrome.addEventListener('keydown', (e) => {
-    const k = sectionClipKey(e), s = k && chrome.contains(doc.activeElement) && sid();
-    if (!s || !ok(s.id) || !run(k, s)) return;
+    const k = sectionClipKey(e), s = k && chrome.contains(doc.activeElement) && sid(k);
+    if (!s || !ok(s.id)) return;
     e.preventDefault();
     e.stopPropagation();
+    run(k, s);
   }, true);
   return {
     // Cmd+V on the canvas over section s with nothing selected: the section clip pastes when it is newer than the block clip.
