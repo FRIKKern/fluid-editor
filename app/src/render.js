@@ -356,6 +356,9 @@ function accordionHtml(b, anchors) {
 // Social links (T11.json): one list for the whole site, each block chooses how it looks. Glyphs
 // are our own drawings, 24 across, placed in a box of 64 so they are 30 across it (0.47).
 // The labels are the oracle's for rows nobody touched; Display Social Icon rewrites one to the named form (T11.json).
+// A '<net>-unauth' label is the oracle's class name, not words: a link reads its service's name instead (scout 9), so a
+// screen reader says 'Instagram (opens in a new tab)'. The class stays.
+const socialAria = (l, k) => (!l.aria || /-unauth$/.test(l.aria) ? k.aria : l.aria);
 export const DEFAULT_SOCIAL = [{ url: 'http://instagram.com/squarespace', aria: 'instagram-unauth' }, { url: 'http://facebook.com/squarespace', aria: 'facebook-unauth' }, { url: 'http://twitter.com/squarespace', aria: 'twitter-unauth' }];
 export const SOCIAL_SIZES = { XS: ['extra-small', 16, 10, 24, 6], S: ['small', 20, 12, 28, 8], M: ['medium', 24, 14, 32, 8], L: ['large', 28, 16, 36, 10], XL: ['extra-large', 32, 18, 48, 12] };
 export const SOCIAL_STYLES = { Knockout: 'knockout', Outline: 'border', Solid: 'solid' };
@@ -402,8 +405,8 @@ export function socialHtml(b, model) {
     // Email and phone links open in place; a Mastodon, Bluesky or GitHub profile is rel="me" (share-tags.js).
     const href = safeHref(l.url), to = href ? ` href="${escapeHtml(href)}"${IN_PLACE.has(k.net) ? '' : ` target="_blank" rel="${REL_ME.has(k.net) && /^https?:/i.test(href) ? 'me ' : ''}noopener noreferrer"`}` : '';
     // With Show Names the link holds the icon's box and the name, so a press on the words opens the profile too.
-    if (names.on) return `<a class="si-named"${to} aria-label="${escapeHtml(l.aria || k.aria)}"><div class="sqs-svg-icon--wrapper ${k.net}-unauth"><div>${svgs}</div></div>${socialNameHtml(l)}</a>`;
-    return `<a class="sqs-svg-icon--wrapper ${k.net}-unauth"${to} aria-label="${escapeHtml(l.aria || k.aria)}"><div>${svgs}</div></a>`;
+    if (names.on) return `<a class="si-named"${to} aria-label="${escapeHtml(socialAria(l, k))}"><div class="sqs-svg-icon--wrapper ${k.net}-unauth"><div>${svgs}</div></div>${socialNameHtml(l)}</a>`;
+    return `<a class="sqs-svg-icon--wrapper ${k.net}-unauth"${to} aria-label="${escapeHtml(socialAria(l, k))}"><div>${svgs}</div></a>`;
   }).join('');
   return `<div class="sqs-block socialaccountlinks-v2-block sqs-block-socialaccountlinks-v2" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-svg-icon--outer social-icon-alignment-${escapeHtml(b.align || 'left')} social-icons-color-black social-icons-size-${word}${b.iconBorder ? ` social-icons-shape-${escapeHtml(b.iconBorder)}` : ''} social-icons-style-${escapeHtml(style)}${names.cls}"${phoneAttrs}${names.attrs} style="${escapeHtml(vars)}"><nav class="sqs-svg-icon--list" aria-label="${share ? 'Share this page' : 'Social links'}">${links}</nav></div></div></div>`;
 }

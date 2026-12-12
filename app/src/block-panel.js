@@ -565,6 +565,9 @@ export function shapeColorHtml(c) {
 }
 
 // Social Links (T11.json). The list is one for the whole site, so a change shows in every social block.
+// Each row's button says which link it opens, by its service (scout 9: all three read 'Navigate to /squarespace'): 'Edit
+// Instagram link, /squarespace'; a plain address, an email or a phone number by itself.
+const socialRowName = (k) => (k.aria && !['url', 'email', 'phone'].includes(k.net) ? `Edit ${k.aria} link, ${k.name}` : `Edit link, ${k.name}`);
 const GRIP = '<span class="bp-acc-grip bp-soc-grip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>';
 function socialContentHtml(c, open) {
   if (open?.startsWith('soc-row:')) {
@@ -578,7 +581,7 @@ function socialContentHtml(c, open) {
   if (c.socialMode === 'share') return shareSwitchesHtml(c, esc) + shareModeHtml(c); // Share this page (social-share.js)
   const rows = c.links.map((l, n) => {
     const k = socialLinkLabel(l.url) || { net: 'url', name: l.url };
-    return `<div class="bp-soc-row" data-social="open:${n}">${GRIP}<span class="bp-soc-ic">${socialGlyph(k.net === 'facebook' ? 'facebookRound' : k.net)}</span><span class="bp-soc-name">${esc(k.name)}</span><span class="bp-soc-state">${l.hidden ? 'hidden' : 'visible'}</span>${markHtml(profileProblem(l.url))}<button type="button" class="bp-soc-go" aria-label="Navigate to ${esc(k.name)}">${pi('<path d="M9 6l6 6-6 6"/>')}</button></div>`;
+    return `<div class="bp-soc-row" data-social="open:${n}">${GRIP}<span class="bp-soc-ic">${socialGlyph(k.net === 'facebook' ? 'facebookRound' : k.net)}</span><span class="bp-soc-name">${esc(k.name)}</span><span class="bp-soc-state">${l.hidden ? 'hidden' : 'visible'}</span>${markHtml(profileProblem(l.url))}<button type="button" class="bp-soc-go" aria-label="${esc(socialRowName(k))}">${pi('<path d="M9 6l6 6-6 6"/>')}</button></div>`;
   }).join('');
   return rows + (open === 'soc-add'
     ? `<input class="bp-socf bp-soc-new" type="text" aria-label="Add Social Link" data-soc-add>${c.err ? `<div class="bp-soc-err" role="alert">${esc(c.err)}</div>` : ''}`

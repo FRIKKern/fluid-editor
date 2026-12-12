@@ -54,13 +54,15 @@ export function bindHeadingLinks(doc, headingSlug, anchorHeadings) {
   if (win.__headingLinks || win.frameElement?.id === 'site-frame') return;
   win.__headingLinks = true;
   const style = doc.createElement('style');
-  style.textContent = '.fe-hlink{position:absolute;margin-left:.35em;padding:0 .2em;border:0;background:none;color:inherit;font:inherit;'
-    + 'line-height:inherit;cursor:pointer;opacity:0;transition:opacity .15s}'
+  // A '#' is 24 by 24 or more (WCAG 2.5.8) and absolutely placed, so no heading grows; shown, it is whole, as clear as its
+  // heading's words (WCAG 1.4.11; scout 9 read .4 on a phone at 2.3:1, and .8 on a dark theme's 3.4:1 heading at 2.7:1).
+  style.textContent = '.fe-hlink{position:absolute;box-sizing:border-box;min-width:24px;min-height:24px;margin-left:.35em;padding:0 .2em;border:0;'
+    + 'background:none;color:inherit;font:inherit;line-height:inherit;cursor:pointer;opacity:0;transition:opacity .15s}'
     + '.fe-hlink-h:has(>.fe-hlink-in){position:relative}.fe-hlink.fe-hlink-in{right:100%;top:0;margin:0;padding:0 .1em;font-size:.45em;line-height:2.67}'
     + '.fe-hlink::after{content:"#"}'
-    + '.fe-hlink-h:hover .fe-hlink,.fe-hlink:focus,.fe-hlink:focus-visible{opacity:.6}.fe-hlink:hover{opacity:1}'
+    + '.fe-hlink-h:hover .fe-hlink,.fe-hlink:focus,.fe-hlink:focus-visible,.fe-hlink:hover{opacity:1}'
     + '.fe-hlink:focus-visible{outline:2px solid currentColor;outline-offset:2px}'
-    + '@media (hover:none){.fe-hlink{opacity:.4}}'
+    + '@media (hover:none){.fe-hlink{opacity:1}}'
     + '.fe-hlink-alias{position:absolute}.fe-hlink-h,.fe-hlink-alias{scroll-margin-top:var(--fe-hlink-margin,0px)}'
     + '@media print{.fe-hlink{display:none!important}}';
   doc.head.append(style);
@@ -111,10 +113,16 @@ export function bindHeadingLinks(doc, headingSlug, anchorHeadings) {
     // A '#' past the window's right edge hangs left of its heading instead, inside the window; where the heading has no
     // room at its left it goes back. All are put back first and read in one pass, so a wider window takes each back.
     const all = [...doc.querySelectorAll('.fe-hlink')], edge = doc.documentElement.clientWidth;
-    for (const b of all) b.classList.remove('fe-hlink-in');
+    // A hung '#' a few px short of room (24 wide) starts at the window's left instead, its glyph clear of the heading's words.
+    for (const b of all) { b.classList.remove('fe-hlink-in'); b.style.right = ''; }
     const past = all.filter((b) => b.getBoundingClientRect().right > edge + 0.5);
     for (const b of past) b.classList.add('fe-hlink-in');
-    for (const b of past) if (b.getBoundingClientRect().left < -0.5) b.classList.remove('fe-hlink-in');
+    for (const b of past) {
+      const left = b.getBoundingClientRect().left;
+      if (left >= -0.5) continue;
+      if (left >= -4) b.style.right = `calc(100% + ${left}px)`;
+      else b.classList.remove('fe-hlink-in');
+    }
     // The ids are new, so the browser found nothing at the address's # when the page opened: go there now.
     if (jumped || !win.location.hash) return;
     let want = '';
