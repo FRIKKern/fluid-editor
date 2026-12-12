@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1635,
-  "total": 1635,
+  "pass": 1650,
+  "total": 1650,
   "results": [
     {
       "name": "text",
@@ -5627,6 +5627,66 @@
     },
     {
       "name": "Save Section box 390: asked about a taken name, a press in the canvas closes the box and Saved stays as it was",
+      "same": true
+    },
+    {
+      "name": "Check Page media blocks 1440: Check Page lists the four rows, each naming its block and its section, the focus on the first",
+      "same": true
+    },
+    {
+      "name": "Check Page media blocks 1440: Enter on \"Video with no clip\" selects the Video and focuses its add field, in view and on top",
+      "same": true
+    },
+    {
+      "name": "Check Page media blocks 1440: Enter on \"Embed with nothing in it\" selects the Embed and focuses its embedUrl field, in view and on top",
+      "same": true
+    },
+    {
+      "name": "Check Page media blocks 1440: Enter on \"Code block still says Hello, World!\" selects the Code and focuses its code field, its start in view and on top",
+      "same": true
+    },
+    {
+      "name": "Check Page media blocks 1440: Enter on \"Map with no address\" selects the Map and focuses its mapAddress field, in view and on top",
+      "same": true
+    },
+    {
+      "name": "Check Page media blocks 390: Check Page lists the four rows, each naming its block and its section, the focus on the first",
+      "same": true
+    },
+    {
+      "name": "Check Page media blocks 390: Enter on \"Video with no clip\" selects the Video and focuses its add field, in view and on top, Check Page closed",
+      "same": true
+    },
+    {
+      "name": "Check Page media blocks 390: Enter on \"Embed with nothing in it\" selects the Embed and focuses its embedUrl field, in view and on top, Check Page closed",
+      "same": true
+    },
+    {
+      "name": "Check Page media blocks 390: Enter on \"Code block still says Hello, World!\" selects the Code and focuses its code field, its start in view and on top, Check Page closed",
+      "same": true
+    },
+    {
+      "name": "Check Page media blocks 390: Enter on \"Map with no address\" selects the Map and focuses its mapAddress field, in view and on top, Check Page closed",
+      "same": true
+    },
+    {
+      "name": "Check Page media blocks 320: Check Page lists the four rows, each naming its block and its section, the focus on the first",
+      "same": true
+    },
+    {
+      "name": "Check Page media blocks 320: Enter on \"Video with no clip\" selects the Video and focuses its add field, in view and on top, Check Page closed",
+      "same": true
+    },
+    {
+      "name": "Check Page media blocks 320: Enter on \"Embed with nothing in it\" selects the Embed and focuses its embedUrl field, in view and on top, Check Page closed",
+      "same": true
+    },
+    {
+      "name": "Check Page media blocks 320: Enter on \"Code block still says Hello, World!\" selects the Code and focuses its code field, its start in view and on top, Check Page closed",
+      "same": true
+    },
+    {
+      "name": "Check Page media blocks 320: Enter on \"Map with no address\" selects the Map and focuses its mapAddress field, in view and on top, Check Page closed",
       "same": true
     },
     {
