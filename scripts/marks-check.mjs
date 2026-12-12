@@ -55,7 +55,11 @@ const moved = box();
 add('panel follows the drag', near(moved, [first[0] + dx, first[1] + dy, first[2], first[3]], 1), `${moved} from ${first}`);
 drag(S, grab(moved), [1590, 990]); await pause(200);
 let b = box();
-add('panel stops toward the bottom right', near(b.slice(0, 2), [1600 + 6 - b[2], 1000 + 22 - b[3]], 1), String(b));
+// Ours since #2122 (scout 10): the panel's foot stops 8 px above the stage's foot (.block-panel { bottom: 8px }), so it never
+// hangs off the window. Its left is still the oracle's, 6 px past the right edge. The oracle (MARKS.json panelMove.towardBottomRight,
+// the 502-tall panel at 1286,520) hangs 22 px past the window's foot: top 1000 + 22 - height, 552 for our 470-tall panel.
+const foot = evalJs(S, `(() => JSON.stringify(document.querySelector('#stage').getBoundingClientRect().bottom))()`);
+add('panel stops 8 px above the stage foot toward the bottom right (ours)', near([b[0], b[1] + b[3]], [1600 + 6 - b[2], foot - 8], 1) && b[1] >= 0 && b[1] + b[3] <= 1000, `${b} stage foot ${foot}`);
 drag(S, grab(b), [5, 5]); await pause(200);
 b = box();
 add('panel stops toward the top left', near(b.slice(0, 2), F.panelMove.towardTopLeft.slice(0, 2), 1), String(b));
