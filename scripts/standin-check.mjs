@@ -8,6 +8,7 @@ import { placeholderOk, placeholderRatio } from './lib/placeholder-contrast.mjs'
 import { menuParse, MENU_TEXT, tileHtml } from '../app/src/standin-tiles.js';
 import { imageShapesOf } from '../app/src/image-shapes.js';
 import { audioFitRows } from './lib/scout9-audio-rows.mjs';
+const CASES = 265; // the rows standin-check runs: scripts/lib/cases-count.mjs
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/STANDINS.json', import.meta.url)));

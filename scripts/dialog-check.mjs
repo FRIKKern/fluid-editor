@@ -8,6 +8,7 @@ import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 import { pngPixels } from './lib/png-pixels.mjs';
 import { classifyBarAxis } from './lib/bar-axis-known.mjs';
+const CASES = 242; // the rows dialog-check runs: scripts/lib/cases-count.mjs
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const read = (f) => JSON.parse(readFileSync(new URL(`../parity/findings/${f}`, import.meta.url)));

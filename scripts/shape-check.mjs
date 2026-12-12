@@ -7,6 +7,7 @@ import { evalJs, goto, viewport, pause, ensureVisible, mouse, screenshot, browse
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 import { rectPath } from '../app/src/render.js';
+const CASES = 249; // the rows shape-check runs: scripts/lib/cases-count.mjs
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/SHAPESTYLES.json', import.meta.url)));

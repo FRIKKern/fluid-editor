@@ -7,6 +7,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, mouse, drag, browser, cdp } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { STUB_JS } from './lib/clip-guard.mjs';
+const CASES = 882; // the rows neworder-check runs: scripts/lib/cases-count.mjs
+const TEXTPUSH_CASES = 207; // the rows textpush-check runs (--text): scripts/lib/cases-count.mjs
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 // Named misses, with no rule read yet.

@@ -12,6 +12,7 @@ import { stepsOf } from '../app/src/form-steps.js';
 import { checkStepHtml } from '../app/src/form-check-step.js';
 import { wordsFor } from '../app/src/form-words.js';
 import { readNumber, groupNumber } from '../app/src/form-number-format.js';
+const CASES = 1077; // the rows form-check runs: scripts/lib/cases-count.mjs
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/FORMADD.json', import.meta.url)));

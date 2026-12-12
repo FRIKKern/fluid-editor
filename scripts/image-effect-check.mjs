@@ -5,6 +5,7 @@ import { evalJs, goto, viewport, pause, mouse, cdp } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 import { effectDefaults } from '../app/src/image-effects.js';
+const CASES = 88; // the rows image-effect-check runs: scripts/lib/cases-count.mjs
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/IMAGEEFFECT.json', import.meta.url)));

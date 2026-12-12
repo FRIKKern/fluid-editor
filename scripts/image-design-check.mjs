@@ -10,6 +10,7 @@ import { lensAt } from '../app/src/image-magnify.js';
 import { pointOnPicture } from '../app/src/image-hotspots.js';
 import { splitAt } from '../app/src/image-compare.js';
 import { lightboxRows } from './lib/scout9-lightbox-rows.mjs';
+const CASES = 130; // the rows image-design-check runs: scripts/lib/cases-count.mjs
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/IMAGEDESIGN.json', import.meta.url)));
