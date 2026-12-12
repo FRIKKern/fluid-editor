@@ -22,14 +22,13 @@ const NO_COUNT = {
 const KNOWN = {
   'button-check': 41, // runs 63
   'code-check': 1146, // runs 1257 (--full, macOS)
-  'fold-check': 188, // runs 194
   'form-check': 979, // runs 1077
   'image-import-check': 86, // runs 117
   'marks-check': 1730, // runs 1790
   'paste-check': 95, // runs 111 (--full)
   'snap-check': 264, // runs 281
 };
-const KNOWN_MAX = 8;
+const KNOWN_MAX = 7;
 
 const scripts = new URL('./', import.meta.url);
 const names = [...new Set([
