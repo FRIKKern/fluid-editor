@@ -272,7 +272,9 @@ body:has(#layers-panel:not([hidden])) .sc-layers { background: #e7e7e7; }
 .sc-row .sc-sq { flex: none; }
 .sc-sq { width: 36px; height: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #e7e7e7; border-radius: 3px; background: transparent; color: #0e0e0e; cursor: pointer; box-sizing: border-box; }
 .sc-sq.is-off { color: #b7b7b7; cursor: default; }
-.sc-add-section { width: 111.1px; height: 36px; border: 1px solid rgb(72, 148, 255); border-radius: 6px; background: rgb(2, 122, 255); color: #fff; font: 500 12px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 0.5px; text-transform: uppercase; cursor: pointer; transition: opacity 0.2s ease-in-out; }
+/* The words read 5.42:1 on rgb(0, 102, 214), the empty-section buttons' blue (editor-frame.css); the oracle's rgb(2, 122, 255) read
+   4.01:1 (ours, WCAG 1.4.3; scout 11). */
+.sc-add-section { width: 111.1px; height: 36px; border: 1px solid rgb(72, 148, 255); border-radius: 6px; background: rgb(0, 102, 214); color: #fff; font: 500 12px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 0.5px; text-transform: uppercase; cursor: pointer; transition: opacity 0.2s ease-in-out; }
 .section-panel { position: absolute; z-index: 12; width: 320px; max-height: 476px; overflow-y: auto; box-sizing: border-box; background: #fff; border-radius: 8px; box-shadow: rgba(0, 0, 0, 0.12) 0 16px 64px 0, rgba(0, 0, 0, 0.08) 0 0 1px 0; padding: 0; font: 14px/1.3 "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0e0e0e; }
 .section-panel[hidden] { display: none; }
 
@@ -334,7 +336,7 @@ input.sp-val { width: 32px; padding: 0; border: 0; background: none; font: inher
 .sa-tl-sub { margin: 10px 0 4px; font-size: 12px; color: #6f6f6f; }
 .sa-tl-tap { display: block; width: 100%; border: 0; background: none; padding: 2px 0; font: inherit; font-size: 12px; color: inherit; text-align: left; cursor: pointer; }
 .sp-anchor { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 10px; background: #f2f2f2; border-radius: 3px; margin-top: 6px; }
-.sp-anchor span { color: #6f6f6f; }
+.sp-anchor span { color: #666; } /* 5.13:1 on #f2f2f2 (was #6f6f6f, 4.49:1; ours, scout 11) */
 .sp-anchor input { flex: 1; border: 0; background: transparent; font: inherit; }
 .sp-anchor-msg { margin: 6px 0 0; color: #c2362b; font-size: 12px; }
 .sp-kinds { display: flex; gap: 0; margin: 14px -4px 0; padding: 0; background: #f2f2f2; border-radius: 3px; }
@@ -1174,7 +1176,8 @@ body.is-preview #section-chrome, body.is-preview #block-toolbar, body.is-preview
 .as-blank, .as-saved { color: #666; }
 .as-blank { cursor: pointer; }
 .as-group { margin-top: 16px; height: 34px; display: flex; align-items: center; font-size: 16px; font-weight: 500; color: #0e0e0e; }
-.as-saved-list { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+/* Two even columns that never grow past the window for one long word; the name wraps anywhere in its tile (scout 11). */
+.as-saved-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .as-saved-search { display: block; width: 100%; box-sizing: border-box; height: 34px; margin-bottom: 14px; padding: 0 10px; border: 1px solid #d6d6d6; border-radius: 3px; background: #fff; color: #0e0e0e; font: 14px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; }
 .as-saved-search:focus { border-color: #0e0e0e; outline: none; }
 .as-saved-tile { position: relative; }
@@ -1182,7 +1185,7 @@ body.is-preview #section-chrome, body.is-preview #block-toolbar, body.is-preview
 .as-other-pages .as-saved-list { margin-bottom: 28px; }
 .as-saved-add { display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; width: 100%; height: 186px; padding: 16px; box-sizing: border-box; border: 0; border-radius: 4px; background: #f2f2f2; color: #0e0e0e; font: 14px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; text-align: left; cursor: pointer; }
 .as-saved-add:hover { background: #e7e7e7; }
-.as-saved-add strong { font-weight: 500; }
+.as-saved-add strong { font-weight: 500; overflow-wrap: anywhere; }
 .as-saved-map { flex: 1 1 auto; min-height: 0; width: 100%; margin-bottom: 6px; border-radius: 2px; }
 .as-saved-add span { font-size: 12px; line-height: 16px; color: #666; }
 .as-saved-remove, .as-saved-rename { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 3px; background: #fff; color: #0e0e0e; cursor: pointer; }
@@ -1286,6 +1289,7 @@ body.is-preview .as-overlay { display: none !important; }
 .ss-card[aria-expanded="true"] { background: #cfcfcf; box-shadow: inset 0 0 0 2px #8f8f8f; }
 .ss-themes { width: 276px; height: 144px; }
 .ss-name { font-size: 12px; line-height: 16px; color: #666; }
+.ss-card[aria-expanded="true"] .ss-name { color: #3d3d3d; } /* 6.97:1 on the open card's #cfcfcf (#666 read 3.69:1; ours, scout 11) */
 .ss-theme { display: flex; align-items: center; gap: 10px; width: 254px; height: 80px; padding: 0 11px; box-sizing: border-box; background: rgb(181, 100, 247); }
 .ss-aa { font: 40.7px/47px Poppins, sans-serif; color: #000; }
 .ss-strip { display: flex; }
@@ -1478,12 +1482,12 @@ body.is-preview .site-styles, body.is-preview .ss-scrim { display: none !importa
 .ss-confirm-row button { padding: 0; border: 0; background: none; color: #0e0e0e; font: 500 14px/14px "Helvetica Neue", Helvetica, Arial, sans-serif; cursor: pointer; }
 #ss-confirm-reset { color: rgb(195, 45, 56); }
 /* The style pack popovers (parity/findings/SITESTYLES2.json). */
-.ss-pop { position: fixed; z-index: 55; width: 342px; box-sizing: border-box; padding: 0 16px 16px; overflow-y: auto; background: #fff; box-shadow: rgba(0, 0, 0, 0.12) 0 16px 64px 0, rgba(0, 0, 0, 0.08) 0 0 1px 0; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0e0e0e; }
+.ss-pop { position: fixed; z-index: 55; width: 342px; max-width: calc(100vw - 16px); box-sizing: border-box; padding: 0 16px 16px; overflow-y: auto; background: #fff; box-shadow: rgba(0, 0, 0, 0.12) 0 16px 64px 0, rgba(0, 0, 0, 0.08) 0 0 1px 0; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0e0e0e; }
 .ss-pop[hidden] { display: none; }
 .ss-pop-head { height: 60px; display: flex; align-items: center; font-size: 14px; line-height: 22px; font-weight: 500; }
 .ss-pop-group { margin: 22px 0 6px; font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: .05em; text-transform: uppercase; color: #666; }
 .ss-pop-head + .ss-pop-group { margin-top: 0; }
-.ss-pop-grid { display: grid; grid-template-columns: 150px 150px; gap: 11px; }
+.ss-pop-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 150px)); gap: 11px; }
 .ss-tile { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; width: 150px; height: 88px; padding: 0; border: 0; border-radius: 3px; background: #f2f2f2; color: #000; cursor: pointer; font: inherit; overflow: hidden; }
 .ss-tile[aria-pressed="true"], .ss-tile[aria-pressed="true"]:hover { background: #cfcfcf; box-shadow: inset 0 0 0 2px #8f8f8f; }
 .ss-tile:hover:not([data-unbuilt]) { background: #e7e7e7; }
@@ -1675,8 +1679,8 @@ body.is-preview #preview .tb-close { display: block; }
 .pl-title { min-width: 0; overflow-wrap: anywhere; }
 .pl-side { flex: none; margin-left: auto; }
 .pl-side { display: flex; align-items: center; gap: 8px; }
-.pl-remove { padding: 2px 6px; border: 1px solid #d4d4d4; border-radius: 3px; background: #fff; font: 400 12px/16px "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0e0e0e; cursor: pointer; }
-.pl-remove:hover, .pl-remove:focus-visible { background: #f2f2f2; }
+.pl-remove { padding: 3px 6px; border: 1px solid #d4d4d4; border-radius: 3px; background: #fff; font: 400 12px/16px "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0e0e0e; cursor: pointer; }
+.pl-remove:hover, .pl-remove:focus-visible { background: #f2f2f2; } /* 24 px tall with 3 px padding (was 22; WCAG 2.5.8, scout 11) */
 .pl-settings { border-bottom: 1px solid #ececec; }
 .pl-name-row { padding: 6px 12px; }
 .pl-name { box-sizing: border-box; width: 100%; padding: 6px 8px; border: 1px solid #d4d4d4; border-radius: 3px; font: 400 14px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; }
@@ -1826,9 +1830,13 @@ body.is-preview #reload-preview { display: inline-flex; }
 .sc-link { position: absolute; left: 50%; top: 30px; z-index: 1; display: flex; align-items: center; justify-content: center; width: 14px; height: 14px; margin-left: -7px; padding: 0; box-sizing: border-box; border: 1px solid #d0d0d0; border-radius: 4px; background: #fff; color: rgb(148, 148, 148); cursor: pointer; }
 .sc-link.is-on { border-color: #0e0e0e; background: #0e0e0e; color: #fff; }
 .sc-link:focus-visible { outline: 2px solid #0e0e0e; outline-offset: 1px; }
+/* The link and the X box's Reset keep their drawn 14 and 16 px, each pressed over 24 x 24 (WCAG 2.5.8; ours, scout 11): the Reset's
+   reaches up from its foot, the link's down from its top, so the two meet at the link's top and never overlap. */
+.sc-link::before { content: ""; position: absolute; left: -6px; right: -6px; top: -1px; bottom: -11px; }
 .sc-box { position: relative; display: inline-flex; align-items: center; box-sizing: border-box; border-radius: 6px; background: #f2f2f2; }
 .an-box input { width: 100%; height: 44px; padding: 0 11px; box-sizing: border-box; border: 0; background: none; font: inherit; color: #0e0e0e; outline: 0; }
-.an-axis { position: absolute; right: 16px; top: 13px; font-weight: 400; color: rgb(148, 148, 148); pointer-events: none; }
+/* X and Y in #666, 5.13:1 on the field's #f2f2f2; the oracle's rgb(148, 148, 148) read 2.71:1 (ours, WCAG 1.4.3; scout 11). */
+.an-axis { position: absolute; right: 16px; top: 13px; font-weight: 400; color: #666; pointer-events: none; }
 .sc-hit { position: absolute; padding: 0; border: 0; background: none; cursor: ew-resize; }
 .sc-t { left: 0; right: 0; top: 0; height: 11px; } .sc-b { left: 0; right: 0; bottom: 0; height: 11px; }
 .sc-l { left: 0; top: 0; bottom: 0; width: 11px; } .sc-r { right: 0; top: 0; bottom: 0; width: 44px; }
@@ -1842,6 +1850,7 @@ body.is-preview #reload-preview { display: inline-flex; }
 .sc-box:hover .sc-arrows, .sc-box:focus-within .sc-arrows, .sc-box.is-scrub .sc-arrows { opacity: 1; }
 .sc-reset { position: absolute; right: -9px; top: 14px; z-index: 1; width: 16px; height: 16px; padding: 0; box-sizing: border-box; border: 1px solid #0e0e0e; border-radius: 4px; background: #0e0e0e; color: #fff; opacity: 0; pointer-events: none; cursor: pointer; }
 .sc-reset svg { position: absolute; left: -4px; top: -4px; }
+.sc-reset::before { content: ""; position: absolute; left: -5px; right: -5px; top: -9px; bottom: -1px; }
 .sc-box:focus-within .sc-reset.is-on, .sc-box.is-scrub .sc-reset.is-on { opacity: 1; pointer-events: auto; }
 .an-sel { display: flex; align-items: center; width: 135px; height: 44px; padding: 0 12px; box-sizing: border-box; border: 1px solid #e7e7e7; border-radius: 3px; background: #fff; font: inherit; color: #0e0e0e; text-align: left; cursor: pointer; }
 .an-eg { margin-right: 9px; flex: none; }
@@ -2115,7 +2124,7 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .an-anchor-xy { display: flex; gap: 6px; padding: 11px 11px 6px; }
 .an-anchor-box { width: 136px; height: 44px; border-radius: 6px; }
 .an-anchor-box input { width: 100%; height: 44px; padding: 0 44px 0 11px; box-sizing: border-box; border: 0; border-radius: 6px; background: none; font: inherit; color: #0e0e0e; outline: 0; }
-.an-anchor-box .an-axis { right: 24px; top: 0; line-height: 44px; font-size: 12px; color: rgb(148, 148, 148); }
+.an-anchor-box .an-axis { right: 24px; top: 0; line-height: 44px; font-size: 12px; color: #666; }
 .an-anchor-box:focus-within { background: none; box-shadow: inset 0 0 0 2px #0e0e0e; }
 .an-anchor-row { display: flex; align-items: center; gap: 11px; width: 100%; height: 44px; padding: 11px; box-sizing: border-box; border: 0; background: none; font: inherit; color: #0e0e0e; text-align: left; cursor: pointer; outline: 0; }
 .an-anchor-row:focus-visible { outline: 2px solid #1a73e8; outline-offset: -2px; }
