@@ -716,8 +716,13 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .fe-form select { height: 44.4px; padding: 10px 42px 10px 20px; appearance: none; -webkit-appearance: none; }
 .fe-form select.is-empty, .fe-form ::placeholder { color: color-mix(in srgb, currentColor 55%, transparent); }
 .fe-form ::placeholder { color: currentColor; opacity: .55; }
-.fe-form .name-parts { display: flex; gap: 10px; }
-.fe-form .name-parts .field { flex: 0 1 50%; min-width: 0; }
+/* First and Last share the row in two equal halves. A half never gets narrower than its longest word: when a caption's
+   word or "(required)" does not fit, as with 200 % text and text spacing at 390 (WCAG 1.4.4, 1.4.12; fluid scout 12),
+   the parts wrap and each takes the row, rather than run the word past the field and get cut. At 100 % text both halves
+   come out as before. One part left alone keeps its half. */
+.fe-form .name-parts { display: flex; flex-wrap: wrap; gap: 10px; }
+.fe-form .name-parts .field { flex: 1 1 calc(50% - var(--ff-cols, 10px)); }
+.fe-form .name-parts .field:only-child { flex: 0 1 50%; }
 /* Half width fields (form-width.js; ours): two in a row share a line, the gap Space Between Columns, as Name's parts.
    Full width again on the phone and under 480 px. */
 .fe-form:has(> .form-half):not([hidden]), .fe-form .form-step:has(> .form-half):not([hidden]) { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: var(--ff-cols, 10px); }

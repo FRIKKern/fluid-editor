@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1773,
-  "total": 1773,
+  "pass": 1774,
+  "total": 1774,
   "results": [
     {
       "name": "text",
@@ -6795,6 +6795,10 @@
     },
     {
       "name": "text 200 % scout 10 390 with text spacing: on the published demo, About, Contact and Services nothing scrolls sideways; the menu button and every heading '#' are inside the window",
+      "same": true
+    },
+    {
+      "name": "text 200 % scout 12 with text spacing at 320 and 390: on every published page with a form, each form label, legend, caption and '(required)' is inside the window and not cut by a box that hides overflow",
       "same": true
     },
     {
