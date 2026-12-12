@@ -6,6 +6,9 @@
 // pack popover first and the sheet next, Done closes it too, each time with the focus back on Site Styles. In a 1024 and a
 // 1440 window the measured side panel stays, with no sheet; at 1024 its 688 px canvas shows Mobile View with #2060's note,
 // and Desktop View is back on Close.
+// Scout 11: at 320 and 390 each pack popover is whole inside the window (at 320 it started 44 px off the left edge), nothing
+// in it cut, over its own card, with the focus on a tile whether a key or a tap opened it; at 1440 they stay as measured, and
+// Escape after a click on a card closes its popover only.
 import { BASE } from '../../lib/base.mjs';
 
 const READ = `(() => {
@@ -149,8 +152,11 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
       for (const kind of KINDS) {
         browser(S, 'click', `#site-styles [data-ss-pop="${kind}"]`); await pause(400);
         outs.push({ kind, ...evalJs(S, POP) });
-        browser(S, 'click', `#site-styles [data-ss-pop="${kind}"]`); await pause(200);
+        browser(S, 'press', 'Escape'); await pause(200);
+        outs.at(-1).esc = { ...evalJs(S, POP), open: !evalJs(S, `document.getElementById('site-styles').hidden`) };
       }
+      add('site styles 1440: Escape after a click on a pack card closes its popover only, the focus on its card and Site Styles open',
+        outs.every((o) => !o.esc.pop && o.esc.open && o.esc.focus === `card ${o.kind}`), JSON.stringify(outs.map((o) => [o.kind, o.focus, o.esc.pop, o.esc.open, o.esc.focus])));
       add('site styles 1440: each pack popover is whole in the window, beside the side panel, at its card\'s top',
         outs.every((o) => o.pop && o.card === o.kind && o.box[0] >= 0 && o.box[3] <= h && o.box[2] <= o.panel[0] && o.box[2] - o.box[0] === 342 && o.over <= 0 && o.cut.length === 0 && o.clip.length === 0 && Math.abs(o.box[1] - Math.max(16, Math.min(o.cardBox[1], h - 38 - (o.box[3] - o.box[1])))) <= 1),
         JSON.stringify(outs.map((o) => [o.kind, o.box, o.cardBox, o.panel, o.over, o.cut, o.clip])));
