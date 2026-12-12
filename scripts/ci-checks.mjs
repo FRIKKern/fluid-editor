@@ -2,7 +2,7 @@
 // hand-picked few) and pr-browser-checks.yml on a pull request (chrome-check, t11-check and each check the PR edits).
 // Usage: node scripts/ci-checks.mjs main            (ONLY: a comma list of checks, blank for all; REF: the run's git ref)
 //        node scripts/ci-checks.mjs pr <file>       (<file>: the PR's changed paths, one a line, as git diff --name-only)
-// Each writes matrix=, sums= and sharded= to $GITHUB_OUTPUT. Test: scripts/check-ci-checks.mjs
+// Each writes matrix=, sums= and sharded= to $GITHUB_OUTPUT; main writes its macOS jobs apart, as macos=, with linux_jobs= and macos_jobs=. Test: scripts/check-ci-checks.mjs
 import { appendFileSync, readFileSync } from 'node:fs';
 import { posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -51,22 +51,25 @@ const job = (check, args, minutes, os, shard = '') => ({ check, args: [args, sha
 // other job, and storing text-check's result needs its --full job). pr-browser-checks runs Linux only.
 export const macOn = (ref = '') => ref === 'refs/heads/main' || ref.startsWith('refs/heads/train/') || ref.startsWith('refs/tags/');
 
-// Main's macOS jobs by their job names, as browser-checks.yml names its check jobs.
+// Main's macOS jobs by their job names, as browser-checks.yml names its check-macos jobs.
 export const MAC_EVERY_H = 6;
 export const MAC_JOBS = CHECKS.filter(([, , , os]) => os === M).map(([c, a]) => `${[c, a].filter(Boolean).join(' ')} (${M})`);
 
 // runs: browser-checks' recent runs on main, newest first, each { id, sha, url, jobs: the API's jobs of its latest
-// attempt }. The run whose macOS jobs say main's macOS is fresh: the newest run with all of MAC_JOBS started, the
-// earliest of them less than MAC_EVERY_H hours before now. null (run them) when that run is older, or when it or a newer
-// run has a macOS job that failed or was cancelled, so a red macOS job is run again on the next push. A run still waiting
-// for a macOS runner proves nothing and is passed over.
+// attempt }. The run whose macOS jobs say main's macOS is fresh: the newest run with all of MAC_JOBS started and none
+// cancelled, the earliest of them less than MAC_EVERY_H hours before now. null (run them) when that run is older. A red
+// macOS job counts: its verdict stands for MAC_EVERY_H hours, and red lists it. Until 2026-12-12 a red one ran every
+// macOS job again on the next push, and as mid-check and text-check --full were red on every main run from 11 to 12
+// December, the 6 h never held: 10 main runs a day each ran all five, about 1,355 macOS minutes. A run still waiting
+// for a macOS runner, or with a macOS job cancelled, proves nothing and is passed over.
 export function coveringRun(runs, now) {
   for (const r of runs) {
     const mac = (r.jobs ?? []).filter((j) => (j.labels ?? []).includes(M) || j.name?.endsWith(`(${M})`));
-    if (mac.some((j) => j.status === 'completed' && !['success', 'skipped'].includes(j.conclusion))) return null;
-    if (!MAC_JOBS.every((n) => mac.some((j) => j.name === n && j.started_at))) continue;
-    const at = Math.min(...mac.filter((j) => MAC_JOBS.includes(j.name)).map((j) => Date.parse(j.started_at)));
-    return now - at < MAC_EVERY_H * 36e5 ? { id: r.id, sha: r.sha, url: r.url, at } : null;
+    const own = MAC_JOBS.map((n) => mac.find((j) => j.name === n));
+    if (!own.every((j) => j?.started_at) || own.some((j) => j.conclusion === 'cancelled')) continue;
+    const at = Math.min(...own.map((j) => Date.parse(j.started_at)));
+    const red = own.filter((j) => j.status === 'completed' && !['success', 'skipped'].includes(j.conclusion)).map((j) => j.name);
+    return now - at < MAC_EVERY_H * 36e5 ? { id: r.id, sha: r.sha, url: r.url, at, red } : null;
   }
   return null;
 }
@@ -86,9 +89,10 @@ export async function macPlan({ ref = '', force = false, sha = '', now = Date.no
   } catch (e) {
     return { mac: true, why: `the last macOS run could not be read (${e.message}), so every macOS job runs` };
   }
-  if (!last) return { mac: true, why: `no green main run started the macOS jobs in the last ${MAC_EVERY_H} h` };
+  if (!last) return { mac: true, why: `no main run started the macOS jobs in the last ${MAC_EVERY_H} h` };
   const at = new Date(last.at).toISOString().replace('T', ' ').slice(0, 16);
-  return { mac: false, why: `macOS skipped, last run ${last.sha.slice(0, 7)} ${at} UTC`, last };
+  const red = last.red.length ? `; red there: ${last.red.join(', ')}` : '';
+  return { mac: false, why: `macOS skipped, last run ${last.sha.slice(0, 7)} ${at} UTC${red}`, last };
 }
 
 // browser-checks: every check, or the ones named in only. mac false (see macOn) leaves out the macOS jobs of checks not
@@ -228,7 +232,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     let plan;
     try { plan = mainPlan((env.ONLY ?? '').split(',').map((s) => s.trim()).filter(Boolean), why.mac); } catch (e) { console.error(e.message); process.exit(1); }
     const { include, sums, held } = plan;
-    out(`matrix=${JSON.stringify({ include })}\nsums=${JSON.stringify({ include: sums })}\nsharded=${sums.length ? 'yes' : 'no'}\n`);
+    // Two matrices: browser-checks runs the macOS jobs one at a time, the Linux ones up to 8 at a time.
+    const linux = include.filter((j) => j.os !== M), macos = include.filter((j) => j.os === M);
+    out(`matrix=${JSON.stringify({ include: linux })}\nmacos=${JSON.stringify({ include: macos })}\nlinux_jobs=${linux.length}\nmacos_jobs=${macos.length}\nsums=${JSON.stringify({ include: sums })}\nsharded=${sums.length ? 'yes' : 'no'}\n`);
     console.log(include.map((c) => `${c.check} (${c.os})`).join(', '));
     let line = `macOS: ${why.why}.`;
     if (why.last) line = `${why.why} ([run ${why.last.id}](${why.last.url}), ${((now - why.last.at) / 36e5).toFixed(1)} h ago). Main runs them at most every ${MAC_EVERY_H} h; to run them now: gh workflow run browser-checks -f force_macos=true.`;

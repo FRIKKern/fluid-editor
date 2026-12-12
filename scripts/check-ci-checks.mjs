@@ -1,5 +1,9 @@
 // Cases for scripts/ci-checks.mjs, which picks the browser-checks jobs on main and the pr-browser-checks jobs on a PR.
 // The PR cases read made-up check files (FILES below), not the repo's, so a check that adds an import changes no case.
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { CHECKS, EXTRA, L, M, MAC_JOBS, macOn, macPlan, mainPlan, prPlan } from './ci-checks.mjs';
 
 let pass = 0, total = 0;
@@ -51,10 +55,29 @@ add('main, the commit\'s PRs cannot be read: run', (await plan({ api: api([macRu
 add('main, force_macos: run', (await plan({ force: true, api: api([macRun(7, 1)]) })).mac, '');
 add('a tag: run, whatever ran before', (await plan({ ref: 'refs/tags/v1.0', api: api([macRun(7, 1)]) })).mac, '');
 add('main, a train merged: run', (await plan({ api: api([macRun(7, 1)], true) })).mac, '');
-add('main, a macOS job red 1 h ago: run', (await plan({ api: api([macRun(8, 1, 'failure'), macRun(7, 3)]) })).mac, '');
+// A red macOS job's verdict stands for the 6 h, as a green one's does (until 2026-12-12 it ran all five again on the next push).
+const red = await plan({ api: api([macRun(8, 1, 'failure'), macRun(7, 3)]) });
+add('main, a macOS job red 1 h ago: skip, and name the red ones', !red.mac && red.last.id === 8 && red.why.endsWith(`; red there: ${MAC_JOBS.join(', ')}`), red);
+add('main, the last macOS run red 7 h ago: run', (await plan({ api: api([macRun(8, 7, 'failure')]) })).mac, '');
+const cut = await plan({ api: api([macRun(8, 1, 'cancelled'), macRun(7, 3)]) });
+add('main, macOS jobs cancelled 1 h ago: passed over, the run 3 h ago decides', !cut.mac && cut.last.id === 7, cut);
+add('main, only cancelled macOS jobs in the last 6 h: run', (await plan({ api: api([macRun(8, 1, 'cancelled'), macRun(7, 7)]) })).mac, '');
 const passed = await plan({ api: api([macRun(9, 0.5, 'queued'), macRun(8, 1, 'success', ['mid-check (macos-15)']), macRun(7, 3)]) });
 add('main, newer runs with macOS waiting or one check named: the full run 3 h ago decides', !passed.mac && passed.last.id === 7, passed);
 add('a branch: no macOS', !(await plan({ ref: 'refs/heads/fix/x', api: api(new Error('never read')) })).mac, '');
+// The plan step's outputs: macOS jobs in their own matrix (browser-checks runs it one job at a time), and each matrix's
+// job count, so an empty one is never started. A branch, so no API is read.
+const outputs = (only) => {
+  const dir = mkdtempSync(join(tmpdir(), 'ci-checks-')), file = join(dir, 'out');
+  try {
+    execFileSync(process.execPath, [new URL('./ci-checks.mjs', import.meta.url).pathname, 'main'], { env: { PATH: process.env.PATH, REF: 'refs/heads/fix/x', ONLY: only, GITHUB_OUTPUT: file }, stdio: 'ignore' });
+    return Object.fromEntries(readFileSync(file, 'utf8').trim().split('\n').map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+};
+const split = outputs('mid-check,form-check'), names = (m) => JSON.parse(m).include.map((j) => `${j.check}|${j.os}`);
+add('plan outputs: Linux jobs in matrix, macOS ones in macos, with counts', same(names(split.matrix), ['form-check|ubuntu-24.04']) && same(names(split.macos), ['mid-check|macos-15']) && split.linux_jobs === '1' && split.macos_jobs === '1', split);
+const macOnly = outputs('mid-check');
+add('plan outputs: mid-check alone, no Linux job', macOnly.linux_jobs === '0' && macOnly.macos_jobs === '1' && same(names(macOnly.matrix), []), macOnly);
 let threw = '';
 try { mainPlan(['nope-check']); } catch (e) { threw = e.message; }
 add('main, a name not in the list: throws and names it', /nope-check/.test(threw), threw);
@@ -97,4 +120,4 @@ const big = ['scripts/tiles-check.mjs', 'scripts/scrolling-check.mjs', 'scripts/
 add('PR whose shards would pass the cap: scrolling-check left out whole, later ones still run', same(jobs(big), [...base, 'tiles-check', 'menu-check']) && /^left out/.test(why(big, 'scrolling-check')), jobs(big));
 
 console.log(`ci-checks cases: ${pass} of ${total}`);
-process.exit(pass === total && total === 50 ? 0 : 1);
+process.exit(pass === total && total === 55 ? 0 : 1);
