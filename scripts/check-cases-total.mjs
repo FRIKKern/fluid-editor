@@ -27,7 +27,6 @@ const KNOWN = {
   'design-edit-check': 10, // runs 15
   'fold-check': 188, // runs 194
   'form-check': 979, // runs 1077
-  'image-design-check': 59, // runs 124
   'image-import-check': 86, // runs 117
   'image-shape-check': 47, // runs 57
   'marks-check': 1730, // runs 1790
@@ -37,7 +36,7 @@ const KNOWN = {
   't11-check': 248, // runs 287
   'x6-check': 647, // runs 648
 };
-const KNOWN_MAX = 16;
+const KNOWN_MAX = 15;
 
 const scripts = new URL('./', import.meta.url);
 const names = [...new Set([
