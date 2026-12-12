@@ -209,7 +209,8 @@ sameT('Field: fill, radius, text inset', [pa.bg, pa.radius, pa.pad], [TF.field.b
 sameT('Field: Reset is a black chip, as read', pa.reset, [175, 14, 16, 16, TF.reset.background, `${TF.reset.radius}px`, 'rgb(255, 255, 255)']);
 sameT('Field: its cross, 22 wide, 3 out', pa.glyph, [-3, 22]);
 sameT('Single: <> hidden at rest, on the place read', pa.arrows, ['0', 149, 8, TF.arrows.color]);
-add('Pair: a letter and no <>', pb.arrows === null && pb.letter === 'X' && pb.letterColor === TF.letter.color, JSON.stringify([pb.arrows, pb.letter, pb.letterColor]));
+// The letter is ours, #666 (5.13:1 on the field), where the oracle's TF.letter.color, rgb(148, 148, 148), reads 2.71:1 (scout 11).
+add('Pair: a letter and no <>', pb.arrows === null && pb.letter === 'X' && pb.letterColor === 'rgb(102, 102, 102)', JSON.stringify([pb.arrows, pb.letter, pb.letterColor, TF.letter.color]));
 // Its place read again: part('sx') scrolled the panel, so the place read before it is stale and the mouse would miss the field.
 pa = part('rotate');
 mouse(S, 'move', pa.at[0] + 20, pa.at[1] + 22); await pause(120);

@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1706,
-  "total": 1706,
+  "pass": 1718,
+  "total": 1718,
   "results": [
     {
       "name": "text",
@@ -5611,6 +5611,54 @@
     },
     {
       "name": "scout sections list 390: the list and its search field are inside the window",
+      "same": true
+    },
+    {
+      "name": "scout 11 contrast: the section's Add Section words read 4.5:1 or more on their fill",
+      "same": true
+    },
+    {
+      "name": "scout 11 contrast: Edit Section's anchor \"#\" reads 4.5:1 or more on its box",
+      "same": true
+    },
+    {
+      "name": "scout 11 contrast: the Block Editor's X and Y on Scale and Offset read 4.5:1 or more on their fields",
+      "same": true
+    },
+    {
+      "name": "scout 11 targets: the Scale link keeps its drawn 14 x 14 and is pressed over 24 x 24 or more",
+      "same": true
+    },
+    {
+      "name": "scout 11 targets: the X box's Reset keeps its drawn 16 x 16 and is pressed over 24 x 24 or more, never where the Scale link is",
+      "same": true
+    },
+    {
+      "name": "scout 11 contrast: X and Y in Anchor's Position popup read 4.5:1 or more on their fields",
+      "same": true
+    },
+    {
+      "name": "scout 11 contrast: an open Site Styles card's name reads 4.5:1 or more on its open fill",
+      "same": true
+    },
+    {
+      "name": "scout 11 contrast: Start from's hint reads 4.5:1 or more on the focused row",
+      "same": true
+    },
+    {
+      "name": "scout 11 targets 1440: Pages' Back, Rename, Remove and Cancel are 24 px tall and wide or more",
+      "same": true
+    },
+    {
+      "name": "scout 11 targets 390: Pages' Back, Rename, Remove and Cancel are 24 px tall and wide or more",
+      "same": true
+    },
+    {
+      "name": "scout 11 fit 390: Saved with a 50-letter name keeps every tile inside the window and every name whole in its tile",
+      "same": true
+    },
+    {
+      "name": "scout 11 fit 320: Saved with a 50-letter name keeps every tile inside the window and every name whole in its tile",
       "same": true
     },
     {

@@ -8,10 +8,11 @@
 .pl-group { margin-top: 6px; border-top: 1px solid #ececec; padding-top: 4px; }
 .pl-group-list { margin: 0; padding: 0; list-style: none; }
 .pl-group-head, .page-list .pl-own-head { padding: 8px 16px 4px; font: 500 11px/16px "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #6f6f6f; }
-.pl-hint { font-size: 12px; color: #6f6f6f; white-space: nowrap; }
+.pl-hint { font-size: 12px; color: #666; white-space: nowrap; } /* 5.13:1 on a hovered row's #f2f2f2 (was #6f6f6f, 4.49:1; scout 11) */
 .pl-step-head { display: flex; align-items: center; gap: 8px; padding: 2px 12px 6px; border-bottom: 1px solid #ececec; margin-bottom: 4px; }
 .pl-step-title { font: 500 13px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0e0e0e; }
-.pl-back { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 6px; border: 1px solid #d4d4d4; border-radius: 3px; background: #fff; font: 400 12px/16px "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0e0e0e; cursor: pointer; }
+/* 24 px tall (was 22; WCAG 2.5.8, scout 11). */
+.pl-back { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px 3px 6px; border: 1px solid #d4d4d4; border-radius: 3px; background: #fff; font: 400 12px/16px "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0e0e0e; cursor: pointer; }
 .pl-back::before { content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 0 1.5px 1.5px; transform: rotate(45deg); }
 .pl-back:hover { background: #f2f2f2; }
 .pl-back:focus-visible, .pl-create:focus-visible, .pl-name:focus-visible { outline: 2px solid rgb(2, 122, 255); outline-offset: 1px; }

@@ -608,7 +608,8 @@ for (const [label, ours] of [['Open Layers Panel', 'Layers'], ['Add Block', 'Add
   const c = await hoverColor(label);
   add(`hover ${label}`, c === SB.hover[ours], c);
 }
-const addc = await hoverColor('Add Section'); add('hover Add Section stays', addc === 'rgb(2, 122, 255)', addc);
+// Ours: rgb(0, 102, 214), the empty-section buttons' blue, where the oracle's rgb(2, 122, 255) reads 4.01:1 under the white words (scout 11).
+const addc = await hoverColor('Add Section'); add('hover Add Section stays', addc === 'rgb(0, 102, 214)', addc);
 await hoverInSection(400);
 for (const [label, want, off] of [['Open Section Settings', [1416, 95 - 84], 'svg'], ['Add Block', [94, 88 - 81], 'svg']]) {
   const b = chromeBox(label);
