@@ -26,9 +26,8 @@ const KNOWN = {
   'image-import-check': 86, // runs 117
   'marks-check': 1730, // runs 1790
   'paste-check': 95, // runs 111 (--full)
-  'snap-check': 264, // runs 281
 };
-const KNOWN_MAX = 7;
+const KNOWN_MAX = 6;
 
 const scripts = new URL('./', import.meta.url);
 const names = [...new Set([
