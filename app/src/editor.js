@@ -10623,7 +10623,7 @@ siteStyles.addEventListener('change', (e) => {
   if (set1) {
     // A typed value says what became of it (ours, scout 9's slice 12): "Page Width is at most 3000 px; set to 3000.", or,
     // for no number, the range and the value kept. A comma is a decimal point (typedNumber).
-    const path = set1.dataset.ssSet, r = set1.type === 'text' && set1.parentElement.querySelector('input[type="range"]'), held = document.activeElement === set1;
+    const path = set1.dataset.ssSet, r = set1.type === 'text' ? set1.parentElement.querySelector('input[type="range"]') : null, held = document.activeElement === set1;
     let raw = set1.type === 'radio' ? set1.dataset.v : set1.type === 'text' ? typedNumber(set1.value) : Number(set1.value), say = '';
     const name = r?.getAttribute('aria-label')?.replace(/\s*\(.*\)$/, ''), unit = r?.dataset.unit ? ` ${r.dataset.unit}` : '', lo = Number(r?.min), hi = Number(r?.max);
     if (typeof raw === 'number' && !Number.isFinite(raw)) { if (r) say = `${name} takes a number from ${lo} to ${hi}${unit}; it stays ${r.value}.`; renderSsPanel(); }
