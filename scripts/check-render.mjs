@@ -440,7 +440,9 @@ if (!textBgRowsOk) process.exitCode = 1;
 const hlRule = (css, key) => [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].find(([, sel]) => sel.split(',').map((x) => x.trim()).includes(`.page-section[data-section-theme="${key}"] .sqsrte-text-highlight`))?.[2] || '';
 const hlKeys = ['white', 'white-bold', 'light', 'light-bold', 'bright-inverse', 'bright', 'dark', 'dark-bold', 'black', 'black-bold'];
 const hlDefault = textHighlightCss({}), hlYellow = textHighlightCss({ themeRows: { 'Light 1': { [rowAt('Text', 'Text Highlight')]: { rgb: [255, 255, 0], a: 1 } } } });
-const highlightOk = hlKeys.every((k) => /background-image:[^;]*hsla\(var\(--\w+-hsl\), [\d.]+\)/.test(hlRule(hlDefault, k)) && /box-decoration-break: clone/.test(hlRule(hlDefault, k)))
+// The band is an underline under the words that skips their ink (WCAG 1.4.12: it never covers a letter), not a background.
+const highlightOk = hlKeys.every((k) => /text-decoration-color: hsla\(var\(--\w+-hsl\), [\d.]+\)/.test(hlRule(hlDefault, k)) && /text-decoration-line: underline/.test(hlRule(hlDefault, k))
+    && /text-decoration-skip-ink: auto/.test(hlRule(hlDefault, k)) && /text-underline-offset: 0\.\d+em/.test(hlRule(hlDefault, k)) && !/background/.test(hlRule(hlDefault, k)))
   && hlRule(hlDefault, 'light').includes('hsla(var(--safeDarkAccent-hsl), 1)')
   && hlRule(hlYellow, 'light').includes('rgba(255, 255, 0, 1)') && !hlRule(hlYellow, 'dark').includes('rgba(255, 255, 0')
   && /\.sqs-block-html\.sqs-background-enabled \.sqsrte-text-highlight/.test(hlDefault) && siteStylesCss({}).includes(hlDefault);
