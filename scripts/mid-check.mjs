@@ -13,6 +13,7 @@ import { PIN_READS, pinBar } from './lib/x8-phone-pin.mjs';
 import { T3, PHONE_PITCH, PHONE_STEPS, CORNER_STEPS, loadText, pull, readText, watchErrors, underPress } from './lib/r2-width-replay.mjs';
 import { PHONE_LETGO, phoneLetGo } from './lib/phone-letgo.mjs';
 import { runCaseFiles } from './lib/case-files.mjs';
+const CASES = 1577; // the rows mid-check runs: scripts/lib/cases-count.mjs
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const dir = new URL('../traces/', import.meta.url);

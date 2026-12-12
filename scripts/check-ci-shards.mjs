@@ -65,8 +65,18 @@ try {
   add('a part at 15 min of rows (900 s): green', r.code === 0, r.out);
   r = run([rec(1, 3, ['a', 'd'], 4, { secs: { a: 60 } }), ...good().slice(1)]);
   add('a shard that gives no seconds for a part it ran: red', r.code === 1 && /shard 1-of-3 gives no seconds for part d/.test(r.out), r.out);
+  // CASES in the check's script (scripts/lib/cases-count.mjs), read from the checkout.
+  mkdirSync(join(dir, 'scripts'));
+  writeFileSync(join(dir, 'scripts', 'x-check.mjs'), 'const CASES = 10;\n');
+  r = run(good());
+  add('CASES 10, the shards add up to 10: green', r.code === 0, r.out);
+  writeFileSync(join(dir, 'scripts', 'x-check.mjs'), 'const CASES = 11;\n');
+  r = run(good());
+  add('CASES 11, the shards add up to 10: red, and names CASES', r.code === 1 && /the shards ran 10 rows, scripts\/x-check.mjs says CASES = 11/.test(r.out), r.out);
+  r = run(good().slice(0, 2));
+  add('CASES 11, a shard with no record: red for that, not for CASES', r.code === 1 && /no record/.test(r.out) && !/says CASES/.test(r.out), r.out);
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }
 console.log(`ci-shards cases: ${pass} of ${total}`);
-process.exit(pass === total && total === 17 ? 0 : 1);
+process.exit(pass === total && total === 20 ? 0 : 1);

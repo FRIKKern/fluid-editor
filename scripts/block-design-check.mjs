@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { evalJs, goto, viewport, pause, ensureVisible, mouse, browser, cdp } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
+const CASES = 376; // the rows block-design-check runs: scripts/lib/cases-count.mjs
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/BLOCKDESIGN.json', import.meta.url)));

@@ -8,6 +8,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { browser, cleanStart, evalJs, goto, mouse, viewport, pause, ensureVisible, waitFor } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { runCaseFiles } from './lib/case-files.mjs';
+const CASES = 68; // the rows menu-check runs: scripts/lib/cases-count.mjs
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/CAP-MENUS.json', import.meta.url)));

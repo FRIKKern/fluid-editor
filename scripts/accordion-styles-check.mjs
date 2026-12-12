@@ -4,6 +4,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, mouse, cdp } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
+const CASES = 78; // the rows accordion-styles-check runs: scripts/lib/cases-count.mjs
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/ACCORDIONSTYLES.json', import.meta.url)));

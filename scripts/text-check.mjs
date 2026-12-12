@@ -19,6 +19,7 @@ import { closestWord, editDistance } from '../app/src/search-suggest.js';
 import { SEARCH_FIND_SCRIPT } from '../app/src/search-find.js';
 import { foldWords, itemMatches } from '../app/src/menu-find.js';
 import { MENU_TABS_SCRIPT } from '../app/src/menu-tabs.js';
+const TEXT_CASES = 1325; // the rows text-check runs: scripts/lib/cases-count.mjs
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const FULL = process.argv.includes('--full');

@@ -11,6 +11,7 @@ import { autoAdjust, filterPixel, startState, toneOf, saturationFactor, ratioBox
 import { fitSize } from '../app/src/image-save-size.js';
 import { WARMTH_ROWS } from '../app/src/image-warmth.js';
 import { VIGNETTE_ROWS } from '../app/src/image-vignette.js';
+const CASES = 154; // the rows image-editor-check runs: scripts/lib/cases-count.mjs
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/IMAGEEDITOR.json', import.meta.url)));
