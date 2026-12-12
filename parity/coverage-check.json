@@ -1,23 +1,23 @@
 {
  "check": "coverage",
  "oracleCaptured": "2026-11-07",
- "matched": 543,
+ "matched": 544,
  "counts": {
   "unread": 5,
-  "namedNotOurs": 58,
-  "oursOnly": 316,
+  "namedNotOurs": 56,
+  "oursOnly": 322,
   "proseOnlyOracle": 7,
   "proseOnlyOurs": 17,
   "tabs": 2,
   "toolbar": 0,
-  "bars": 50,
+  "bars": 37,
   "kinds": 4,
   "oursOff": 85
  },
  "summary": {
   "note": "Desktop. On a stand-in every oracle row counts: ours shows a Shape's rows there.",
   "controls": 13,
-  "headings": 7,
+  "headings": 6,
   "outside": 8,
   "states": 2,
   "byKind": {
@@ -587,13 +587,12 @@
     "control": [],
     "heading": [
      "Blocks Probe",
-     "Gestures Probe",
-     "How Fluid Engine works"
+     "Gestures Probe"
     ],
     "outside": [],
     "state": [],
     "help": 0,
-    "matched": 6,
+    "matched": 7,
     "common": 0,
     "oursOff": []
    },
@@ -1174,11 +1173,6 @@
    "kinds": []
   },
   {
-   "where": "Page Link > (one view)",
-   "name": "How Fluid Engine works",
-   "kinds": []
-  },
-  {
    "where": "Page Link phone > (one view)",
    "name": "Blocks Probe",
    "kinds": []
@@ -1186,11 +1180,6 @@
   {
    "where": "Page Link phone > (one view)",
    "name": "Gestures Probe",
-   "kinds": []
-  },
-  {
-   "where": "Page Link phone > (one view)",
-   "name": "How Fluid Engine works",
    "kinds": []
   },
   {
@@ -2831,6 +2820,27 @@
   },
   {
    "where": "Social Links > Content",
+   "name": "Edit Instagram link, /squarespace",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Social Links > Content",
+   "name": "Edit Facebook link, /squarespace",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Social Links > Content",
+   "name": "Edit Twitter link, /squarespace",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Social Links > Content",
    "name": "Mode",
    "kinds": [
     "choice"
@@ -2868,6 +2878,27 @@
    "where": "Social Links phone > Content",
    "name": "visible",
    "kinds": []
+  },
+  {
+   "where": "Social Links phone > Content",
+   "name": "Edit Instagram link, /squarespace",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Social Links phone > Content",
+   "name": "Edit Facebook link, /squarespace",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Social Links phone > Content",
+   "name": "Edit Twitter link, /squarespace",
+   "kinds": [
+    "button"
+   ]
   },
   {
    "where": "Social Links phone > Content",
@@ -3508,42 +3539,12 @@
   {
    "where": "Hovered section",
    "side": "ours only",
-   "name": "Autosave"
+   "name": "View options"
   },
   {
    "where": "Hovered section",
    "side": "ours only",
-   "name": "Show Hidden Blocks"
-  },
-  {
-   "where": "Hovered section",
-   "side": "ours only",
-   "name": "Animations"
-  },
-  {
-   "where": "Hovered section",
-   "side": "ours only",
-   "name": "Changes"
-  },
-  {
-   "where": "Hovered section",
-   "side": "ours only",
-   "name": "Reading order"
-  },
-  {
-   "where": "Hovered section",
-   "side": "ours only",
-   "name": "Notes"
-  },
-  {
-   "where": "Hovered section",
-   "side": "ours only",
-   "name": "Page name, press to rename"
-  },
-  {
-   "where": "Hovered section",
-   "side": "ours only",
-   "name": "Pages"
+   "name": "t, Pages"
   },
   {
    "where": "Hovered section",
@@ -3574,7 +3575,7 @@
   {
    "where": "Hovered section",
    "side": "ours only",
-   "name": "Desktop width, Fit"
+   "name": "Desktop width, Fit to window"
   },
   {
    "where": "Hovered section",
@@ -3605,42 +3606,12 @@
   {
    "where": "Hovered section, phone",
    "side": "ours only",
-   "name": "Autosave"
+   "name": "View options"
   },
   {
    "where": "Hovered section, phone",
    "side": "ours only",
-   "name": "Show Hidden Blocks"
-  },
-  {
-   "where": "Hovered section, phone",
-   "side": "ours only",
-   "name": "Animations"
-  },
-  {
-   "where": "Hovered section, phone",
-   "side": "ours only",
-   "name": "Changes"
-  },
-  {
-   "where": "Hovered section, phone",
-   "side": "ours only",
-   "name": "Reading order"
-  },
-  {
-   "where": "Hovered section, phone",
-   "side": "ours only",
-   "name": "Notes"
-  },
-  {
-   "where": "Hovered section, phone",
-   "side": "ours only",
-   "name": "Page name, press to rename"
-  },
-  {
-   "where": "Hovered section, phone",
-   "side": "ours only",
-   "name": "Pages"
+   "name": "t, Pages"
   },
   {
    "where": "Hovered section, phone",
@@ -3661,6 +3632,11 @@
   {
    "where": "Hovered section, phone",
    "side": "ours only",
+   "name": "Switch to Desktop View to add blocks"
+  },
+  {
+   "where": "Hovered section, phone",
+   "side": "ours only",
    "name": "Fold Section"
   },
   {
@@ -3674,24 +3650,24 @@
    "name": "Phone order"
   },
   {
-   "where": "Hovered section, phone",
-   "side": "ours only",
-   "name": "Add Block"
+   "where": "Add Section menu",
+   "side": "oracle only",
+   "name": "Products"
   },
   {
-   "where": "Hovered section, phone",
-   "side": "ours only",
-   "name": "Add an Image"
+   "where": "Add Section menu",
+   "side": "oracle only",
+   "name": "Calendar"
   },
   {
-   "where": "Hovered section, phone",
-   "side": "ours only",
-   "name": "Pick a Layout"
+   "where": "Add Section menu",
+   "side": "oracle only",
+   "name": "Audio"
   },
   {
-   "where": "Hovered section, phone",
-   "side": "ours only",
-   "name": "Switch to Desktop"
+   "where": "Add Section menu",
+   "side": "oracle only",
+   "name": "Made with Classic Editor"
   },
   {
    "where": "Add Section menu",
@@ -3736,16 +3712,6 @@
    "where": "Add Section menu",
    "side": "ours only",
    "name": "Add Intro: Picture above heading"
-  },
-  {
-   "where": "Hovered section",
-   "side": "ours only",
-   "name": "Autosave options"
-  },
-  {
-   "where": "Hovered section, phone",
-   "side": "ours only",
-   "name": "Autosave options"
   }
  ],
  "kinds": [
