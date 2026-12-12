@@ -378,9 +378,10 @@ const bandWant = { 814: 156, 514: 456, 464: 506, 214: 506, 714: 506 };
 add('open panel keeps to its content box (SECTIONBAR read named)', Object.entries(bandWant).every(([y, v]) => Math.abs(during[y] - v) <= 1), JSON.stringify(during));
 add('open panel stays in the section', Math.abs(during[1014] - (1772 - 1014 + 55 + 1 - 476)) <= 1 && during[1414] === 0, JSON.stringify(during));
 browser(S, 'press', 'Escape'); await pause(120); await hoverBar(800, 20); await pause(200);
-// Stuck chrome, on any scroll; not stopped by the section's bottom.
-for (const [sy, y] of [[914, 300], [1214, 300], [1700, 80]]) {
-  await frameScroll(sy); await hoverInSection(y);
+// Stuck chrome, on any scroll; not stopped by the section's bottom. At 1700 the pointer goes in at x 200: the Desktop width
+// chip, 'Fit to window' since #2096, covers x 60 at y 80, so the frame kept its last place and drew the next section's chrome.
+for (const [sy, y, x] of [[914, 300], [1214, 300], [1700, 80, 200]]) {
+  await frameScroll(sy); await hoverInSection(y, x);
   const ed = chromeBox('Open Section Settings'), la = chromeBox('Open Layers Panel'), rm = chromeBox('Remove Section');
   add(`stuck at scroll ${sy}`, Math.abs(ed[1] - 84) <= 1 && Math.abs(la[1] - 81) <= 1 && Math.abs(rm[1] - 236) <= 1, JSON.stringify([ed[1], la[1], rm[1]]));
 }
@@ -3517,7 +3518,7 @@ const ST = JSON.parse(readFileSync(new URL('../parity/findings/S3.json', import.
   await hit('[data-ss-select="form-ocolor"]', 100); await hit('.ss-fo-options button[data-v="Normal"]', 120);
 
   // Field Accent: the focus ring on each kind, 2 px. Nothing at rest.
-  const ring = async (sel) => { js(`${FD} q(${JSON.stringify(sel)}).focus({ preventScroll: true }); return 'true';`); await pause(300); const v = js(`${FD} const c = cs(q(${JSON.stringify(sel)})); return JSON.stringify([c.outlineWidth, c.outlineColor, c.outlineStyle, c.borderTopColor, c.boxShadow]);`); js(`${FD} q(${JSON.stringify(sel)}).blur(); return 'true';`); await pause(100); return v; };
+  const ring = async (sel) => { js(`${FD} q(${JSON.stringify(sel)}).focus({ preventScroll: true }); return 'true';`); await pause(300); const v = js(`${FD} const c = cs(q(${JSON.stringify(sel)})); return JSON.stringify([c.outlineWidth, c.outlineColor, c.outlineStyle, c.borderTopColor, c.boxShadow, c.color]);`); js(`${FD} q(${JSON.stringify(sel)}).blur(); return 'true';`); await pause(100); return v; };
   const rest = () => js(`${FD} const c = cs(q('input[type=email]')); return JSON.stringify([c.borderTopColor, c.borderTopWidth]);`);
   const rest0 = rest();
   await hit('[data-ss-back]', 80); await hit('[data-ss-back]', 80);
@@ -3529,7 +3530,9 @@ const ST = JSON.parse(readFileSync(new URL('../parity/findings/S3.json', import.
     add(`Field Accent: ${n} focus ring`, g[0] === '2px' && g[1] === want && g[2] === 'solid', JSON.stringify([g, want]));
   }
   const t = await ring('input[type=email]');
-  add('Field Accent: text field edge on focus', t[3] === want && t[4].includes(want) && t[4].includes('1px') && t[2] === 'none', JSON.stringify([t, want]));
+  // The edge is 2 px in the Field Accent; since #2107 (T9, WCAG 2.4.7 and 1.4.11) a text field also counts as :focus-visible
+  // when focused by script, so a 2 px ring in its own text colour stands outside that edge (site.css).
+  add('Field Accent: text field edge on focus', t[3] === want && t[4].includes(want) && t[4].includes('1px') && t[0] === '2px' && t[2] === 'solid' && t[1] === t[5], JSON.stringify([t, want]));
   add('Field Accent: nothing at rest', JSON.stringify(rest()) === JSON.stringify(rest0), JSON.stringify(rest()));
   // A pack on Radio and Survey was not read. Ours keeps what it did before Radio had its own rows: this holds that guess, it isn't a reading.
   await start();
