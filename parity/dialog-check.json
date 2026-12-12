@@ -1,6 +1,6 @@
 {
- "pass": 238,
- "total": 242,
+ "pass": 241,
+ "total": 245,
  "known": [
   {
    "what": "CAP-T12BARAXIS2 R bar (320, 380, 350): read 0 to 400 by 80, frozen rule gives 0 to 400 by 100",
@@ -1022,6 +1022,18 @@
   },
   {
    "what": "Double-click: a Text is written in, as before",
+   "ok": true
+  },
+  {
+   "what": "Exit Without Saving? at 320 and 390: the box, Save and Exit inside the window, each pressable, Save focused",
+   "ok": true
+  },
+  {
+   "what": "Shortcuts sheet at 390 and 320, text 100 % and 200 %: no sideways scroll, Search 160+ wide, no row over another",
+   "ok": true
+  },
+  {
+   "what": "Shortcuts sheet: every word reaches 4.5:1, open and empty, light and dark, 1600 and 390",
    "ok": true
   }
  ]

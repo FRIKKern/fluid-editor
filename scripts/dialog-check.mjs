@@ -3,12 +3,12 @@
 // the title, the tabs, and every read row's box. Then the close (a press beside it), Escape and a press on the block, and
 // the rows 0005 keeps in scope. Writes parity/dialog-check.json. FLUID_SURFACE=cdp:<port> npm run dialog-check.
 import { readFileSync, writeFileSync, rmSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, ensureVisible, mouse, browser, drag } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, ensureVisible, mouse, browser, drag, cdp } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 import { pngPixels } from './lib/png-pixels.mjs';
 import { classifyBarAxis } from './lib/bar-axis-known.mjs';
-const CASES = 242; // the rows dialog-check runs: scripts/lib/cases-count.mjs
+const CASES = 245; // the rows dialog-check runs: scripts/lib/cases-count.mjs
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const read = (f) => JSON.parse(readFileSync(new URL(`../parity/findings/${f}`, import.meta.url)));
@@ -721,6 +721,91 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
   if (ids) { dbl(ids[1]); await pause(500); }
   const wrote = ids && q(`return JSON.stringify(!!d.querySelector('.fe-block[data-block-id="${ids?.[1]}"] [contenteditable="true"]'));`);
   add('Double-click: a Text is written in, as before', wrote === true, JSON.stringify(wrote));
+}
+{
+  // Scout 13: Exit Without Saving? on a phone. Under 436 px the box at 78 ran off the right edge: at 320 its Save showed
+  // 10 px and its Exit was off screen, so an author could not leave without saving. At 320 by 640 and 390 by 844, with an
+  // unsaved change: the box, Save and Exit inside the window, a press at Save's and Exit's middles hits each, the focus on Save.
+  const fits = [];
+  for (const [w, h] of [[320, 640], [390, 844]]) {
+    viewport(S, w, h);
+    goto(S, `${BASE}/index.html`); await pause(1600);
+    evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); m.title = (m.title || 'Page') + ' edited'; fe.load(m); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+    browser(S, 'click', '#exit'); await pause(400);
+    fits.push(evalJs(S, `(() => { const g = document.getElementById('exit-dialog'), W = innerWidth, H = innerHeight;
+      const at = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom].map((v) => Math.round(v)); };
+      const inside = (e) => { const [l, r, t, b] = at(e); return l >= 0 && r <= W && t >= 0 && b <= H; };
+      const hits = (e) => { const r = e.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === e; };
+      const save = document.getElementById('exit-save'), exit = document.getElementById('exit-discard');
+      const ok = !g.hidden && document.getElementById('exit-title').textContent === 'Exit Without Saving?' && inside(g) && inside(save) && inside(exit) && hits(save) && hits(exit) && document.activeElement === save;
+      return JSON.stringify({ w: W, ok, box: at(g), save: at(save), exit: at(exit) }); })()`));
+    browser(S, 'press', 'Escape'); await pause(300);
+  }
+  add('Exit Without Saving? at 320 and 390: the box, Save and Exit inside the window, each pressable, Save focused', fits.length === 2 && fits.every((x) => x.ok), JSON.stringify(fits));
+}
+{
+  // Scout 13: the Keyboard Shortcuts sheet on a phone. At 390 its search was 24 px wide and the sheet scrolled sideways;
+  // at 320 the two columns drew over each other and Windows and Print were cut. At 390 by 844 and 320 by 640, with the root
+  // text at 100 % and 200 %: no sideways scroll, Search shortcuts at least 160 wide, every tool and row inside the sheet,
+  // each row's keys inside its row, and no two rows overlapping.
+  const got = [];
+  for (const [w, h] of [[390, 844], [320, 640]]) {
+    viewport(S, w, h);
+    for (const size of ['100%', '200%']) {
+      goto(S, `${BASE}/index.html`); await pause(1600);
+      evalJs(S, `(() => { document.documentElement.style.fontSize = '${size}'; document.getElementById('view-toggle').focus(); return 'true'; })()`);
+      browser(S, 'press', 'Shift+?'); await pause(400);
+      got.push(evalJs(S, `(() => { const ks = document.getElementById('shortcuts-sheet'); if (!ks || ks.hidden) return JSON.stringify({ w: ${w}, size: '${size}', open: false });
+        const s = ks.getBoundingClientRect(), cl = s.left + ks.clientLeft, cr = cl + ks.clientWidth, bad = [];
+        const r4 = (r) => [r.left, r.top, r.width, r.height].map((v) => Math.round(v));
+        for (const e of ks.querySelectorAll('.ks-tools input, .ks-tools button, .ks-head button')) { const r = e.getBoundingClientRect(); if (r.left < cl - 0.5 || r.right > cr + 0.5) bad.push(['tool', e.textContent || e.getAttribute('aria-label'), r4(r)]); }
+        const rows = [...ks.querySelectorAll('.ks-row')].filter((e) => e.getClientRects().length).map((e) => ({ e, r: e.getBoundingClientRect(), dd: e.querySelector('dd')?.getBoundingClientRect() }));
+        for (const { e, r, dd } of rows) {
+          if (r.left < cl - 6.5 || r.right > cr + 6.5) bad.push(['row out', e.querySelector('dt')?.textContent, r4(r)]);
+          if (dd && (dd.left < r.left - 0.5 || dd.right > r.right + 0.5)) bad.push(['keys out', e.querySelector('dt')?.textContent, r4(dd), r4(r)]);
+        }
+        for (let i = 0; i < rows.length; i++) for (let j = i + 1; j < rows.length; j++) { const a = rows[i].r, b = rows[j].r;
+          if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5) bad.push(['overlap', rows[i].e.querySelector('dt')?.textContent, rows[j].e.querySelector('dt')?.textContent]); }
+        const search = ks.querySelector('.ks-search').getBoundingClientRect().width;
+        return JSON.stringify({ w: ${w}, size: '${size}', open: true, sideways: ks.scrollWidth - ks.clientWidth, search: Math.round(search), rows: rows.length, bad: bad.slice(0, 4), nBad: bad.length }); })()`));
+      browser(S, 'press', 'Escape'); await pause(300);
+    }
+  }
+  add('Shortcuts sheet at 390 and 320, text 100 % and 200 %: no sideways scroll, Search 160+ wide, no row over another', got.length === 4 && got.every((x) => x.open && x.sideways <= 0 && x.search >= 160 && x.rows > 10 && x.nBad === 0), JSON.stringify(got));
+}
+{
+  // Scout 13: every word on the Keyboard Shortcuts sheet reaches 4.5:1 (WCAG 1.4.3). Its group names and the system not
+  // shown read 4.35:1 (#797979 on white). At 1600 and 390, light and dark (prefers-color-scheme), the sheet as it opens and
+  // empty ('zzqx': No shortcut matches.): each text's colour on the first ground behind it, and the search's placeholder.
+  const contrast = `(() => { const ks = document.getElementById('shortcuts-sheet'); if (!ks || ks.hidden) return JSON.stringify({ open: false });
+    const rgb = (c) => (c.match(/[\\d.]+/g) || []).map(Number), lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+    const ground = (e) => { for (let x = e; x; x = x.parentElement) { const c = rgb(getComputedStyle(x).backgroundColor); if (c.length === 3 || c[3] > 0) return c.slice(0, 3); } return [255, 255, 255]; };
+    const ratio = (fg, bg) => { const a = lum(fg), b = lum(bg); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+    const low = [], seen = []; let n = 0;
+    for (const e of ks.querySelectorAll('*')) { if (!e.getClientRects().length) continue; const own = [...e.childNodes].some((t) => t.nodeType === 3 && t.textContent.trim()); if (!own) continue;
+      const cs = getComputedStyle(e), px = parseFloat(cs.fontSize), need = px >= 24 || (Number(cs.fontWeight) >= 700 && px >= 18.66) ? 3 : 4.5, r = ratio(rgb(cs.color), ground(e)); n++;
+      if (r < need) low.push(e.textContent.trim().slice(0, 24) + ' ' + r.toFixed(2)); }
+    const sr = ks.querySelector('.ks-search'), pr = ratio(rgb(getComputedStyle(sr, '::placeholder').color), ground(sr)); n++;
+    if (!sr.value && pr < 4.5) low.push('placeholder ' + pr.toFixed(2));
+    const none = ks.querySelector('.ks-none');
+    return JSON.stringify({ open: true, n, empty: !!none && !none.hidden, low }); })()`;
+  const out = [];
+  for (const [w, h] of [[1600, 1000], [390, 844]]) {
+    viewport(S, w, h);
+    goto(S, `${BASE}/index.html`); await pause(1600);
+    evalJs(S, `(() => { document.getElementById('view-toggle').focus(); return 'true'; })()`);
+    browser(S, 'press', 'Shift+?'); await pause(400);
+    for (const scheme of ['light', 'dark']) {
+      const run = (state) => ({ w, scheme, state, ...JSON.parse(cdp(S, { op: 'media', features: [{ name: 'prefers-color-scheme', value: scheme }], js: contrast })) });
+      out.push(run('open'));
+      browser(S, 'fill', '#shortcuts-sheet .ks-search', 'zzqx'); await pause(300);
+      out.push(run('empty'));
+      browser(S, 'fill', '#shortcuts-sheet .ks-search', ''); await pause(300);
+    }
+    browser(S, 'press', 'Escape'); await pause(300);
+  }
+  viewport(S, 1600, 1000);
+  add('Shortcuts sheet: every word reaches 4.5:1, open and empty, light and dark, 1600 and 390', out.length === 8 && out.every((x) => x.open && x.n >= (x.state === 'open' ? 20 : 5) && x.low.length === 0) && out.filter((x) => x.state === 'empty').every((x) => x.empty), JSON.stringify(out.map((x) => [x.w, x.scheme, x.state, x.n, x.empty, x.low.slice(0, 4)])));
 }
 writeFileSync(new URL('../parity/dialog-check.json', import.meta.url), `${JSON.stringify({ pass, total, ...(known.length && { known }), results }, null, 1)}\n`);
 console.log(`\n${pass} of ${total}${known.length ? `, ${known.length} named known miss${known.length === 1 ? '' : 'es'}` : ''}`);
