@@ -14,7 +14,7 @@ export function windowFor(w, stage) {
 export const needsWindow = (w, stage) => `Needs a window at least ${windowFor(w, stage)} px wide`;
 
 // view(): the view shown now. show(next, auto): shows that view; auto marks a change the window made, not the person.
-// changed(fits): once Desktop View can be shown, or no longer can (phone-empty.js's note offers it only then).
+// changed(fits): once Desktop View can be shown, or no longer can (phone-empty.js's note changes its words then).
 export function bindViewFit({ stage, button, view, show, changed = () => {} }) {
   let had = null;
   let auto = false;
@@ -56,12 +56,13 @@ export function bindViewFit({ stage, button, view, show, changed = () => {} }) {
     fits,
     sync,
     // A press on Desktop View, Alt+Shift+M or the checks' fe.setBp: false while the stage is too narrow, and the note shows.
-    allow(next) {
+    // how(need): other words for the note after 'Mobile View.', saying how to get Desktop View (phone-empty.js deskHow).
+    allow(next, how = null) {
       if (next !== 'desktop' || fits()) return true;
       if (view() === 'mobile') auto = true;
       draw();
       // The status is read again on each refused press: emptied, then its words put back a frame later.
-      const words = note.textContent;
+      const words = how && !note.hidden ? `Mobile View. ${how(windowFor(DESK_MIN, stage))}` : note.textContent;
       note.textContent = '';
       requestAnimationFrame(() => { if (!note.hidden) note.textContent = words; });
       return false;

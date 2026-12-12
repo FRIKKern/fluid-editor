@@ -820,6 +820,8 @@ body.is-preview #section-chrome, body.is-preview #block-toolbar, body.is-preview
 .sc-card.is-phone { height: auto; }
 /* Mobile View (ours): Fold is a 32 px target, as the card's other buttons are at least. */
 .sc-card.is-phone .sc-fold { height: 32px; }
+/* Switch to Desktop View to add blocks (section-chrome.js DESK_BTN, ours): its words in two lines, as they are long. */
+.sc-card.is-phone .sc-desk { height: auto; min-height: 44px; padding: 6px 8px; font: 500 12px/16px "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 0; text-transform: none; text-align: left; }
 /* Edit Section there (sectionSheetTop, ours): the panel opens under the card, so it never hides the card's buttons. In a
    window under 768 px it is a sheet as wide as the stage, to its bottom, its rows scrolling inside. */
 .section-panel.is-sheet { right: 0; bottom: 0; width: auto; max-height: none; border-radius: 12px 12px 0 0; box-shadow: 0 -8px 32px rgba(0, 0, 0, .14), 0 0 1px rgba(0, 0, 0, .08); overscroll-behavior: contain; }
