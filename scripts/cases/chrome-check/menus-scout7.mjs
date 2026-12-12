@@ -10,6 +10,13 @@
 //   slice 12  With the block menu opened by a right press, ArrowDown (ArrowUp) moves the focus to its first (last) item and
 //             moves no block; ArrowLeft and ArrowRight with the focus outside the open menu move no block; Escape then gives
 //             the focus back to the block (menu-keys.js watch).
+// Scout 10 (2026-12-12, main 5ed44bc3) found two more in Pages; each row failed on that main:
+//   slice 5   Delete on a made page's row asks "Remove <title>?" with the focus on Cancel; Tab, Shift+Tab and the side
+//             arrows go between Cancel and Remove and never close the menu, Escape goes back to the row with the menu
+//             open and the page kept, and the question says the removal can't be undone. Tab to Remove and Enter
+//             remove it (page-list.js).
+//   slice 12  Removing the page being edited, by keys, opens the demo with the focus on the Pages button (a ring) and a line
+//             saying "Removed <title>. The demo page is open." (page-list.js sayRemoved), not on <body> with no words.
 // shot(name), when a local runner hands one, takes a screenshot at that step; chrome-check hands none.
 import { BASE } from '../../lib/base.mjs';
 
@@ -145,6 +152,72 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
       !!target && start.open && sides.rightOpen && !sides.rightInMenu && sides.afterRight === start.area && sides.open && !sides.inMenu && sides.area === start.area, J({ target, start, sides }));
     add(`${N}: slice 12, after a right press, ArrowUp moves the focus to the menu's last item; Escape after the arrows gives the focus back to the block`,
       !!target && last.open && last.inMenu && last.at === last.n - 1 && last.area === start.area && !esc.open && esc.block === target.bid, J({ target, last, esc }));
+
+    // Scout 10's slices 5 and 12: two made pages kept in this browser, the editor on the demo, Pages opened by keys.
+    const MADE = [{ name: 'scout-ten-a', title: 'Scout ten A' }, { name: 'scout-ten-b', title: 'Scout ten B' }];
+    const madeOpen = async (page = '') => {
+      goto(S, `${BASE}/index.html?replay`); waitFor(S, '(() => !!window.fe)()', 20); fresh();
+      evalJs(S, `(() => {
+        const model = { version: 1, title: '', header: null, sections: [{ id: 's', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 4, mobile: 4 }, blocks: [] }] };
+        for (const p of ${J(MADE)}) localStorage.setItem('fluid-editor:model:v2:' + p.name, JSON.stringify({ ...model, title: p.title }));
+        localStorage.setItem('fluid-editor:pages:v1', ${J(J(MADE))});
+        return 1; })()`);
+      goto(S, `${BASE}/index.html${page ? `?page=${page}` : ''}`);
+      waitFor(S, `(() => !!window.fe && !!document.querySelector('.page-name') && location.search === ${J(page ? `?page=${page}` : '')})()`, 20); await pause(600);
+      evalJs(S, `(() => { document.getElementById('pages-toggle').focus(); return 1; })()`);
+      await key('Enter', 300);
+    };
+    const PAGES = `(() => { const l = document.getElementById('page-list'), a = document.activeElement, row = a?.closest?.('.pl-page');
+      const q = l.querySelector('[data-remove-no]')?.closest('.pl-page'), words = q?.querySelector('.pl-title');
+      return JSON.stringify({ open: !l.hidden, row: row?.dataset?.page ?? null, on: a?.hasAttribute?.('data-remove-yes') ? 'remove' : a?.hasAttribute?.('data-remove-no') ? 'cancel' : a?.id || a?.className || a?.tagName || '',
+        body: !a || a === document.body, ring: !!a && a !== document.body && (a.matches(':focus-visible') || getComputedStyle(a, '::after').borderTopWidth === '2px'), asking: q?.dataset?.page ?? null, words: words?.textContent || '', described: document.getElementById(a?.getAttribute?.('aria-describedby') || '')?.textContent || '',
+        made: JSON.parse(localStorage.getItem('fluid-editor:pages:v1') || '[]').map((p) => p.name), search: location.search,
+        note: document.querySelector('.pl-removed-note')?.textContent || '', noteRole: document.querySelector('.pl-removed-note')?.getAttribute('role') || '',
+        noteBox: (() => { const r = document.querySelector('.pl-removed-note')?.getBoundingClientRect(); return r ? [Math.round(r.left), Math.round(r.right), innerWidth] : null; })() }); })()`;
+    const pages = () => evalJs(S, PAGES);
+    const toRow = async (name) => { for (let i = 0; i < 30 && pages().row !== name; i++) await key('ArrowDown', 50); };
+
+    // Slice 5: Delete asks; Tab, Shift+Tab, ArrowRight, ArrowLeft stay in the question; Escape goes back to the row.
+    await madeOpen();
+    await toRow('scout-ten-a');
+    await key('Delete', 250);
+    const asked = pages();
+    snap(`s10-5-${w}-asked`);
+    await key('Tab', 120); const tab1 = pages();
+    await key('Tab', 120); const tab2 = pages();
+    await key('Shift+Tab', 120); const back1 = pages();
+    await key('ArrowRight', 120); const right1 = pages();
+    await key('ArrowLeft', 120); const left1 = pages();
+    add(`${N}: scout 10 slice 5, Delete on a made page asks with the focus on Cancel; Tab, Shift+Tab and the side arrows go between Cancel and Remove and keep Pages open`,
+      asked.open && asked.asking === 'scout-ten-a' && asked.on === 'cancel' && [tab1, tab2, back1, right1, left1].map((r) => r.open && r.asking === 'scout-ten-a' && r.on).join() === 'remove,cancel,remove,cancel,remove',
+      J({ asked, tab1, tab2, back1, right1, left1 }));
+    add(`${N}: scout 10 slice 5, the remove question says the page can't be undone, and both its buttons are described by it`,
+      /^Remove Scout ten A\?/.test(asked.words) && asked.words.includes("This can't be undone.") && asked.described === asked.words && left1.described === asked.words, J({ asked, left1 }));
+    await key('Escape', 250);
+    const escaped = pages();
+    snap(`s10-5-${w}-escaped`);
+    add(`${N}: scout 10 slice 5, Escape in the remove question goes back to the page's row, Pages still open and the page kept`,
+      escaped.open && escaped.asking === null && escaped.row === 'scout-ten-a' && escaped.made.join() === 'scout-ten-a,scout-ten-b', J({ escaped }));
+    // Delete again, Tab to Remove, Enter: the page goes, Pages stays open with the focus on a row.
+    await key('Delete', 250); await key('Tab', 120);
+    const onRemove = pages();
+    await key('Enter', 400);
+    const gone = pages();
+    snap(`s10-5-${w}-removed`);
+    add(`${N}: scout 10 slice 5, Delete, Tab to Remove and Enter remove the made page by keys; Pages stays open with the focus on a row`,
+      onRemove.on === 'remove' && gone.open && !gone.body && gone.row !== null && gone.made.join() === 'scout-ten-b', J({ onRemove, gone }));
+
+    // Slice 12: the page being edited, removed by keys; the demo opens with the focus on Pages and a line saying so.
+    await madeOpen('scout-ten-b');
+    const onOpen = pages();
+    await key('Delete', 250); await key('Tab', 120); await key('Enter', 300);
+    try { waitFor(S, `(() => !!window.fe && !!document.querySelector('.page-name') && location.search === '' && !!document.querySelector('.pl-removed-note')?.textContent)()`, 20); } catch {}
+    await pause(400);
+    const after = pages();
+    snap(`s10-12-${w}-after`);
+    add(`${N}: scout 10 slice 12, removing the page being edited by keys opens the demo with the focus on the Pages button, with a ring, and a status line "Removed Scout ten B. The demo page is open." inside the window`,
+      onOpen.row === 'scout-ten-b' && after.search === '' && after.on === 'pages-toggle' && after.ring && after.note === 'Removed Scout ten B. The demo page is open.' && after.noteRole === 'status'
+        && !!after.noteBox && after.noteBox[0] >= 0 && after.noteBox[1] <= after.noteBox[2] && after.made.join() === 'scout-ten-a', J({ onOpen, after }));
 
     fresh();
   }
