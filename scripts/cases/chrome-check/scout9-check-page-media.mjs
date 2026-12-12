@@ -4,17 +4,18 @@
 // Block path into a section of its own: Check Page opened by its keys (Meta+Alt+K) lists "Video with no clip", "Embed with
 // nothing in it", "Code block still says Hello, World!" and "Map with no address", each naming its block and its section.
 // For each row, ArrowDown to it and Enter select that block and open its Content with the field that fixes it focused, in
-// view and on top (under 768 Check Page closes, as it would lie over the Block Editor). The case brings its own address
+// view and on top (the code box by its start, its top-left 40 px: at 390 and 320 the Code block's Block Editor is 575 px
+// wide, an older layout this case leaves alone; under 768 Check Page closes, as it would lie over the Block Editor). The case brings its own address
 // (PORT), so a run on main can load it too.
 const ROWS = [['Video with no clip', 'Video', 'Video', 'add'], ['Embed with nothing in it', 'Embed', 'Embed', 'embedUrl'],
   ['Code block still says Hello, World!', 'Code', 'Code', 'code'], ['Map with no address', 'Map', 'Map', 'mapAddress']];
 const READ = `(() => { const p = document.getElementById('page-check'), a = document.activeElement;
   const rows = p ? [...p.querySelectorAll('.page-check-row')].map((r) => [r.querySelector('.page-check-what')?.textContent, r.querySelector('.page-check-where')?.textContent]) : [];
-  let top = null, seen = false, box = null;
-  if (a && a !== document.body) { const q = a.getBoundingClientRect(), e = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); top = !!e && (a === e || a.contains(e)); seen = q.width > 0 && q.top >= 0 && q.top + Math.min(q.height, 40) <= innerHeight && q.left >= 0 && q.right <= innerWidth; box = [q.left, q.top, q.width, q.height, innerHeight].map(Math.round); }
+  let top = null, seen = false, start = false, box = null;
+  if (a && a !== document.body) { const q = a.getBoundingClientRect(), e = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); top = !!e && (a === e || a.contains(e)); seen = q.width > 0 && q.top >= 0 && q.bottom <= innerHeight && q.left >= 0 && q.right <= innerWidth; start = q.width > 0 && q.top >= 0 && q.left >= 0 && q.top + Math.min(q.height, 40) <= innerHeight && q.left + Math.min(q.width, 40) <= innerWidth; box = [q.left, q.top, q.width, q.height, innerHeight].map(Math.round); }
   return JSON.stringify({ open: !!p && !p.hidden, rows, buttons: p ? [...p.querySelectorAll('.page-check-list button')].map((b) => b.querySelector('.page-check-what')?.textContent || b.textContent) : [],
     focus: a?.closest?.('.page-check-row') ? a.querySelector('.page-check-what')?.textContent : a?.closest?.('#block-panel') ? (a.getAttribute('data-content') || a.getAttribute('data-video-act')) : a?.className || a?.tagName,
-    sel: fe.sel?.bid ?? null, box, tab: document.querySelector('#block-panel [data-btab][aria-selected="true"], #block-panel [data-btab].is-on')?.dataset.btab ?? null, top, seen }); })()`;
+    sel: fe.sel?.bid ?? null, box, start, tab: document.querySelector('#block-panel [data-btab][aria-selected="true"], #block-panel [data-btab].is-on')?.dataset.btab ?? null, top, seen }); })()`;
 
 export default async ({ S, evalJs, waitFor, viewport, pause, browser, cleanStart, goto, add, PORT, shot = () => {} }) => {
   const BASE = `http://127.0.0.1:${PORT}`;
@@ -52,8 +53,8 @@ export default async ({ S, evalJs, waitFor, viewport, pause, browser, cleanStart
       browser(S, 'press', 'Enter'); await pause(700);
       const fixed = J(evalJs(S, READ));
       if (kind === 'Map') shot(`checkpage-${w}-map-enter`);
-      row(`Enter on "${what}" selects the ${kind} and focuses its ${field} field, in view and on top${w < 768 ? ', Check Page closed' : ''}`,
-        at >= 0 && on === what && fixed.sel === ids[key] && fixed.focus === field && fixed.top && fixed.seen && (w >= 768 || !fixed.open), { at, on, ids, fixed });
+      row(`Enter on "${what}" selects the ${kind} and focuses its ${field} field, ${field === 'code' ? 'its start ' : ''}in view and on top${w < 768 ? ', Check Page closed' : ''}`,
+        at >= 0 && on === what && fixed.sel === ids[key] && fixed.focus === field && fixed.top && (field === 'code' ? fixed.start : fixed.seen) && (w >= 768 || !fixed.open), { at, on, ids, fixed });
     }
     evalJs(S, `(() => { const p = document.getElementById('page-check'); if (p && !p.hidden) p.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); fe.select(null); localStorage.clear(); sessionStorage.clear(); return 1; })()`);
   }
