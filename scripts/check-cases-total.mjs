@@ -19,11 +19,8 @@ const NO_COUNT = {
 // as main's browser-checks run 48866890573 counted them). Each entry is the total main stores. Re-storing goes through the
 // normal one-at-a-time store runs; then the entry must go (this check fails while a stored entry stays). The list may
 // only shrink: no new entries, and KNOWN_MAX goes down with it.
-const KNOWN = {
-  'code-check': 1146, // runs 1257 (--full, macOS)
-  'marks-check': 1730, // runs 1790
-};
-const KNOWN_MAX = 2;
+const KNOWN = {};
+const KNOWN_MAX = 0;
 
 const scripts = new URL('./', import.meta.url);
 const names = [...new Set([

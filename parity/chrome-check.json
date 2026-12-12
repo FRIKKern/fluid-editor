@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1665,
-  "total": 1665,
+  "pass": 1679,
+  "total": 1679,
   "results": [
     {
       "name": "text",
@@ -4898,6 +4898,26 @@
       "same": true
     },
     {
+      "name": "menus scout 7 1440: scout 10 slice 5, Delete on a made page asks with the focus on Cancel; Tab, Shift+Tab and the side arrows go between Cancel and Remove and keep Pages open",
+      "same": true
+    },
+    {
+      "name": "menus scout 7 1440: scout 10 slice 5, the remove question says the page can't be undone, and both its buttons are described by it",
+      "same": true
+    },
+    {
+      "name": "menus scout 7 1440: scout 10 slice 5, Escape in the remove question goes back to the page's row, Pages still open and the page kept",
+      "same": true
+    },
+    {
+      "name": "menus scout 7 1440: scout 10 slice 5, Delete, Tab to Remove and Enter remove the made page by keys; Pages stays open with the focus on a row",
+      "same": true
+    },
+    {
+      "name": "menus scout 7 1440: scout 10 slice 12, removing the page being edited by keys opens the demo with the focus on the Pages button, with a ring, and a status line \"Removed Scout ten B. The demo page is open.\" inside the window",
+      "same": true
+    },
+    {
       "name": "menus scout 7 390: slice 1, Restore by Tab and Enter leaves the focus on Save (shown, unsaved changes), else on the Pages button, not on <body>",
       "same": true
     },
@@ -4919,6 +4939,26 @@
     },
     {
       "name": "menus scout 7 390: slice 12, after a right press, ArrowUp moves the focus to the menu's last item; Escape after the arrows gives the focus back to the block",
+      "same": true
+    },
+    {
+      "name": "menus scout 7 390: scout 10 slice 5, Delete on a made page asks with the focus on Cancel; Tab, Shift+Tab and the side arrows go between Cancel and Remove and keep Pages open",
+      "same": true
+    },
+    {
+      "name": "menus scout 7 390: scout 10 slice 5, the remove question says the page can't be undone, and both its buttons are described by it",
+      "same": true
+    },
+    {
+      "name": "menus scout 7 390: scout 10 slice 5, Escape in the remove question goes back to the page's row, Pages still open and the page kept",
+      "same": true
+    },
+    {
+      "name": "menus scout 7 390: scout 10 slice 5, Delete, Tab to Remove and Enter remove the made page by keys; Pages stays open with the focus on a row",
+      "same": true
+    },
+    {
+      "name": "menus scout 7 390: scout 10 slice 12, removing the page being edited by keys opens the demo with the focus on the Pages button, with a ring, and a status line \"Removed Scout ten B. The demo page is open.\" inside the window",
       "same": true
     },
     {
@@ -6363,6 +6403,22 @@
     },
     {
       "name": "text undo layout, several neighbors: Undo of the committed edit restores the original layout",
+      "same": true
+    },
+    {
+      "name": "text 200 % scout 10 320: on the published demo, About, Contact and Services nothing scrolls sideways; the menu button and every heading '#' are inside the window",
+      "same": true
+    },
+    {
+      "name": "text 200 % scout 10 320 with text spacing: on the published demo, About, Contact and Services nothing scrolls sideways; the menu button and every heading '#' are inside the window",
+      "same": true
+    },
+    {
+      "name": "text 200 % scout 10 390: on the published demo, About, Contact and Services nothing scrolls sideways; the menu button and every heading '#' are inside the window",
+      "same": true
+    },
+    {
+      "name": "text 200 % scout 10 390 with text spacing: on the published demo, About, Contact and Services nothing scrolls sideways; the menu button and every heading '#' are inside the window",
       "same": true
     },
     {

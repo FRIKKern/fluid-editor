@@ -350,6 +350,10 @@ body { position: relative; }
 .header-burger { display: none; color: inherit; box-sizing: content-box; width: 35px; height: 35px; margin-left: auto; padding: revert; border: 0; background: none; cursor: pointer; flex-direction: column; justify-content: center; gap: 8px; }
 .header-burger span { display: block; height: 1px; width: 35px; background: currentColor; }
 .site-header.is-collapsed .header-inner { padding: 6vw; }
+/* In the phone header the title may wrap (ours; scout 10): with a reader's 200 % text (WCAG 1.4.4, 1.4.10) or text spacing
+   (1.4.12) it was wider than the window and pushed the menu button off it, so every page scrolled sideways (333 in 320,
+   438 in 390 with spacing). At the usual sizes it still fits on one line, so nothing moves there. */
+.site-header.is-collapsed .header-title { flex: 0 1 auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .site-header.is-collapsed .header-nav, .site-header.is-collapsed .header-actions { display: none; }
 .site-header.is-collapsed .header-burger { display: flex; }
 /* The open menu: a panel over the whole window in the header's colours, so no link lies on the page under it (ours,

@@ -13,7 +13,7 @@ import { near } from './lib/near.mjs';
 import { j12FocusHover } from './j12-focus-hover.mjs';
 import { sealProbe, sealSteps } from './lib/seal-probe.mjs';
 import { runCaseFiles } from './lib/case-files.mjs';
-const CASES = 1683; // the rows chrome-check runs: scripts/lib/cases-count.mjs
+const CASES = 1697; // the rows chrome-check runs: scripts/lib/cases-count.mjs
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/TOOLBARGEO.json', import.meta.url)));
