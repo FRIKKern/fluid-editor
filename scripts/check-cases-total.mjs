@@ -21,10 +21,9 @@ const NO_COUNT = {
 // only shrink: no new entries, and KNOWN_MAX goes down with it.
 const KNOWN = {
   'code-check': 1146, // runs 1257 (--full, macOS)
-  'form-check': 979, // runs 1077
   'marks-check': 1730, // runs 1790
 };
-const KNOWN_MAX = 3;
+const KNOWN_MAX = 2;
 
 const scripts = new URL('./', import.meta.url);
 const names = [...new Set([
