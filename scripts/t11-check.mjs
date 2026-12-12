@@ -10,6 +10,7 @@ import { drawFrom } from '../app/src/line-draw.js';
 import { COUNT_UP_SCRIPT } from '../app/src/count-up.js';
 import { pdfTarget, PDF_VIEW_SCRIPT } from '../app/src/pdf-view.js';
 import { LIGHTBOX_SCRIPT } from '../app/src/lightbox.js';
+const CASES = 287; // the rows t11-check runs: scripts/lib/cases-count.mjs
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/T11.json', import.meta.url)));

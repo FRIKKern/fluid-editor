@@ -8,6 +8,7 @@ import { diffStates } from './lib/trace.mjs';
 import { modelFor } from './lib/trace-model.mjs';
 import { BASE } from './lib/base.mjs';
 import { tracesSha, traceFiles } from './lib/gate-c.mjs';
+const GATE_C_CASES = 23; // the rows gate-c runs: scripts/lib/cases-count.mjs
 
 // Arguments are checked before any browser call: surface refs change between sessions, so there is no default
 // surface, and a misspelt flag or a flag with no value is refused instead of being read as a trace id or skipped.

@@ -18,6 +18,7 @@ import { lineCol } from '../app/src/code-goto.js';
 import { colourAt as cssColourAt, recolour } from '../app/src/code-colors.js';
 import { detectMode } from '../app/src/code-detect.js';
 import { formatCode, formatRange } from '../app/src/code-format.js';
+const CASES = 1257; // the rows code-check runs: scripts/lib/cases-count.mjs
 
 const FULL = process.argv.includes('--full');
 // Any other argument is refused before the browser is used: a misspelt --full would run the short way, write nothing and exit 0.

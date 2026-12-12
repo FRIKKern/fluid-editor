@@ -4,6 +4,7 @@
 // npm run row-check -- --full replays every read, about 9 min, and writes parity/row-check.json.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { firstRooms, rowReplay, startGaps } from './lib/row-replay.mjs';
+const CASES = 98; // the rows row-check runs: scripts/lib/cases-count.mjs
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const FULL = process.argv.includes('--full');

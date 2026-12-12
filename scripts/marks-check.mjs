@@ -8,6 +8,7 @@ import { throttleCpu, throttleRate } from './lib/cpu-throttle.mjs';
 import { outlineDrawn } from './lib/outline-drawn.mjs';
 import { blankSection } from '../app/src/add-section.js';
 import { runCaseFiles } from './lib/case-files.mjs';
+const CASES = 1790; // the rows marks-check runs: scripts/lib/cases-count.mjs
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/MARKS.json', import.meta.url)));

@@ -4,6 +4,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
+const ROWS_FIT_CASES = 77; // the rows rows-fit-check runs: scripts/lib/cases-count.mjs
 
 if (!process.env.FLUID_SURFACE) throw new Error('set FLUID_SURFACE');
 const S = process.env.FLUID_SURFACE;

@@ -5,6 +5,7 @@ import { evalJs, goto, viewport, pause } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 import { imageContent } from './lib/image-read.mjs';
+const CASES = 117; // the rows image-import-check runs: scripts/lib/cases-count.mjs
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/IMAGEIMPORT.json', import.meta.url)));
