@@ -1,7 +1,7 @@
 {
   "check": "code and embed panels",
-  "pass": 1146,
-  "total": 1146,
+  "pass": 1257,
+  "total": 1257,
   "results": [
     {
       "what": "Opens on Content",
@@ -108,7 +108,7 @@
       "ok": true
     },
     {
-      "what": "Embed data has no Expand",
+      "what": "Embed data has Expand (ours)",
       "ok": true
     },
     {
@@ -1596,6 +1596,10 @@
       "ok": true
     },
     {
+      "what": "The view is modal",
+      "ok": true
+    },
+    {
       "what": "View 900 by 675, centred",
       "ok": true
     },
@@ -1628,6 +1632,10 @@
       "ok": true
     },
     {
+      "what": "Closing gives the focus back to Expand",
+      "ok": true
+    },
+    {
       "what": "One undo takes it all back",
       "ok": true
     },
@@ -1637,6 +1645,94 @@
     },
     {
       "what": "A scrim click closes it, the panel stays",
+      "ok": true
+    },
+    {
+      "what": "Find: the bar reads 1 of 3",
+      "ok": true
+    },
+    {
+      "what": "Find: Enter twice picks the third",
+      "ok": true
+    },
+    {
+      "what": "Find: Replace All swaps every match, one undo takes it back",
+      "ok": true
+    },
+    {
+      "what": "Find: Escape shuts the bar, not the view",
+      "ok": true
+    },
+    {
+      "what": "Find: a second Escape shuts the view",
+      "ok": true
+    },
+    {
+      "what": "Find: Cmd+F on a selection fills the box with it",
+      "ok": true
+    },
+    {
+      "what": "Find: Cmd+G twice from the code picks the third",
+      "ok": true
+    },
+    {
+      "what": "Find: Cmd+Shift+G steps back",
+      "ok": true
+    },
+    {
+      "what": "Find: id over id hidden ID reads 1 of 3",
+      "ok": true
+    },
+    {
+      "what": "Find: Whole Word reads 1 of 2",
+      "ok": true
+    },
+    {
+      "what": "Find: Alt+C for Match Case reads 1 of 1",
+      "ok": true
+    },
+    {
+      "what": "Find: the switches start off again",
+      "ok": true
+    },
+    {
+      "what": "Go to: lineCol of a, bc at 3 is [2, 2]",
+      "ok": true
+    },
+    {
+      "what": "Go to: the status line reads Ln 12, Col 5",
+      "ok": true
+    },
+    {
+      "what": "Go to: 40:7 puts the caret there and shuts the box",
+      "ok": true
+    },
+    {
+      "what": "Go to: the jump opens a fold over line 40",
+      "ok": true
+    },
+    {
+      "what": "Go to: Escape shuts the box, not the view",
+      "ok": true
+    },
+    {
+      "what": "css colour swatch: #abc stays short, same case",
+      "ok": true
+    },
+    {
+      "what": "css colour swatch: shown in the colour",
+      "ok": true
+    },
+    {
+      "what": "css colour swatch: the pick goes into the code",
+      "ok": true
+    },
+    {
+      "what": "css colour swatch: one undo gives #ff0000",
+      "ok": true
+    },
+    {
+      "what": "css colour swatch: hidden off a colour",
       "ok": true
     },
     {
@@ -1952,6 +2048,66 @@
       "ok": true
     },
     {
+      "what": "Cmd+B wraps a selection",
+      "ok": true
+    },
+    {
+      "what": "Cmd+B again takes it off",
+      "ok": true
+    },
+    {
+      "what": "Cmd+I wraps it as Italic does",
+      "ok": true
+    },
+    {
+      "what": "Cmd+Shift+8 bullets the lines as Bulleted List does",
+      "ok": true
+    },
+    {
+      "what": "Cmd+Shift+8 again takes them off",
+      "ok": true
+    },
+    {
+      "what": "Cmd+Shift+7 numbers them",
+      "ok": true
+    },
+    {
+      "what": "Cmd+Shift+9 quotes them",
+      "ok": true
+    },
+    {
+      "what": "The sheet lists Heading 1 to 4 as Mod+Alt+6 5 4 3",
+      "ok": true
+    },
+    {
+      "what": "Cmd+Alt+6 makes the line Heading 1, as the sheet's row says",
+      "ok": true
+    },
+    {
+      "what": "Cmd+Alt+5 makes the line Heading 2, as the sheet's row says",
+      "ok": true
+    },
+    {
+      "what": "Cmd+Alt+4 makes the line Heading 3, as the sheet's row says",
+      "ok": true
+    },
+    {
+      "what": "Cmd+Alt+3 makes the line Heading 4, as the sheet's row says",
+      "ok": true
+    },
+    {
+      "what": "Cmd+Alt+1 back to Paragraph",
+      "ok": true
+    },
+    {
+      "what": "Cmd+Alt+0 back to Paragraph",
+      "ok": true
+    },
+    {
+      "what": "A pasted address links the selection",
+      "ok": true
+    },
+    {
       "what": "Bold over two lines",
       "ok": true
     },
@@ -2052,15 +2208,7 @@
       "ok": true
     },
     {
-      "what": "Meta+b does nothing",
-      "ok": true
-    },
-    {
-      "what": "Meta+i does nothing",
-      "ok": true
-    },
-    {
-      "what": "Meta+k does nothing",
+      "what": "Cmd+K opens the link box as Link does",
       "ok": true
     },
     {
@@ -2220,6 +2368,190 @@
       "ok": true
     },
     {
+      "what": "Cmd+] indents the selected lines",
+      "ok": true
+    },
+    {
+      "what": "Cmd+[ outdents them",
+      "ok": true
+    },
+    {
+      "what": "One undo takes the indent back",
+      "ok": true
+    },
+    {
+      "what": "Cmd+] in a Markdown block",
+      "ok": true
+    },
+    {
+      "what": "Cmd+/ comments the selected lines in HTML",
+      "ok": true
+    },
+    {
+      "what": "A second Cmd+/ takes the comment off",
+      "ok": true
+    },
+    {
+      "what": "toggleComment gives // in JavaScript",
+      "ok": true
+    },
+    {
+      "what": "Embed data colours the tags",
+      "ok": true
+    },
+    {
+      "what": "Cmd+/ comments Embed data",
+      "ok": true
+    },
+    {
+      "what": "Expand opens Embed data in the view",
+      "ok": true
+    },
+    {
+      "what": "One undo takes the comment back",
+      "ok": true
+    },
+    {
+      "what": "Embed data folds a tag over lines",
+      "ok": true
+    },
+    {
+      "what": "Alt+ArrowUp moves the line up",
+      "ok": true
+    },
+    {
+      "what": "At the first line it stays",
+      "ok": true
+    },
+    {
+      "what": "One undo takes the move back",
+      "ok": true
+    },
+    {
+      "what": "duplicateLines copies the line below, the selection on the copy",
+      "ok": true
+    },
+    {
+      "what": "duplicateLines copies every touched line",
+      "ok": true
+    },
+    {
+      "what": "deleteLines takes the line, the caret at its column below",
+      "ok": true
+    },
+    {
+      "what": "deleteLines on the only line leaves nothing",
+      "ok": true
+    },
+    {
+      "what": "Cmd+Shift+D on the second line leaves it twice in the code",
+      "ok": true
+    },
+    {
+      "what": "Cmd+Shift+K deletes the caret's line",
+      "ok": true
+    },
+    {
+      "what": "Format: HTML nests one element per line",
+      "ok": true
+    },
+    {
+      "what": "Format: HTML keeps inline tags on their line",
+      "ok": true
+    },
+    {
+      "what": "Format: HTML style is laid out as CSS",
+      "ok": true
+    },
+    {
+      "what": "Format: CSS: a declaration a line, a blank between rules",
+      "ok": true
+    },
+    {
+      "what": "Format: CSS: a string holding { is not split",
+      "ok": true
+    },
+    {
+      "what": "Format: JavaScript re-indents by brackets",
+      "ok": true
+    },
+    {
+      "what": "Format: JavaScript: a string holding { is not split",
+      "ok": true
+    },
+    {
+      "what": "Format: JavaScript: a comment holding { opens nothing",
+      "ok": true
+    },
+    {
+      "what": "Format: Markdown is left alone",
+      "ok": true
+    },
+    {
+      "what": "Format: a selection tidies only its lines",
+      "ok": true
+    },
+    {
+      "what": "Shift+Alt+F tidies the HTML in the panel",
+      "ok": true
+    },
+    {
+      "what": "One undo takes the tidying back",
+      "ok": true
+    },
+    {
+      "what": "Enter after { steps in",
+      "ok": true
+    },
+    {
+      "what": "Enter between {} opens the pair",
+      "ok": true
+    },
+    {
+      "what": "Enter after an open tag steps in",
+      "ok": true
+    },
+    {
+      "what": "Enter after a void tag does not",
+      "ok": true
+    },
+    {
+      "what": "Enter keeps the indent in the panel",
+      "ok": true
+    },
+    {
+      "what": "Pairs: ( adds )",
+      "ok": true
+    },
+    {
+      "what": "Pairs: \" wraps a selection",
+      "ok": true
+    },
+    {
+      "what": "Pairs: ) steps over its twin",
+      "ok": true
+    },
+    {
+      "what": "Pairs: > adds the closing tag",
+      "ok": true
+    },
+    {
+      "what": "Pairs: > on a void tag adds none",
+      "ok": true
+    },
+    {
+      "what": "Pairs: Backspace takes an empty pair",
+      "ok": true
+    },
+    {
+      "what": "Pairs: a quote after a letter adds none",
+      "ok": true
+    },
+    {
+      "what": "Pairs: none in Markdown",
+      "ok": true
+    },
+    {
       "what": "A double-click opens the panel",
       "ok": true
     },
@@ -2269,6 +2601,50 @@
     },
     {
       "what": "A filled one has",
+      "ok": true
+    },
+    {
+      "what": "Preview: typing shows the page's h1 beside the source",
+      "ok": true
+    },
+    {
+      "what": "Preview off removes the half",
+      "ok": true
+    },
+    {
+      "what": "Preview is not stored on the block",
+      "ok": true
+    },
+    {
+      "what": "Preview: a web link opens in a new tab",
+      "ok": true
+    },
+    {
+      "what": "Preview: pressing its links keeps the editor and the view",
+      "ok": true
+    },
+    {
+      "what": "Preview: scrolling the source brings the same block to the Preview's top",
+      "ok": true
+    },
+    {
+      "what": "Preview: pressing the second list item puts the caret at the start of line 7, in the source",
+      "ok": true
+    },
+    {
+      "what": "Preview: pressing the paragraph puts the caret at the start of line 3",
+      "ok": true
+    },
+    {
+      "what": "Preview: pressing a block under a fold opens it",
+      "ok": true
+    },
+    {
+      "what": "md outline: 3 rows One, Two, Three at levels 1, 2, 2",
+      "ok": true
+    },
+    {
+      "what": "md outline: pressing Three puts the caret at Ln 7, Col 1, the text unchanged",
       "ok": true
     },
     {
@@ -3492,6 +3868,14 @@
       "ok": true
     },
     {
+      "what": "Cmd+Shift+\\ to the partner and back",
+      "ok": true
+    },
+    {
+      "what": "matchOf: a div's name to its end tag's",
+      "ok": true
+    },
+    {
       "what": "Match: Markdown, a bracket",
       "ok": true
     },
@@ -4585,6 +4969,66 @@
     },
     {
       "what": "95 Rotate 50: the content box moves as read",
+      "ok": true
+    },
+    {
+      "what": "Code file: Open file and Download in the head",
+      "ok": true
+    },
+    {
+      "what": "Code file: a .css file gives code and Mode CSS",
+      "ok": true
+    },
+    {
+      "what": "Code file: one undo gives the field before",
+      "ok": true
+    },
+    {
+      "what": "Code file: words ask Replace the code? first",
+      "ok": true
+    },
+    {
+      "what": "Code file: Download saves the code as .html",
+      "ok": true
+    },
+    {
+      "what": "Detect \".a { color: red; }\"",
+      "ok": true
+    },
+    {
+      "what": "Detect \"<div>x</div>\"",
+      "ok": true
+    },
+    {
+      "what": "Detect \"const x = () => 1;\"",
+      "ok": true
+    },
+    {
+      "what": "Detect \"# Title\\n\\n- a\"",
+      "ok": true
+    },
+    {
+      "what": "Detect \"hello\"",
+      "ok": true
+    },
+    {
+      "what": "A CSS paste sets Mode to CSS",
+      "ok": true
+    },
+    {
+      "what": "One undo: the starter in HTML",
+      "ok": true
+    },
+    {
+      "what": "Copy: none on the editor canvas",
+      "ok": true
+    },
+    {
+      "what": "Copy: a real button on the page",
+      "ok": true
+    },
+    {
+      "what": "Copy: puts the code on the clipboard",
       "ok": true
     }
   ]
