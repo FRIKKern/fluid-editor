@@ -3,6 +3,8 @@
 // MacAppCodeSignClone off: each start otherwise leaves a full copy of Chrome in /var/folders when it is killed (7,141 on 2026-11-29).
 // --use-mock-keychain: with HOME moved or the keychain locked, Chrome 159 waits forever on a keychain prompt it can't
 // show, and no page ever draws (barkpark-supervision #302).
+// Real scrollbars: no --hide-scrollbars switch (Chrome reads it by presence, so =false hid them too), and OverlayScrollbar
+// off, since headless Chrome on macOS otherwise draws 0 px overlay bars. Both give a 15 px bar on a page that scrolls.
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { setTimeout as pause } from 'node:timers/promises';
@@ -42,9 +44,9 @@ export async function startChrome(port, { waitMs = 60000, stopMs = 5000, signal 
   let child;
   try {
     child = spawn(chrome, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`,
-      '--window-size=1880,1000', '--hide-scrollbars=false', '--force-device-scale-factor=1',
+      '--window-size=1880,1000', '--force-device-scale-factor=1',
       ...(keepRunning ? [] : ['--disable-breakpad', '--disable-crash-reporter']),
-      '--disable-features=MacAppCodeSignClone', '--use-mock-keychain', 'about:blank'],
+      '--disable-features=MacAppCodeSignClone,OverlayScrollbar', '--use-mock-keychain', 'about:blank'],
     { detached: true, stdio: 'ignore', env: { ...process.env, TMPDIR: '/tmp/' } });
     let gone = false;
     child.once('exit', () => { gone = true; });
