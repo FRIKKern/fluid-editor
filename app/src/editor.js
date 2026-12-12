@@ -51,6 +51,7 @@ import { toolbarItems, toolbarHtml, toolbarPosition, besidePhone, groupToolbarHt
 import { distributeAreas, matchAreas } from './group-distribute.js';
 import { centerAreas } from './section-center.js';
 import { markGridAria, cellLabel, gridName } from './grid-aria.js';
+import { kindName, STANDINS } from './block-kind.js';
 import { heldStack, showSlot, clearSlot, fitStack } from './stack-drag.js';
 import { dropCell, placeArea } from './picture-drop.js';
 import { isViewHideAct, markViewHidden } from './section-view-hide.js';
@@ -790,7 +791,6 @@ function drawLostVideos(sid) {
 
 // The label pill of every block (U3, parity/findings/MARKS.json, labels): 22px above the block, seen
 // only on hover. Its box is in the page all the time and takes the pointer, even at opacity 0.
-const LABELS = { text: 'Text', button: 'Button', shape: 'Shape', image: 'Image', video: 'Video', form: 'Form', accordion: 'Accordion', scrolling: 'Scrolling', line: 'Line', map: 'Map', code: 'Code', markdown: 'Markdown', embed: 'Embed', social: 'Social Links', stack: 'Stack' };
 const ROUTE_HINT = routeHint(), keysId = (bid) => `fe-keys-${bid}`; // '⌥F10 tools · ⌥⇧E section' (key-hints-more.js)
 function drawLabels(sid) {
   const fe = feEl(sid);
@@ -805,7 +805,7 @@ function drawLabels(sid) {
     tag.className = 'fe-label-tag';
     // A stand-in is a Shape in the model and goes by the name the Add Block menu gave it (CAP-X13LABELS.json).
     // A block given its own name from its Layers row goes by it (layers-rename.js).
-    tag.textContent = b.layerName ? b.layerName : b.label === 'form' ? 'Form' : b.type === 'shape' && ADD_TYPES.some(([name]) => name === b.label) ? b.label : LABELS[b.type] || 'Block';
+    tag.textContent = b.layerName ? b.layerName : b.label === 'form' ? 'Form' : kindName(b); // block-kind.js, as the block's gridcell is named
     g.append(tag);
     // An image with no alt text: a dot on its pill, so a page's missing ones can be found (alt-hint.js).
     if (b.type === 'image' && needsAlt(b)) { const dot = doc.createElement('span'); dot.className = 'fe-label-noalt'; dot.title = 'No alt text'; g.append(dot); }
@@ -8270,7 +8270,7 @@ const ADD_TYPES = [
   ['Embed', 8, 8, () => ({ type: 'embed' })],
   ['Markdown', 4, 6, () => ({ type: 'markdown', text: '' })], // CAP-T10PRE.json
   // Not built yet (T11, T12): a stand-in of the size the oracle gives (parity/findings/U5.json sizes).
-  ...Object.entries({ Product: [6, 10], 'Pricing Plan': [8, 11], Donation: [6, 15], Scheduling: [8, 17], Summary: [18, 11], Newsletter: [10, 8], Quote: [6, 6], Audio: [6, 3], Calendar: [12, 18], Menu: [12, 28], Chart: [8, 8], 'Search Field': [8, 8], 'Page Link': [8, 5], 'Tag Cloud': [8, 5], RSS: [8, 5], Archive: [8, 21], Instagram: [8, 12], Tock: [18, 2], SoundCloud: [8, 8], Flickr: [8, 9], OpenTable: [8, 8], Zola: [8, 16], Bandsintown: [8, 5] })
+  ...Object.entries(STANDINS) // block-kind.js: the same list names a stand-in on its pill and its gridcell
     .map(([name, [w, h]]) => [name, w, h, () => ({ type: 'shape', fill: '#d9d4ca', radius: '0', label: name, ...(STANDIN_TYPES.includes(name) ? { standin: name.toLowerCase() } : {}), ...(PHONE_HEIGHTS[name] ? { phoneHeight: phoneHeightAt(name, 8) } : {}) })]),
 ];
 // A new block whose phone height isn't its desktop height (CAP-TURNTEST.json p6, CAP-X6FLOORSPHONE.json, CAP-T14CONTROL.json, CAP-T14LAND.json, CAP-T14HEIGHTS2.json).
@@ -11846,8 +11846,19 @@ document.addEventListener('click', (e) => {
   // (CAP-ESC2.json "the phone and back", "Preview and back").
   if (e.target.closest?.('#bp-desktop, #bp-mobile, #preview')) select(null);
 }, true);
-$('undo').addEventListener('click', (e) => { const skip = !!undoClosedLink && e.detail > 0 && undoClosedLink === undoStepNow(); undoClosedLink = null; if (skip) { updateUi(); return; } undo(true); });
-const redoButton = $('redo');
+const undoButton = $('undo'), redoButton = $('redo');
+undoButton.addEventListener('click', (e) => {
+  const skip = !!undoClosedLink && e.detail > 0 && undoClosedLink === undoStepNow(); undoClosedLink = null; if (skip) { updateUi(); return; }
+  const hadFocus = e.detail === 0 && document.activeElement === undoButton;
+  undo(true);
+  // A last Undo disables this button (scout 11's slice 6: the focus fell to <body>). As Redo below: keep any focus the
+  // step already restored, else the selected block, else Redo, now on.
+  const lost = () => [undoButton, document.body].includes(document.activeElement);
+  if (!hadFocus || !undoButton.disabled || !lost()) return;
+  const block = sel && blockEl(sel.bid);
+  if (block?.getClientRects().length) block.focus({ preventScroll: true });
+  if (lost()) redoButton.focus({ preventScroll: true });
+});
 redoButton.addEventListener('click', (e) => {
   const hadFocus = e.detail === 0 && document.activeElement === redoButton;
   redo();
@@ -11856,7 +11867,7 @@ redoButton.addEventListener('click', (e) => {
   if (!hadFocus || !redoButton.disabled || !lost()) return;
   const block = sel && blockEl(sel.bid);
   if (block?.getClientRects().length) block.focus({ preventScroll: true });
-  if (lost()) $('undo').focus({ preventScroll: true });
+  if (lost()) undoButton.focus({ preventScroll: true });
 });
 // Undo, Redo and their lists name a step in plain words (step-words.js), and the section it happened in when that is not
 // the one in view (step-where.js).

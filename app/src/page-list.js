@@ -49,6 +49,10 @@ const REMOVED = 'fluid-editor:removed-page';
 export const markRemoved = (title, store = globalThis.sessionStorage) => { try { store.setItem(REMOVED, title); } catch {} };
 export const takeRemoved = (store = globalThis.sessionStorage) => { try { const kept = store.getItem(REMOVED); store.removeItem(REMOVED); return kept || ''; } catch { return ''; } };
 export const removedWords = (title) => `Removed ${title}. The demo page is open.`;
+// Removing a made page that isn't open (scout 11's slice 4: the row went with no word, and the focus jumped to Home): the
+// list stays open with the focus on the row that took its place (the next made page, or New Page), and the same line says
+// 'Removed <title>.' politely.
+export const removedHereWords = (title) => `Removed ${title}.`;
 // A made page or a starter is deleted at once and has no Undo, so the question says so.
 export const NO_UNDO = 'This can\'t be undone.';
 export const isEdited = (name, store = globalThis.localStorage) => { try { return store.getItem(keyFor(name)) != null; } catch { return false; } };
@@ -141,8 +145,10 @@ export const pageListHtml = (current, edited = isEdited, made = madePages()) => 
 // The line after the page being edited was removed: a status (said politely) at the foot of the window, drawn as the
 // editor's own 'Removed …' note (undo-toast.js) but by its inline style (ours), inside the window at 320; the focus goes
 // to the Pages button unless something took it (its ring is .page-name:focus-visible's). The line goes on the next press,
-// or when Pages opens, or after 15 s.
-function sayRemoved(button, title) {
+// or when Pages opens, or after 15 s. Said while the list is still open (a made page that isn't open, removed), it also
+// goes on the list's next key, so it never covers a row the focus moves to at the list's foot (a phone's list ends there).
+function sayRemoved(button, words, { focus = true, list = null } = {}) {
+  for (const was of document.querySelectorAll('.pl-removed-note')) was.remove();
   const line = document.createElement('p');
   line.className = 'pl-removed-note';
   line.setAttribute('role', 'status');
@@ -150,12 +156,13 @@ function sayRemoved(button, title) {
     + 'margin:0;padding:8px 14px;background:#f2f2f2;border-radius:3px;box-shadow:0 2px 10px rgba(0,0,0,.15);font:13px/1.3 "Helvetica Neue",Helvetica,Arial,sans-serif;color:#0e0e0e;overflow-wrap:anywhere';
   document.body.append(line);
   let timer = 0;
-  const hide = () => { clearTimeout(timer); line.remove(); document.removeEventListener('pointerdown', hide, true); button.removeEventListener('click', hide); };
+  const hide = () => { clearTimeout(timer); line.remove(); document.removeEventListener('pointerdown', hide, true); button.removeEventListener('click', hide); list?.removeEventListener('keydown', hide, true); };
   requestAnimationFrame(() => requestAnimationFrame(() => {
-    line.textContent = removedWords(title);
-    if (!document.activeElement || document.activeElement === document.body) button.focus({ preventScroll: true });
+    line.textContent = words;
+    if (focus && (!document.activeElement || document.activeElement === document.body)) button.focus({ preventScroll: true });
     document.addEventListener('pointerdown', hide, true);
     button.addEventListener('click', hide);
+    list?.addEventListener('keydown', hide, true);
     timer = setTimeout(hide, 15000);
   }));
 }
@@ -313,10 +320,14 @@ export function bindPageList(button, list, { current, go, title, settings, heade
     if (own && e.target.closest('[data-remove-yes]')) { starters.remove(own); return showStarters(); }
     if (e.target.closest('[data-remove-no]')) return redraw(name);
     if (e.target.closest('[data-remove-yes]')) {
-      const gone = madePages().find((p) => p.name === name)?.title || name;
+      const gone = madePages().find((p) => p.name === name)?.title || name, at = options().indexOf(row);
       removePage(name);
       if (name === current) { markRemoved(gone); close(false); location.assign(pageHref(null)); return; } // the page being edited is gone: the demo opens, and says so
-      return redraw(null);
+      redraw(null);
+      const rows = options();
+      rows[Math.max(0, Math.min(at, rows.length - 1))]?.focus();
+      sayRemoved(button, removedHereWords(gone), { focus: false, list });
+      return;
     }
     if (row) pick(row);
   });
@@ -351,6 +362,6 @@ export function bindPageList(button, list, { current, go, title, settings, heade
   });
   document.addEventListener('pointerdown', (e) => { if (!list.hidden && !list.contains(e.target) && !button.contains(e.target)) close(false); }, true);
   const removed = takeRemoved();
-  if (removed && !current) sayRemoved(button, removed);
+  if (removed && !current) sayRemoved(button, removedWords(removed));
   return { open, close };
 }
