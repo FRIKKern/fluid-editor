@@ -175,11 +175,10 @@ for (const [name, [act, parts]] of Object.entries(ACT)) {
 }
 
 // Ours: a highlighted word shows its band. The theme's Text Highlight row reaches it as a colour that is not transparent.
-// The band is an underline under the words (text-highlight.js), so its colour is the decoration's; the row keeps its name.
 fresh();
 const band = evalJs(S, `(async () => { ${openWord}
   bar.querySelector('button[data-fmt="highlight"]').click(); await sleep(100);
-  const sp = ce.querySelector('.sqsrte-text-highlight'), c = sp && W.getComputedStyle(sp); return JSON.stringify(c && c.textDecorationLine.includes('underline') ? c.textDecorationColor : null); })()`);
+  const sp = ce.querySelector('.sqsrte-text-highlight'); return JSON.stringify(sp ? W.getComputedStyle(sp).backgroundImage : null); })()`);
 const bandOk = typeof band === 'string' && (band.match(/rgba?\([^)]*\)/g) || []).some((c) => !/^rgba\([^)]*,\s*0\)$/.test(c));
 results.push({ name: 'Highlight background shows (ours)', ok: bandOk });
 if (!bandOk) console.log('Highlight background', `DIFF want a colour that is not transparent, ours ${JSON.stringify(band)}`);

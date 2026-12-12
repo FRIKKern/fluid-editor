@@ -36,7 +36,7 @@ import { formCss } from '../app/src/form-rows.js';
 import { zoneName } from '../app/src/form-timezone.js';
 import { assignCss } from '../app/src/assign-styles.js';
 import { ASSIGN_GROUPS } from '../app/src/assign-names.js';
-import { textHighlightCss } from '../app/src/text-highlight.js';
+import { textHighlightCss, highlightPairs } from '../app/src/text-highlight.js';
 import { visibleSections } from '../app/src/section-hide.js';
 import { embedMedia } from '../app/src/export-media.js';
 import { shrinkPictures } from '../app/src/export-shrink.js';
@@ -440,14 +440,28 @@ if (!textBgRowsOk) process.exitCode = 1;
 const hlRule = (css, key) => [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].find(([, sel]) => sel.split(',').map((x) => x.trim()).includes(`.page-section[data-section-theme="${key}"] .sqsrte-text-highlight`))?.[2] || '';
 const hlKeys = ['white', 'white-bold', 'light', 'light-bold', 'bright-inverse', 'bright', 'dark', 'dark-bold', 'black', 'black-bold'];
 const hlDefault = textHighlightCss({}), hlYellow = textHighlightCss({ themeRows: { 'Light 1': { [rowAt('Text', 'Text Highlight')]: { rgb: [255, 255, 0], a: 1 } } } });
-// The band is an underline under the words that skips their ink (WCAG 1.4.12: it never covers a letter), not a background.
-const highlightOk = hlKeys.every((k) => /text-decoration-color: hsla\(var\(--\w+-hsl\), [\d.]+\)/.test(hlRule(hlDefault, k)) && /text-decoration-line: underline/.test(hlRule(hlDefault, k))
-    && /text-decoration-skip-ink: auto/.test(hlRule(hlDefault, k)) && /text-underline-offset: 0\.\d+em/.test(hlRule(hlDefault, k)) && !/background/.test(hlRule(hlDefault, k)))
+const highlightOk = hlKeys.every((k) => /background-image:[^;]*hsla\(var\(--\w+-hsl\), [\d.]+\)/.test(hlRule(hlDefault, k)) && /box-decoration-break: clone/.test(hlRule(hlDefault, k)))
   && hlRule(hlDefault, 'light').includes('hsla(var(--safeDarkAccent-hsl), 1)')
   && hlRule(hlYellow, 'light').includes('rgba(255, 255, 0, 1)') && !hlRule(hlYellow, 'dark').includes('rgba(255, 255, 0')
   && /\.sqs-block-html\.sqs-background-enabled \.sqsrte-text-highlight/.test(hlDefault) && siteStylesCss({}).includes(hlDefault);
 console.log(`Text Highlight draws in each theme's Text Highlight colour: ${highlightOk ? 'yes' : `NO ${JSON.stringify([hlRule(hlDefault, 'light'), hlRule(hlYellow, 'light')])}`}`);
 if (!highlightOk) process.exitCode = 1;
+
+// Readable over the band (ours, WCAG 1.4.3 and 1.4.12): words whose row is too close to their theme's band colour lost the
+// lower half of each letter (About's hero heading, Bright 2: black on black, 1:1). Such a pair gets a tint of the band that
+// reaches 4.5:1 (headings too: their size follows the window); a readable pair keeps its band untouched; words no tint can
+// bring there get a line under them instead. A changed band that reads well (yellow under black) needs no fix.
+const hlPairs = highlightPairs({}), hlFix = (theme, name, onBg = false) => hlPairs.find(([t, n, o]) => t === theme && n === name && o === onBg)?.[3];
+const hlRuleOf = (css, sel) => css.split('\n').find((l) => l.startsWith(sel))?.replace(/^[^{]*\{ | \}$/g, '') || '';
+const hlTranslucent = highlightPairs({ themeRows: { 'Light 1': { [rowAt('Text', 'Paragraph 2')]: { rgb: [0, 0, 0], a: 0.2 } } } });
+const hlReadOk = hlFix('Bright 2', 'Heading 1')?.ratio >= 4.5 && hlFix('Bright 2', 'Paragraph 2')?.ratio >= 4.5
+  && hlRuleOf(hlDefault, '.page-section[data-section-theme="bright"] :where(h1) .sqsrte-text-highlight').includes(`rgba(${hlFix('Bright 2', 'Heading 1').tint.join(', ')}, 1) 55%`)
+  && !hlFix('Dark 2', 'Heading 1') && !hlDefault.includes('[data-section-theme="dark-bold"] :where(h1)')
+  && !highlightPairs({ themeRows: { 'Light 1': { [rowAt('Text', 'Text Highlight')]: { rgb: [255, 255, 0], a: 1 } } } }).some(([t, , o]) => t === 'Light 1' && !o)
+  && !!hlTranslucent.find(([t, n, o]) => t === 'Light 1' && n === 'Paragraph 2' && !o)?.[3].under
+  && hlPairs.every(([, , , f]) => f.under || f.ratio >= 4.5);
+console.log(`Text Highlight words stay readable over their band (a tint where too close, the band kept where readable): ${hlReadOk ? 'yes' : `NO ${JSON.stringify([hlFix('Bright 2', 'Heading 1'), hlFix('Dark 2', 'Heading 1'), hlTranslucent.length])}`}`);
+if (!hlReadOk) process.exitCode = 1;
 
 // Dark 1's Line, Menu, Quote, Scrolling and Shape rows (each found inside its group) colour those blocks' parts in its sections.
 const dkRed = { rgb: [200, 0, 0], a: 1 }, dkRow = (group, name) => themeRowsCss({ themeRows: { 'Dark 1': { [rowAt(group, name)]: dkRed } } });
