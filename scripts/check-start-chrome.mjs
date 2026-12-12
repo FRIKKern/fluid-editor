@@ -109,6 +109,7 @@ const pid = await startChrome(port, { waitMs: 60000 });
 is('a slow start returns its pid', alive(pid) && await chromeUp(port));
 is('and has it on file', readFileSync(pidFile, 'utf8') === String(pid));
 is('and starts Chrome with no code-sign clone', JSON.parse(readFileSync(join(dir, 'argv'), 'utf8')).includes('--disable-features=MacAppCodeSignClone'));
+is('and with a mock keychain', JSON.parse(readFileSync(join(dir, 'argv'), 'utf8')).includes('--use-mock-keychain'));
 await stopOwnedChrome(port, pid);
 is('normal shutdown removes the profile', !existsSync(profileDir(port)));
 
