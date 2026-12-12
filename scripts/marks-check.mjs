@@ -3518,7 +3518,7 @@ const ST = JSON.parse(readFileSync(new URL('../parity/findings/S3.json', import.
   await hit('[data-ss-select="form-ocolor"]', 100); await hit('.ss-fo-options button[data-v="Normal"]', 120);
 
   // Field Accent: the focus ring on each kind, 2 px. Nothing at rest.
-  const ring = async (sel) => { js(`${FD} q(${JSON.stringify(sel)}).focus({ preventScroll: true }); return 'true';`); await pause(300); const v = js(`${FD} const c = cs(q(${JSON.stringify(sel)})); return JSON.stringify([c.outlineWidth, c.outlineColor, c.outlineStyle, c.borderTopColor, c.boxShadow]);`); js(`${FD} q(${JSON.stringify(sel)}).blur(); return 'true';`); await pause(100); return v; };
+  const ring = async (sel) => { js(`${FD} q(${JSON.stringify(sel)}).focus({ preventScroll: true }); return 'true';`); await pause(300); const v = js(`${FD} const c = cs(q(${JSON.stringify(sel)})); return JSON.stringify([c.outlineWidth, c.outlineColor, c.outlineStyle, c.borderTopColor, c.boxShadow, c.color]);`); js(`${FD} q(${JSON.stringify(sel)}).blur(); return 'true';`); await pause(100); return v; };
   const rest = () => js(`${FD} const c = cs(q('input[type=email]')); return JSON.stringify([c.borderTopColor, c.borderTopWidth]);`);
   const rest0 = rest();
   await hit('[data-ss-back]', 80); await hit('[data-ss-back]', 80);
@@ -3530,7 +3530,9 @@ const ST = JSON.parse(readFileSync(new URL('../parity/findings/S3.json', import.
     add(`Field Accent: ${n} focus ring`, g[0] === '2px' && g[1] === want && g[2] === 'solid', JSON.stringify([g, want]));
   }
   const t = await ring('input[type=email]');
-  add('Field Accent: text field edge on focus', t[3] === want && t[4].includes(want) && t[4].includes('1px') && t[2] === 'none', JSON.stringify([t, want]));
+  // The edge is 2 px in the Field Accent; since #2107 (T9, WCAG 2.4.7 and 1.4.11) a text field also counts as :focus-visible
+  // when focused by script, so a 2 px ring in its own text colour stands outside that edge (site.css).
+  add('Field Accent: text field edge on focus', t[3] === want && t[4].includes(want) && t[4].includes('1px') && t[0] === '2px' && t[2] === 'solid' && t[1] === t[5], JSON.stringify([t, want]));
   add('Field Accent: nothing at rest', JSON.stringify(rest()) === JSON.stringify(rest0), JSON.stringify(rest()));
   // A pack on Radio and Survey was not read. Ours keeps what it did before Radio had its own rows: this holds that guess, it isn't a reading.
   await start();
