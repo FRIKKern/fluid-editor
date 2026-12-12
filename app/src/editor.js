@@ -9302,9 +9302,12 @@ function placeChrome(reopenFrame = 0) {
       // Under 768 at least SHEET_LEAST tall, or 80 % of the stage where that is less (sectionSheetTop's least).
       const least = st.width < 768 ? Math.min(SHEET_LEAST, Math.round(st.height * 0.8)) : 0;
       const { top, height } = sectionSheetTop({ cardBottom, stageTop: st.top, stageBottom: st.bottom, least });
-      // The card's parts that the sheet starts over hide while it is open, so none is pressed or reached by Tab behind it.
+      // The card's parts and the Layers button that the sheet starts over hide while it is open, so none is pressed or
+      // reached by Tab behind it.
       const over = top - st.top - L.card.top;
       for (const e of card.children) e.style.visibility = e.offsetHeight && card.clientTop + e.offsetTop + e.offsetHeight > over ? 'hidden' : '';
+      const lb = chrome.querySelector('[data-sc-part="layers"]');
+      if (lb) lb.style.visibility = L.layers.top + lb.offsetHeight > top - st.top ? 'hidden' : '';
       sectionPanel.style.left = st.width < 768 ? '0px' : `${st.width - 342}px`;
       sectionPanel.style.top = `${top - st.top}px`;
       sectionPanel.style.maxHeight = st.width < 768 ? '' : `${Math.min(476, height)}px`;
