@@ -1,16 +1,16 @@
 // The canvas as an ARIA grid (A1, J14; ours, not read on the oracle): each section's .fluid-engine is a named grid that
 // takes more than one pick, each of its own blocks a gridcell that says whether it is selected and what it is. A stack's
 // children are inside their stack's cell, not cells of the grid. Preview and the published page carry no grid roles.
-const TYPES = { text: 'Text', button: 'Button', shape: 'Shape', image: 'Image', video: 'Video', form: 'Form', accordion: 'Accordion', scrolling: 'Scrolling', line: 'Line', map: 'Map', code: 'Code', markdown: 'Markdown', embed: 'Embed', social: 'Social Links', stack: 'Stack', chart: 'Chart', quote: 'Quote' };
+import { kindName } from './block-kind.js';
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", nbsp: ' ' };
 const plain = (s) => String(s || '').replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (_, k) => ENT[k]).replace(/\s+/g, ' ').trim();
 
-// A block's name for a screen reader: its type and first words ('Text, Rows scale with the width'); an Image its alt
-// text, or 'Image' with none; a Button its label. words(b) gives the block's words as text.
+// A block's name for a screen reader: its kind and first words ('Text, Rows scale with the width'); an Image its alt
+// text, or 'Image' with none; a Button its label; a stand-in its Add Block name ('Quote'), as its pill says (block-kind.js). words(b) gives the block's words as text.
 export function cellLabel(b, words) {
   if (!b) return 'Block';
   if (b.type === 'image') return plain(b.alt) || 'Image';
-  const type = TYPES[b.type] || 'Block';
+  const type = kindName(b);
   const text = plain(words(b) || (b.type === 'button' ? b.label : '')).split(' ').filter(Boolean).slice(0, 5).join(' ');
   return text ? `${type}, ${text}` : type;
 }
