@@ -9,6 +9,7 @@
 // 49 under Edit Section, the lock and the grip stay clear of it. At 320 by 640 (scout 10) the width chip, inside the canvas,
 // never shows over an open Block Editor.
 import { BASE } from '../../lib/base.mjs';
+import { STUB_JS } from '../../lib/clip-guard.mjs';
 
 // The chrome's controls that show in the stage, the width chip's parts, the panel and the stage, in window coordinates.
 const READ = `(() => { const st = document.getElementById('stage').getBoundingClientRect();
@@ -29,7 +30,7 @@ const inside = (a, b) => a[0] >= b[0] - 0.5 && a[2] <= b[2] + 0.5 && a[1] >= b[1
 const big = (c) => c.box[2] - c.box[0] >= 32 && c.box[3] - c.box[1] >= 32;
 const CARD = ['layers', 'lock', 'edit', 'duplicate', 'save', 'up', 'down', 'remove', 'fold'];
 
-export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browser, cleanStart, add }) => {
+export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browser, cleanStart, add, capture = () => {} }) => {
   const fresh = async (w, h, ours = true) => {
     viewport(S, w, h);
     cleanStart(S, BASE);
@@ -129,6 +130,43 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
   add('section chrome 1024: with Edit Section open, the lock and the grip are shown clear of the panel, each reachable',
     desk.bp === 'desktop' && !!desk.panel && !desk.sheet && desk.panel[1] === (desk.controls.find((x) => x.name === 'edit')?.box[1] ?? NaN) + 49 && ours.length === 2 && ours.every((x) => !meet(x.box, desk.panel) && x.hit), JSON.stringify({ panel: desk.panel, ours }));
   browser(S, 'press', 'Escape'); await pause(200);
+  // Scout 10: the section clipboard follows the focused section controls even with a block selected.
+  for (const [w, h] of [[1440, 900], [390, 844], [320, 640]]) {
+    await fresh(w, h);
+    evalJs(S, STUB_JS);
+    evalJs(S, `(() => {
+      const f = document.getElementById('site-frame'), block = f.contentDocument.querySelector('[data-block-id="a"]');
+      fe.select('s', 'a');
+      block.focus({ preventScroll: true });
+      return 1;
+    })()`);
+    browser(S, 'press', 'Alt+Shift+e');
+    const opened = evalJs(S, READ), selected = evalJs(S, 'fe.sel?.bid');
+    browser(S, 'press', 'Meta+v');
+    const empty = evalJs(S, `(() => {
+      const n = document.querySelector('.fail-line:not([hidden])');
+      return { alert: n?.getAttribute('role'), words: n?.querySelector('.fail-line-text').textContent, visible: !!n?.getClientRects().length,
+        count: fe.model.sections.length, focus: document.activeElement.dataset.sc || document.activeElement.tagName };
+    })()`);
+    capture(`section-clipboard-empty-${w}`);
+    add(`scout10 section clipboard ${w}: paste with an empty section clipboard explains what to copy and keeps focus`,
+      empty.alert === 'alert' && empty.words === 'Copy a section before pasting.' && empty.visible && empty.count === 5 && empty.focus === 'edit',
+      JSON.stringify({ opened: opened.focus, selected, empty }));
+    browser(S, 'press', 'Meta+c');
+    browser(S, 'press', 'Meta+v');
+    await pause(250);
+    const pasted = evalJs(S, READ);
+    const copy = evalJs(S, `(() => {
+      const s = fe.model.sections[1];
+      return { sid: s.id, found: s.id !== 'r' && s.id !== 's' && s.blocks.length === 1 && s.blocks[0].id !== 'a' && s.blocks[0].label === 'a' };
+    })()`);
+    add(`scout10 section clipboard ${w}: Copy and Paste with a selected block add a section and focus its Edit Section`,
+      selected === 'a' && opened.focus === 'edit' && opened.sid === 's' && pasted.order !== opened.order &&
+        copy.found && pasted.sid === copy.sid && pasted.focus === 'edit',
+      JSON.stringify({ selected, opened: { bp: opened.bp, sid: opened.sid, focus: opened.focus, order: opened.order },
+        pasted: { sid: pasted.sid, focus: pasted.focus, order: pasted.order }, copy }));
+    capture(`section-clipboard-pasted-${w}`);
+  }
   viewport(S, 1600, 1000);
   cleanStart(S, BASE);
   evalJs(S, `(() => { localStorage.clear(); sessionStorage.clear(); return 1; })()`);
