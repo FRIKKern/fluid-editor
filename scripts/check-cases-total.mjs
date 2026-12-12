@@ -23,9 +23,8 @@ const KNOWN = {
   'code-check': 1146, // runs 1257 (--full, macOS)
   'form-check': 979, // runs 1077
   'marks-check': 1730, // runs 1790
-  'paste-check': 95, // runs 111 (--full)
 };
-const KNOWN_MAX = 4;
+const KNOWN_MAX = 3;
 
 const scripts = new URL('./', import.meta.url);
 const names = [...new Set([
