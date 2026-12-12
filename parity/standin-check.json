@@ -1,7 +1,7 @@
 {
  "check": "content that follows the width",
- "pass": 260,
- "total": 262,
+ "pass": 263,
+ "total": 265,
  "results": [
   {
    "what": "Quote at span 6: the block",
@@ -1049,6 +1049,18 @@
   },
   {
    "what": "Code block checklist, Markdown mode: ticks and keeps them on reload; HTML mode gets no count line",
+   "ok": true
+  },
+  {
+   "what": "Audio, published, 6 columns at 1440: the player fits its block, the title whole, no sideways scroll, with text spacing too",
+   "ok": true
+  },
+  {
+   "what": "Audio, published, 6 columns at 390: the player fits its block, the title whole, no sideways scroll, with text spacing too",
+   "ok": true
+  },
+  {
+   "what": "Audio, published, 6 columns at 320: the player fits its block, the title whole, no sideways scroll, with text spacing too",
    "ok": true
   }
  ]
