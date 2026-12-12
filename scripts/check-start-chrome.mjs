@@ -1,5 +1,6 @@
 // A stand-in for Chrome checks that launchers close the browser and remove its temporary profile.
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFile, execFileSync, spawnSync } from 'node:child_process';
+import http from 'node:http';
 import fs, { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 import { createServer } from 'node:net';
@@ -8,7 +9,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromeArgs, startChrome, stopOwnedChrome, chromeUp, profileDir } from './lib/chrome.mjs';
 import { stopChrome } from './lib/chrome-process.mjs';
-import { assertBrowserAllowed, NO_BROWSER_MARKER, NO_BROWSER_MARKERS, NO_BROWSER_MESSAGE } from './lib/no-browser.mjs';
+import { assertBrowserAllowed, noBrowserMarkers, noBrowserMessage, NO_BROWSER_MARKER, NO_BROWSER_MARKERS, NO_BROWSER_MESSAGE } from './lib/no-browser.mjs';
 
 // A free port for each run: `npm run check` runs in every lane, and two runs on one port see each other's stand-in as up.
 const freePort = () => new Promise((r) => { const q = createServer().listen(0, '127.0.0.1', () => { const { port: n } = q.address(); q.close(() => r(n)); }); });
@@ -60,9 +61,35 @@ fs.existsSync = realExists;
 syncBuiltinESMExports();
 is('a marked machine makes startChrome refuse', refused(startError));
 is('before it starts a Chrome or reserves a profile', !existsSync(join(dir, 'ran-file')) && !existsSync(profileDir(port)));
-// A new launcher of a browser, simulator, screen capture or cmux tab goes through the guard, here or in startChrome.
-const LAUNCH = /--remote-debugging-port|chromium\.launch|puppeteer\.launch|launchPersistentContext|simctl|screencapture|open -a|'cmux', \['(open|browser)'/;
-const scriptFiles = execFileSync('git', ['ls-files', 'scripts/*.mjs', 'scripts/**/*.mjs'], { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8' }).trim().split('\n');
+// The refusal names the Air and the visual lock. FLEET_NO_BROWSER_MARKER marks a child process (a temp file here, never
+// the real marker), so the cases below run on every machine; it can add a marker, never drop one.
+is('the refusal sends visual tests to the Air under the visual lock', noBrowserMessage('/m') === "Nettleseren startes ikke her: maskinen er merket med /m. Kjør nettleser-, skjermbilde- og vindutester på Air: zsh /Users/frikk/pilot/pilot-kit/fleet/scripts/mac-run.sh air '<kommando>', under visual-lock.");
+is('FLEET_NO_BROWSER_MARKER adds a marker and keeps the two real ones', noBrowserMarkers({}) === NO_BROWSER_MARKERS
+  && noBrowserMarkers({ FLEET_NO_BROWSER_MARKER: '/x' }).join() === [...NO_BROWSER_MARKERS, '/x'].join());
+const markedEnv = { ...process.env, FLEET_NO_BROWSER_MARKER: marker };
+// cdp-run on a DevTools port with no page would open a tab (a window): on a marked machine it refuses first.
+const asked = [];
+const devtools = http.createServer((req, res) => { asked.push(req.url); res.setHeader('content-type', 'application/json'); res.end('[]'); });
+await new Promise((r) => devtools.listen(0, '127.0.0.1', r));
+const cdpCmd = JSON.stringify({ port: devtools.address().port, op: 'eval', js: '1' });
+const cdpRun = await new Promise((r) => execFile(process.execPath, [fileURLToPath(new URL('lib/cdp-run.mjs', import.meta.url)), cdpCmd],
+  { env: markedEnv, timeout: 30_000, killSignal: 'SIGKILL' }, (e, out, err) => r({ code: e ? e.code ?? 1 : 0, err: String(err) })));
+devtools.close();
+is(`cdp-run refuses to open a tab on a marked machine (${cdpRun.err.trim().slice(0, 60)})`, cdpRun.code !== 0
+  && cdpRun.err.includes('Nettleseren startes ikke her') && asked.length > 0 && !asked.some((u) => u.startsWith('/json/new')));
+// The launcher every browser check runs under fails at once with the message, and the Chrome it names never runs.
+const markedStart = Date.now();
+const markedChrome = fake('marked-chrome', `#!/bin/sh\ntouch ${JSON.stringify(join(dir, 'marked-ran'))}\nexec sleep 60\n`);
+const markedRun = spawnSync(process.execPath, [fileURLToPath(new URL('headless.mjs', import.meta.url)), '--', 'true'], {
+  encoding: 'utf8', timeout: 30_000, killSignal: 'SIGKILL', env: { ...markedEnv, CHROME: markedChrome, CDP_PORT: String(port) },
+});
+is('headless.mjs fails fast with the message on a marked machine', markedRun.status !== 0
+  && markedRun.stderr.includes('Nettleseren startes ikke her') && Date.now() - markedStart < 20_000);
+is('and the Chrome it names never runs', !existsSync(join(dir, 'marked-ran')));
+// A new launcher of a browser, simulator, screen capture or cmux tab, or a new DevTools tab, goes through the guard, here or in startChrome.
+const LAUNCH = /--remote-debugging-port|chromium\.launch|puppeteer\.launch|launchPersistentContext|simctl|screencapture|open -a|'cmux', \['(open|browser)'|json\/new/;
+// Every tracked script outside docs/: scripts/, app/, parity/ and the rest.
+const scriptFiles = execFileSync('git', ['ls-files', '*.mjs', '*.js', '*.cjs'], { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8' }).trim().split('\n').filter((f) => !f.startsWith('docs/'));
 const launchers = scriptFiles.filter((f) => LAUNCH.test(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')));
 const unguarded = launchers.filter((f) => !/assertBrowserAllowed\(|startChrome\(/.test(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')));
 is(`every launcher calls the guard (${unguarded.join(', ') || 'none missing'})`, launchers.includes('scripts/lib/chrome.mjs') && !unguarded.length);
