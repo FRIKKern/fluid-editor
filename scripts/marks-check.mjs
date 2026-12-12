@@ -377,9 +377,10 @@ const bandWant = { 814: 156, 514: 456, 464: 506, 214: 506, 714: 506 };
 add('open panel keeps to its content box (SECTIONBAR read named)', Object.entries(bandWant).every(([y, v]) => Math.abs(during[y] - v) <= 1), JSON.stringify(during));
 add('open panel stays in the section', Math.abs(during[1014] - (1772 - 1014 + 55 + 1 - 476)) <= 1 && during[1414] === 0, JSON.stringify(during));
 browser(S, 'press', 'Escape'); await pause(120); await hoverBar(800, 20); await pause(200);
-// Stuck chrome, on any scroll; not stopped by the section's bottom.
-for (const [sy, y] of [[914, 300], [1214, 300], [1700, 80]]) {
-  await frameScroll(sy); await hoverInSection(y);
+// Stuck chrome, on any scroll; not stopped by the section's bottom. At 1700 the pointer goes in at x 200: the Desktop width
+// chip, 'Fit to window' since #2096, covers x 60 at y 80, so the frame kept its last place and drew the next section's chrome.
+for (const [sy, y, x] of [[914, 300], [1214, 300], [1700, 80, 200]]) {
+  await frameScroll(sy); await hoverInSection(y, x);
   const ed = chromeBox('Open Section Settings'), la = chromeBox('Open Layers Panel'), rm = chromeBox('Remove Section');
   add(`stuck at scroll ${sy}`, Math.abs(ed[1] - 84) <= 1 && Math.abs(la[1] - 81) <= 1 && Math.abs(rm[1] - 236) <= 1, JSON.stringify([ed[1], la[1], rm[1]]));
 }

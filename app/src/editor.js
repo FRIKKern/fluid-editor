@@ -714,8 +714,9 @@ const folds = sectionFolds({ words: blockWords, unfolded: (sid) => { if (S(sid))
 // The site header's links and a block's own fields and form buttons take no Tab while editing, so Tab goes from the top bar
 // to the blocks and a selected block's next Tab is its toolbar; canvas forms are noValidate, so Enter in a field never
 // pops the browser's bubble, and their submit is stopped while editing (the doc's submit listener), so it never sends.
-// Preview and the published page keep both (scout 6 slices 3 and 8; ours).
-const KEYLESS = '#header :is(a[href], button), .fe-block :is(input, select, textarea), .fe-block form :is(button, a[href])';
+// Preview and the published page keep both (scout 6 slices 3 and 8; ours). A control with its own disabled attribute takes
+// no Tab anyway and is left as drawn: a Markdown task box (markdown.js) stays the oracle's <input disabled type=checkbox>.
+const KEYLESS = '#header :is(a[href], button), .fe-block :is(input, select, textarea):not([disabled]), .fe-block form :is(button, a[href])';
 function canvasKeys(root) {
   if (!root) return;
   const off = !document.body.classList.contains('is-preview');
@@ -6651,7 +6652,10 @@ function flushLinkStep() {
   commit(was, 'Link set');
 }
 // A form's Message box and its bar (form-message.js). Link opens under its button, 6 below (FORMFIELDS.json).
-const formMessage = messageBox({ panel: blockPanel, bar: $('msg-bar'), stage, linkPop, openLink: (btn, target) => openLinkPopover(B(sel.sid, sel.bid), (st) => { const r = btn.getBoundingClientRect(); return { left: r.left + r.width / 2 - 164 - st.left, top: r.bottom + 6 - st.top, above: r.top - 6 - st.top }; }, target) });
+// The bar draws its buttons again after the Link press (form-message.js draw), so the editor is placed by the bar's Link
+// button as it is now, not the one pressed: placed again once the page list loads (placeLinkPop), a detached button reads
+// 0,0 and put the editor at the window's top left corner.
+const formMessage = messageBox({ panel: blockPanel, bar: $('msg-bar'), stage, linkPop, openLink: (btn, target) => openLinkPopover(B(sel.sid, sel.bid), (st) => { const r = ($('msg-bar').querySelector('[data-fmt="link"]') || btn).getBoundingClientRect(); return { left: r.left + r.width / 2 - 164 - st.left, top: r.bottom + 6 - st.top, above: r.top - 6 - st.top }; }, target) });
 function closeLinkPopover() {
   if (linkPop.hidden) return;
   clearTimeout(linkEmptyTimer);
