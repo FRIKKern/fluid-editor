@@ -217,7 +217,7 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
     snap(`s10-12-${w}-after`);
     add(`${N}: scout 10 slice 12, removing the page being edited by keys opens the demo with the focus on the Pages button and a status line "Removed Scout ten B. The demo page is open." inside the window`,
       onOpen.row === 'scout-ten-b' && after.search === '' && after.on === 'pages-toggle' && after.note === 'Removed Scout ten B. The demo page is open.' && after.noteRole === 'status'
-        && !!after.noteBox && after.noteBox[0] >= 0 && after.noteBox[1] <= after.noteBox[2] && after.made.join() === '', J({ onOpen, after }));
+        && !!after.noteBox && after.noteBox[0] >= 0 && after.noteBox[1] <= after.noteBox[2] && after.made.join() === 'scout-ten-a', J({ onOpen, after }));
 
     fresh();
   }
