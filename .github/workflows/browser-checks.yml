@@ -8,8 +8,9 @@
 # added up" job then sums their rows against main's stored total (scripts/ci-shards.mjs).
 # Run a few by hand: gh workflow run browser-checks --ref <branch> -f checks=text-check,mid-check
 # macOS jobs (the account's 5 macOS runners are shared by all its repos; scripts/ci-checks.mjs macPlan): on main at most once
-# every 6 h, when no green main run started them in the last 6 h, else the run's summary says "macOS skipped, last run <sha>
-# <time>" with a link. Always on a tag, on a push to main that merges a train/* PR, on a run by hand on train/* or with
+# every 6 h, when no main run started them in the last 6 h (green or red; a red one's verdict stands for the 6 h), else the
+# run's summary says "macOS skipped, last run <sha> <time>" with a link, and names the ones red there. They run one at a time
+# (check-macos, max-parallel 1), so a run holds at most one macOS runner. Always on a tag, on a push to main that merges a train/* PR, on a run by hand on train/* or with
 # force_macos, and whenever the last macOS run can't be read. A run by hand on any other branch runs the Linux jobs, plus
 # the macOS job of each check it names. Linux jobs run on every push to main, as before.
 name: browser-checks
@@ -37,7 +38,9 @@ permissions:
 # main gets a full verdict every 3 to 5 h. No hourly schedule (#1645, removed): GitHub fired this repo's crons 8 to 18 h
 # late, and an extra full run would take runners from the push run and slow its verdict.
 # A run by hand on a branch other than main is grouped by its branch and its list of checks, and a newer one with the same
-# list cancels it, running or not: its result is for an older commit. On main nothing changes.
+# list cancels it, running or not: its result is for an older commit. On main a running run is not cancelled: a full run
+# takes 2 to 4.5 h and main gets about 20 pushes a day, so cancelling would leave main with about one finished run a day,
+# and a cancelled macOS job is run again (macPlan), so its minutes would be spent again. Only the newest waiting run starts.
 concurrency:
   group: browser-checks-${{ github.ref }}-${{ github.event_name }}${{ github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' && format('-{0}', inputs.checks) || '' }}
   cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' }}
@@ -52,6 +55,9 @@ jobs:
       pull-requests: read
     outputs:
       matrix: ${{ steps.pick.outputs.matrix }}
+      macos: ${{ steps.pick.outputs.macos }}
+      linux_jobs: ${{ steps.pick.outputs.linux_jobs }}
+      macos_jobs: ${{ steps.pick.outputs.macos_jobs }}
       sums: ${{ steps.pick.outputs.sums }}
       sharded: ${{ steps.pick.outputs.sharded }}
     steps:
@@ -66,8 +72,11 @@ jobs:
           FORCE: ${{ inputs.force_macos }}
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/ci-checks.mjs main
+  # The Linux jobs. The macOS ones are check-macos, below, with the same env and steps (the &check-env and &check-steps
+  # anchors) and the same job names, "<check> (macos-15)", which macPlan reads.
   check:
     needs: plan
+    if: needs.plan.outputs.linux_jobs != '0'
     name: ${{ matrix.check }}${{ matrix.args && format(' {0}', matrix.args) }} (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     # The check's own limit is on its step, so Count still reports a check that ran out of time.
@@ -77,14 +86,14 @@ jobs:
       # The account's runners are shared with other repos' PR checks: leave most of them free.
       max-parallel: 8
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
-    env:
+    env: &check-env
       FLUID_PORT: 5178
       # serve.mjs marks page.html so ?saved draws in place, where the checks read it (published-seal.js)
       FLUID_CHECKS: '1'
       CDP_PORT: 9333
       FLUID_SURFACE: cdp:9333
       TMPDIR: /tmp/
-    steps:
+    steps: &check-steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: { node-version: 22 }
@@ -177,6 +186,22 @@ jobs:
           name: ${{ matrix.check }}${{ matrix.args && format(' {0}', matrix.args) }} (${{ matrix.os }})
           path: ${{ runner.temp }}/out/
           retention-days: 14
+  # The macOS jobs, one at a time: the account has 5 macOS runners for all its repos, and they were busy 97 % of 6 h on
+  # 12 December, this workflow's jobs up to 4 of them at once. The 5 checks stay on macOS: on Linux each one differs from
+  # its stored rows (#622): Helvetica Neue widths (code-check, standin-check), Meta+u (text-check --full), mid-check's
+  # touch cases, and the 5 Helvetica Neue rows marks-check scores in full only here.
+  check-macos:
+    needs: plan
+    if: needs.plan.outputs.macos_jobs != '0'
+    name: ${{ matrix.check }}${{ matrix.args && format(' {0}', matrix.args) }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: ${{ matrix.joblimit }}
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix: ${{ fromJSON(needs.plan.outputs.macos) }}
+    env: *check-env
+    steps: *check-steps
   # A sharded check's rows added up against main's stored total, after every check job: red when a shard has no record (it ran
   # out of time, was cancelled or never ran), failed, or a part ran in no shard or in two, or on fewer rows than main stores.
   # A run cancelled as a whole (by hand, or by a newer run by hand with the same list) starts none: it would only be red for
