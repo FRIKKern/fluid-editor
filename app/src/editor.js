@@ -725,9 +725,10 @@ function phoneEmptyAct(sid, act) {
 // Switch to Desktop View to add blocks (ours; the oracle's phone view has none, CAP-T14PLACE.json): from a blank section's note
 // or the phone card (section-chrome.js DESK_BTN). Desktop View shows and the section's Add Block opens, the focus in its
 // Search. In a window too narrow for Desktop View (view-fit.js; 1440 at 200 % zoom is one) the view stays, the note strip says
-// how to get it (zoom out or a wider window), and the focus stays on the button pressed (scout 11, slice 9).
-function deskForBlocks(sid) {
-  if (!viewFit.fits()) { viewFit.allow('desktop', deskHow); return; }
+// how to get it (zoom out or a wider window), and the focus goes to (or stays on) the button pressed (scout 11, slice 9): a
+// press on the chrome's leaves it where it was, as the chrome takes no focus from a mouse.
+function deskForBlocks(sid, btn = null) {
+  if (!viewFit.fits()) { viewFit.allow('desktop', deskHow); if (btn?.isConnected && btn.ownerDocument.activeElement !== btn) btn.focus({ preventScroll: true }); return; }
   setBp('desktop');
   requestAnimationFrame(() => requestAnimationFrame(() => {
     sectionEl(sid)?.scrollIntoView({ block: 'start' });
@@ -9602,7 +9603,7 @@ chrome.addEventListener('click', (e) => {
   // Edit Section opens with the focus on its panel, a dialog labelled 'Section editor form' (CAP-T12SECTABS.json 'opened', S1 and
   // S2, R1 and R2 alike; read again in rowC's End reads). Not read: Edit Section pressed by a key; a ring on the panel (ours draws none).
   if (act === 'edit') { openEditSection(sid); return; }
-  if (act === 'desktop') { deskForBlocks(sid); return; } // the phone card's Switch to Desktop View to add blocks
+  if (act === 'desktop') { deskForBlocks(sid, btn); return; } // the phone card's Switch to Desktop View to add blocks
   if (act === 'revert-section') { revertSection(sid); return; } // Changes (changes-view.js)
   if (act === 'revert-block') { revertBlockAt(sid, sel?.sid === sid ? sel.bid : null); return; } // block-revert.js
   // Add Block and Layers open over the section's top left (oracle screenshots: the Add Block
