@@ -7,6 +7,11 @@
 // ArrowDown reaches the first hit, Enter adds it, Escape clears the words and a second Escape closes and gives the focus
 // back to Add Section. At 1440 the same, and the list and tiles keep main's boxes (list 253 at 33 in, hits 889 at 318 in,
 // a Medium tile 414).
+// Between 768 and 1272 (scout 12 on main 776727c8): the dialog is the window less 32, narrower than the read 1240, and the
+// tiles' columns at 358 in and View size at 1087 ran past its right edge (at 768 x 1024 tiles to 1224 in a dialog ending at
+// 734, View size at 1103 to 1223 out of reach). At 768 x 1024 and 1024 x 768, in Small, Medium and Large: View size's three
+// buttons inside the dialog and pressed by a click there, and every tile, scrolled to, inside the dialog and its pane, its
+// middle reached by a press, its name whole in it.
 import { BASE } from '../../lib/base.mjs';
 
 const OPENER = '#section-chrome [data-sc="add-section-below"]';
@@ -32,6 +37,23 @@ const HITS = `(() => {
     nav: (() => { const n = document.querySelector('.as-nav'); return n ? [box(n).l - D.l, box(n).w].map(Math.round) : null; })(),
     tile: tiles[0] ? Math.round(box(tiles[0]).w) : null, hits: tiles.length, cut, corners });
 })()`;
+// View size's buttons and the shown category's tiles: each inside the dialog (and a tile inside its pane), scrolled to,
+// its middle hit-tested, and a tile's name whole in it.
+const FIT = `(() => {
+  const box = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
+  const inside = (q, o) => q.l >= o.l - 0.5 && q.r <= o.r + 0.5 && q.t >= o.t - 0.5 && q.b <= o.b + 0.5;
+  const hit = (e) => { const q = box(e); return e.contains(document.elementFromPoint((q.l + q.r) / 2, (q.t + q.b) / 2)); };
+  const d = document.querySelector('.as-dialog'), pane = document.querySelector('#add-section-panel .as-templates');
+  if (!d || !pane) return JSON.stringify({ dialog: null });
+  const D = box(d), P = box(pane), r4 = (q) => [q.l, q.t, q.r, q.b].map(Math.round);
+  const views = [...d.querySelectorAll('.as-view')].map((b) => ({ name: b.getAttribute('aria-label'), on: b.getAttribute('aria-checked'), box: r4(box(b)), inside: inside(box(b), D), hit: hit(b) }));
+  const tiles = [...pane.querySelectorAll('[data-as-template]')];
+  const bad = tiles.map((t) => { t.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const T = box(t), s = t.querySelector('strong'), N = s ? box(s) : null;
+    const ok = inside(T, D) && inside(T, { ...P, t: -1e9, b: 1e9 }) && hit(t) && !!N && inside(N, T) && s.scrollWidth <= s.clientWidth + 1;
+    return ok ? null : { name: s?.textContent, tile: r4(T) }; }).filter(Boolean);
+  pane.scrollTop = 0;
+  return JSON.stringify({ dialog: r4(D), pane: r4(P), views, tiles: tiles.length, bad });
+})()`;
 // No sections match: its words on one line inside the pane and the dialog, and Clear whole and on top.
 const NONE = `(() => {
   const note = document.querySelector('.as-hits .as-note'), clear = document.querySelector('[data-as-clear]'), d = document.querySelector('.as-dialog');
@@ -47,8 +69,8 @@ const NONE = `(() => {
 export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, cleanStart, add, capture = () => {} }) => {
   const read = (js) => evalJs(S, js);
   const press = (key) => browser(S, 'press', key);
-  const open = (w) => {
-    viewport(S, w, w < 768 ? (w === 375 ? 667 : 844) : 900);
+  const open = (w, h = w < 768 ? (w === 375 ? 667 : 844) : 900) => {
+    viewport(S, w, h);
     cleanStart(S, BASE);
     goto(S, BASE + '/index.html?replay');
     waitFor(S, '() => !!window.fe && !!document.querySelector("#site-frame")?.contentDocument?.querySelector(".fe-block")');
@@ -107,6 +129,18 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
     const closed = read(`({ closed: document.querySelector('${PANEL}').hidden, back: document.activeElement.matches('${OPENER}') })`);
     row('Escape clears the words, a second Escape closes it and gives the focus back to Add Section',
       cleared.open && cleared.words === '' && cleared.inBox && !cleared.hits && closed.closed && closed.back, { cleared, closed });
+  }
+  for (const [w, h] of [[768, 1024], [1024, 768]]) {
+    open(w, h);
+    const seen = {};
+    for (const v of ['small', 'medium', 'large']) {
+      browser(S, 'click', `${PANEL} [data-as-view="${v}"]`); await pause(250);
+      seen[v] = read(FIT);
+      capture(`addsec-fit-${v}-${w}x${h}`);
+    }
+    const ok = Object.entries(seen).every(([v, x]) => !!x.dialog && x.tiles > 0 && !x.bad.length && x.views.length === 3
+      && x.views.every((b) => b.inside && b.hit) && x.views.find((b) => b.on === 'true')?.name?.toLowerCase() === v);
+    add(`addsec narrow ${w}x${h}: View size and every tile are inside the dialog and reached, in Small, Medium and Large`, ok, JSON.stringify(seen));
   }
   viewport(S, 1600, 1000);
 };
