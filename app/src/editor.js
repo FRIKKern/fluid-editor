@@ -10039,7 +10039,9 @@ siteStyles.addEventListener('click', (e) => {
     note(ssStylesNote); renderSsPanel(); return;
   }
   const card = e.target.closest('[data-ss-pop]');
-  if (card) { openStylePopover(card.dataset.ssPop); if (!e.detail) focusPackTile(stylePop); return; } // a key press (detail 0) puts the focus on the picked tile (ss-pack-keys.js)
+  // A key press (detail 0) puts the focus on the picked tile (ss-pack-keys.js); so does a press or tap in the sheet, where the
+  // popover covers its card and the focus left on the card would be hidden under it (scout 11).
+  if (card) { openStylePopover(card.dataset.ssPop); if (!e.detail || ssSheet.sheet) focusPackTile(stylePop); return; }
   const tierBtn = e.target.closest('[data-ss-tier]');
   if (tierBtn) {
     ssTier = tierBtn.dataset.ssTier; ssTierFont = false;
@@ -10737,6 +10739,17 @@ function renderStylePopover() {
   try { packRedraw(stylePop, () => { stylePop.innerHTML = stylePopoverHtml(stylePopKind, model.siteStyles); }, document.activeElement); } finally { packRedrawing = false; }
 }
 bindPackKeys({ pop: stylePop, opener: () => siteStyles.querySelector(`[data-ss-pop="${stylePopKind}"]`), close: closeStylePopover });
+// Escape in the panel while a pack popover is open (a press opened it and left the focus on its card, from 768 px up) closes
+// the popover first, the focus on its card, as Escape in the popover does; before, it closed the whole of Site Styles and the
+// focus went to its button (scout 11). Heard on the panel itself: a list or field in it takes its own Escape first, and
+// ss-sheet.js's Escape (on the panel's parent and on the window) comes after.
+siteStyles.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !stylePopKind || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+  const card = siteStyles.querySelector(`[data-ss-pop="${stylePopKind}"]`);
+  e.preventDefault(); e.stopPropagation();
+  closeStylePopover();
+  card?.focus();
+});
 function openStylePopover(kind) {
   const again = stylePopKind === kind;
   closeStylePopover();
@@ -10746,9 +10759,9 @@ function openStylePopover(kind) {
   const card = siteStyles.querySelector(`[data-ss-pop="${kind}"]`);
   card.setAttribute('aria-expanded', 'true');
   stylePop.setAttribute('aria-label', `${kind} style pack`);
-  const p = stylePopoverPosition(kind, card.getBoundingClientRect().top, frame.getBoundingClientRect().right, innerHeight);
+  stylePop.hidden = false; // shown before it is placed: the left edge needs its drawn width
+  const p = stylePopoverPosition(kind, card.getBoundingClientRect().top, frame.getBoundingClientRect().right, innerHeight, document.documentElement.clientWidth, stylePop.offsetWidth);
   stylePop.style.left = `${p.left}px`; stylePop.style.top = `${p.top}px`; stylePop.style.height = `${p.height}px`;
-  stylePop.hidden = false;
   ssSheet.fit(stylePop); // under 768 px, below the sheet's header (ss-sheet.js)
 }
 function applyStylePick(t) {
