@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1770,
-  "total": 1770,
+  "pass": 1773,
+  "total": 1773,
   "results": [
     {
       "name": "text",
@@ -3178,6 +3178,14 @@
       "same": true
     },
     {
+      "name": "addsec narrow 768x1024: View size and every tile are inside the dialog and reached, in Small, Medium and Large",
+      "same": true
+    },
+    {
+      "name": "addsec narrow 1024x768: View size and every tile are inside the dialog and reached, in Small, Medium and Large",
+      "same": true
+    },
+    {
       "name": "Add a Section no dead ends 1440: 19 categories shown: 14 links and 5 plain words marked none yet, readable, with the Add Blank line",
       "same": true
     },
@@ -5655,6 +5663,10 @@
     },
     {
       "name": "scout 11 targets: the Scale link keeps its drawn 14 x 14 and is pressed over 24 x 24 or more",
+      "same": true
+    },
+    {
+      "name": "scout 12 targets: a press inside the X or Y box, or on the Offset row, never reaches the Scale link",
       "same": true
     },
     {

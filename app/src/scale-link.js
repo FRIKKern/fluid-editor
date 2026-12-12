@@ -1,6 +1,7 @@
-// The chain button between Scale X and Scale Y, in a block's Transforms and in an animation's pose (ours, not read on the
-// oracle). On, a change to either box sets both. It sits inside the pair, over the gap between the boxes, so the read row
-// widths hold. Its state is the block's scaleLock, one per field group: 'design' (Transforms) and 'pose' (Animation's Scale).
+// The chain button by Scale X and Scale Y, in a block's Transforms and in an animation's pose (ours, not read on the
+// oracle). On, a change to either box sets both. It sits inside the pair, just left of the X box, so the read row widths
+// hold and a press in either box never reaches it (scout 12). Its state is the block's scaleLock, one per field group:
+// 'design' (Transforms) and 'pose' (Animation's Scale).
 // Unset is off, so blocks made before move freely; once it has been switched on, new blocks start with it on.
 const CHAIN = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
 export const scaleLinkHtml = (group, on) => `<button type="button" class="sc-link${on ? ' is-on' : ''}" data-scale-link="${group}" aria-pressed="${on}" aria-label="${on ? 'Unlink Scale X and Y' : 'Link Scale X and Y'}">${CHAIN}</button>`;
