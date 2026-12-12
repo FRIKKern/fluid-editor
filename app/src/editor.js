@@ -4831,6 +4831,13 @@ const TABBABLE = 'a[href], button, input, select, textarea, [tabindex]';
 // field lets go of it first; else an Embed URL's Custom thumbnail stayed off for a YouTube link (video-check). keepFocus
 // gives it back after the redraw.
 const keepContentFocus = (c, redraw) => keepFocus(c, blockPanel, `[data-content="${c.dataset.content}"]`, () => { if (document.activeElement === c) c.blur(); redraw(); });
+// A press on a switch or a choice in the panel ends the typing in another of its fields, as a press that moves the focus
+// does. Safari leaves the focus where it was on a press (and a scripted click does too), and renderBlockPanel would then
+// draw nothing round the field still focused: Custom thumbnail on never showed its Add an Image box (video-check).
+blockPanel.addEventListener('change', (e) => {
+  const a = document.activeElement;
+  if (a !== e.target && /^(checkbox|radio)$/.test(e.target.type) && blockPanel.contains(a) && a.matches('input, textarea')) a.blur();
+}, true);
 function keepFocus(c, panel, q, redraw) {
   const held = document.activeElement === c, tab = tabOut?.el === c ? tabOut : null;
   redraw();
