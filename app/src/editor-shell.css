@@ -1513,6 +1513,7 @@ body.is-preview .ss-pop { display: none !important; }
 .ss-pop .ss-tt { width: auto; }
 .ss-pop .ss-tt-strip { width: auto; right: 77px; }
 .ss-pop .ss-tt-btn { left: auto; right: 11px; }
+.ss-pop .ss-ft-h, .ss-pop .ss-ft-p { max-width: 100%; overflow: hidden; text-overflow: ellipsis; } /* a font that failed to load falls back wider */
 
 /* Section row handle (parity/findings/S4.json): 44 by 33, rgb(2, 122, 255), row-resize. */
 .sc-rows { position: absolute; width: 44px; height: 33px; border-radius: 3px; background: rgb(2, 122, 255); color: #fff; display: flex; align-items: center; justify-content: center; cursor: row-resize; pointer-events: auto; }
