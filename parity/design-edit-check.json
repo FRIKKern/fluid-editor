@@ -1,7 +1,7 @@
 {
   "check": "block design in the editor",
-  "pass": 10,
-  "total": 10,
+  "pass": 15,
+  "total": 15,
   "results": [
     {
       "label": "Opacity",
@@ -71,6 +71,41 @@
       "what": "backdrop",
       "oracle": "blur(15px)",
       "ours": "blur(15px)",
+      "ok": true
+    },
+    {
+      "label": "rotate dial",
+      "what": "live while held",
+      "oracle": "[\"90°\",90]",
+      "ours": "[\"90°\",90]",
+      "ok": true
+    },
+    {
+      "label": "rotate dial",
+      "what": "quarter turn, one step",
+      "oracle": "[\"90°\",90,1]",
+      "ours": "[\"90°\",90,1]",
+      "ok": true
+    },
+    {
+      "label": "rotate dial",
+      "what": "one undo",
+      "oracle": "[\"0°\",0]",
+      "ours": "[\"0°\",0]",
+      "ok": true
+    },
+    {
+      "label": "rotate dial",
+      "what": "Shift snaps 50 to 45",
+      "oracle": "[\"45°\",45]",
+      "ours": "[\"45°\",45]",
+      "ok": true
+    },
+    {
+      "label": "rotate dial",
+      "what": "double-click to 0",
+      "oracle": "[\"0°\",0]",
+      "ours": "[\"0°\",0]",
       "ok": true
     }
   ]

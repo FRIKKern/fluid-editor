@@ -24,7 +24,6 @@ const KNOWN = {
   'accordion-styles-check': 72, // runs 78
   'button-check': 41, // runs 63
   'code-check': 1146, // runs 1257 (--full, macOS)
-  'design-edit-check': 10, // runs 15
   'fold-check': 188, // runs 194
   'form-check': 979, // runs 1077
   'image-import-check': 86, // runs 117
@@ -35,7 +34,7 @@ const KNOWN = {
   'snap-check': 264, // runs 281
   'x6-check': 647, // runs 648
 };
-const KNOWN_MAX = 14;
+const KNOWN_MAX = 13;
 
 const scripts = new URL('./', import.meta.url);
 const names = [...new Set([
