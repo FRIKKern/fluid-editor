@@ -6,7 +6,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { startChrome, stopOwnedChrome, chromeUp, profileDir } from './lib/chrome.mjs';
+import { CHROME_ARGS, startChrome, stopOwnedChrome, chromeUp, profileDir } from './lib/chrome.mjs';
 import { stopChrome } from './lib/chrome-process.mjs';
 import { assertBrowserAllowed, NO_BROWSER_MARKER, NO_BROWSER_MARKERS, NO_BROWSER_MESSAGE } from './lib/no-browser.mjs';
 
@@ -66,6 +66,30 @@ const scriptFiles = execFileSync('git', ['ls-files', 'scripts/*.mjs', 'scripts/*
 const launchers = scriptFiles.filter((f) => LAUNCH.test(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')));
 const unguarded = launchers.filter((f) => !/assertBrowserAllowed\(|startChrome\(/.test(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')));
 is(`every launcher calls the guard (${unguarded.join(', ') || 'none missing'})`, launchers.includes('scripts/lib/chrome.mjs') && !unguarded.length);
+// Chrome with no usable login keychain waits forever on a prompt it cannot show (barkpark-supervision #302), so every
+// launch takes CHROME_ARGS with --use-mock-keychain, and no other file builds Chrome launch flags of its own.
+is('the shared Chrome arguments carry --use-mock-keychain', CHROME_ARGS.includes('--use-mock-keychain'));
+const codeFiles = execFileSync('git', ['ls-files', '*.mjs', '*.js', '*.cjs'], { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8' }).trim().split('\n');
+const ownFlags = codeFiles.filter((f) => f !== 'scripts/check-start-chrome.mjs' && !f.startsWith('docs/')
+  && /--remote-debugging|--headless/.test(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')));
+is(`no other file builds Chrome launch flags (${ownFlags.join(', ')})`, ownFlags.join() === 'scripts/lib/chrome.mjs');
+// The launch limit: a stand-in that never answers on DevTools, with a worker in its group, asked to wait 60 s.
+// Time runs 15 times fast here, so the 15 s limit passes in about a second. Markers hidden: no real browser starts.
+fs.existsSync = (p) => (NO_BROWSER_MARKERS.includes(p) ? false : realExists(p));
+syncBuiltinESMExports();
+const realNow = performance.now.bind(performance), t0 = realNow();
+performance.now = () => t0 + (realNow() - t0) * 15;
+const hung = fake('hung', '#!/bin/sh\necho "$@" > "$0.args"\nsleep 60 & echo $! > "$0.worker"\nwait\n');
+process.env.CHROME = hung;
+let hangError;
+try { await startChrome(port, { waitMs: 60000 }); } catch (e) { hangError = e; }
+performance.now = realNow;
+fs.existsSync = realExists;
+syncBuiltinESMExports();
+is(`a Chrome that never answers stops at the 15 s launch limit (${hangError?.message})`,
+  /launch timed out after 15 s .*DevTools never answered/.test(hangError?.message ?? ''));
+is('it was started with --use-mock-keychain', readFileSync(`${hung}.args`, 'utf8').trim().split(' ').includes('--use-mock-keychain'));
+is('and its group and profile are gone', !alive(Number(readFileSync(`${hung}.worker`, 'utf8'))) && !existsSync(profileDir(port)));
 // On a marked machine (either marker) the real launcher refuses too, and the start and teardown cases below run on CI.
 if (NO_BROWSER_MARKERS.some((m) => realExists(m))) {
   const real = spawnSync(process.execPath, [fileURLToPath(new URL('headless.mjs', import.meta.url)), '--', 'true'], {
