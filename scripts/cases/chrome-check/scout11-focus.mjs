@@ -3,7 +3,8 @@
 // 320 by 640 (the editor opens in Mobile View under 768, view-fit.js).
 //   slice 2  Escape from a field in Edit Section (Row Count, Fill Screen, Anchor Link), reached by Tab, closes the panel
 //            with the focus on the section's Edit Section (or Save, once the section's top is scrolled away), as from a
-//            button in it; before, it fell to <body> and the next Tab started at the top bar (section-escape.js).
+//            button in it, also after Row Count refused a typed 0; before, it fell to <body> and the next Tab started at the
+//            top bar (section-escape.js).
 //   slice 4  Removing a made page that isn't open, by keys and by mouse, keeps Pages open with the focus on the row that
 //            took its place (the next made page, or New Page) and says "Removed <title>." in a polite status line, inside
 //            the window and drawn over the open list; before, it said nothing and the focus went to the list's first row
@@ -59,6 +60,20 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
       if (field === 'rows') capture(`s11-2-escape-rows-${w}`);
       if (after.panel) await key('Escape', 250); // never leave the panel open for the next field
     }
+    // The same after a refused value: 0 typed in Row Count and Enter say the box keeps its least rows; Escape then.
+    firstBlock(); await pause(150);
+    await key('Alt+Shift+e', 200); await key('Enter', 350);
+    let atRows = focus();
+    for (let i = 0; i < 60 && atRows.act !== 'rows' && atRows.panel; i++) { await key('Tab', 40); atRows = focus(); }
+    act('fill', '#section-panel input[data-act="rows"]', '0'); await pause(150);
+    await key('Enter', 400);
+    const refused = { ...focus(), said: read(`document.querySelector('#section-panel .typed-say')?.textContent || ''`) };
+    capture(`s11-2-refused-rows-${w}`);
+    await key('Escape', 350);
+    const afterRefused = focus();
+    if (afterRefused.panel) await key('Escape', 250);
+    add(`${N}: slice 2, after Row Count refuses 0 (it says so under the box), Escape closes Edit Section with the focus on Edit Section (or Save), not <body>`,
+      atRows.act === 'rows' && refused.act === 'rows' && /^Row Count is at least \d+; it stays \d+\.$/.test(refused.said) && !afterRefused.panel && (afterRefused.sc === 'edit' || afterRefused.id === 'save'), J({ refused, afterRefused }));
     add(`${N}: slice 2, Escape from Row Count, Fill Screen and Anchor Link in Edit Section, each reached by Tab, closes it with the focus on Edit Section (or Save), not <body>`,
       Object.values(esc).every((r) => r.onEdit === 'edit' && r.reached && !r.after.panel && (r.after.sc === 'edit' || r.after.id === 'save')), J(esc));
 
