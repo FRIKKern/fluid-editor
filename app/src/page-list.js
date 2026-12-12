@@ -140,9 +140,8 @@ export const pageListHtml = (current, edited = isEdited, made = madePages()) => 
 
 // The line after the page being edited was removed: a status (said politely) at the foot of the window, drawn as the
 // editor's own 'Removed …' note (undo-toast.js) but by its inline style (ours), inside the window at 320; the focus goes
-// to the Pages button unless something took it, with the ring Tab gives it (editor-shell.css's .page-name:focus-visible,
-// drawn here while that focus lasts: Chrome's guess for a focus by script left it off in 3 of 4 phone walks). The line goes
-// on the next press, or when Pages opens, or after 15 s.
+// to the Pages button unless something took it (its ring is .page-name:focus-visible's). The line goes on the next press,
+// or when Pages opens, or after 15 s.
 function sayRemoved(button, title) {
   const line = document.createElement('p');
   line.className = 'pl-removed-note';
@@ -154,14 +153,7 @@ function sayRemoved(button, title) {
   const hide = () => { clearTimeout(timer); line.remove(); document.removeEventListener('pointerdown', hide, true); button.removeEventListener('click', hide); };
   requestAnimationFrame(() => requestAnimationFrame(() => {
     line.textContent = removedWords(title);
-    if (!document.activeElement || document.activeElement === document.body) {
-      const ring = document.createElement('style');
-      ring.textContent = '.page-name[data-pl-ring]:focus{outline:none}.page-name[data-pl-ring]:focus::after{content:"";position:absolute;inset:-3px -27px -3px -3px;border:2px solid #0e0e0e;border-radius:3px;pointer-events:none}';
-      document.head.append(ring);
-      button.setAttribute('data-pl-ring', '');
-      button.addEventListener('blur', () => { button.removeAttribute('data-pl-ring'); ring.remove(); }, { once: true });
-      button.focus({ preventScroll: true });
-    }
+    if (!document.activeElement || document.activeElement === document.body) button.focus({ preventScroll: true });
     document.addEventListener('pointerdown', hide, true);
     button.addEventListener('click', hide);
     timer = setTimeout(hide, 15000);

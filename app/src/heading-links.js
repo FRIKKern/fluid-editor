@@ -139,8 +139,10 @@ export function bindHeadingLinks(doc, headingSlug, anchorHeadings) {
   run();
   win.addEventListener('resize', later);
   win.addEventListener('load', later);
-  // A redraw of the page (page.html draws a newer Save in place) brings new headings.
+  // A redraw of the page (page.html draws a newer Save in place) brings new headings. A style added later (a reader's text
+  // spacing, WCAG 1.4.12, comes as a <style> in the head) moves the words, so each '#' is placed again then too.
   new win.MutationObserver(later).observe(doc.body, { childList: true, subtree: true });
+  new win.MutationObserver(later).observe(doc.head, { childList: true, subtree: true, characterData: true });
 }
 
 export const HEADING_LINKS_SCRIPT = `(${bindHeadingLinks})(document, ${headingSlug}, ${anchorHeadings});`;

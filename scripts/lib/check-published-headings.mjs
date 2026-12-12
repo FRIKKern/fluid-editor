@@ -5,7 +5,7 @@ const bind = new Function('document', HEADING_LINKS_SCRIPT);
 const idsOf = (nodes) => nodes.map((node) => node.id).join(', ');
 
 function page(rows, hash = '', inEditor = false) {
-  const fixture = { nodes: [], scrolledTo: null };
+  const fixture = { nodes: [], scrolledTo: null, watched: [] };
   fixture.draw = (entries) => {
     // linkRight: where the heading's '#' button would end, absolutely placed (its getBoundingClientRect().right); inLeft:
     // where it would start hung left of the heading (fe-hlink-in), 4 unless given.
@@ -28,7 +28,7 @@ function page(rows, hash = '', inEditor = false) {
       location: { hash },
       getComputedStyle: () => ({ getPropertyValue: () => '0px', scrollPaddingTop: '0px' }),
       addEventListener() {},
-      MutationObserver: class { constructor(callback) { redraw = callback; } observe() {} },
+      MutationObserver: class { constructor(callback) { redraw = callback; } observe(target, options) { fixture.watched.push([target === doc.head ? 'head' : target === doc.body ? 'body' : '?', !!options?.childList]); } },
       requestAnimationFrame: (callback) => { frame = callback; },
     },
     createElement: () => {
@@ -120,6 +120,9 @@ export function checkPublishedHeadings(html) {
     `200 % text at 390: a '#' with no room on either side of its heading flows after its words (fe-hlink-wrap), not past the window; one a few px short still hangs left; none ends past 390: ${JSON.stringify(placed)}`);
   query(/\.fe-hlink\.fe-hlink-wrap\{position:static;display:inline-block[;}]/.test(HEADING_LINKS_SCRIPT),
     "the flowing '#' is an inline box after the heading's last word (position static, inline-block), so it wraps under it inside the window");
+  // Scout 10's text spacing comes as a <style> added to the head after the page drew: each '#' is placed again then.
+  query(big.watched.some(([t, c]) => t === 'head' && c) && big.watched.some(([t, c]) => t === 'body' && c),
+    `a style added to the head later (WCAG 1.4.12 text spacing) places each '#' again, as a redraw of the body does: watched ${JSON.stringify(big.watched)}`);
   // Scout 9 at 390: each '#' was 16 to 22 wide and rested at .4 on a touch screen, 2.3:1 on the starter purple.
   const rule = (sel) => HEADING_LINKS_SCRIPT.match(new RegExp(`(?:^|[}'])${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\{([^}]*)\\}`))?.[1] || '';
   const base = rule('.fe-hlink');
