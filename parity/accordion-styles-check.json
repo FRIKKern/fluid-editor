@@ -1,7 +1,7 @@
 {
  "check": "accordion Icon, Title, Description, Dividers, grip",
- "pass": 72,
- "total": 72,
+ "pass": 78,
+ "total": 78,
  "results": [
   {
    "what": "Rows on Design",
@@ -288,7 +288,31 @@
    "ok": true
   },
   {
+   "what": "Alt+ArrowUp moves item 2 first, focus kept",
+   "ok": true
+  },
+  {
+   "what": "Alt+ArrowUp on the first row does not move it",
+   "ok": true
+  },
+  {
+   "what": "Alt+ArrowUp is one undo step",
+   "ok": true
+  },
+  {
    "what": "Escape keeps a typed title; one undo takes it and the rows back",
+   "ok": true
+  },
+  {
+   "what": "Theme row: divider takes the accent",
+   "ok": true
+  },
+  {
+   "what": "Theme row: title and icon keep their colour",
+   "ok": true
+  },
+  {
+   "what": "Theme row: one Cmd+Z puts the divider back",
    "ok": true
   }
  ]

@@ -1,7 +1,7 @@
 {
   "check": "paste cleanup HTML",
-  "pass": 95,
-  "total": 95,
+  "pass": 111,
+  "total": 111,
   "results": [
     {
       "name": "marks",
@@ -117,6 +117,70 @@
     },
     {
       "name": "split one item list",
+      "ok": true
+    },
+    {
+      "name": "onto the page",
+      "ok": true
+    },
+    {
+      "name": "markdown onto the page md",
+      "ok": true
+    },
+    {
+      "name": "markdown onto the page plain",
+      "ok": true
+    },
+    {
+      "name": "link onto the page https://example.com/cat.jpg",
+      "ok": true
+    },
+    {
+      "name": "link onto the page https://youtu.be/abc123",
+      "ok": true
+    },
+    {
+      "name": "link onto the page https://example.com/about",
+      "ok": true
+    },
+    {
+      "name": "link onto the page javascript:alert(1)//x.jpg",
+      "ok": true
+    },
+    {
+      "name": "text after a block copy",
+      "ok": true
+    },
+    {
+      "name": "block copy words",
+      "ok": true
+    },
+    {
+      "name": "paste earlier copy",
+      "ok": true
+    },
+    {
+      "name": "paste in place",
+      "ok": true
+    },
+    {
+      "name": "copy lands where shown",
+      "ok": true
+    },
+    {
+      "name": "plain Cmd+Shift+V",
+      "ok": true
+    },
+    {
+      "name": "Cmd+V after it",
+      "ok": true
+    },
+    {
+      "name": "link https://example.com",
+      "ok": true
+    },
+    {
+      "name": "link javascript:alert(1)",
       "ok": true
     },
     {

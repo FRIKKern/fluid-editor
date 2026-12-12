@@ -6,7 +6,8 @@
 // sheet open the lock shuts and Move Up is refused with its note, the order kept. By the keyboard: Escape closes the sheet,
 // Alt+Shift+E on the blank section focuses Edit Section, Tab goes round every control shown, each reachable, and Escape gives
 // the focus back to the canvas. At 1024 (Desktop View, the card and the panel at their oracle places), with the panel opened
-// 49 under Edit Section, the lock and the grip stay clear of it.
+// 49 under Edit Section, the lock and the grip stay clear of it. At 320 by 640 (scout 10) the width chip, inside the canvas,
+// never shows over an open Block Editor.
 import { BASE } from '../../lib/base.mjs';
 
 // The chrome's controls that show in the stage, the width chip's parts, the panel and the stage, in window coordinates.
@@ -100,6 +101,24 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
   browser(S, 'press', 'Escape'); await pause(300);
   const back = evalJs(S, READ);
   add('section chrome 390: Escape gives the focus back to the canvas', back.focus === 'frame', JSON.stringify({ focus: back.focus, sid: back.sid }));
+  // Scout 10 (main 5ed44bc3, slice 3 of its list; ours): at 320 by 640 the width chip sits inside the canvas, top left, and
+  // was drawn over an open Block Editor's tabs (z 14 over 12). With the Block Editor open no part of the chip shows over
+  // the panel and a press at each tab's centre reaches it; shut, the chip shows again.
+  await fresh(320, 640);
+  const CHIP = `(() => { const p = document.getElementById('block-panel'), box = (e) => { const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom].map((v) => Math.round(v)); };
+    const pw = document.querySelector('.phone-width');
+    const chip = [...document.querySelectorAll('.phone-width:not([hidden]) > *')].filter((e) => e.getClientRects().length && e.getBoundingClientRect().width && getComputedStyle(e).visibility !== 'hidden').map(box);
+    const tabs = p.hidden ? [] : [...p.querySelectorAll('.sp-tab')].map((t) => { const q = t.getBoundingClientRect(), hit = document.elementFromPoint((q.left + q.right) / 2, (q.top + q.bottom) / 2); return { name: t.textContent, box: box(t), hit: !!hit && (hit === t || t.contains(hit)) }; });
+    return JSON.stringify({ bp: fe.bp, inside: !!pw?.classList.contains('is-inside'), open: !p.hidden, panel: p.hidden ? null : box(p), chip, tabs }); })()`;
+  evalJs(S, `(async () => { fe.select('r', 'b'); await new Promise((r) => setTimeout(r, 300)); return 1; })()`);
+  try { browser(S, 'click', '#block-toolbar [data-tb="edit"]'); } catch {}
+  waitFor(S, `(() => !document.getElementById('block-panel').hidden)()`, 10); await pause(400);
+  const be = evalJs(S, CHIP);
+  add('section chrome 320: with the Block Editor open, no part of the width chip shows over it, and a press at each tab\'s centre reaches the tab',
+    be.bp === 'mobile' && be.inside && be.open && be.tabs.length > 0 && be.tabs.every((t) => t.hit) && !be.chip.some((c) => meet(c, be.panel)), JSON.stringify(be));
+  evalJs(S, `(async () => { fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 1; })()`);
+  const shutBe = evalJs(S, CHIP);
+  add('section chrome 320: with the Block Editor shut, the width chip shows again', !shutBe.open && shutBe.inside && shutBe.chip.length > 0, JSON.stringify(shutBe));
   // Desktop View at 1024, the demo's second section 40 under the canvas's top: the panel opens over the card at its oracle
   // place, 49 under Edit Section's top; the lock and the grip (ours) stay clear of it.
   await fresh(1024, 844, false);

@@ -1,8 +1,8 @@
 {
   "check": "where a held drag or resize takes the next line",
   "tolerance": 1,
-  "pass": 264,
-  "total": 264,
+  "pass": 281,
+  "total": 281,
   "results": [
     {
       "kind": "move",
@@ -1370,6 +1370,91 @@
     {
       "kind": "CAP-G4WIDTHS 1920 move",
       "leg": "yHome",
+      "ok": true
+    },
+    {
+      "kind": "Alt-drag copy",
+      "leg": "drop",
+      "ok": true
+    },
+    {
+      "kind": "Alt side pull resizes about the centre",
+      "leg": "drop",
+      "ok": true
+    },
+    {
+      "kind": "plain side pull moves one edge",
+      "leg": "drop",
+      "ok": true
+    },
+    {
+      "kind": "Shift corner pull keeps the shape",
+      "leg": "drop",
+      "ok": true
+    },
+    {
+      "kind": "plain corner pull keeps the rows",
+      "leg": "drop",
+      "ok": true
+    },
+    {
+      "kind": "Shift group corner pull keeps the shape",
+      "leg": "drop",
+      "ok": true
+    },
+    {
+      "kind": "Alt group corner pull sizes about the centre",
+      "leg": "drop",
+      "ok": true
+    },
+    {
+      "kind": "drag to another section",
+      "leg": "drop",
+      "ok": true
+    },
+    {
+      "kind": "key to another section",
+      "leg": "drop",
+      "ok": true
+    },
+    {
+      "kind": "size badge while held",
+      "leg": "held and let go",
+      "ok": true
+    },
+    {
+      "kind": "size badge after an arrow key",
+      "leg": "key and after",
+      "ok": true
+    },
+    {
+      "kind": "Shift drag keeps the row",
+      "leg": "drop",
+      "ok": true
+    },
+    {
+      "kind": "plain drag moves both",
+      "leg": "drop",
+      "ok": true
+    },
+    {
+      "kind": "center snap, Meta not held",
+      "leg": "drop",
+      "ok": true
+    },
+    {
+      "kind": "center snap, Meta held from the press",
+      "leg": "drop",
+      "ok": true
+    },
+    {
+      "kind": "center snap, Meta pressed late",
+      "leg": "drop",
+      "ok": true
+    },
+    {
+      "kind": "equal gaps marked while held",
+      "leg": "held, moved and let go",
       "ok": true
     }
   ]

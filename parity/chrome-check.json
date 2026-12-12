@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1660,
-  "total": 1660,
+  "pass": 1665,
+  "total": 1665,
   "results": [
     {
       "name": "text",
@@ -4286,6 +4286,58 @@
       "same": true
     },
     {
+      "name": "scout10 Block Editor 320 by 640: its foot 8 px or more inside the window, its tabs on screen, its rows scrolling inside it",
+      "same": true
+    },
+    {
+      "name": "scout10 Block Editor 320 by 640: Tab to its last row keeps the tabs and the focused row on screen, inside the panel",
+      "same": true
+    },
+    {
+      "name": "scout10 Block Editor 720 by 450 (1440 at 200 % zoom): its foot 8 px or more inside the window, its tabs on screen, its rows scrolling inside it",
+      "same": true
+    },
+    {
+      "name": "scout10 Block Editor 720 by 450 (1440 at 200 % zoom): Tab to its last row keeps the tabs and the focused row on screen, inside the panel",
+      "same": true
+    },
+    {
+      "name": "scout10 Code Content 390: the panel inside the window, Display Source Code whole, the code box inside the panel",
+      "same": true
+    },
+    {
+      "name": "scout10 Code Content 320: the panel inside the window, Display Source Code whole, the code box inside the panel",
+      "same": true
+    },
+    {
+      "name": "scout10 Code Content 1440: the panel 575 wide as before, Display Source Code whole",
+      "same": true
+    },
+    {
+      "name": "scout10 Pages 390: with a 70-letter page name the menu lies inside the window, at most 360 wide, nothing scrolling sideways",
+      "same": true
+    },
+    {
+      "name": "scout10 Pages 390: the long name wraps inside its row, read whole, its Made here, Rename and Remove inside the menu",
+      "same": true
+    },
+    {
+      "name": "scout10 Pages 390: Made here on a focused row reads 4.5:1 or more (WCAG 1.4.3)",
+      "same": true
+    },
+    {
+      "name": "scout10 Pages 320: with a 70-letter page name the menu lies inside the window, at most 360 wide, nothing scrolling sideways",
+      "same": true
+    },
+    {
+      "name": "scout10 Pages 320: the long name wraps inside its row, read whole, its Made here, Rename and Remove inside the menu",
+      "same": true
+    },
+    {
+      "name": "scout10 Pages 320: Made here on a focused row reads 4.5:1 or more (WCAG 1.4.3)",
+      "same": true
+    },
+    {
       "name": "focus scout 5 1440: a section added by Enter gives the focus to its first block, ring drawn",
       "same": true
     },
@@ -4846,26 +4898,6 @@
       "same": true
     },
     {
-      "name": "menus scout 7 1440: scout 10 slice 5, Delete on a made page asks with the focus on Cancel; Tab, Shift+Tab and the side arrows go between Cancel and Remove and keep Pages open",
-      "same": true
-    },
-    {
-      "name": "menus scout 7 1440: scout 10 slice 5, the remove question says the page can't be undone, and both its buttons are described by it",
-      "same": true
-    },
-    {
-      "name": "menus scout 7 1440: scout 10 slice 5, Escape in the remove question goes back to the page's row, Pages still open and the page kept",
-      "same": true
-    },
-    {
-      "name": "menus scout 7 1440: scout 10 slice 5, Delete, Tab to Remove and Enter remove the made page by keys; Pages stays open with the focus on a row",
-      "same": true
-    },
-    {
-      "name": "menus scout 7 1440: scout 10 slice 12, removing the page being edited by keys opens the demo with the focus on the Pages button, with a ring, and a status line \"Removed Scout ten B. The demo page is open.\" inside the window",
-      "same": true
-    },
-    {
       "name": "menus scout 7 390: slice 1, Restore by Tab and Enter leaves the focus on Save (shown, unsaved changes), else on the Pages button, not on <body>",
       "same": true
     },
@@ -4887,26 +4919,6 @@
     },
     {
       "name": "menus scout 7 390: slice 12, after a right press, ArrowUp moves the focus to the menu's last item; Escape after the arrows gives the focus back to the block",
-      "same": true
-    },
-    {
-      "name": "menus scout 7 390: scout 10 slice 5, Delete on a made page asks with the focus on Cancel; Tab, Shift+Tab and the side arrows go between Cancel and Remove and keep Pages open",
-      "same": true
-    },
-    {
-      "name": "menus scout 7 390: scout 10 slice 5, the remove question says the page can't be undone, and both its buttons are described by it",
-      "same": true
-    },
-    {
-      "name": "menus scout 7 390: scout 10 slice 5, Escape in the remove question goes back to the page's row, Pages still open and the page kept",
-      "same": true
-    },
-    {
-      "name": "menus scout 7 390: scout 10 slice 5, Delete, Tab to Remove and Enter remove the made page by keys; Pages stays open with the focus on a row",
-      "same": true
-    },
-    {
-      "name": "menus scout 7 390: scout 10 slice 12, removing the page being edited by keys opens the demo with the focus on the Pages button, with a ring, and a status line \"Removed Scout ten B. The demo page is open.\" inside the window",
       "same": true
     },
     {
@@ -5895,6 +5907,14 @@
     },
     {
       "name": "section chrome 390: Escape gives the focus back to the canvas",
+      "same": true
+    },
+    {
+      "name": "section chrome 320: with the Block Editor open, no part of the width chip shows over it, and a press at each tab's centre reaches the tab",
+      "same": true
+    },
+    {
+      "name": "section chrome 320: with the Block Editor shut, the width chip shows again",
       "same": true
     },
     {

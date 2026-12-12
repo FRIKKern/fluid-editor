@@ -1,7 +1,7 @@
 {
  "check": "an image Shape picker",
- "pass": 47,
- "total": 47,
+ "pass": 57,
+ "total": 57,
  "results": [
   {
    "what": "The Shape row is a button with no value",
@@ -104,6 +104,18 @@
    "ok": true
   },
   {
+   "what": "1:1: tiles show the picture in their shape",
+   "ok": true
+  },
+  {
+   "what": "2:3: tiles show the picture in their shape",
+   "ok": true
+  },
+  {
+   "what": "3:2: tiles show the picture in their shape",
+   "ok": true
+  },
+  {
    "what": "A tab changes the list only",
    "ok": true
   },
@@ -189,6 +201,34 @@
   },
   {
    "what": "After a pick: the first image keeps its shape",
+   "ok": true
+  },
+  {
+   "what": "No picture: the tiles draw no picture",
+   "ok": true
+  },
+  {
+   "what": "Keys: the grid is one Tab stop, the picked tile",
+   "ok": true
+  },
+  {
+   "what": "Keys: ArrowRight then Enter picks the next tile",
+   "ok": true
+  },
+  {
+   "what": "Keys: one undo gives the old shape back",
+   "ok": true
+  },
+  {
+   "what": "Keys: ArrowDown moves three tiles on",
+   "ok": true
+  },
+  {
+   "what": "Keys: Tab leaves the grid in one press",
+   "ok": true
+  },
+  {
+   "what": "Keys: Shape style ArrowRight then Space picks the next",
    "ok": true
   }
  ]

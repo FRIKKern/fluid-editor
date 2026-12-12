@@ -1,10 +1,15 @@
 {
   "check": "pulls per type against the oracle",
   "tolerance": 0,
-  "pass": 647,
-  "total": 647,
+  "pass": 648,
+  "total": 648,
   "known": 61,
   "results": [
+    {
+      "file": "keys",
+      "read": "Cmd+Shift+Arrow start edges",
+      "ok": true
+    },
     {
       "file": "CAP-X6PULLS",
       "read": "Button start",
