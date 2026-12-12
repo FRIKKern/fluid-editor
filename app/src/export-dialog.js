@@ -84,11 +84,17 @@ export function siteMoreLine(got) {
 // The line in the dialog when Export saves the open page first: 'Our Bakery has changes you have not saved. Export site saves them first.'
 export const unsavedLine = (title) => `${title} has changes you have not saved. Export site saves them first.`;
 
+// A fetch the browser could not make (offline, or the server gone): a TypeError whose words are the browser's own,
+// 'Failed to fetch' (Chrome), 'NetworkError when attempting to fetch resource.' (Firefox), 'Load failed' (Safari).
+const OFFLINE = /^(?:Failed to fetch|NetworkError when attempting to fetch resource|Load failed)\b/i;
+export const NO_SERVER = "the editor couldn't reach the server. Check your connection and export again";
 // A failure in plain words: 'Export failed: <why>. Nothing was saved.' The why is the error's own message, its first line,
-// without a trailing stop; none at all reads 'something went wrong'.
+// without a trailing stop; none at all reads 'something went wrong'. A fetch the browser could not make says the
+// server could not be reached and what to do, never the browser's own words.
 export function failedLine(err) {
   const why = String(err?.message || err || '').split('\n')[0].trim().replace(/[.\s]+$/, '');
-  return `Export failed: ${why || 'something went wrong'}. Nothing was saved.`;
+  const offline = err instanceof TypeError && OFFLINE.test(why);
+  return `Export failed: ${offline ? NO_SERVER : why || 'something went wrong'}. Nothing was saved.`;
 }
 
 // The focusable controls of the dialog in Tab order, shown ones only: the chosen radio, then the rest. Of a group of

@@ -1,7 +1,7 @@
 // scripts/cases/search/action-find.mjs: Cmd+K's Find an action box (action-find.js; ours, not read). shortcuts-sheet.js
 // and key-hints.js need a page to load, so their SHORTCUTS and HINTS are read as text.
 import { readFileSync } from 'node:fs';
-import { actionList, findActions, actionBoxHtml } from '../../../app/src/action-find.js';
+import { actionList, findActions, actionBoxHtml, AF_BOX_HTML, NONE, sayNone, comboState } from '../../../app/src/action-find.js';
 import { MORE_HINTS } from '../../../app/src/key-hints-more.js';
 
 export default ({ query }) => {
@@ -40,4 +40,17 @@ export default ({ query }) => {
   query(/^<div[^>]*aria-selected="true"/.test(html) && (html.match(/aria-selected="true"/g) || []).length === 1, `actionBoxHtml(found, 0): aria-selected="true" on the first row only, got ${html}`);
   query(actionBoxHtml([{ label: 'Save', keys: '', off: true }], 0).includes('aria-disabled="true"'), 'actionBoxHtml: a row whose button is not shown is aria-disabled');
   query(!actionBoxHtml([], 0).includes('role="option"'), 'actionBoxHtml([], 0) holds no option');
+
+  // Nothing found: the list is empty and collapsed, and a polite status outside it says so, once per change.
+  query(actionBoxHtml([], 0) === '', `actionBoxHtml([], 0): the listbox holds nothing, got ${actionBoxHtml([], 0)}`);
+  const listAt = AF_BOX_HTML.indexOf('role="listbox"'), listEnd = AF_BOX_HTML.indexOf('</div>', listAt);
+  const statusAt = AF_BOX_HTML.search(/<div class="af-said" role="status" aria-live="polite"><\/div>/);
+  query(listAt > 0 && statusAt > listEnd, `AF_BOX_HTML: a polite role="status" after the listbox, outside it, got ${AF_BOX_HTML}`);
+  query(JSON.stringify(comboState([], 0)) === '{"aria-expanded":"false","aria-activedescendant":""}', `comboState([], 0): collapsed with no active row, got ${JSON.stringify(comboState([], 0))}`);
+  query(JSON.stringify(comboState(found, 1)) === '{"aria-expanded":"true","aria-activedescendant":"af-opt-1"}', `comboState(found, 1): expanded on row 1, got ${JSON.stringify(comboState(found, 1))}`);
+  let writes = 0;
+  const said = { textContent: '', set innerHTML(h) { writes++; this.textContent = h.replace(/<[^>]+>/g, ''); } };
+  const steps = [[], [], [], found, found, []].map((f) => [sayNone(said, f), said.textContent]);
+  query(NONE === 'No action matches.' && JSON.stringify(steps) === JSON.stringify([[true, NONE], [false, NONE], [false, NONE], [true, ''], [false, ''], [true, NONE]]) && writes === 3,
+    `sayNone: says 'No action matches.' once per change, not on every key that still finds nothing, got ${JSON.stringify(steps)} in ${writes} writes`);
 };
