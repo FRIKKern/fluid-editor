@@ -1,7 +1,7 @@
 {
   "check": "button design tab as on the oracle",
-  "pass": 41,
-  "total": 41,
+  "pass": 63,
+  "total": 63,
   "results": [
     {
       "what": "Design rows on Fill",
@@ -165,6 +165,94 @@
     },
     {
       "what": "Phone Fill s up: 1 row, 50 high",
+      "ok": true
+    },
+    {
+      "what": "Link suggests About for ab",
+      "ok": true
+    },
+    {
+      "what": "ArrowDown, Enter links the About page",
+      "ok": true
+    },
+    {
+      "what": "# lists the page anchors under This page",
+      "ok": true
+    },
+    {
+      "what": "ArrowDown, Enter links #services",
+      "ok": true
+    },
+    {
+      "what": "A used Anchor Link is refused",
+      "ok": true
+    },
+    {
+      "what": "used links: both under Used on this site",
+      "ok": true
+    },
+    {
+      "what": "used links: /b leaves only b",
+      "ok": true
+    },
+    {
+      "what": "used links: ArrowDown, Enter fills the field",
+      "ok": true
+    },
+    {
+      "what": "used links: another page at first opening",
+      "ok": true
+    },
+    {
+      "what": "Link kind menu: Enter on the pill opens on URL",
+      "ok": true
+    },
+    {
+      "what": "Link kind menu: ArrowDown skips File",
+      "ok": true
+    },
+    {
+      "what": "Link kind menu: Enter picks Email, focus in To",
+      "ok": true
+    },
+    {
+      "what": "Link kind menu: Escape closes the menu alone",
+      "ok": true
+    },
+    {
+      "what": "button icon: Arrow After on the canvas",
+      "ok": true
+    },
+    {
+      "what": "button icon: the published page has the svg",
+      "ok": true
+    },
+    {
+      "what": "button icon: Place Before puts it first",
+      "ok": true
+    },
+    {
+      "what": "button icon: None takes it off",
+      "ok": true
+    },
+    {
+      "what": "copy link: the kind menu has Copy text",
+      "ok": true
+    },
+    {
+      "what": "copy link: the panel's row reads Copy: SAVE10",
+      "ok": true
+    },
+    {
+      "what": "copy link: one undo step",
+      "ok": true
+    },
+    {
+      "what": "copy link: published as a button, no a[href]",
+      "ok": true
+    },
+    {
+      "what": "copy link: Preview press copies SAVE10, reads Copied, then its words",
       "ok": true
     }
   ]

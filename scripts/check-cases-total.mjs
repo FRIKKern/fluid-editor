@@ -20,14 +20,13 @@ const NO_COUNT = {
 // normal one-at-a-time store runs; then the entry must go (this check fails while a stored entry stays). The list may
 // only shrink: no new entries, and KNOWN_MAX goes down with it.
 const KNOWN = {
-  'button-check': 41, // runs 63
   'code-check': 1146, // runs 1257 (--full, macOS)
   'form-check': 979, // runs 1077
   'image-import-check': 86, // runs 117
   'marks-check': 1730, // runs 1790
   'paste-check': 95, // runs 111 (--full)
 };
-const KNOWN_MAX = 6;
+const KNOWN_MAX = 5;
 
 const scripts = new URL('./', import.meta.url);
 const names = [...new Set([
