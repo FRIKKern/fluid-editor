@@ -44,7 +44,7 @@ export const markMadeFocus = (name, store = globalThis.sessionStorage) => { try 
 export const takeMadeFocus = (name, store = globalThis.sessionStorage) => { try { const kept = store.getItem(MADE_FOCUS); store.removeItem(MADE_FOCUS); return !!name && kept === name; } catch { return false; } };
 // Removing the page being edited opens the demo (scout 10's slice 12: it opened with the focus on <body> and no words):
 // the removed page's title is kept in session storage until the editor opens, and bindPageList then says 'Removed <title>'
-// in a line under the Pages button, with the focus on it. Any other opening clears it.
+// in a line at the window's foot, with the focus on the Pages button. Any other opening clears it.
 const REMOVED = 'fluid-editor:removed-page';
 export const markRemoved = (title, store = globalThis.sessionStorage) => { try { store.setItem(REMOVED, title); } catch {} };
 export const takeRemoved = (store = globalThis.sessionStorage) => { try { const kept = store.getItem(REMOVED); store.removeItem(REMOVED); return kept || ''; } catch { return ''; } };
@@ -138,27 +138,30 @@ export const pageListHtml = (current, edited = isEdited, made = madePages()) => 
   + ACT('data-open-file', 'Open page file…', 'pl-make')
   + EXPORT_ROW;
 
-// The line under the Pages button after the page being edited was removed: a status (said politely), drawn by its inline
-// style (ours), placed under the button and inside the window; the focus goes to the button unless something took it.
-// It goes on the next press, or when Pages opens, or after 15 s.
+// The line after the page being edited was removed: a status (said politely) at the foot of the window, drawn as the
+// editor's own 'Removed …' note (undo-toast.js) but by its inline style (ours), inside the window at 320; the focus goes
+// to the Pages button unless something took it, with the ring Tab gives it (editor-shell.css's .page-name:focus-visible,
+// drawn here while that focus lasts: Chrome's guess for a focus by script left it off in 3 of 4 phone walks). The line goes
+// on the next press, or when Pages opens, or after 15 s.
 function sayRemoved(button, title) {
   const line = document.createElement('p');
   line.className = 'pl-removed-note';
   line.setAttribute('role', 'status');
-  line.style.cssText = 'position:fixed;z-index:60;margin:0;padding:8px 12px;max-width:min(360px,calc(100vw - 16px));box-sizing:border-box;'
-    + 'border-radius:6px;background:#161616;color:#fff;font:13px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-wrap:anywhere;box-shadow:0 2px 8px rgba(0,0,0,.25)';
+  line.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;box-sizing:border-box;width:max-content;max-width:calc(100vw - 16px);'
+    + 'margin:0;padding:8px 14px;background:#f2f2f2;border-radius:3px;box-shadow:0 2px 10px rgba(0,0,0,.15);font:13px/1.3 "Helvetica Neue",Helvetica,Arial,sans-serif;color:#0e0e0e;overflow-wrap:anywhere';
   document.body.append(line);
   let timer = 0;
   const hide = () => { clearTimeout(timer); line.remove(); document.removeEventListener('pointerdown', hide, true); button.removeEventListener('click', hide); };
-  const place = () => {
-    const r = button.getBoundingClientRect(), w = line.getBoundingClientRect().width;
-    line.style.top = `${Math.round(r.bottom + 6)}px`;
-    line.style.left = `${Math.round(Math.max(8, Math.min(r.left, innerWidth - w - 8)))}px`;
-  };
   requestAnimationFrame(() => requestAnimationFrame(() => {
     line.textContent = removedWords(title);
-    place();
-    if (!document.activeElement || document.activeElement === document.body) button.focus({ preventScroll: true });
+    if (!document.activeElement || document.activeElement === document.body) {
+      const ring = document.createElement('style');
+      ring.textContent = '.page-name[data-pl-ring]:focus{outline:none}.page-name[data-pl-ring]:focus::after{content:"";position:absolute;inset:-3px -27px -3px -3px;border:2px solid #0e0e0e;border-radius:3px;pointer-events:none}';
+      document.head.append(ring);
+      button.setAttribute('data-pl-ring', '');
+      button.addEventListener('blur', () => { button.removeAttribute('data-pl-ring'); ring.remove(); }, { once: true });
+      button.focus({ preventScroll: true });
+    }
     document.addEventListener('pointerdown', hide, true);
     button.addEventListener('click', hide);
     timer = setTimeout(hide, 15000);

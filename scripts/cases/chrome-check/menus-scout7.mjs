@@ -15,7 +15,7 @@
 //             arrows go between Cancel and Remove and never close the menu, Escape goes back to the row with the menu
 //             open and the page kept, and the question says the removal can't be undone. Tab to Remove and Enter
 //             remove it (page-list.js).
-//   slice 12  Removing the page being edited, by keys, opens the demo with the focus on the Pages button and a line
+//   slice 12  Removing the page being edited, by keys, opens the demo with the focus on the Pages button (a ring) and a line
 //             saying "Removed <title>. The demo page is open." (page-list.js sayRemoved), not on <body> with no words.
 // shot(name), when a local runner hands one, takes a screenshot at that step; chrome-check hands none.
 import { BASE } from '../../lib/base.mjs';
@@ -170,7 +170,7 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
     const PAGES = `(() => { const l = document.getElementById('page-list'), a = document.activeElement, row = a?.closest?.('.pl-page');
       const q = l.querySelector('[data-remove-no]')?.closest('.pl-page'), words = q?.querySelector('.pl-title');
       return JSON.stringify({ open: !l.hidden, row: row?.dataset?.page ?? null, on: a?.hasAttribute?.('data-remove-yes') ? 'remove' : a?.hasAttribute?.('data-remove-no') ? 'cancel' : a?.id || a?.className || a?.tagName || '',
-        body: !a || a === document.body, asking: q?.dataset?.page ?? null, words: words?.textContent || '', described: document.getElementById(a?.getAttribute?.('aria-describedby') || '')?.textContent || '',
+        body: !a || a === document.body, ring: !!a && a !== document.body && (a.matches(':focus-visible') || getComputedStyle(a, '::after').borderTopWidth === '2px'), asking: q?.dataset?.page ?? null, words: words?.textContent || '', described: document.getElementById(a?.getAttribute?.('aria-describedby') || '')?.textContent || '',
         made: JSON.parse(localStorage.getItem('fluid-editor:pages:v1') || '[]').map((p) => p.name), search: location.search,
         note: document.querySelector('.pl-removed-note')?.textContent || '', noteRole: document.querySelector('.pl-removed-note')?.getAttribute('role') || '',
         noteBox: (() => { const r = document.querySelector('.pl-removed-note')?.getBoundingClientRect(); return r ? [Math.round(r.left), Math.round(r.right), innerWidth] : null; })() }); })()`;
@@ -215,8 +215,8 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
     await pause(400);
     const after = pages();
     snap(`s10-12-${w}-after`);
-    add(`${N}: scout 10 slice 12, removing the page being edited by keys opens the demo with the focus on the Pages button and a status line "Removed Scout ten B. The demo page is open." inside the window`,
-      onOpen.row === 'scout-ten-b' && after.search === '' && after.on === 'pages-toggle' && after.note === 'Removed Scout ten B. The demo page is open.' && after.noteRole === 'status'
+    add(`${N}: scout 10 slice 12, removing the page being edited by keys opens the demo with the focus on the Pages button, with a ring, and a status line "Removed Scout ten B. The demo page is open." inside the window`,
+      onOpen.row === 'scout-ten-b' && after.search === '' && after.on === 'pages-toggle' && after.ring && after.note === 'Removed Scout ten B. The demo page is open.' && after.noteRole === 'status'
         && !!after.noteBox && after.noteBox[0] >= 0 && after.noteBox[1] <= after.noteBox[2] && after.made.join() === 'scout-ten-a', J({ onOpen, after }));
 
     fresh();
