@@ -27,6 +27,15 @@ export default ({ errors }) => {
   is(failedLine(new Error('The site styles could not be read.')), 'Export failed: The site styles could not be read. Nothing was saved.', 'failedLine keeps one stop');
   is(failedLine(new Error('first line\nstack')), 'Export failed: first line. Nothing was saved.', 'failedLine takes the first line');
   is(failedLine(null), 'Export failed: something went wrong. Nothing was saved.', 'failedLine with no reason');
+  // Offline, fetch throws a TypeError in the browser's own words: the line names the cause and what to do instead.
+  const offline = "Export failed: the editor couldn't reach the server. Check your connection and export again. Nothing was saved.";
+  for (const words of ['Failed to fetch', 'NetworkError when attempting to fetch resource.', 'Load failed']) {
+    const got = failedLine(new TypeError(words));
+    is(got, offline, `failedLine offline (${words})`);
+    if (got.includes(words.replace(/\.$/, ''))) errors.push(`failedLine offline: still says the browser's "${words}"`);
+  }
+  is(failedLine(new Error('Failed to fetch')), 'Export failed: Failed to fetch. Nothing was saved.', 'failedLine: only a TypeError from fetch is read as offline');
+  is(failedLine(new TypeError('Invalid export path: a/../b')), 'Export failed: Invalid export path: a/../b. Nothing was saved.', 'failedLine: another TypeError keeps its own words');
 
   const html = readFileSync(new URL('../../../app/index.html', import.meta.url), 'utf8');
   const dialog = html.slice(html.indexOf('id="export-dialog"'), html.indexOf('id="export-result"'));

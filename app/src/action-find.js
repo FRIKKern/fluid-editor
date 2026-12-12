@@ -75,17 +75,32 @@ export function findActions(list, query) {
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 // The box's rows: one option each, the marked one (at) selected; a row with off: true is greyed and does nothing.
+// Nothing found leaves the list empty: the status under it says so (sayNone).
 export function actionBoxHtml(found, at) {
-  if (!found.length) return '<p class="af-none">No action matches.</p>';
   return found.map((r, i) => `<div class="af-row" role="option" id="af-opt-${i}" data-af="${i}" aria-selected="${i === at}"${r.off ? ' aria-disabled="true"' : ''}><span class="af-name">${esc(r.label)}</span>${r.keys ? `<kbd class="af-keys">${esc(r.keys)}</kbd>` : ''}</div>`).join('');
 }
+
+// The box: the combobox, its list, and under the list a polite status that is always in the page, so a screen reader
+// hears the words put into it.
+export const AF_BOX_HTML = '<input type="text" class="af-input" role="combobox" aria-expanded="true" aria-controls="af-list" aria-autocomplete="list" aria-label="Find an action" placeholder="Find an action" autocomplete="off" spellcheck="false"><div class="af-list" id="af-list" role="listbox" aria-label="Actions"></div><div class="af-said" role="status" aria-live="polite"></div>';
+export const NONE = 'No action matches.';
+// The status says 'No action matches.' while nothing is found and nothing otherwise. It is written only when its words
+// change, so a key that still finds nothing is not read out again. True when it was written.
+export function sayNone(said, found) {
+  const words = found.length ? '' : NONE;
+  if (said.textContent === words) return false;
+  said.innerHTML = words && `<p class="af-none">${words}</p>`;
+  return true;
+}
+// The combobox while found is shown: expanded only with rows to show, pointing at the marked one.
+export const comboState = (found, at) => ({ 'aria-expanded': String(found.length > 0), 'aria-activedescendant': found.length ? `af-opt-${at}` : '' });
 
 const typing = (t) => !!t?.closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"]') || !!t?.isContentEditable;
 const isOpenKey = (e) => (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.code === 'KeyK';
 
 // shortcuts, hints: as actionList takes them; busy(): another dialog has the keys (the Keyboard Shortcuts sheet).
 export function bindActionFind(shortcuts, hints, busy = () => false) {
-  let box = null, input = null, listEl = null, found = [], at = 0, opener = null, inner = null;
+  let box = null, input = null, listEl = null, said = null, found = [], at = 0, opener = null, inner = null;
   const buttonOf = (sel) => {
     const all = [...document.querySelectorAll(sel)];
     const popShown = (id) => {
@@ -100,7 +115,8 @@ export function bindActionFind(shortcuts, hints, busy = () => false) {
   };
   function draw() {
     listEl.innerHTML = actionBoxHtml(found, at);
-    input.setAttribute('aria-activedescendant', found.length ? `af-opt-${at}` : '');
+    for (const [k, v] of Object.entries(comboState(found, at))) input.setAttribute(k, v);
+    sayNone(said, found);
     listEl.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
   }
   function filter() {
@@ -126,10 +142,11 @@ export function bindActionFind(shortcuts, hints, busy = () => false) {
     box.hidden = true;
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-label', 'Find an action');
-    box.innerHTML = '<input type="text" class="af-input" role="combobox" aria-expanded="true" aria-controls="af-list" aria-autocomplete="list" aria-label="Find an action" placeholder="Find an action" autocomplete="off" spellcheck="false"><div class="af-list" id="af-list" role="listbox" aria-label="Actions"></div>';
+    box.innerHTML = AF_BOX_HTML;
     document.body.append(box);
     input = box.querySelector('input');
     listEl = box.querySelector('.af-list');
+    said = box.querySelector('.af-said');
     input.addEventListener('input', filter);
     input.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
