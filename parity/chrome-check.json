@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1697,
-  "total": 1697,
+  "pass": 1706,
+  "total": 1706,
   "results": [
     {
       "name": "text",
@@ -4435,6 +4435,42 @@
     },
     {
       "name": "section search: ArrowDown from \"gallery\" reaches Three in a row, and Enter adds it with its three pictures, one undo step",
+      "same": true
+    },
+    {
+      "name": "highlight bands at 320, 100 % and 200 % text: on Home, About and Services each band is drawn and covers no pixel of its words",
+      "same": true
+    },
+    {
+      "name": "highlight bands at 320 with text spacing, 100 % and 200 % text: on Home, About and Services each band is drawn and covers no pixel of its words",
+      "same": true
+    },
+    {
+      "name": "highlight bands at 320 in each section's dark theme, 200 % text and text spacing: on Home, About and Services each band is drawn and covers no pixel of its words",
+      "same": true
+    },
+    {
+      "name": "highlight bands at 390, 100 % and 200 % text: on Home, About and Services each band is drawn and covers no pixel of its words",
+      "same": true
+    },
+    {
+      "name": "highlight bands at 390 with text spacing, 100 % and 200 % text: on Home, About and Services each band is drawn and covers no pixel of its words",
+      "same": true
+    },
+    {
+      "name": "highlight bands at 390 in each section's dark theme, 200 % text and text spacing: on Home, About and Services each band is drawn and covers no pixel of its words",
+      "same": true
+    },
+    {
+      "name": "highlight bands at 1440, 100 % and 200 % text: on Home, About and Services each band is drawn and covers no pixel of its words",
+      "same": true
+    },
+    {
+      "name": "highlight bands at 1440 with text spacing, 100 % and 200 % text: on Home, About and Services each band is drawn and covers no pixel of its words",
+      "same": true
+    },
+    {
+      "name": "highlight bands at 1440 in each section's dark theme, 200 % text and text spacing: on Home, About and Services each band is drawn and covers no pixel of its words",
       "same": true
     },
     {
