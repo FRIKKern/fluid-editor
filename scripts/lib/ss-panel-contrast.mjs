@@ -37,7 +37,7 @@ const BARS = `(() => { const P = document.getElementById('site-styles'), cs = ge
     sw: P.scrollWidth, cw: P.clientWidth, ox: cs.overflowX, tall: P.scrollHeight > P.clientHeight, cut }); })()`;
 
 // A mouse's scrollbar, 15 px, stood in for by a 15 px right border: it narrows the panel's inner box the same way (320 to
-// 305 at 1440). The checks' Chrome hides its bars (lib/chrome.mjs passes --hide-scrollbars=false, and Chrome reads a switch
+// 305 at 1440). The checks' Chrome hides its bars (lib/chrome.mjs passes --hide-scrollbars, and Chrome reads a switch
 // by its presence), and a headless Chrome on macOS draws overlay bars, so neither shows one to measure.
 export const GUTTER = `(() => { if (!document.getElementById('ss-gutter')) { const s = document.createElement('style'); s.id = 'ss-gutter';
   s.textContent = '#site-styles { border-right: 15px solid #8f8f8f; }'; document.head.append(s); } return 'true'; })()`;
