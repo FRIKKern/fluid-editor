@@ -153,8 +153,8 @@ function sayRemoved(button, words, { focus = true, list = null } = {}) {
   const line = document.createElement('p');
   line.className = 'pl-removed-note';
   line.setAttribute('role', 'status');
-  line.style.cssText = `position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:${list ? 71 : 60};box-sizing:border-box;width:max-content;max-width:calc(100vw - 16px);'
-    + 'margin:0;padding:8px 14px;background:#f2f2f2;border-radius:3px;box-shadow:0 2px 10px rgba(0,0,0,.15);font:13px/1.3 "Helvetica Neue",Helvetica,Arial,sans-serif;color:#0e0e0e;overflow-wrap:anywhere`;
+  line.style.cssText = `position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:${list ? 71 : 60};box-sizing:border-box;width:max-content;max-width:calc(100vw - 16px);`
+    + `margin:0;padding:8px 14px;background:#f2f2f2;border-radius:3px;box-shadow:0 2px 10px rgba(0,0,0,${list ? '.3' : '.15'});${list ? 'border:1px solid #8a8a8a;' : ''}font:13px/1.3 "Helvetica Neue",Helvetica,Arial,sans-serif;color:#0e0e0e;overflow-wrap:anywhere`;
   document.body.append(line);
   let timer = 0;
   const hide = () => { clearTimeout(timer); line.remove(); document.removeEventListener('pointerdown', hide, true); button.removeEventListener('click', hide); list?.removeEventListener('keydown', hide, true); };

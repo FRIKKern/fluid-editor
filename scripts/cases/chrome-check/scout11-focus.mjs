@@ -120,7 +120,8 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
         body: !a || a === document.body, made: JSON.parse(localStorage.getItem('fluid-editor:pages:v1') || '[]').map((p) => p.name), search: location.search,
         asked: l.querySelector('[data-remove-no]')?.closest('.pl-page')?.querySelector('.pl-title')?.textContent || '',
         note: n?.textContent || '', noteRole: n?.getAttribute('role') || '', noteBox: r ? [Math.round(r.left), Math.round(r.right), Math.round(r.bottom), innerWidth, innerHeight] : null,
-        noteSeen: !!r && !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('.pl-removed-note') }; })()`;
+        noteSeen: !!r && !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('.pl-removed-note'),
+        noteStyle: n ? (({ maxWidth, marginTop, borderTopWidth }) => [maxWidth, marginTop, borderTopWidth])(getComputedStyle(n)) : null }; })()`;
     const pages = () => read(PAGES);
     let p = pages();
     for (let i = 0; i < 30 && p.row !== 's11-b'; i++) { await key('ArrowDown', 50); p = pages(); }
@@ -131,7 +132,8 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
     await key('Enter', 450);
     const byKeys = pages();
     capture(`s11-4-removed-by-keys-${w}`);
-    const inside = (q) => !!q.noteBox && q.noteBox[0] >= 0 && q.noteBox[1] <= q.noteBox[3] && q.noteBox[2] <= q.noteBox[4] && q.noteSeen; // inside the window, and on top
+    const inside = (q) => !!q.noteBox && q.noteBox[0] >= 0 && q.noteBox[1] <= q.noteBox[3] && q.noteBox[2] <= q.noteBox[4] && q.noteSeen
+      && q.noteStyle[0] !== 'none' && q.noteStyle[1] === '0px' && q.noteStyle[2] === '1px'; // inside the window, on top, its whole style read (a border to set it off the list)
     add(`${N}: slice 4, removing a made page that isn't open by keys keeps Pages open with the focus on the row that took its place, and says "Removed Scout eleven B." in a status line inside the window, over the list`,
       asked.asked.includes("This can't be undone.") && onRemove.on === 'remove' && byKeys.open && byKeys.row === 's11-c' && byKeys.search === '' && byKeys.made.join() === 's11-a,s11-c'
         && byKeys.note === 'Removed Scout eleven B.' && byKeys.noteRole === 'status' && inside(byKeys), J({ asked, onRemove, byKeys }));
