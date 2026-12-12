@@ -523,7 +523,8 @@ function undo(button = false, pick = false) {
     && [linkPop, pinPop, addMenu, layersPanel, contextMenu, layoutsPanel, $('button-style-menu'), $('arrange-menu')].every((el) => el.hidden);
   if (ed) finishTextEdit();
   if (!undoStack.length) { if (ed) select(null); return; }
-  const focusedSection = chrome.contains(document.activeElement) && chromeSid();
+  const focusBefore = document.activeElement;
+  const focusedSection = chrome.contains(focusBefore) && chromeSid();
   const hold = unsettled?.lost ? unsettled : null;
   unsettled = null;
   stored = null; if (thickCustom) thickCustom.from = null; // custom stays, checked (thickCustom)
@@ -562,8 +563,10 @@ function undo(button = false, pick = false) {
   keepSteps();
   redrawCodeModal(); // an open Code Editor view shows the block undone (code-file.js)
   if (ed || bare) select(null); else if (pick || !selectKept(selWas)) backToField(held);
-  // Undo can remove the section whose controls had focus, as after a keyboard paste.
-  if (focusedSection && !S(focusedSection) && document.activeElement === document.body) frame.focus({ preventScroll: true });
+  // The browser can still report the focused control until it blurs after the redraw.
+  if (focusedSection && !S(focusedSection) && [focusBefore, document.body].includes(document.activeElement)) {
+    frame.focus({ preventScroll: true });
+  }
   holdSel(sel, JSON.stringify(model));
 }
 function redo(pick = false) {
