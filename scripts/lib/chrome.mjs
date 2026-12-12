@@ -18,6 +18,12 @@ export const chromeUp = async (port, parentSignal = undefined) => {
   } catch { return false; }
 };
 
+// Every Chrome start's arguments, and the only place they are written (check-start-chrome.mjs fences it).
+export const chromeArgs = (port, dir, keepRunning = false) => ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`,
+  '--window-size=1880,1000', '--hide-scrollbars', '--force-device-scale-factor=1',
+  ...(keepRunning ? [] : ['--disable-breakpad', '--disable-crash-reporter']),
+  '--disable-features=MacAppCodeSignClone', '--use-mock-keychain', 'about:blank'];
+
 const profilePrefix = '/tmp/fluid-editor-chrome-owned-';
 export const profileDir = (port) => `${profilePrefix}${port}`;
 
@@ -42,10 +48,7 @@ export async function startChrome(port, { waitMs = 60000, stopMs = 5000, signal 
   mkdirSync(dir, { recursive: keepRunning, mode: 0o700 });
   let child;
   try {
-    child = spawn(chrome, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`,
-      '--window-size=1880,1000', '--hide-scrollbars', '--force-device-scale-factor=1',
-      ...(keepRunning ? [] : ['--disable-breakpad', '--disable-crash-reporter']),
-      '--disable-features=MacAppCodeSignClone', '--use-mock-keychain', 'about:blank'],
+    child = spawn(chrome, chromeArgs(port, dir, keepRunning),
     { detached: true, stdio: 'ignore', env: { ...process.env, TMPDIR: '/tmp/' } });
     let gone = false;
     child.once('exit', () => { gone = true; });
