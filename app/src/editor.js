@@ -523,6 +523,8 @@ function undo(button = false, pick = false) {
     && [linkPop, pinPop, addMenu, layersPanel, contextMenu, layoutsPanel, $('button-style-menu'), $('arrange-menu')].every((el) => el.hidden);
   if (ed) finishTextEdit();
   if (!undoStack.length) { if (ed) select(null); return; }
+  const focusBefore = document.activeElement;
+  const focusedSection = chrome.contains(focusBefore) && chromeSid();
   const hold = unsettled?.lost ? unsettled : null;
   unsettled = null;
   stored = null; if (thickCustom) thickCustom.from = null; // custom stays, checked (thickCustom)
@@ -561,6 +563,10 @@ function undo(button = false, pick = false) {
   keepSteps();
   redrawCodeModal(); // an open Code Editor view shows the block undone (code-file.js)
   if (ed || bare) select(null); else if (pick || !selectKept(selWas)) backToField(held);
+  // The browser can still report the focused control until it blurs after the redraw.
+  if (focusedSection && !S(focusedSection) && [focusBefore, document.body].includes(document.activeElement)) {
+    frame.focus({ preventScroll: true });
+  }
   holdSel(sel, JSON.stringify(model));
 }
 function redo(pick = false) {
@@ -8968,10 +8974,13 @@ const chromeKeys = sectionChromeKeys({ chrome, place: () => placeChrome(), block
   if (!b) frame.focus({ preventScroll: true });
   return b || null;
 } });
-// Cmd+C, Cmd+X and Cmd+V on a section's chrome with no block selected: the whole section, cut in one step with the Removed
-// note, pasted below with new ids and a free anchor, brought into view (section-clip.js).
+// Copy and Paste on a section's keyboard controls act on it even if Alt+Shift+E left a block selected.
 const sectionClip = bindSectionClip({ chrome,
-  sid: () => { const sid = !sel && !editing && !gesture && chromeSid(); return (sid && S(sid)) || null; },
+  sid: (key) => {
+    const sid = chromeSid();
+    return sid && !editing && !gesture && (!sel || (key !== 'x' && chromeKeys.sid() === sid)) ? S(sid) : null;
+  },
+  noClip: () => { fail('Copy a section before pasting.'); updateUi(); },
   ok: (sid) => !!(S(sid) && sectionEl(sid) && sectionEditable(model, sid) && !isFooterSection(model, sid) && !document.body.classList.contains('is-preview')),
   cut: (sid) => {
     if (S(sid).locked) { sayHeld(); return; } // a locked section is not removed (section-lock.js)
@@ -8987,11 +8996,12 @@ const sectionClip = bindSectionClip({ chrome,
   },
   paste: (section, below) => {
     const before = JSON.stringify(model), k = model.sections.findIndex((x) => x.id === below);
+    const keyed = !!chromeKeys.sid();
     const copy = copySectionIds(section, model.sections, newId);
     model.sections.splice(k + 1, 0, copy);
+    if (keyed) sel = null;
     renderAll(); renderSectionPanel();
     commit(before, `Pasted section ${copy.id}`);
-    const keyed = !!chromeKeys.sid();
     hoverSid = copy.id;
     if (keyed) chromeKeys.open(copy.id, true); else placeChrome();
     if (keepSectionInView(sectionEl(copy.id), frame.contentWindow)) placeChrome();
@@ -9601,10 +9611,12 @@ chrome.addEventListener('click', (e) => {
   if (act === 'layers') {
     closeFloating();
     layersPanel.dataset.sid = sid;
+    layersPanel.dataset.openerSid = sid;
     layersFilter.reset();
     layersFold.reset();
     renderLayersPanel();
-    layersPanel.style.left = `${pill.left - st.left}px`; layersPanel.style.top = `${pill.bottom - st.top + 11}px`;
+    layersPanel.style.left = `${pill.left - st.left}px`;
+    layersPanel.style.top = `min(${pill.bottom - st.top + 11}px, max(0px, calc(100% - 144px)))`;
     layersPanel.hidden = false;
     markChromeOpen();
     // By a key (Enter or Space on Open Layers Panel) the focus goes to Filter blocks, not 7 Tabs away behind the block
@@ -9898,6 +9910,8 @@ function atPointer(m, x, y) {
 }
 // ---------- floating menus: Add Block, Layers, the block context menu ----------
 const layersPanel = $('layers-panel');
+// Keep Layers inside the stage, with its rows scrolling when the opener leaves less than 500 px below it.
+Object.assign(layersPanel.style, { height: 'auto', maxHeight: '500px', bottom: '16px' });
 const contextMenu = $('context-menu');
 // Site Styles (U12): the top bar button opens the panel and insets the editor; Close and the
 // button again close it.
@@ -11305,6 +11319,26 @@ function orderLayers(sid, kidOf, order) {
 // the first and last. Alt+ArrowUp or Alt+ArrowDown moves the row's block one place toward the front or back among its own,
 // as a drag does: one undo step, and the focus stays on the row (J08 with J14; ours, not read on the oracle).
 layersPanel.addEventListener('keydown', (e) => {
+  // The filter and rename field handle their own Escape first. Closing Layers must precede the editor's deselection.
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    e.stopPropagation();
+    const sid = layersPanel.dataset.openerSid || layersPanel.dataset.sid;
+    closeFloating();
+    const section = sectionEl(sid);
+    if (!section?.getClientRects().length || folds.has(sid)) { frame.focus({ preventScroll: true }); return; }
+    // Walking to another section can remove the original button. Bring its section back before restoring focus.
+    const bounds = section.getBoundingClientRect();
+    if (bounds.bottom <= 0 || bounds.top >= frame.contentWindow.innerHeight) keepSectionInView(section, frame.contentWindow);
+    if (chrome.hidden || chromeSid() !== sid) {
+      if (sel && sel.sid !== sid) select(null);
+      chromeKeys.open(sid, !sel, 'layers');
+    } else {
+      placeChrome();
+      refocusChrome(chrome, 'layers');
+    }
+    return;
+  }
   const li = e.target;
   if (!li.matches('li[data-layer]')) return;
   if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); li.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: e.shiftKey })); return; }
@@ -11813,7 +11847,17 @@ document.addEventListener('click', (e) => {
   if (e.target.closest?.('#bp-desktop, #bp-mobile, #preview')) select(null);
 }, true);
 $('undo').addEventListener('click', (e) => { const skip = !!undoClosedLink && e.detail > 0 && undoClosedLink === undoStepNow(); undoClosedLink = null; if (skip) { updateUi(); return; } undo(true); });
-$('redo').addEventListener('click', () => redo());
+const redoButton = $('redo');
+redoButton.addEventListener('click', (e) => {
+  const hadFocus = e.detail === 0 && document.activeElement === redoButton;
+  redo();
+  // A last Redo disables this button. Keep any focus that the step already restored.
+  const lost = () => [redoButton, document.body].includes(document.activeElement);
+  if (!hadFocus || !redoButton.disabled || !lost()) return;
+  const block = sel && blockEl(sel.bid);
+  if (block?.getClientRects().length) block.focus({ preventScroll: true });
+  if (lost()) $('undo').focus({ preventScroll: true });
+});
 // Undo, Redo and their lists name a step in plain words (step-words.js), and the section it happened in when that is not
 // the one in view (step-where.js).
 showStepsAs((label) => label && `${stepWords(label, model)}${placeWords(stepSections(label, model), model, doc ? viewSection(model.sections, sectionEl, frame.contentWindow) : null)}`);
@@ -12288,7 +12332,7 @@ const previewReturn = { has: (sid, bid) => !!S(sid) && (bid == null || !!B(sid, 
   shown: (sid, bid) => !B(sid, bid)?.layout?.[bp]?.hidden, hidden: () => { note(`Hidden on ${bp}`); renderPanel(); }, // nothing may be selected after, so draw the note now
   openEdit: (bid, p) => { const b = B(sel.sid, bid); dblPanel = null; kidSizeOpen = null; designOpen = bid; if (dialogOf(b)) dlgTab = p.dlgTab; else designTab = p.tab; updateUi(); },
   openSection: (sid, tab) => { openEditSection(sid, { restore: true }); sectionTab = tab; renderSectionPanel(); placeChrome(); },
-  openLayers: (sid) => { layersPanel.dataset.sid = sid; renderLayersPanel(); layersPanel.hidden = false; markChromeOpen(); } };
+  openLayers: (sid) => { layersPanel.dataset.sid = sid; layersPanel.dataset.openerSid = sid; renderLayersPanel(); layersPanel.hidden = false; markChromeOpen(); } };
 // A reload reopens the place the tab was left at: the canvas's scroll and what was picked, as Preview gives it back (reload-place.js; ours).
 bindReloadPlace({ name: () => page, doc: () => doc, sectionEl, give: (k) => givePicked(k, previewReturn),
   picked: () => (document.body.classList.contains('is-preview') ? previewKept : keepPicked({ sel, designOpen, designTab, dlgTab, editSid, sectionTab, layersSid: layersPanel.hidden ? null : layersPanel.dataset.sid })) });
