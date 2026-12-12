@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1774,
-  "total": 1774,
+  "pass": 1781,
+  "total": 1781,
   "results": [
     {
       "name": "text",
@@ -5310,6 +5310,18 @@
       "same": true
     },
     {
+      "name": "scout12 Layers 390 by 844: Open Layers Panel by a real tap opens Layers with the focus in Filter blocks",
+      "same": true
+    },
+    {
+      "name": "scout12 Layers 320 by 640: Open Layers Panel by a real tap opens Layers with the focus in Filter blocks",
+      "same": true
+    },
+    {
+      "name": "scout12 Layers 720 by 450: Open Layers Panel by a real click opens Layers with the focus in Filter blocks",
+      "same": true
+    },
+    {
       "name": "scout10 Layers 1440: Escape clears the filter first and Escape on a row returns focus to the Layers opener",
       "same": true
     },
@@ -6303,6 +6315,22 @@
     },
     {
       "name": "scout11 section chrome 1440, Mobile View picked: a real press on it shows Desktop View with the section's Add Block open, the focus in its Search",
+      "same": true
+    },
+    {
+      "name": "scout12 section chrome 720 by 450: Edit Section opens a sheet at least 200 tall inside the stage, its tabs and at least 3 whole rows shown, no control of the section shown under it",
+      "same": true
+    },
+    {
+      "name": "scout12 section chrome 720 by 450: with the sheet's rows scrolled to its foot, its tabs stay at its top and its last row shows whole under them",
+      "same": true
+    },
+    {
+      "name": "scout12 section chrome 390 by 844: Edit Section opens a sheet at least 200 tall inside the stage, its tabs and at least 3 whole rows shown, no control of the section shown under it",
+      "same": true
+    },
+    {
+      "name": "scout12 section chrome 390 by 844: with the sheet's rows scrolled to its foot, its tabs stay at its top and its last row shows whole under them",
       "same": true
     },
     {
