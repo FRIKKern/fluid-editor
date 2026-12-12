@@ -2,8 +2,8 @@
 // 13; ours: the oracle's phone view has no Add Block, CAP-T14PLACE.json).
 // - A blank section's note offers Switch to Desktop View to add blocks, in a window that fits Desktop View and in one that
 //   doesn't; in the narrow one the words say how to get it, the width named. No Pick a Layout.
-// - The phone card has Switch to Desktop View to add blocks under Edit Section, with the Desktop View button's reason read with
-//   it; the footer's card has none.
+// - The phone card has Switch to Desktop View to add blocks under Remove, before Fold, so the controls read on the oracle
+//   keep their places (CAP-PHONE.json), with the Desktop View button's reason read with it; the footer's card has none.
 // - With view-fit.js's note strip shown (32 tall over the canvas), a section's top at the canvas's top puts its top Add Section
 //   whole 4 below the strip, and Layers and the card 4 below that; so does a section scrolled above it, whose top Add Section
 //   sticks at the canvas's top; a section lower down keeps it on its edge.
@@ -22,6 +22,8 @@ export default ({ errors }) => {
   const card = sectionChromeHtml({ first: false, last: false, phone: true });
   const desk = (card.match(/<button[^>]*data-sc="desktop"[^>]*>.*?<\/button>/) || [''])[0];
   if (!desk.includes('<span>Switch to Desktop View to add blocks</span>') || !desk.includes('aria-describedby="bp-desktop-why"')) errors.push(`scout11: the phone card's desktop button is ${desk || 'missing'}`);
+  const order = [...card.matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
+  if (!order.includes('edit duplicate save up down remove desktop fold')) errors.push(`scout11: the phone card's order is ${order}, want Switch to Desktop View between Remove and Fold`);
   if (/data-sc="desktop"/.test(sectionChromeHtml({ first: false, last: false }))) errors.push('scout11: the desktop card has Switch to Desktop View');
   if (/data-sc="desktop"/.test(sectionChromeHtml({ first: false, last: false, phone: true, footer: true }))) errors.push("scout11: the footer's phone card has Switch to Desktop View");
 
