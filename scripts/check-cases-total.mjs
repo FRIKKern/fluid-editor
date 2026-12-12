@@ -32,9 +32,8 @@ const KNOWN = {
   'paste-check': 95, // runs 111 (--full)
   'shape-check': 239, // runs 249
   'snap-check': 264, // runs 281
-  'x6-check': 647, // runs 648
 };
-const KNOWN_MAX = 13;
+const KNOWN_MAX = 12;
 
 const scripts = new URL('./', import.meta.url);
 const names = [...new Set([
