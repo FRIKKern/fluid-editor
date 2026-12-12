@@ -1236,6 +1236,22 @@ body.is-preview #section-chrome, body.is-preview #block-toolbar, body.is-preview
 .as-hits-count { margin: 0 0 4px; font-size: 13px; color: #6f6f6f; }
 .as-hits-cat { margin: 16px 0 12px; font-size: 16px; font-weight: 500; color: #0e0e0e; }
 .as-grid.as-hits-grid { position: static; }
+/* Add a Section between 768 px and its own 1240 + 32 (ours, scout 12): the dialog is narrower than the read 1240, so the
+   tiles' columns at 358 in and View size at 1087 ran past its right edge (at 768 to 1224, View size at 1103 out of reach).
+   Here the list keeps its column, the tiles fill the rest and scroll in it, their shape a floor as under 768, and View size
+   sits 33 px in from the right, as it does at 1240. 1272 and up keep the read boxes (scripts/cases/chrome-check/addsec-narrow.mjs). */
+@media (768px <= width < 1272px) {
+  .as-views { left: auto; right: 33px; }
+  .as-templates { overflow-y: auto; min-height: 0; padding: 43px 0 24px; }
+  .as-grid { position: static; align-items: stretch; }
+  .as-grid.is-small { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .as-grid.is-medium { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .as-grid.is-large { grid-template-columns: minmax(0, 1fr); }
+  .as-tpl { min-height: auto; overflow: visible; }
+  .as-tpl .as-saved-map { min-height: 24px; }
+  .as-tpl strong { overflow-wrap: anywhere; }
+  .as-nav :focus-visible, .as-templates :focus-visible { outline: 2px solid #1a73e8; outline-offset: -2px; }
+}
 @media (width < 768px) {
   .as-dialog { grid-template-columns: minmax(0, 1fr); grid-template-rows: 110px minmax(0, 34%) minmax(0, 1fr); padding: 0 16px 12px; }
   .as-title { margin-top: 19px; font-size: 24px; }
@@ -1835,14 +1851,16 @@ body.is-preview #reload-preview { display: inline-flex; }
 .an-p .an-pv-row .an-box { width: 182px; }
 .an-pv-row.is-pair { display: flex; gap: 6px; }
 .an-pv-row.is-pair .an-box { width: 88px; }
-/* The Scale link (scale-link.js, ours): over the gap at the pair's foot, under the X box's Reset, so the row widths hold. */
+/* The Scale link (scale-link.js, ours): just left of the pair, in the row's free space between its name and the X box, so the
+   read 88 px boxes and their 6 px gap hold (CAP-T6FIELDS.json). Scout 12: over the gap it took presses meant for X and Y. */
 .bp-pair, .an-pv-row.is-pair { position: relative; }
-.sc-link { position: absolute; left: 50%; top: 30px; z-index: 1; display: flex; align-items: center; justify-content: center; width: 14px; height: 14px; margin-left: -7px; padding: 0; box-sizing: border-box; border: 1px solid #d0d0d0; border-radius: 4px; background: #fff; color: rgb(148, 148, 148); cursor: pointer; }
+.sc-link { position: absolute; left: -25px; top: 15px; z-index: 1; display: flex; align-items: center; justify-content: center; width: 14px; height: 14px; padding: 0; box-sizing: border-box; border: 1px solid #d0d0d0; border-radius: 4px; background: #fff; color: rgb(148, 148, 148); cursor: pointer; }
 .sc-link.is-on { border-color: #0e0e0e; background: #0e0e0e; color: #fff; }
 .sc-link:focus-visible { outline: 2px solid #0e0e0e; outline-offset: 1px; }
-/* The link and the X box's Reset keep their drawn 14 and 16 px, each pressed over 24 x 24 (WCAG 2.5.8; ours, scout 11): the Reset's
-   reaches up from its foot, the link's down from its top, so the two meet at the link's top and never overlap. */
-.sc-link::before { content: ""; position: absolute; left: -6px; right: -6px; top: -1px; bottom: -11px; }
+/* The link and the X box's Reset keep their drawn 14 and 16 px, each pressed over 24 x 24 (WCAG 2.5.8; ours, scouts 11 and 12):
+   the link's 24 x 24 is centred on it, 6 px clear of the X box and inside its own row, so a press in X, Y or the Offset row
+   below never reaches it (scripts/cases/chrome-check/scout11-contrast-targets.mjs). */
+.sc-link::before { content: ""; position: absolute; inset: -6px; }
 .sc-box { position: relative; display: inline-flex; align-items: center; box-sizing: border-box; border-radius: 6px; background: #f2f2f2; }
 .an-box input { width: 100%; height: 44px; padding: 0 11px; box-sizing: border-box; border: 0; background: none; font: inherit; color: #0e0e0e; outline: 0; }
 /* X and Y in #666, 5.13:1 on the field's #f2f2f2; the oracle's rgb(148, 148, 148) read 2.71:1 (ours, WCAG 1.4.3; scout 11). */
@@ -1859,7 +1877,8 @@ body.is-preview #reload-preview { display: inline-flex; }
 .sc-arrows { position: absolute; right: 11px; top: 8px; width: 22px; height: 28px; color: rgb(148, 148, 148); opacity: 0; pointer-events: none; }
 .sc-box:hover .sc-arrows, .sc-box:focus-within .sc-arrows, .sc-box.is-scrub .sc-arrows { opacity: 1; }
 .sc-reset { position: absolute; right: -9px; top: 14px; z-index: 1; width: 16px; height: 16px; padding: 0; box-sizing: border-box; border: 1px solid #0e0e0e; border-radius: 4px; background: #0e0e0e; color: #fff; opacity: 0; pointer-events: none; cursor: pointer; }
-.sc-reset svg { position: absolute; left: -4px; top: -4px; }
+/* Its 22 px cross hangs 3 px under its 24 x 24; the cross takes no press, so the Reset's is that 24 x 24 alone (scout 12). */
+.sc-reset svg { position: absolute; left: -4px; top: -4px; pointer-events: none; }
 .sc-reset::before { content: ""; position: absolute; left: -5px; right: -5px; top: -9px; bottom: -1px; }
 .sc-box:focus-within .sc-reset.is-on, .sc-box.is-scrub .sc-reset.is-on { opacity: 1; pointer-events: auto; }
 .an-sel { display: flex; align-items: center; width: 135px; height: 44px; padding: 0 12px; box-sizing: border-box; border: 1px solid #e7e7e7; border-radius: 3px; background: #fff; font: inherit; color: #0e0e0e; text-align: left; cursor: pointer; }

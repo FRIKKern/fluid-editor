@@ -5,6 +5,9 @@
 //   (were #6f6f6f, 4.49:1); the open Site Styles card's name on its #cfcfcf (was #666, 3.69:1);
 // - target size (WCAG 2.5.8), what a press reaches (elementFromPoint), at 1440: the Scale link keeps its drawn 14 x 14 and
 //   the X box's Reset its 16 x 16, each pressed over 24 x 24 or more, the two never on the same spot;
+//   and (scout 12 on main 776727c8, from #2129) a press inside the X or Y box, or on the Offset row under them, never
+//   reaches the link: its 24 x 24 reached 10 px into each box and down over the Offset row, and a press 4 px inside X's
+//   right edge turned it on;
 // - the Pages menu's Rename and Remove on a made page's row, Remove and Cancel in its question, and Start from's Back
 //   are 24 px tall or more (were 22), at 1440 and 390;
 // - Saved, with 30 saved sections and one a 50-letter word, at 390 and 320: every tile inside the window (the word made
@@ -90,6 +93,27 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
   const link = read(`(() => JSON.stringify((${HIT})(document.querySelector('#block-panel .sc-link'))))()`);
   add('scout 11 targets: the Scale link keeps its drawn 14 x 14 and is pressed over 24 x 24 or more',
     !!link && link.drawn.join() === '14,14' && link.hit[0] >= 23.5 && link.hit[1] >= 23.5 && link.whole, J(link));
+  // Every point of the X and Y boxes and of the Offset row, 1 px apart: none reaches the link. Then real presses where the
+  // link's old 24 x 24 reached (X's right edge and Y's left, 4 px in, near their foot; the Offset row 3 px under its top,
+  // under the pair's middle): the link stays as it was.
+  const AREAS = `(() => { const l = document.querySelector('#block-panel .sc-link'), pair = l.closest('.bp-pair'), [x, y] = pair.querySelectorAll('.sc-box');
+    const off = [...document.querySelectorAll('#block-panel .bp-trow')].find((r) => r.querySelector('.sp-label')?.textContent.trim() === 'Offset');
+    const r4 = (e) => { const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom]; };
+    const sweep = (e) => { if (!e) return null; const [L, T, R, B] = r4(e); let n = 0; for (let i = L + 0.5; i < R; i++) for (let j = T + 0.5; j < B; j++) { const t = document.elementFromPoint(i, j); if (t && l.contains(t)) n++; } return n; };
+    return JSON.stringify({ x: r4(x), y: r4(y), off: off ? r4(off) : null, pair: r4(pair), inX: sweep(x), inY: sweep(y), inOffset: sweep(off), pressed: l.getAttribute('aria-pressed') }); })()`;
+  const areas = read(AREAS);
+  const presses = [];
+  if (areas.off) {
+    const spots = { 'X right edge': [areas.x[2] - 4, areas.x[3] - 4], 'Y left edge': [areas.y[0] + 4, areas.y[3] - 4], 'Offset row': [(areas.pair[0] + areas.pair[2]) / 2, areas.off[1] + 3] };
+    for (const [name, [px, py]] of Object.entries(spots)) {
+      const [cx, cy] = [Math.round(px), Math.round(py)];
+      mouse(S, 'move', cx, cy); mouse(S, 'down', cx, cy, { buttons: 1 }); mouse(S, 'up', cx, cy); await pause(250);
+      presses.push({ name, at: [cx, cy], pressed: read(`document.querySelector('#block-panel .sc-link').getAttribute('aria-pressed')`) });
+    }
+    read(`(() => { document.activeElement?.blur(); return 1; })()`); await pause(150);
+  }
+  add('scout 12 targets: a press inside the X or Y box, or on the Offset row, never reaches the Scale link',
+    !!areas.off && areas.inX === 0 && areas.inY === 0 && areas.inOffset === 0 && presses.length === 3 && presses.every((q) => String(q.pressed) === String(areas.pressed)), J({ areas, presses }));
   const xIn = `document.querySelector('#block-panel .sc-link').closest('.bp-pair').querySelector('.sc-box input')`;
   read(`(() => { const i = ${xIn}; i.focus(); i.select(); return 1; })()`);
   await key('5', 100); await key('0', 100); await key('Enter', 300);
