@@ -1506,6 +1506,13 @@ body.is-preview .site-styles, body.is-preview .ss-scrim { display: none !importa
 .ss-fm-c { display: flex; align-items: center; justify-content: center; box-sizing: border-box; height: 32px; font: 10px Poppins, sans-serif; }
 .ss-customize { display: block; width: 310px; height: 44px; margin-top: 16px; border: 1px solid #e7e7e7; background: #fff; font: 500 12px/22px "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .5px; text-transform: uppercase; color: #0e0e0e; }
 body.is-preview .ss-pop { display: none !important; }
+/* A pack popover narrower than 342 (the sheet at 320, scout 11): its tiles and Customize shrink with it instead of running
+   past its side, and a theme tile's strip and button keep their place from its right edge. From 342 up every box is as above. */
+.ss-pop .ss-tile { max-width: 100%; }
+.ss-pop .ss-tile-theme, .ss-pop .ss-customize { width: 100%; max-width: 310px; }
+.ss-pop .ss-tt { width: auto; }
+.ss-pop .ss-tt-strip { width: auto; right: 77px; }
+.ss-pop .ss-tt-btn { left: auto; right: 11px; }
 
 /* Section row handle (parity/findings/S4.json): 44 by 33, rgb(2, 122, 255), row-resize. */
 .sc-rows { position: absolute; width: 44px; height: 33px; border-radius: 3px; background: rgb(2, 122, 255); color: #fff; display: flex; align-items: center; justify-content: center; cursor: row-resize; pointer-events: auto; }

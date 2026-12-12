@@ -32,9 +32,12 @@ const POP = `(() => {
   const box = (e) => { if (!e || !e.getClientRects().length) return null; const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom].map((v) => Math.round(v)); };
   const p = document.getElementById('ss-popover'), ss = document.getElementById('site-styles'), a = document.activeElement;
   const pb = box(p), right = pb && pb[0] + p.clientLeft + p.clientWidth, card = ss.querySelector('[data-ss-pop][aria-expanded="true"]');
-  const cut = pb ? [...p.querySelectorAll('.ss-tile, .ss-tile *')].filter((e) => e.getClientRects().length).map((e) => [e.className || e.tagName, box(e)])
+  // A tile's sample runs past its tile (cut by the tile's own edge).
+  const clip = [...p.querySelectorAll('.ss-tile')].flatMap((t) => { const tb = box(t); return tb ? [...t.querySelectorAll('*')].filter((e) => e.getClientRects().length).map((e) => [t.getAttribute('aria-label') + ' ' + (e.className || e.tagName), box(e)])
+    .filter(([, b]) => b[0] < tb[0] - 1 || b[2] > tb[2] + 1) : []; }).map(([n, b]) => n + ' ' + b.join(',')).slice(0, 6);
+  const cut = pb ? [...p.querySelectorAll('.ss-tile, .ss-tile *, .ss-customize')].filter((e) => e.getClientRects().length).map((e) => [e.className || e.tagName, box(e)])
     .filter(([, b]) => b[0] < pb[0] - 1 || b[2] > right + 1).map(([n, b]) => n + ' ' + b.join(',')).slice(0, 6) : [];
-  return JSON.stringify({ pop: !p.hidden, box: pb, over: p.scrollWidth - p.clientWidth, cut, card: card?.dataset.ssPop || null, cardBox: box(card),
+  return JSON.stringify({ pop: !p.hidden, box: pb, over: p.scrollWidth - p.clientWidth, cut, clip, card: card?.dataset.ssPop || null, cardBox: box(card),
     head: box(ss.querySelector(':scope > .ss-sheet-head')), panel: box(ss), inPop: !!a && p.contains(a), tile: !!a?.matches?.('button[data-ss-pick]'),
     focus: a?.dataset?.ssPop ? 'card ' + a.dataset.ssPop : a?.id || a?.className || a?.tagName });
 })()`;
@@ -121,9 +124,9 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
       tapped.push({ kind, ...t, after: evalJs(S, POP).focus });
     }
     const all = [...keyed, ...tapped];
-    add(`site styles ${w}: each pack popover is whole inside the window, nothing in it cut at its sides`,
-      all.every((o) => o.pop && !!o.box && o.box[0] >= 0 && o.box[2] <= w && o.box[1] >= 0 && o.box[3] <= h && o.over <= 0 && o.cut.length === 0),
-      JSON.stringify(all.map((o) => [o.kind, o.box, o.over, o.cut])));
+    add(`site styles ${w}: each pack popover is whole inside the window, no tile or sample in it cut`,
+      all.every((o) => o.pop && !!o.box && o.box[0] >= 0 && o.box[2] <= w && o.box[1] >= 0 && o.box[3] <= h && o.over <= 0 && o.cut.length === 0 && o.clip.length === 0),
+      JSON.stringify(all.map((o) => [o.kind, o.box, o.over, o.cut, o.clip])));
     add(`site styles ${w}: each pack popover opens over its own card, under the sheet's header`,
       all.every((o) => o.card === o.kind && !!o.cardBox && !!o.head && o.box[1] >= o.head[3] && o.box[1] <= o.cardBox[3] && o.box[3] > o.cardBox[1]),
       JSON.stringify(all.map((o) => [o.kind, o.card, o.box, o.cardBox, o.head])));
@@ -149,8 +152,8 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
         browser(S, 'click', `#site-styles [data-ss-pop="${kind}"]`); await pause(200);
       }
       add('site styles 1440: each pack popover is whole in the window, beside the side panel, at its card\'s top',
-        outs.every((o) => o.pop && o.card === o.kind && o.box[0] >= 0 && o.box[3] <= h && o.box[2] <= o.panel[0] && o.box[2] - o.box[0] === 342 && o.over <= 0 && o.cut.length === 0 && Math.abs(o.box[1] - Math.max(16, Math.min(o.cardBox[1], h - 38 - (o.box[3] - o.box[1])))) <= 1),
-        JSON.stringify(outs.map((o) => [o.kind, o.box, o.cardBox, o.panel, o.over, o.cut])));
+        outs.every((o) => o.pop && o.card === o.kind && o.box[0] >= 0 && o.box[3] <= h && o.box[2] <= o.panel[0] && o.box[2] - o.box[0] === 342 && o.over <= 0 && o.cut.length === 0 && o.clip.length === 0 && Math.abs(o.box[1] - Math.max(16, Math.min(o.cardBox[1], h - 38 - (o.box[3] - o.box[1])))) <= 1),
+        JSON.stringify(outs.map((o) => [o.kind, o.box, o.cardBox, o.panel, o.over, o.cut, o.clip])));
     }
     browser(S, 'click', '#site-styles [data-ss="close"]'); await pause(600);
     const c = read();
