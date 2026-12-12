@@ -827,6 +827,10 @@ body.is-preview #section-chrome, body.is-preview #block-toolbar, body.is-preview
 /* Edit Section there (sectionSheetTop, ours): the panel opens under the card, so it never hides the card's buttons. In a
    window under 768 px it is a sheet as wide as the stage, to its bottom, its rows scrolling inside. */
 .section-panel.is-sheet { right: 0; bottom: 0; width: auto; max-height: none; border-radius: 12px 12px 0 0; box-shadow: 0 -8px 32px rgba(0, 0, 0, .14), 0 0 1px rgba(0, 0, 0, .08); overscroll-behavior: contain; }
+/* Its tabs, or a sub view's Back row, stay at the sheet's top while its rows scroll under them; a row reached by Tab stops
+   below them (scout 12, slice 3; as the Block Editor's, .block-panel .sp-tabs). */
+.section-panel.is-sheet { scroll-padding-top: 55px; }
+.section-panel.is-sheet .sp-tabs, .section-panel.is-sheet .sp-sub { position: sticky; top: 0; z-index: 3; background: #fff; }
 .sc-picked { position: absolute; right: calc(100% + 8px); bottom: 0; padding: 2px 8px; border-radius: 10px; background: #027aff; color: #fff; font: 500 11px/16px system-ui, sans-serif; white-space: nowrap; pointer-events: none; }
 .so-row.is-picked { box-shadow: inset 3px 0 0 #4894ff; background: #eef5ff; }
 /* Changes (changes-view.js): the section's count and Revert Section, hung under the card so the card keeps its measured box. */

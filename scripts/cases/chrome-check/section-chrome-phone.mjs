@@ -8,7 +8,8 @@
 // the focus back to the canvas. At 1024 (Desktop View, the card and the panel at their oracle places), with the panel opened
 // 49 under Edit Section, the lock and the grip stay clear of it. At 320 by 640 (scout 10) the width chip, inside the canvas,
 // never shows over an open Block Editor. Scout 11: with the note strip shown at 390 and 320 the top Add Section is whole below
-// it, and the phone card's Switch to Desktop View to add blocks shows Desktop View, or in a narrow window says how.
+// it, and the phone card's Switch to Desktop View to add blocks shows Desktop View, or in a narrow window says how. Scout 12:
+// at 720 by 450 and 390 by 844 Edit Section's sheet is at least 200 tall with 3 whole rows, its tabs kept at its top.
 import { BASE } from '../../lib/base.mjs';
 import { STUB_JS } from '../../lib/clip-guard.mjs';
 
@@ -210,6 +211,39 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
   add("scout11 section chrome 1440, Mobile View picked: a real press on it shows Desktop View with the section's Add Block open, the focus in its Search",
     evalJs(S, 'fe.bp') === 'desktop' && went.addBlock === 'e' && went.search, JSON.stringify(went));
   browser(S, 'press', 'Escape'); await pause(200);
+  // Scout 12 (main f5c043e9, slice 3; ours). At 720 by 450 (1440 at 200 % zoom) the card's foot sits low, and Edit Section
+  // opened as a 76 px sheet under it that showed only its tabs (36 after #2132's Switch button). Opened by a real press, the
+  // sheet is at least 200 tall inside the stage, with its tabs and at least 3 whole rows under them; scrolled to its foot,
+  // its tabs stay at its top and its last row shows whole under them. Where it starts over the card, the card's parts it
+  // covers hide, so no control shown is under it. At 390 by 844 the same holds, the sheet still under the card.
+  const SHEET = `(() => { const p = document.getElementById('section-panel'), st = document.getElementById('stage').getBoundingClientRect();
+    const box = (e) => { const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom].map((v) => Math.round(v * 10) / 10); };
+    if (p.hidden) return JSON.stringify({ open: false });
+    const P = box(p), t = p.querySelector('.sp-tabs'), T = t ? box(t) : null;
+    const rows = [...p.querySelectorAll('.sp-row')].filter((r) => r.getClientRects().length).map(box);
+    const whole = T ? rows.filter((r) => r[1] >= Math.max(P[1], T[3]) - 0.5 && r[3] <= Math.min(P[3], st.bottom) + 0.5).length : 0;
+    // The card's controls still shown (not hidden while the sheet is open) that the sheet covers: none.
+    const under = [...document.querySelectorAll('#section-chrome [data-sc-part="card"] [data-sc]')].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility === 'visible').filter((e) => {
+      const q = e.getBoundingClientRect(), hit = document.elementFromPoint((q.left + q.right) / 2, (q.top + q.bottom) / 2); return !hit || !e.contains(hit); }).map((e) => e.dataset.sc);
+    const last = [...p.querySelectorAll('.sp-body > *')].filter((e) => e.getClientRects().length).map(box).at(-1) || null;
+    return JSON.stringify({ open: true, sheet: p.classList.contains('is-sheet'), panel: P, stage: box(document.getElementById('stage')), tabs: T, whole, last, under,
+      scrolls: p.scrollHeight > p.clientHeight + 1 }); })()`;
+  for (const [w, h] of [[720, 450], [390, 844]]) {
+    await fresh(w, h);
+    await hover('r', 40);
+    browser(S, 'click', '#section-chrome [data-sc="edit"]'); await pause(600);
+    const a = evalJs(S, SHEET);
+    capture(`scout12-sheet-${w}x${h}`);
+    add(`scout12 section chrome ${w} by ${h}: Edit Section opens a sheet at least 200 tall inside the stage, its tabs and at least 3 whole rows shown, no card control shown under it`,
+      a.open && a.sheet && inside(a.panel, a.stage) && a.panel[3] - a.panel[1] >= 200 && !!a.tabs && a.tabs[1] >= a.panel[1] - 0.5 && a.whole >= 3 && !a.under.length, JSON.stringify(a));
+    evalJs(S, `(async () => { const p = document.getElementById('section-panel'); p.scrollTop = p.scrollHeight; await new Promise((r) => setTimeout(r, 200)); return 1; })()`);
+    const b = evalJs(S, SHEET);
+    capture(`scout12-sheet-foot-${w}x${h}`);
+    add(`scout12 section chrome ${w} by ${h}: with the sheet's rows scrolled to its foot, its tabs stay at its top and its last row shows whole under them`,
+      a.open && a.scrolls && b.open && !!b.tabs && Math.abs(b.tabs[1] - b.panel[1]) <= 1 && !!b.last && b.last[1] >= b.tabs[3] - 0.5 && b.last[3] <= Math.min(b.panel[3], b.stage[3]) + 0.5,
+      JSON.stringify({ was: a.scrolls, b }));
+    browser(S, 'press', 'Escape'); await pause(200);
+  }
   viewport(S, 1600, 1000);
   cleanStart(S, BASE);
   evalJs(S, `(() => { localStorage.clear(); sessionStorage.clear(); return 1; })()`);
