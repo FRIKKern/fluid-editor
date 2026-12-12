@@ -4,7 +4,7 @@
 // page and Export HTML run it as LIGHTBOX_SCRIPT, so it names nothing outside itself.
 // It is a modal dialog: the Close button takes the focus, Escape ends it, and the focus goes back
 // to the picture that opened it. Tab reaches the picture and Enter or Space opens it too. While it is
-// open, Tab and Shift+Tab stay on its buttons; the dialog is named by the picture's alt, else 'Image'.
+// open, Tab and Shift+Tab stay on its buttons, in the order they are drawn; the dialog is named by the picture's alt, else 'Image'.
 // With more than one Lightbox picture drawn on the page, Previous and Next sit beside Close, and the arrow
 // keys do the same: they show the page's other Lightbox pictures in page order, wrapping round, and
 // closing gives the focus to the picture last shown; Home and End show the first and the last. A counter under Close
@@ -108,7 +108,12 @@ export function bindLightbox(d, live = () => true) {
     if (box && plain && (e.key === 'Home' || e.key === 'End')) { e.preventDefault(); ends(box, e.key === 'End'); return; }
     if (box && e.key === 'Tab') {
       e.preventDefault();
-      const bs = [...box.querySelectorAll('button')], i = bs.indexOf(d.activeElement);
+      // In the order they are drawn: top to bottom, a row left to right (at 320 Previous and Next sit half-way down,
+      // site.css), the hidden ones left out.
+      const at = (b) => b.getBoundingClientRect?.() || { top: 0, left: 0 };
+      const bs = [...box.querySelectorAll('button')].filter((b) => !b.getClientRects || b.getClientRects().length)
+        .map((b) => [b, at(b)]).sort(([, p], [, q]) => (Math.abs(p.top - q.top) < 12 ? p.left - q.left : p.top - q.top)).map(([b]) => b);
+      const i = bs.indexOf(d.activeElement);
       (i < 0 ? box.querySelector('.sqs-lightbox-close') : bs[(i + (e.shiftKey ? -1 : 1) + bs.length) % bs.length]).focus();
       return;
     }

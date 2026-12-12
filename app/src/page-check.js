@@ -1,6 +1,7 @@
 // Check Page (ours, not read on the oracle): the developer menu's Check Page, or Cmd+Alt+K (Ctrl+Alt+K off a Mac), opens
 // a panel listing what a visitor with a screen reader or weak sight trips on: an Image with no picture (a blank box once
-// published), an Image with no alt text, a Button with no
+// published), a Video with no clip or an Embed with nothing in it (each a blank gap once published), a Code block still
+// saying its starter Hello, World!, a Map with no address (it shows a made-up town), an Image with no alt text, a Button with no
 // words or no address, a link in a Text with no words or no address, a heading level skipped (an H1 then an H3), more than
 // one H1, a link that leads nowhere (check-links.js: a #name not on the page, a site page that does not exist, a
 // malformed mailto: or tel:), a heavy picture, an overlong heading or an empty section (check-weight.js; an empty
@@ -17,6 +18,9 @@ import { pickedWidth } from './phone-width.js';
 import { anchorsOf, linkIssues, pageNames } from './check-links.js';
 import { blockWeight, emptySection, storedSize } from './check-weight.js';
 import { applyHeadingFixes, fixAllPlan } from './page-check-fix.js';
+import { embedPlayer } from './embed-players.js';
+import { CODE_STARTER } from './code-detect.js';
+import { hasPlace, placeOf } from './map-place.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const kind = (b) => (b.type ? b.type[0].toUpperCase() + b.type.slice(1) : 'Block');
@@ -71,6 +75,12 @@ export function pageIssues(model, words, { doc, win, blockEl, pages = pageNames(
       // A template's Image with no picture is a blank box on the published page; its row opens Add an Image.
       if (b.type === 'image' && (b.empty || !b.src)) row('Image with no picture', 'Content', '[data-image-act="replace"]');
       if (b.type === 'image' && needsAlt(b)) row('Picture without alt text', 'Content', 'input[data-content="alt"]');
+      // A Video with no clip and an Embed with no player and no code publish as a blank box (render.js); a new Code block's
+      // starter words and a Map with no place (its made-up town) publish as they are. Each row opens the field that fixes it.
+      if (b.type === 'video' && !b.html && !b.video?.src) row('Video with no clip', 'Content', '[data-video-act="add"]');
+      if (b.type === 'embed' && !b.html && !(b.embedAs !== 'code' && embedPlayer(b.embedUrl))) row('Embed with nothing in it', 'Content', b.embedAs === 'code' ? '[data-embed="data"]' : 'input[data-content="embedUrl"]');
+      if (b.type === 'code' && String(b.html ?? '').trim() === CODE_STARTER) row('Code block still says Hello, World!', 'Content', 'textarea[data-content="code"]');
+      if (b.type === 'map' && !hasPlace(placeOf(b))) row('Map with no address', 'Content', 'input[data-content="mapAddress"]');
       if (b.type === 'image' && !b.lightbox) linkRow(linkIssues(b.href, links));
       if (b.type === 'button') {
         if (!String(b.label || '').trim()) row('Button with no words', 'Content', 'input[data-content="label"]');

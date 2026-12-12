@@ -1249,7 +1249,15 @@ const sectionPick = [];
   sectionPick.push({ ok: !diffs.length, diffs, ...r });
   console.log('Pick several'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
 }
-const editor = { pass: n - bad - settings.pass, total: n - settings.total };
+// Scout 9's typed values and keys (lib/typed-values.mjs): Enter and Tab in Embed URL and Map Address, and Row Count's refusals
+// in words with the focus kept, at 1440 and 390. Counted with the editor's rows and stored under editor.typedValues.
+const typedValues = [];
+for (const r of await (await import('./lib/typed-values.mjs')).sectionRows({ S, evalJs, goto, viewport, pause, browser, cleanStart, BASE })) {
+  n++; if (!r.ok) bad++;
+  typedValues.push(r);
+  console.log(r.name.slice(0, 60).padEnd(60), r.ok ? 'match' : `DIFF ${r.detail}`);
+}
+const editor = { pass: n - bad - settings.pass, total: n - settings.total, typedValues };
 
 // P3 (CAP-P3PANELTOP2): type the heights in order, close, return to the section's top,
 // and open Edit Section again. Compare the reopened 476 px dialog top (and bottom) to

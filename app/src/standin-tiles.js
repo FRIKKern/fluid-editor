@@ -119,4 +119,7 @@ export const tileOf = (b) => (b.type === 'shape' && !b.standin && Object.hasOwn(
 // phone: the height the oracle's block draws on a phone, where it has one (render.js PHONE_HEIGHTS). published: page.html or
 // Export (render.js liveView off), where a Menu writes every menu. model: the page
 // the tile is on (a Page Link's words follow its language).
-export const tileHtml = (b, phone, published, model) => { const [cls, draw] = TILES[b.label]; return `<div class="sqs-block fe-drawn-tile ${cls}" data-block-type="1337" id="block-${esc(b.id)}"${phone ? ` style="--phone-h:${Number(phone)}px"` : ''}><div class="sqs-block-content">${draw(b, published, model)}</div></div>`; };
+// An Audio with no file publishes its block's box and nothing in it, as an empty Video does (scout 9: a greyed player that
+// played nothing still took a Tab stop named 'Audio'). The editor's canvas and Preview keep the player to fill in.
+const emptyAudio = (b, published) => published && b.label === 'Audio' && !(b.sp || {}).auSrc;
+export const tileHtml = (b, phone, published, model) => { const [cls, draw] = TILES[b.label]; return `<div class="sqs-block fe-drawn-tile ${cls}" data-block-type="1337" id="block-${esc(b.id)}"${phone ? ` style="--phone-h:${Number(phone)}px"` : ''}><div class="sqs-block-content">${emptyAudio(b, published) ? '' : draw(b, published, model)}</div></div>`; };

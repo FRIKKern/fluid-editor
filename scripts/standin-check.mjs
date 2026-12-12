@@ -7,7 +7,9 @@ import { near } from './lib/near.mjs';
 import { placeholderOk, placeholderRatio } from './lib/placeholder-contrast.mjs';
 import { menuParse, MENU_TEXT, tileHtml } from '../app/src/standin-tiles.js';
 import { imageShapesOf } from '../app/src/image-shapes.js';
-const CASES = 262; // the rows standin-check runs: scripts/lib/cases-count.mjs
+import { emptyAudioRows } from './lib/scout9-visitors.mjs';
+import { audioFitRows } from './lib/scout9-audio-rows.mjs';
+const CASES = 266; // the rows standin-check runs: scripts/lib/cases-count.mjs
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/STANDINS.json', import.meta.url)));
@@ -1420,6 +1422,10 @@ const asVisitor = (js) => JSON.parse(cdp(S, { op: 'eval', gesture: true, js }));
     && first.b && first.b.on === 'a,b' && first.b.count === '2 of 2 done'
     && again.on === 'a,b' && again.count === '2 of 2 done' && !again.html.count, JSON.stringify({ first, again }));
 }
+// Scout 9: an Audio with no file publishes no player and no Tab stop, at 1440 and 390 (scripts/lib/scout9-visitors.mjs).
+await emptyAudioRows({ S, add });
+// A published 6-column Audio fits its block at 1440, 390 and 320 (scout 9, slice 3; scripts/lib/scout9-audio-rows.mjs).
+await audioFitRows({ S, evalJs, goto, viewport, pause, add, BASE });
 writeFileSync(new URL('../parity/standin-check.json', import.meta.url), `${JSON.stringify({ check: 'content that follows the width', pass, total, results }, null, 1)}\n`);
 console.log(`Stand-ins: ${pass} of ${total} checks match`);
 process.exit(total && pass === total ? 0 : 1);

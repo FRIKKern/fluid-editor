@@ -68,7 +68,21 @@ import { footerEditing, FOOTER_ACTS, isFooterSection, sectionEditable, drawFoote
 import { bindFooterSections, footerSectionAct } from './footer-sections.js';
 import { animatedBlocks } from './section-anims.js';
 import { sectionChromeHtml, EMPTY_PAGE_HTML, sectionChromeLayout, chromeInside, sectionSheetTop, sectionPanelTop, sectionPanelHtml, sectionPanelScrolled, sectionPanelReopenScrolls, PANEL_BAND_CLOSES_AT, layoutsOpenTop, sectionActValue, wireRowFit } from './section-chrome.js';
-const showActValue = (input, s) => { const v = input.type === 'text' && sectionActValue(s, input.dataset.act); if (typeof v === 'string') input.value = v; };
+const showActValue = (input, s) => { const v = input.dataset.act === 'rows' ? String(s.rows[bp]) : input.type === 'text' && sectionActValue(s, input.dataset.act); if (typeof v === 'string') input.value = v; };
+// A typed number (ours, scout 9): a comma is a decimal point, as a Norwegian or German author types it ("1,5" is 1.5), except
+// before exactly three digits, where it marks thousands ("1,200" is 1200), as the editor's other number boxes read it.
+const typedNumber = (v) => parseFloat(String(v).trim().replace(/,(?=\d{3}(?!\d))/g, '').replace(',', '.'));
+// Words under a typed box that was held to its range or refused (ours, scout 9), in the editor's field-error style
+// (.bp-au-err, as Audio's and Edit Image's errors): "Page Width is at most 3000 px; set to 3000." The panel's next drawing
+// takes them away. The line sits in the flow under the box's row, so it covers nothing.
+function sayUnder(box, text) {
+  const row = box?.isConnected && (box.closest('.sp-row, .ss-slide') || box);
+  if (!row) return;
+  if (row.nextElementSibling?.classList.contains('typed-say')) row.nextElementSibling.remove();
+  const id = `fe-typed-say-${box.dataset.act || box.dataset.ssSet || 'box'}`.replace(/[^\w-]/g, '-');
+  row.insertAdjacentHTML('afterend', `<p class="bp-au-err typed-say" id="${id}" role="alert">${escapeHtml(text)}</p>`);
+  box.setAttribute('aria-describedby', id);
+}
 import { sectionFolds } from './section-fold.js';
 import { stepSections, placeWords, viewSection } from './step-where.js';
 import { sectionMix, applyLayout, fitLayout, layoutsPanelHtml, layoutHeld, layoutsPickTop, sectionLook, layoutTheme, layoutShown, restep, words as blockWords } from './section-layouts.js';
@@ -4791,8 +4805,27 @@ blockPanel.addEventListener('change', (e) => {
   const zf = e.target.closest('[data-map-zoomfield]');
   if (zf) { if (zf.value !== zoomShown()) commitZoomText(zf.value); return; }
   const c = e.target.closest('input[data-content^="map"], input[data-content="formName"], input[data-content="button"], select[data-content="sendTo"], input[data-content="sendAddress"], input[data-content="sendEmail"]');
-  if (c) { const k = c.dataset.content, v = c.value; c.blur(); setMap((b) => { if (v) b[k] = v; else delete b[k]; }, `${k} changed`); }
+  if (c) { const k = c.dataset.content, v = c.value; keepContentFocus(c, () => setMap((b) => { if (v) b[k] = v; else delete b[k]; }, `${k} changed`)); }
 });
+// A content field whose change draws the panel again (Map's and Form's fields, Embed URL; ours, scout 9): Enter keeps the
+// focus in the field, and a Tab goes on to the control it was going to in the panel drawn again, not to <body>.
+// Edit Section's typed boxes the same (keepFocus).
+let tabOut = null;
+document.addEventListener('keydown', (e) => { if (e.key !== 'Tab') return; tabOut = { el: e.target, back: e.shiftKey }; setTimeout(() => { tabOut = null; }); }, true);
+const TABBABLE = 'a[href], button, input, select, textarea, [tabindex]';
+const keepContentFocus = (c, redraw) => keepFocus(c, blockPanel, `[data-content="${c.dataset.content}"]`, redraw);
+function keepFocus(c, panel, q, redraw) {
+  const held = document.activeElement === c, tab = tabOut?.el === c ? tabOut : null;
+  redraw();
+  const f = panel.querySelector(q);
+  if (!f || f === c || (!held && !tab)) return; // not drawn again, or the focus went elsewhere by a press
+  if (!tab) { caretAtEnd(f); return; }
+  const list = [...panel.querySelectorAll(TABBABLE)].filter((x) => x.tabIndex >= 0 && !x.disabled && x.getClientRects().length);
+  const to = list[list.indexOf(f) + (tab.back ? -1 : 1)];
+  if (!to) return; // past the panel's last control: the browser's own Tab goes on
+  to.focus();
+  setTimeout(() => { if (document.activeElement === document.body) to.focus(); });
+}
 let socConfirmRow = null;
 function showSocialConfirm(n) {
   styleConfirmKind = null;
@@ -5923,12 +5956,15 @@ blockPanel.addEventListener('change', (e) => {
   }
   if (c.dataset.content === 'showSource') { if (c.checked) b.showSource = true; else delete b.showSource; }
   // No lookup service: a YouTube or Vimeo link plays in its own player, any other ends in the error.
-  if (c.dataset.content === 'embedUrl') { c.blur(); if (c.value) { b.embedUrl = c.value; if (embedPlayer(c.value)) delete b.embedInvalid; else b.embedInvalid = true; } else { delete b.embedUrl; delete b.embedInvalid; } }
+  if (c.dataset.content === 'embedUrl') { if (c.value) { b.embedUrl = c.value; if (embedPlayer(c.value)) delete b.embedInvalid; else b.embedInvalid = true; } else { delete b.embedUrl; delete b.embedInvalid; } }
   if (c.dataset.content === 'description') { if (c.value) b.description = c.value; else delete b.description; }
-  renderSectionDom(sel.sid);
-  if (b.type === 'code') fitRows(b, was); // read in the Code Editor view, inferred for the panel's own controls
-  commit(before, `${c.dataset.content} changed on ${b.id}`);
-  renderBlockPanel();
+  const draw = () => {
+    renderSectionDom(sel.sid);
+    if (b.type === 'code') fitRows(b, was); // read in the Code Editor view, inferred for the panel's own controls
+    commit(before, `${c.dataset.content} changed on ${b.id}`);
+    renderBlockPanel();
+  };
+  if (c.dataset.content === 'embedUrl' || c.dataset.content === 'description') keepContentFocus(c, draw); else draw();
   if (c.dataset.content === 'codeMode') showCodeMode(c.value, b); // the Mode list keeps the focus, so the panel doesn't redraw round it
 });
 // A Line's Style and Ends (line-style.js): each pick one undo step, drawn on the canvas at once.
@@ -8833,10 +8869,20 @@ function settleHeight(shown) {
   if (Number.isNaN(parseInt(shown, 10)) && sectionPanel.querySelector('.sp-custom-height')) showHeight(NaN);
 }
 
+// A typed box (text or number) keeps the focus through the panel's redraw, or a Tab goes on to the next control, and says
+// in words when its value was refused or held to its range (ours, scout 9's slice 8).
 function onSectionChange(e) {
   const input = e.target.closest('input[data-act]');
   if (!input || !secSid()) return;
+  if (input.type !== 'text' && input.type !== 'number') { sectionChange(input); return; }
+  const q = `input[data-act="${input.dataset.act}"][type="${input.type}"]`;
+  let say = '';
+  keepFocus(input, sectionPanel, q, () => { say = sectionChange(input) || ''; });
+  if (say) sayUnder(sectionPanel.querySelector(q), say);
+}
+function sectionChange(input) {
   const before = JSON.stringify(model);
+  let said = ''; // the words under a typed box (Row Count)
   const s = S(secSid());
   const act = input.dataset.act;
   if (act === 'artRange' || act === 'artCheck') {
@@ -8867,21 +8913,28 @@ function onSectionChange(e) {
     if (input.type === 'range') updateUi(); // the slider's let go: its steps are in, the panel and Save follow
     return;
   } else {
-    const v = Math.round(input.type === 'text' ? parseFloat(input.value) : Number(input.value));
-    if (!Number.isFinite(v)) { showActValue(input, s); return; }
+    const comma = input.type === 'number' && !!input.dataset.comma; // see the beforeinput below
+    delete input.dataset.comma;
+    const v = comma ? NaN : Math.round(input.type === 'text' ? typedNumber(input.value) : input.value === '' ? NaN : Number(input.value)); // '': a number box's bad input
+    const rowsWas = s.rows[bp], least = Number(input.min);
+    if (!Number.isFinite(v)) { showActValue(input, s); return act !== 'rows' ? '' : comma ? `Row Count takes a whole number, with no comma; it stays ${rowsWas}.` : `Row Count takes a whole number from ${least} to 10000; it stays ${rowsWas}.`; }
     if (act === 'dividerWidth') { s.dividerWidth = Math.min(150, Math.max(1, v)); if (s.dividerWidth === 100) delete s.dividerWidth; }
     if (act === 'dividerHeight') { s.dividerHeight = Math.min(150, Math.max(1, v)); if (s.dividerHeight === 6) delete s.dividerHeight; }
     if (act === 'dividerThickness') s.dividerThickness = Math.min(50, Math.max(1, v));
     if (act === 'dividerAlign') { s.dividerAlign = Math.min(1000, Math.max(-1000, v)); if (!s.dividerAlign) delete s.dividerAlign; }
     if (act === 'bgFilterStrength') s.bgFilterStrength = Math.min(100, Math.max(0, v));
     if (act === 'bgOverlayOpacity') writeOverlayOpacity(s, v);
-    if (act === 'rows') s.rows[bp] = Math.min(10000, Math.max(Number(input.min), v));
+    if (act === 'rows') {
+      s.rows[bp] = Math.min(10000, Math.max(least, v));
+      if (v !== s.rows[bp]) said = `Row Count is ${v > 10000 ? 'at most' : 'at least'} ${s.rows[bp]}; ${s.rows[bp] === rowsWas ? 'it stays' : 'set to'} ${s.rows[bp]}.`;
+    }
     if (act === 'gap' && Math.min(50, Math.max(0, v)) !== s.gap) { s.rowGap = s.rowGap ?? s.gap; s.gap = Math.min(50, Math.max(0, v)); }
     if (act === 'rowGap' && Math.min(50, Math.max(0, v)) !== (s.rowGap ?? s.gap)) s.rowGap = Math.min(50, Math.max(0, v));
   }
-  if (JSON.stringify(model) === before) { showActValue(input, s); return; } // refused or no change: the box shows the section's value
+  if (JSON.stringify(model) === before) { showActValue(input, s); return said; } // refused or no change: the box shows the section's value
   renderSectionDom(s.id);
   commit(before, `Section ${s.id} ${act} set to ${input.type === 'checkbox' ? input.checked : input.value}`);
+  return said;
 }
 
 // ---------- section chrome (U9, U10) ----------
@@ -8964,6 +9017,10 @@ tabArrows(sectionPanel, '[data-sact="tab"]');
 choiceArrows(sectionPanel); // Background type, Gradient type and Pattern: one Tab stop each, moved by the arrows (stroke-keys.js)
 watchSectionEscape(sectionPanel, () => editSid);
 sectionPanel.addEventListener('change', onSectionChange);
+// A number box (Row Count) reads a typed comma by the browser's language, and its value can't say which: "1,5" is 15 in an
+// English Chrome and 1.5 in a Norwegian one. So a comma typed since the box took the focus refuses the value, in words.
+sectionPanel.addEventListener('beforeinput', (e) => { if (e.target.matches?.('input[type="number"][data-act]') && e.data?.includes(',')) e.target.dataset.comma = '1'; }, true);
+sectionPanel.addEventListener('focusin', (e) => { if (e.target.dataset?.comma) delete e.target.dataset.comma; });
 wireRowFit(sectionPanel);
 // A row of the Design tab's Animations group (section-anims.js) closes Edit Section, picks its block and opens the block's
 // Edit panel on the Animation tab, as a Layers row picks its block.
@@ -10564,10 +10621,19 @@ siteStyles.addEventListener('change', (e) => {
   }
   const set1 = e.target.closest('input[data-ss-set]');
   if (set1) {
-    let raw = set1.type === 'radio' ? set1.dataset.v : set1.type === 'text' ? parseFloat(set1.value) : Number(set1.value);
-    if (typeof raw === 'number' && !Number.isFinite(raw)) { renderSsPanel(); return; }
-    if (set1.type === 'text') { const r = set1.parentElement.querySelector('input[type="range"]'); raw = Math.min(Number(r.max), Math.max(Number(r.min), raw)); }
-    setSsValue(set1.dataset.ssSet, raw);
+    // A typed value says what became of it (ours, scout 9's slice 12): "Page Width is at most 3000 px; set to 3000.", or,
+    // for no number, the range and the value kept. A comma is a decimal point (typedNumber).
+    const path = set1.dataset.ssSet, r = set1.type === 'text' ? set1.parentElement.querySelector('input[type="range"]') : null, held = document.activeElement === set1;
+    let raw = set1.type === 'radio' ? set1.dataset.v : set1.type === 'text' ? typedNumber(set1.value) : Number(set1.value), say = '';
+    const name = r?.getAttribute('aria-label')?.replace(/\s*\(.*\)$/, ''), unit = r?.dataset.unit ? ` ${r.dataset.unit}` : '', lo = Number(r?.min), hi = Number(r?.max);
+    if (typeof raw === 'number' && !Number.isFinite(raw)) { if (r) say = `${name} takes a number from ${lo} to ${hi}${unit}; it stays ${r.value}.`; renderSsPanel(); }
+    else {
+      if (r) { const to = Math.min(hi, Math.max(lo, raw)); if (to !== raw) say = `${name} is at ${raw > hi ? 'most' : 'least'} ${to}${unit}; set to ${to}.`; raw = to; }
+      setSsValue(path, raw);
+    }
+    const box = siteStyles.querySelector(`.ss-slide > input[type="text"][data-ss-set="${path}"]`);
+    if (held && box && document.activeElement !== box && (document.activeElement === document.body || !document.activeElement?.isConnected)) caretAtEnd(box);
+    if (say) sayUnder(box, say);
     return;
   }
   if (!e.target.matches('.ss-base-in')) return;

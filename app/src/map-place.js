@@ -32,7 +32,7 @@ export const placeOf = (b) => {
   const f = (k) => String(b[k] ?? '').trim();
   return { name: f('mapName'), lines: [f('mapAddress'), f('mapCity'), f('mapCountry')].filter(Boolean) };
 };
-const hasPlace = (p) => !!(p.name || p.lines.length);
+export const hasPlace = (p) => !!(p.name || p.lines.length);
 const destination = (p) => encodeURIComponent([p.name, ...p.lines].filter(Boolean).join(', '));
 
 // The panel's 'City, State, Zip Code' row split at commas: the first piece the city, a last piece holding a digit the
