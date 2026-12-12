@@ -7,7 +7,8 @@
 // Alt+Shift+E on the blank section focuses Edit Section, Tab goes round every control shown, each reachable, and Escape gives
 // the focus back to the canvas. At 1024 (Desktop View, the card and the panel at their oracle places), with the panel opened
 // 49 under Edit Section, the lock and the grip stay clear of it. At 320 by 640 (scout 10) the width chip, inside the canvas,
-// never shows over an open Block Editor.
+// never shows over an open Block Editor. Scout 11: with the note strip shown at 390 and 320 the top Add Section is whole below
+// it, and the phone card's Switch to Desktop View to add blocks shows Desktop View, or in a narrow window says how.
 import { BASE } from '../../lib/base.mjs';
 import { STUB_JS } from '../../lib/clip-guard.mjs';
 
@@ -167,6 +168,48 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
         pasted: { sid: pasted.sid, focus: pasted.focus, order: pasted.order }, copy }));
     capture(`section-clipboard-pasted-${w}`);
   }
+  // Scout 11 (main 58ce356a, slices 13 and 9; ours). At 390 by 844 and 320 by 640 the window is too narrow for Desktop View,
+  // so the note strip shows over the canvas (view-fit.js, z 15). A section's top at the canvas top: its top Add Section was
+  // half under the strip; now it is whole below it, neither over the other, no control meets another, and a press at its centre
+  // reaches it. The phone card offers Switch to Desktop View to add blocks (the oracle's phone view has no Add Block,
+  // CAP-T14PLACE.json): at least 32 by 32 and reachable; a real press keeps Mobile View, opens nothing, the strip says how to get
+  // Desktop View, and the focus stays on it. At 1440 with Mobile View picked, a real press on it shows Desktop View with the
+  // section's Add Block open, the focus in its Search.
+  const STRIP = `(() => { const n = document.getElementById('view-fit-note'), q = n && !n.hidden ? n.getBoundingClientRect() : null, m = document.getElementById('add-block-menu');
+    return JSON.stringify({ strip: q ? [q.left, q.top, q.right, q.bottom].map((v) => Math.round(v * 10) / 10) : null, words: q ? n.textContent : null, addBlock: m.hidden ? null : m.dataset.sid,
+      search: !m.hidden && m.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' }); })()`;
+  const HOW = /^Mobile View\. To add blocks, zoom out or widen the window to at least \d+ px\.$/;
+  for (const [w, h] of [[390, 844], [320, 640]]) {
+    await fresh(w, h);
+    for (const [sid, what] of [['r', 'a section with blocks'], ['e', 'a blank section']]) {
+      const r = await hover(sid, 0), n = evalJs(S, STRIP);
+      const top = r.controls.find((x) => x.name === 'add-section-above');
+      const c = r.controls, pairs = c.flatMap((a, i) => c.slice(i + 1).filter((b) => meet(a.box, b.box)).map((b) => `${a.name}/${b.name}`));
+      capture(`scout11-add-top-${w}-${sid}`);
+      add(`scout11 section chrome ${w}, ${what}, its top at the canvas top: the top Add Section is whole below the note strip, neither over the other, a press at its centre reaches it`,
+        r.bp === 'mobile' && !!n.strip && !!top && top.box[1] >= n.strip[3] - 0.5 && !meet(top.box, n.strip) && top.hit, JSON.stringify({ strip: n.strip, top }));
+      add(`scout11 section chrome ${w}, ${what}, its top at the canvas top: no control meets another`, c.length > 0 && !pairs.length, JSON.stringify({ pairs }));
+      const desk = c.find((x) => x.name === 'desktop');
+      add(`scout11 section chrome ${w}, ${what}: the card offers Switch to Desktop View to add blocks, at least 32 by 32, a press at its centre reaches it`,
+        !!desk && big(desk) && desk.hit && !desk.off, JSON.stringify(desk || null));
+    }
+    browser(S, 'click', '#section-chrome [data-sc="desktop"]'); await pause(400);
+    const told = evalJs(S, READ), says = evalJs(S, STRIP);
+    capture(`scout11-desk-told-${w}`);
+    add(`scout11 section chrome ${w}: a real press on Switch to Desktop View to add blocks keeps Mobile View, opens nothing, the strip says how to get Desktop View, the focus stays on it`,
+      told.bp === 'mobile' && !says.addBlock && HOW.test(says.words || '') && told.focus === 'desktop', JSON.stringify({ bp: told.bp, focus: told.focus, says }));
+  }
+  await fresh(1440, 900);
+  browser(S, 'click', '#bp-mobile'); await pause(500);
+  const picked = await hover('e', 60);
+  add('scout11 section chrome 1440, Mobile View picked: the card offers Switch to Desktop View to add blocks, a press at its centre reaches it',
+    picked.bp === 'mobile' && picked.controls.some((x) => x.name === 'desktop' && x.hit && big(x)), JSON.stringify(picked.controls));
+  browser(S, 'click', '#section-chrome [data-sc="desktop"]'); await pause(700);
+  const went = evalJs(S, STRIP);
+  capture('scout11-desk-1440');
+  add("scout11 section chrome 1440, Mobile View picked: a real press on it shows Desktop View with the section's Add Block open, the focus in its Search",
+    evalJs(S, 'fe.bp') === 'desktop' && went.addBlock === 'e' && went.search, JSON.stringify(went));
+  browser(S, 'press', 'Escape'); await pause(200);
   viewport(S, 1600, 1000);
   cleanStart(S, BASE);
   evalJs(S, `(() => { localStorage.clear(); sessionStorage.clear(); return 1; })()`);

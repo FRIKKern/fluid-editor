@@ -1,12 +1,15 @@
-// A blank section in a phone-width window (scout on main 87d5561d, slice 1; phone-empty.js, view-fit.js). Under 768 px the
-// editor can't show Desktop View, so the Mobile view's note gave a dead Switch to Desktop, and a window narrowed from Desktop
-// View kept the desktop panel (blank-hint.js) under the note. At 390 by 844 and 375 by 667, the page opened at 1440 and the
-// window narrowed: the blank section shows one card, which says blocks are added in Desktop view and that it needs a wider
-// window, its one button Pick a Layout; no Switch to Desktop, and each button shown is what a press at its centre reaches.
-// A real press on Pick a Layout opens Add a Section inside the window (a sheet over it at this width); a layout picked takes the section's place, with blocks
-// and no note. By the keyboard, Tab from the section's block above reaches Pick a Layout with a visible ring, and Enter opens
-// Add a Section. At 1440 the blank section shows the desktop panel's three buttons and no note, and Mobile View picked there
-// still offers Switch to Desktop. Each shown button's words read 4.5:1 or more on its fill (WCAG 1.4.3; scout 6, slice 1).
+// A blank section in a phone-width window (scout on main 87d5561d, slice 1; scout 11 on main 58ce356a, slice 9; phone-empty.js,
+// view-fit.js). Under 768 px the editor can't show Desktop View; the Mobile view has no Add Block (the oracle's phone view has
+// none, CAP-T14PLACE.json), so a blank page was a dead end: its card offered Pick a Layout only. Now (ours) at 390 by 844,
+// 375 by 667 and 720 by 450 (a 1440 window at 200 % zoom), the page opened at 1440 and the window narrowed: the blank section
+// shows one card, which says blocks are added in Desktop view and how to get it (zoom out or a wider window, the width named),
+// its one button Switch to Desktop View to add blocks, and each button shown is what a press at its centre reaches. A real
+// press on it keeps Mobile View, opens nothing, says the same how in the note strip and leaves the focus on the button. By the
+// keyboard, Tab from the section's block above reaches it with a visible ring, and Enter does the same. At 720 by 450, the
+// window widened again (zoomed out), Desktop View comes back on its own, with the blank section's Add Block. At 1440 the blank
+// section shows the desktop panel's three buttons and no note, and Mobile View picked there offers Switch to Desktop View to
+// add blocks: a real press shows Desktop View with the section's Add Block open, the focus in its Search, and Text typed and
+// Enter add a block there. Each shown button's words read 4.5:1 or more on its fill (WCAG 1.4.3; scout 6, slice 1).
 import { BASE } from '../../lib/base.mjs';
 import { placeholderRatio } from '../../lib/placeholder-contrast.mjs';
 
@@ -33,7 +36,12 @@ const COLOURS = `(() => { const sec = document.getElementById('site-frame').cont
 const readable = (list) => list.length > 0 && list.every((b) => placeholderRatio(b.color, b.bg) >= 4.5);
 const ratios = (list) => JSON.stringify(list.map((b) => ({ ...b, ratio: placeholderRatio(b.color, b.bg) })));
 const inside = (a, b) => !!a && !!b && a[0] >= b[0] - 0.5 && a[2] <= b[2] + 0.5 && a[1] >= b[1] - 0.5 && a[3] <= b[3] + 0.5;
-const WORDS = 'Blocks are added in Desktop view, which needs a wider window';
+const LABEL = 'Switch to Desktop View to add blocks';
+const HOW = /^To add blocks, zoom out or widen the window to at least \d+ px\.$/;
+// The note strip over the canvas (view-fit.js), and where the focus is: the note's button in the frame, or another.
+const STRIP = `(() => { const n = document.getElementById('view-fit-note'), f = document.getElementById('site-frame'), a = f.contentDocument.activeElement;
+  return JSON.stringify({ bp: fe.bp, strip: n && !n.hidden ? n.textContent : null, focus: document.activeElement === f && a?.matches('.fe-phone-empty-btn') ? a.textContent : document.activeElement === f ? a?.className || a?.tagName : document.activeElement?.id || document.activeElement?.tagName,
+    addBlock: !document.getElementById('add-block-menu').hidden }); })()`;
 
 export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browser, cleanStart, add }) => {
   const fresh = async (w, h) => {
@@ -54,30 +62,44 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
   add('phone empty 1440: the desktop panel\'s three buttons read 4.5:1 or more, words on fill (WCAG 1.4.3)', deskColours.length === 3 && readable(deskColours), ratios(deskColours));
   browser(S, 'click', '#bp-mobile'); await pause(500);
   const picked = evalJs(S, READ);
-  add('phone empty 1440: Mobile View picked, the blank section still offers Switch to Desktop, the desktop panel gone',
-    picked.bp === 'mobile' && picked.note === 'Blocks are added in Desktop view' && picked.panel === 0 && JSON.stringify(picked.buttons.map((b) => b.act)) === '["desktop"]', JSON.stringify(picked));
-  for (const [w, h] of [[390, 844], [375, 667]]) {
+  add('phone empty 1440: Mobile View picked, the blank section offers Switch to Desktop View to add blocks, the desktop panel gone',
+    picked.bp === 'mobile' && picked.note === 'Blocks are added in Desktop view' && picked.panel === 0 && JSON.stringify(picked.buttons.map((b) => b.act)) === '["desktop"]' && picked.buttons[0].label === LABEL && picked.buttons[0].hit, JSON.stringify(picked));
+  // Mobile View picked at 1440: a real press on Switch to Desktop View to add blocks shows Desktop View with the section's Add
+  // Block open, the focus in its Search; Text typed and Enter add a block to the blank section.
+  await press(picked.buttons[0]?.box || [0, 0, 0, 0]);
+  const switched = evalJs(S, `(() => { const m = document.getElementById('add-block-menu'), a = document.activeElement;
+    return JSON.stringify({ bp: fe.bp, open: !m.hidden && m.dataset.sid === 'e', search: m.contains(a) && a.tagName === 'INPUT' }); })()`);
+  add('phone empty 1440: Mobile View picked, a real press on Switch to Desktop View to add blocks shows Desktop View with the section\'s Add Block, the focus in its Search',
+    switched.bp === 'desktop' && switched.open && switched.search, JSON.stringify(switched));
+  for (const ch of 'text') browser(S, 'press', ch);
+  await pause(300); browser(S, 'press', 'Enter'); await pause(600);
+  const typed = evalJs(S, READ);
+  add('phone empty 1440: then Text and Enter add a block to the blank section', typed.counts[typed.ids.indexOf('e')] === 1, JSON.stringify({ ids: typed.ids, counts: typed.counts }));
+  for (const [w, h] of [[390, 844], [375, 667], [720, 450]]) {
     // Opened at 1440, then the window narrowed: the editor shows Mobile View on its own (view-fit.js).
     await fresh(1440, 900);
     viewport(S, w, h); await pause(900);
     const r = evalJs(S, READ);
-    add(`phone empty ${w}: a window narrowed to ${w} by ${h} shows Mobile View, the blank section one card that says why, no desktop panel under it`,
-      r.bp === 'mobile' && r.notes === 1 && r.panel === 0 && r.note === WORDS, JSON.stringify(r));
-    add(`phone empty ${w}: its one button is Pick a Layout, no Switch to Desktop, a press at its centre reaches it`,
-      JSON.stringify(r.buttons.map((b) => b.act)) === '["layout"]' && r.buttons[0].label === 'Pick a Layout' && r.buttons.every((b) => b.hit), JSON.stringify(r.buttons));
+    const how = (r.note || '').replace('Blocks are added in Desktop view. ', '');
+    add(`phone empty ${w}: a window narrowed to ${w} by ${h} shows Mobile View, the blank section one card that says how to get Desktop View, no desktop panel under it`,
+      r.bp === 'mobile' && r.notes === 1 && r.panel === 0 && r.note?.startsWith('Blocks are added in Desktop view. ') && HOW.test(how), JSON.stringify(r));
+    add(`phone empty ${w}: its one button is Switch to Desktop View to add blocks, a press at its centre reaches it`,
+      JSON.stringify(r.buttons.map((b) => b.act)) === '["desktop"]' && r.buttons[0].label === LABEL && r.buttons.every((b) => b.hit), JSON.stringify(r.buttons));
     const noteColours = evalJs(S, COLOURS);
-    add(`phone empty ${w}: Pick a Layout reads 4.5:1 or more, words on fill (WCAG 1.4.3)`, noteColours.length === 1 && readable(noteColours), ratios(noteColours));
-    // A real press on Pick a Layout: Add a Section inside the stage; the first layout picked takes the section's place.
+    add(`phone empty ${w}: Switch to Desktop View to add blocks reads 4.5:1 or more, words on fill (WCAG 1.4.3)`, noteColours.length === 1 && readable(noteColours), ratios(noteColours));
+    // A real press: the view stays, nothing opens, the strip says how, the focus stays on the button.
     await press(r.buttons[0]?.box || [0, 0, 0, 0]);
-    const open = evalJs(S, READ);
-    add(`phone empty ${w}: a real press on Pick a Layout opens Add a Section inside the window, the view still Mobile View`,
-      open.bp === 'mobile' && !!open.addSection && inside(open.addSection, open.win), JSON.stringify({ bp: open.bp, addSection: open.addSection, win: open.win }));
-    evalJs(S, `(() => { const p = document.getElementById('add-section-panel'); p.querySelector('[data-as-template]')?.click(); return 1; })()`); await pause(700);
-    const after = evalJs(S, READ);
-    const notes = evalJs(S, `(() => [...document.getElementById('site-frame').contentDocument.querySelectorAll('.fe-phone-empty, .blank-hint')].filter((e) => e.getClientRects().length).length)()`);
-    add(`phone empty ${w}: a layout picked takes the blank section's place, with blocks, and no note is left`,
-      !after.sec && !after.addSection && after.ids.length === 3 && after.ids[0] === 's' && after.ids[2] === 't' && after.counts[1] > 0 && notes === 0, JSON.stringify({ after, notes }));
-    // By the keyboard: a fresh blank section; Tab from the block above reaches Pick a Layout, its ring shown; Enter opens Add a Section.
+    const told = evalJs(S, STRIP);
+    add(`phone empty ${w}: a real press on it keeps Mobile View, the note strip says how to get Desktop View, the focus stays on the button`,
+      told.bp === 'mobile' && !told.addBlock && told.strip?.startsWith('Mobile View. ') && HOW.test(told.strip.slice(13)) && told.focus === LABEL, JSON.stringify(told));
+    if (w === 720) {
+      // Zoomed out again (the window back to 1440 wide): Desktop View comes back on its own, the blank section's Add Block shown.
+      viewport(S, 1440, 900); await pause(900);
+      const wide = evalJs(S, READ);
+      add('phone empty 720: zoomed out to 1440 wide again, Desktop View comes back on its own with the blank section\'s Add Block',
+        wide.bp === 'desktop' && wide.notes === 0 && wide.buttons.some((b) => b.label === 'Add Block' && b.hit), JSON.stringify(wide));
+    }
+    // By the keyboard: a fresh blank section; Tab from the block above reaches the button, its ring shown; Enter says how.
     await fresh(w, h);
     const keyed = evalJs(S, `(async () => { const sleep = (x) => new Promise((r) => setTimeout(r, x)); const f = document.getElementById('site-frame'), d = f.contentDocument;
       d.querySelector('section[data-section-id="e"]').scrollIntoView({ block: 'center' }); await sleep(200);
@@ -89,11 +111,11 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
         return JSON.stringify({ btn: document.activeElement?.id === 'site-frame' && !!a?.matches('.fe-phone-empty-btn') ? a.textContent : null, ring: !!a?.matches(':focus-visible') && cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 2,
           where: document.activeElement === document.getElementById('site-frame') ? a?.className || a?.tagName : document.activeElement?.id || document.activeElement?.tagName }); })()`);
     }
-    add(`phone empty ${w}: Tab from the block above reaches Pick a Layout, with a visible ring`, keyed === 'a' && at?.btn === 'Pick a Layout' && at.ring, JSON.stringify({ keyed, at }));
+    add(`phone empty ${w}: Tab from the block above reaches Switch to Desktop View to add blocks, with a visible ring`, keyed === 'a' && at?.btn === LABEL && at.ring, JSON.stringify({ keyed, at }));
     browser(S, 'press', 'Enter'); await pause(600);
-    const entered = evalJs(S, READ);
-    add(`phone empty ${w}: Enter on it opens Add a Section inside the window`, !!entered.addSection && inside(entered.addSection, entered.win), JSON.stringify({ addSection: entered.addSection, win: entered.win }));
-    browser(S, 'press', 'Escape'); await pause(300);
+    const entered = evalJs(S, STRIP);
+    add(`phone empty ${w}: Enter on it keeps Mobile View, the strip says how, the focus stays on the button`,
+      entered.bp === 'mobile' && !entered.addBlock && HOW.test((entered.strip || '').slice(13)) && entered.focus === LABEL, JSON.stringify(entered));
   }
   viewport(S, 1600, 1000);
   cleanStart(S, BASE);

@@ -1,15 +1,17 @@
-// A section with nothing to show on a phone (ours, not read on the oracle): the Mobile view has no Add Block, and a block
-// hidden on mobile leaves no trace, so such a section would be a blank band. In the Mobile view it gets a small note in its
-// middle, drawn after EMPTY_PAGE_HTML's look (editor-frame.css):
-//   no blocks                     'Blocks are added in Desktop view' and Switch to Desktop, which changes the view and
-//                                 opens that section's Add Block
-//   no blocks, Desktop View shut  the window is too narrow for Desktop View (view-fit.js), so no Switch to Desktop: 'Blocks
-//                                 are added in Desktop view, which needs a wider window' and Pick a Layout, which works here
-//                                 (Add a Section for the section's place, as blank-hint.js's); a section that cannot be
-//                                 edited gets the words alone
+// A section with nothing to show on a phone (ours, not read on the oracle): the Mobile view has no Add Block (the oracle's
+// phone view has none, CAP-T14PLACE.json), and a block hidden on mobile leaves no trace, so such a section would be a blank
+// band. In the Mobile view it gets a small note in its middle, drawn after EMPTY_PAGE_HTML's look (editor-frame.css):
+//   no blocks                     'Blocks are added in Desktop view' and Switch to Desktop View to add blocks, which changes
+//                                 the view and opens that section's Add Block
+//   no blocks, Desktop View shut  the window is too narrow for Desktop View (view-fit.js; a 1440 window at 200 % zoom is 720
+//                                 wide): the words say how to get it, and the same button, pressed, keeps the view and says
+//                                 it again in the note strip, so a blank page is never a dead end (scout 11, slice 9)
 //   every block hidden on mobile  'Every block here is hidden on mobile' and Show all, which shows them again on mobile as
 //                                 one undo step
 // The note lives in the editor's canvas only: the model never holds it, so a published page or an export never has it.
+export const DESK_LABEL = 'Switch to Desktop View to add blocks';
+// How to get Desktop View when the window is too narrow for it; need: the window width it needs, in px (view-fit.js).
+export const deskHow = (need) => `To add blocks, zoom out or widen the window to at least ${need} px.`;
 
 // What a section has to say on a phone, or null.
 export function phoneEmptyKind(s) {
@@ -18,12 +20,13 @@ export function phoneEmptyKind(s) {
   return s.blocks.every((b) => b.layout?.mobile?.hidden) ? 'hidden' : null;
 }
 
-// desk: Desktop View can be shown now; editable: the section can take a layout in its place.
-export function phoneEmptyHtml(kind, { desk = true, editable = true } = {}) {
+// desk: Desktop View can be shown now; need: the window width it needs, for the words when it can't; editable: the section
+// can take blocks now (footer-edit.js: not a page section while the footer is edited), else the words come alone.
+export function phoneEmptyHtml(kind, { desk = true, need = 768, editable = true } = {}) {
   const [text, act, label] = kind === 'hidden' ? ['Every block here is hidden on mobile', 'show-all', 'Show all']
-    : desk ? ['Blocks are added in Desktop view', 'desktop', 'Switch to Desktop']
-    : ['Blocks are added in Desktop view, which needs a wider window', editable ? 'layout' : null, 'Pick a Layout'];
-  const btn = act ? `<button type="button" class="fe-phone-empty-btn" data-phone-empty-act="${act}">${label}</button>` : '';
+    : desk ? ['Blocks are added in Desktop view', 'desktop', DESK_LABEL]
+    : [`Blocks are added in Desktop view. ${deskHow(need)}`, 'desktop', DESK_LABEL];
+  const btn = kind === 'hidden' || editable ? `<button type="button" class="fe-phone-empty-btn" data-phone-empty-act="${act}">${label}</button>` : '';
   return `<div class="fe-phone-empty" data-phone-empty="${kind}" role="note"><p class="fe-phone-empty-text">${text}</p>${btn}</div>`;
 }
 
@@ -50,7 +53,7 @@ export function showAllOnMobile(s) {
   return changed;
 }
 
-// One listener on the canvas for the buttons: act(sid, 'desktop' | 'layout' | 'show-all', button).
+// One listener on the canvas for the buttons: act(sid, 'desktop' | 'show-all', button).
 export function bindPhoneEmpty(doc, act) {
   doc.addEventListener('click', (e) => {
     const btn = e.target.closest?.('[data-phone-empty-act]');

@@ -225,7 +225,7 @@ body.is-preview .fe-empty-page { visibility: hidden; }
    4.01:1 (WCAG 1.4.3; parity U10). */
 .fe-phone-empty { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: calc(100% - 32px); padding: 12px 16px; border-radius: 8px; background: #fff; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.04); color: #313131; font: 400 13px/18px "Helvetica Neue", Helvetica, Arial, sans-serif; text-align: center; }
 .fe-phone-empty-text { margin: 0; }
-.fe-phone-empty-btn { height: 36px; padding: 0 14px; border: 1px solid rgb(72, 148, 255); border-radius: 6px; background: rgb(0, 102, 214); color: #fff; font: 500 12px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 0.5px; text-transform: uppercase; cursor: pointer; }
+.fe-phone-empty-btn { min-height: 36px; padding: 6px 14px; border: 1px solid rgb(72, 148, 255); border-radius: 6px; background: rgb(0, 102, 214); color: #fff; font: 500 12px/16px "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 0.5px; text-transform: uppercase; cursor: pointer; }
 .fe-phone-empty-btn:focus-visible { outline: 2px solid rgb(0, 102, 214); outline-offset: 2px; }
 body.is-preview .fe-phone-empty { display: none; }
 /* A section with no blocks on the desktop canvas (blank-hint.js): a light panel in its middle; a drag over the section lights its grid. */
