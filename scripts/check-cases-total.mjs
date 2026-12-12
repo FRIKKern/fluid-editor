@@ -27,13 +27,12 @@ const KNOWN = {
   'fold-check': 188, // runs 194
   'form-check': 979, // runs 1077
   'image-import-check': 86, // runs 117
-  'image-shape-check': 47, // runs 57
   'marks-check': 1730, // runs 1790
   'paste-check': 95, // runs 111 (--full)
   'shape-check': 239, // runs 249
   'snap-check': 264, // runs 281
 };
-const KNOWN_MAX = 12;
+const KNOWN_MAX = 11;
 
 const scripts = new URL('./', import.meta.url);
 const names = [...new Set([
