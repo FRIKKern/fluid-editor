@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1747,
-  "total": 1747,
+  "pass": 1770,
+  "total": 1770,
   "results": [
     {
       "name": "text",
@@ -5366,63 +5366,91 @@
       "same": true
     },
     {
-      "name": "phone empty 1440: Mobile View picked, the blank section still offers Switch to Desktop, the desktop panel gone",
+      "name": "phone empty 1440: Mobile View picked, the blank section offers Switch to Desktop View to add blocks, the desktop panel gone",
       "same": true
     },
     {
-      "name": "phone empty 390: a window narrowed to 390 by 844 shows Mobile View, the blank section one card that says why, no desktop panel under it",
+      "name": "phone empty 1440: Mobile View picked, a real press on Switch to Desktop View to add blocks shows Desktop View with the section's Add Block, the focus in its Search",
       "same": true
     },
     {
-      "name": "phone empty 390: its one button is Pick a Layout, no Switch to Desktop, a press at its centre reaches it",
+      "name": "phone empty 1440: then Text and Enter add a block to the blank section",
       "same": true
     },
     {
-      "name": "phone empty 390: Pick a Layout reads 4.5:1 or more, words on fill (WCAG 1.4.3)",
+      "name": "phone empty 390: a window narrowed to 390 by 844 shows Mobile View, the blank section one card that says how to get Desktop View, no desktop panel under it",
       "same": true
     },
     {
-      "name": "phone empty 390: a real press on Pick a Layout opens Add a Section inside the window, the view still Mobile View",
+      "name": "phone empty 390: its one button is Switch to Desktop View to add blocks, a press at its centre reaches it",
       "same": true
     },
     {
-      "name": "phone empty 390: a layout picked takes the blank section's place, with blocks, and no note is left",
+      "name": "phone empty 390: Switch to Desktop View to add blocks reads 4.5:1 or more, words on fill (WCAG 1.4.3)",
       "same": true
     },
     {
-      "name": "phone empty 390: Tab from the block above reaches Pick a Layout, with a visible ring",
+      "name": "phone empty 390: a real press on it keeps Mobile View, the note strip says how to get Desktop View, the focus stays on the button",
       "same": true
     },
     {
-      "name": "phone empty 390: Enter on it opens Add a Section inside the window",
+      "name": "phone empty 390: Tab from the block above reaches Switch to Desktop View to add blocks, with a visible ring",
       "same": true
     },
     {
-      "name": "phone empty 375: a window narrowed to 375 by 667 shows Mobile View, the blank section one card that says why, no desktop panel under it",
+      "name": "phone empty 390: Enter on it keeps Mobile View, the strip says how, the focus stays on the button",
       "same": true
     },
     {
-      "name": "phone empty 375: its one button is Pick a Layout, no Switch to Desktop, a press at its centre reaches it",
+      "name": "phone empty 375: a window narrowed to 375 by 667 shows Mobile View, the blank section one card that says how to get Desktop View, no desktop panel under it",
       "same": true
     },
     {
-      "name": "phone empty 375: Pick a Layout reads 4.5:1 or more, words on fill (WCAG 1.4.3)",
+      "name": "phone empty 375: its one button is Switch to Desktop View to add blocks, a press at its centre reaches it",
       "same": true
     },
     {
-      "name": "phone empty 375: a real press on Pick a Layout opens Add a Section inside the window, the view still Mobile View",
+      "name": "phone empty 375: Switch to Desktop View to add blocks reads 4.5:1 or more, words on fill (WCAG 1.4.3)",
       "same": true
     },
     {
-      "name": "phone empty 375: a layout picked takes the blank section's place, with blocks, and no note is left",
+      "name": "phone empty 375: a real press on it keeps Mobile View, the note strip says how to get Desktop View, the focus stays on the button",
       "same": true
     },
     {
-      "name": "phone empty 375: Tab from the block above reaches Pick a Layout, with a visible ring",
+      "name": "phone empty 375: Tab from the block above reaches Switch to Desktop View to add blocks, with a visible ring",
       "same": true
     },
     {
-      "name": "phone empty 375: Enter on it opens Add a Section inside the window",
+      "name": "phone empty 375: Enter on it keeps Mobile View, the strip says how, the focus stays on the button",
+      "same": true
+    },
+    {
+      "name": "phone empty 720: a window narrowed to 720 by 450 shows Mobile View, the blank section one card that says how to get Desktop View, no desktop panel under it",
+      "same": true
+    },
+    {
+      "name": "phone empty 720: its one button is Switch to Desktop View to add blocks, a press at its centre reaches it",
+      "same": true
+    },
+    {
+      "name": "phone empty 720: Switch to Desktop View to add blocks reads 4.5:1 or more, words on fill (WCAG 1.4.3)",
+      "same": true
+    },
+    {
+      "name": "phone empty 720: a real press on it keeps Mobile View, the note strip says how to get Desktop View, the focus stays on the button",
+      "same": true
+    },
+    {
+      "name": "phone empty 720: zoomed out to 1440 wide again, Desktop View comes back on its own with the blank section's Add Block",
+      "same": true
+    },
+    {
+      "name": "phone empty 720: Tab from the block above reaches Switch to Desktop View to add blocks, with a visible ring",
+      "same": true
+    },
+    {
+      "name": "phone empty 720: Enter on it keeps Mobile View, the strip says how, the focus stays on the button",
       "same": true
     },
     {
@@ -6199,6 +6227,70 @@
     },
     {
       "name": "scout10 section clipboard 320: Copy and Paste with a selected block add a section and focus its Edit Section",
+      "same": true
+    },
+    {
+      "name": "scout11 section chrome 390, a section with blocks, its top at the canvas top: the top Add Section is whole below the note strip, neither over the other, a press at its centre reaches it",
+      "same": true
+    },
+    {
+      "name": "scout11 section chrome 390, a section with blocks, its top at the canvas top: no control meets another",
+      "same": true
+    },
+    {
+      "name": "scout11 section chrome 390, a section with blocks: the card offers Switch to Desktop View to add blocks, at least 32 by 32, a press at its centre reaches it",
+      "same": true
+    },
+    {
+      "name": "scout11 section chrome 390, a blank section, its top at the canvas top: the top Add Section is whole below the note strip, neither over the other, a press at its centre reaches it",
+      "same": true
+    },
+    {
+      "name": "scout11 section chrome 390, a blank section, its top at the canvas top: no control meets another",
+      "same": true
+    },
+    {
+      "name": "scout11 section chrome 390, a blank section: the card offers Switch to Desktop View to add blocks, at least 32 by 32, a press at its centre reaches it",
+      "same": true
+    },
+    {
+      "name": "scout11 section chrome 390: a real press on Switch to Desktop View to add blocks keeps Mobile View, opens nothing, the strip says how to get Desktop View, the focus stays on it",
+      "same": true
+    },
+    {
+      "name": "scout11 section chrome 320, a section with blocks, its top at the canvas top: the top Add Section is whole below the note strip, neither over the other, a press at its centre reaches it",
+      "same": true
+    },
+    {
+      "name": "scout11 section chrome 320, a section with blocks, its top at the canvas top: no control meets another",
+      "same": true
+    },
+    {
+      "name": "scout11 section chrome 320, a section with blocks: the card offers Switch to Desktop View to add blocks, at least 32 by 32, a press at its centre reaches it",
+      "same": true
+    },
+    {
+      "name": "scout11 section chrome 320, a blank section, its top at the canvas top: the top Add Section is whole below the note strip, neither over the other, a press at its centre reaches it",
+      "same": true
+    },
+    {
+      "name": "scout11 section chrome 320, a blank section, its top at the canvas top: no control meets another",
+      "same": true
+    },
+    {
+      "name": "scout11 section chrome 320, a blank section: the card offers Switch to Desktop View to add blocks, at least 32 by 32, a press at its centre reaches it",
+      "same": true
+    },
+    {
+      "name": "scout11 section chrome 320: a real press on Switch to Desktop View to add blocks keeps Mobile View, opens nothing, the strip says how to get Desktop View, the focus stays on it",
+      "same": true
+    },
+    {
+      "name": "scout11 section chrome 1440, Mobile View picked: the card offers Switch to Desktop View to add blocks, a press at its centre reaches it",
+      "same": true
+    },
+    {
+      "name": "scout11 section chrome 1440, Mobile View picked: a real press on it shows Desktop View with the section's Add Block open, the focus in its Search",
       "same": true
     },
     {
