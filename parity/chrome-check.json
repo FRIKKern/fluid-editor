@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1739,
-  "total": 1739,
+  "pass": 1747,
+  "total": 1747,
   "results": [
     {
       "name": "text",
@@ -6242,6 +6242,30 @@
       "same": true
     },
     {
+      "name": "site styles 320: each pack popover is whole inside the window, no tile or sample in it cut",
+      "same": true
+    },
+    {
+      "name": "site styles 320: each pack popover opens over its own card, under the sheet's header",
+      "same": true
+    },
+    {
+      "name": "site styles 320: a pack popover opened by Enter or by a tap has the focus on a tile in it; Escape gives it back to its card",
+      "same": true
+    },
+    {
+      "name": "site styles 390: each pack popover is whole inside the window, no tile or sample in it cut",
+      "same": true
+    },
+    {
+      "name": "site styles 390: each pack popover opens over its own card, under the sheet's header",
+      "same": true
+    },
+    {
+      "name": "site styles 390: a pack popover opened by Enter or by a tap has the focus on a tile in it; Escape gives it back to its card",
+      "same": true
+    },
+    {
       "name": "site styles 1024: the measured side panel, 320 px on the right, no sheet; the canvas shows Mobile View with the note, Desktop View greyed",
       "same": true
     },
@@ -6251,6 +6275,14 @@
     },
     {
       "name": "site styles 1440: the measured side panel, 320 px on the right, no sheet; the canvas stays in Desktop View",
+      "same": true
+    },
+    {
+      "name": "site styles 1440: Escape after a click on a pack card closes its popover only, the focus on its card and Site Styles open",
+      "same": true
+    },
+    {
+      "name": "site styles 1440: each pack popover is whole in the window, beside the side panel, at its card's top",
       "same": true
     },
     {
