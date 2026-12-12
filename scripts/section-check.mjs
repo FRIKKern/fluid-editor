@@ -8,6 +8,7 @@ import { BASE } from './lib/base.mjs';
 import { STUB_JS } from './lib/clip-guard.mjs';
 import { blankSection } from '../app/src/add-section.js';
 import draftOverDialog from './lib/draft-over-dialog.mjs';
+const CASES = 35; // the rows section-check runs: scripts/lib/cases-count.mjs
 const FIND = (n) => JSON.parse(readFileSync(new URL('../parity/findings/' + n + '.json', import.meta.url)));
 
 const design = FIND('SETTINGS').results;

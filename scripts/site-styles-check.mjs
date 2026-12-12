@@ -7,6 +7,7 @@ import { evalJs, goto, waitFor, viewport, pause, ensureVisible, browser, mouse, 
 import { runCaseFiles } from './lib/case-files.mjs';
 import { BASE } from './lib/base.mjs';
 import ssPanelContrast from './lib/ss-panel-contrast.mjs';
+const CASES = 373; // the rows site-styles-check runs: scripts/lib/cases-count.mjs
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/SITESTYLES2.json', import.meta.url)));

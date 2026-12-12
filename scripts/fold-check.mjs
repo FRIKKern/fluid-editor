@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, browser, drag } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { foldRanges } from '../app/src/code-fold.js';
+const CASES = 194; // the rows fold-check runs: scripts/lib/cases-count.mjs
 
 if (!process.env.FLUID_SURFACE) throw new Error('set FLUID_SURFACE');
 const S = process.env.FLUID_SURFACE;

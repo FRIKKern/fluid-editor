@@ -1,6 +1,9 @@
 // Start a headless Chrome on a port, or find the one already there. One profile per port, so
 // checkouts run side by side. TMPDIR must be /tmp/: Chrome hangs with the default one on this Mac.
 // MacAppCodeSignClone off: each start otherwise leaves a full copy of Chrome in /var/folders when it is killed (7,141 on 2026-11-29).
+// --use-mock-keychain: with HOME moved or the keychain locked, Chrome 159 waits forever on a keychain prompt it can't
+// show, and no page ever draws (barkpark-supervision #302).
+// --hide-scrollbars, bare: the checks' oracles are measured without scrollbars, so bars stay hidden. Real bars: see #2119.
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { setTimeout as pause } from 'node:timers/promises';
@@ -14,6 +17,12 @@ export const chromeUp = async (port, parentSignal = undefined) => {
     return (await fetch(`http://127.0.0.1:${port}/json/version`, { signal })).ok;
   } catch { return false; }
 };
+
+// Every Chrome start's arguments, and the only place they are written (check-start-chrome.mjs fences it).
+export const chromeArgs = (port, dir, keepRunning = false) => ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`,
+  '--window-size=1880,1000', '--hide-scrollbars', '--force-device-scale-factor=1',
+  ...(keepRunning ? [] : ['--disable-breakpad', '--disable-crash-reporter']),
+  '--disable-features=MacAppCodeSignClone', '--use-mock-keychain', 'about:blank'];
 
 const profilePrefix = '/tmp/fluid-editor-chrome-owned-';
 export const profileDir = (port) => `${profilePrefix}${port}`;
@@ -39,10 +48,7 @@ export async function startChrome(port, { waitMs = 60000, stopMs = 5000, signal 
   mkdirSync(dir, { recursive: keepRunning, mode: 0o700 });
   let child;
   try {
-    child = spawn(chrome, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`,
-      '--window-size=1880,1000', '--hide-scrollbars=false', '--force-device-scale-factor=1',
-      ...(keepRunning ? [] : ['--disable-breakpad', '--disable-crash-reporter']),
-      '--disable-features=MacAppCodeSignClone', 'about:blank'],
+    child = spawn(chrome, chromeArgs(port, dir, keepRunning),
     { detached: true, stdio: 'ignore', env: { ...process.env, TMPDIR: '/tmp/' } });
     let gone = false;
     child.once('exit', () => { gone = true; });

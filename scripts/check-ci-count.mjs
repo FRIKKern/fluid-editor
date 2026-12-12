@@ -82,8 +82,28 @@ try {
   add('shard, exit 1: red', r.code === 1 && r.rec?.code === 1, r.out);
   r = run('x6-check', null, undefined, { shard: '2-of-3' });
   add('shard, no exit code: red, recorded as null', r.code === 1 && r.rec && r.rec.code === null, r.out);
+  // CASES, the rows a check's script says it runs (scripts/lib/cases-count.mjs), read from the checkout.
+  mkdirSync(join(dir, 'scripts'));
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ scripts: { 'textpush-check': 'node scripts/neworder-check.mjs --text' } }));
+  writeFileSync(join(dir, 'scripts', 'neworder-check.mjs'), 'const CASES = 882;\nconst TEXTPUSH_CASES = 207;\n');
+  writeFileSync(join(dir, 'scripts', 'x6-check.mjs'), 'const CASES = 647;\n');
+  r = run('x6-check', 0, x6(647, 647));
+  add('CASES 647, exit 0 with 647 rows: green', r.code === 0, r.out);
+  r = run('x6-check', 0, x6(650, 650));
+  add('CASES 647, exit 0 with 650 rows: red, and names CASES', r.code === 1 && /ran 650 rows, scripts\/x6-check.mjs says CASES = 647/.test(r.out), r.out);
+  r = run('x6-check', 0, sh(40, 40), { shard: '2-of-3' });
+  add('CASES 647, a shard with its 40 rows: green (ci-shards adds them up)', r.code === 0, r.out);
+  writeFileSync(join(dir, 'scripts', 'x6-check.mjs'), 'const CASES = 650;\n');
+  r = run('x6-check', 0, x6(650, 650));
+  add('CASES 650, 650 rows, main stores 647: green (check-cases-total holds the file)', r.code === 0, r.out);
+  r = run('x6-check', 0, undefined, { stale: true });
+  add('CASES 650, no result written this run: green', r.code === 0, r.out);
+  r = run('textpush-check', 0, { check: 't', pass: 207, total: 207 });
+  add('textpush-check, 207 rows, TEXTPUSH_CASES 207 in neworder-check.mjs: green', r.code === 0, r.out);
+  r = run('textpush-check', 0, { check: 't', pass: 882, total: 882 });
+  add('textpush-check, 882 rows: red, held to TEXTPUSH_CASES, not CASES', r.code === 1 && /says TEXTPUSH_CASES = 207/.test(r.out), r.out);
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }
 console.log(`ci-count cases: ${pass} of ${total}`);
-process.exit(pass === total && total === 21 ? 0 : 1);
+process.exit(pass === total && total === 28 ? 0 : 1);

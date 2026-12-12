@@ -4,6 +4,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, cleanStart, drag, moves, mouse, browser } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
+const CASES = 281; // the rows snap-check runs: scripts/lib/cases-count.mjs
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/SNAP.json', import.meta.url)));
