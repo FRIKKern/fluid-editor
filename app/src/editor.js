@@ -51,6 +51,7 @@ import { toolbarItems, toolbarHtml, toolbarPosition, besidePhone, groupToolbarHt
 import { distributeAreas, matchAreas } from './group-distribute.js';
 import { centerAreas } from './section-center.js';
 import { markGridAria, cellLabel, gridName } from './grid-aria.js';
+import { kindName, STANDINS } from './block-kind.js';
 import { heldStack, showSlot, clearSlot, fitStack } from './stack-drag.js';
 import { dropCell, placeArea } from './picture-drop.js';
 import { isViewHideAct, markViewHidden } from './section-view-hide.js';
@@ -228,13 +229,13 @@ import { newField, changeFieldKind, writeFieldText, writeFieldSet, fieldBoxText,
 import { setFields, pastedFields } from './form-field-sets.js';
 import { fieldsFromText, previewHtml as pastePreviewHtml } from './form-paste-fields.js';
 import { bindPreviewDevice } from './preview-device.js';
-import { bindPhoneWidth } from './phone-width.js'; import { bindDeskWidth } from './desk-width.js'; import { bindViewFit, DESK_MIN } from './view-fit.js'; import { bindPhoneOrder } from './phone-numbers.js'; import { bindPhonePeek } from './phone-peek.js'; import { bindOptionPaste } from './option-paste.js'; import { bindLayersPoint } from './layers-point.js';
+import { bindPhoneWidth } from './phone-width.js'; import { bindDeskWidth } from './desk-width.js'; import { bindViewFit, DESK_MIN, windowFor } from './view-fit.js'; import { bindPhoneOrder } from './phone-numbers.js'; import { bindPhonePeek } from './phone-peek.js'; import { bindOptionPaste } from './option-paste.js'; import { bindLayersPoint } from './layers-point.js';
 import './code-keys.js'; import './code-pairs.js'; import { routeHint } from './key-hints.js';
 import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, draftBaseline, draftForSave, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js'; import { keepUndo, keptUndo, keptBelow } from './undo-keep.js'; import { bindSaveConflict, revisionOf } from './save-conflict.js'; import { bindMarks, markRows, setMark } from './history-marks.js'; import { keepSiteFooter, withSiteFooter } from './site-footer.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js'; import { bindSsSheet } from './ss-sheet.js';
 import { stashPictures, fillPictures, failOf } from './picture-store.js';
 import { bindSsListKeys, ssRoving, ssFocusKeep, ssFocusBack } from './ss-list-keys.js'; import { styleSearch, bindStyleSearch } from './ss-search.js';
-import { bindPageFile, fileName, saveFile } from './page-file.js'; import { pageMarkdown, markdownNote } from './export-markdown.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageName, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove, bindChartGridStats } from './chart-grid.js'; import { bindChartCsvFile, chartCsvInput } from './chart-csv-file.js'; import { bindChartTranspose } from './chart-transpose.js'; import { bindPageList, exportPages, isMade, pageHref, pageStatus, publishPages, unpublishedPages, takeMadeFocus } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { exitBack } from './exit-back.js'; import { popBack } from './ss-pop-back.js'; import { bindPackKeys, focusPackTile, packRedraw } from './ss-pack-keys.js'; import { openPageSettings } from './page-settings.js'; import { readingStats } from './page-stats.js'; import { openCookieBanner } from './cookie-banner.js'; import { openPromoPopup, keepSitePromo, withSitePromo } from './promo-popup.js'; import { pageLang } from './page-seo.js'; import { pagePictures } from './page-icon.js'; import { bindExportSite, zipFiles, siteModels, writeSiteZip, siteExportNames } from './export-site.js'; import { writeOneFile } from './export-onefile.js'; import { bindExportDialog, bindExportResult } from './export-dialog.js'; import { checkBeforeExport, handShow, takeShow } from './export-check.js'; import { bindPrintSite } from './print-site.js'; import { exportFiles } from './export-pictures.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js'; import { embedFonts, fontsNote } from './export-fonts.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindSectionThumbs } from './section-thumbs.js'; import { bindSectionRename, sectionNameTag } from './section-name.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { bindCodeChanges } from './code-changes.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty } from './phone-empty.js'; import { keep as keepPicked, give as givePicked } from './preview-return.js';
+import { bindPageFile, fileName, saveFile } from './page-file.js'; import { pageMarkdown, markdownNote } from './export-markdown.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageName, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove, bindChartGridStats } from './chart-grid.js'; import { bindChartCsvFile, chartCsvInput } from './chart-csv-file.js'; import { bindChartTranspose } from './chart-transpose.js'; import { bindPageList, exportPages, isMade, pageHref, pageStatus, publishPages, unpublishedPages, takeMadeFocus } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { exitBack } from './exit-back.js'; import { popBack } from './ss-pop-back.js'; import { bindPackKeys, focusPackTile, packRedraw } from './ss-pack-keys.js'; import { openPageSettings } from './page-settings.js'; import { readingStats } from './page-stats.js'; import { openCookieBanner } from './cookie-banner.js'; import { openPromoPopup, keepSitePromo, withSitePromo } from './promo-popup.js'; import { pageLang } from './page-seo.js'; import { pagePictures } from './page-icon.js'; import { bindExportSite, zipFiles, siteModels, writeSiteZip, siteExportNames } from './export-site.js'; import { writeOneFile } from './export-onefile.js'; import { bindExportDialog, bindExportResult } from './export-dialog.js'; import { checkBeforeExport, handShow, takeShow } from './export-check.js'; import { bindPrintSite } from './print-site.js'; import { exportFiles } from './export-pictures.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js'; import { embedFonts, fontsNote } from './export-fonts.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindSectionThumbs } from './section-thumbs.js'; import { bindSectionRename, sectionNameTag } from './section-name.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { bindCodeChanges } from './code-changes.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty, deskHow } from './phone-empty.js'; import { keep as keepPicked, give as givePicked } from './preview-return.js';
 import { openAnnouncementBar, keepSiteAnnouncement, withSiteAnnouncement } from './announcement-bar.js';
 import { openHeaderFixed, keepSiteHeaderFixed, withSiteHeaderFixed } from './header-fixed.js';
 import { openInfoBar, keepSiteInfo, withSiteInfo, infoSeed } from './info-bar.js';
@@ -704,16 +705,14 @@ function renderSectionDom(sid) {
 }
 
 // A section with nothing to show on a phone gets a note in the Mobile view (phone-empty.js); not the site footer's.
-// In a stage too narrow for Desktop View (view-fit.js) its note offers Pick a Layout in place of Switch to Desktop.
-const drawPhoneNote = (sid) => { const s = model.sections.find((x) => x.id === sid); drawPhoneEmpty(sectionEl(sid), s, bp === 'mobile' && !!s, { desk: stage.clientWidth >= DESK_MIN, editable: !!s && sectionEditable(model, sid) }); };
+// In a stage too narrow for Desktop View (view-fit.js) its words say how to get it (scout 11, slice 9).
+const drawPhoneNote = (sid) => { const s = model.sections.find((x) => x.id === sid); drawPhoneEmpty(sectionEl(sid), s, bp === 'mobile' && !!s, { desk: stage.clientWidth >= DESK_MIN, need: windowFor(DESK_MIN, stage), editable: !!s && sectionEditable(model, sid) }); };
 // A section with no blocks on the desktop canvas says what to do in it (blank-hint.js); in the Mobile view the note above says it.
 const drawBlank = (sid) => drawBlankHint(sectionEl(sid), S(sid), bp === 'desktop' && !isFooterSection(model, sid) && sectionEditable(model, sid));
-// Show all puts every block of the section back on mobile as one undo step; Switch to Desktop opens the section's Add Block;
-// Pick a Layout opens Add a Section for the section's place, as the desktop panel's does.
-function phoneEmptyAct(sid, act, btn) {
+// Show all puts every block of the section back on mobile as one undo step; Switch to Desktop View to add blocks: deskForBlocks.
+function phoneEmptyAct(sid, act) {
   if (!S(sid) || document.body.classList.contains('is-preview')) return;
   if (editing) finishTextEdit();
-  if (act === 'layout') { openAddSection(sid, false, btn, true); return; }
   if (act === 'show-all') {
     const before = JSON.stringify(model);
     if (!showAllOnMobile(S(sid))) return;
@@ -722,6 +721,15 @@ function phoneEmptyAct(sid, act, btn) {
     commit(before, `Showed every block of ${sid} on mobile`);
     return;
   }
+  deskForBlocks(sid);
+}
+// Switch to Desktop View to add blocks (ours; the oracle's phone view has none, CAP-T14PLACE.json): from a blank section's note
+// or the phone card (section-chrome.js DESK_BTN). Desktop View shows and the section's Add Block opens, the focus in its
+// Search. In a window too narrow for Desktop View (view-fit.js; 1440 at 200 % zoom is one) the view stays, the note strip says
+// how to get it (zoom out or a wider window), and the focus goes to (or stays on) the button pressed (scout 11, slice 9): a
+// press on the chrome's leaves it where it was, as the chrome takes no focus from a mouse.
+function deskForBlocks(sid, btn = null) {
+  if (!viewFit.fits()) { viewFit.allow('desktop', deskHow); if (btn?.isConnected && btn.ownerDocument.activeElement !== btn) btn.focus({ preventScroll: true }); return; }
   setBp('desktop');
   requestAnimationFrame(() => requestAnimationFrame(() => {
     sectionEl(sid)?.scrollIntoView({ block: 'start' });
@@ -790,7 +798,6 @@ function drawLostVideos(sid) {
 
 // The label pill of every block (U3, parity/findings/MARKS.json, labels): 22px above the block, seen
 // only on hover. Its box is in the page all the time and takes the pointer, even at opacity 0.
-const LABELS = { text: 'Text', button: 'Button', shape: 'Shape', image: 'Image', video: 'Video', form: 'Form', accordion: 'Accordion', scrolling: 'Scrolling', line: 'Line', map: 'Map', code: 'Code', markdown: 'Markdown', embed: 'Embed', social: 'Social Links', stack: 'Stack' };
 const ROUTE_HINT = routeHint(), keysId = (bid) => `fe-keys-${bid}`; // '⌥F10 tools · ⌥⇧E section' (key-hints-more.js)
 function drawLabels(sid) {
   const fe = feEl(sid);
@@ -805,7 +812,7 @@ function drawLabels(sid) {
     tag.className = 'fe-label-tag';
     // A stand-in is a Shape in the model and goes by the name the Add Block menu gave it (CAP-X13LABELS.json).
     // A block given its own name from its Layers row goes by it (layers-rename.js).
-    tag.textContent = b.layerName ? b.layerName : b.label === 'form' ? 'Form' : b.type === 'shape' && ADD_TYPES.some(([name]) => name === b.label) ? b.label : LABELS[b.type] || 'Block';
+    tag.textContent = b.layerName ? b.layerName : b.label === 'form' ? 'Form' : kindName(b); // block-kind.js, as the block's gridcell is named
     g.append(tag);
     // An image with no alt text: a dot on its pill, so a page's missing ones can be found (alt-hint.js).
     if (b.type === 'image' && needsAlt(b)) { const dot = doc.createElement('span'); dot.className = 'fe-label-noalt'; dot.title = 'No alt text'; g.append(dot); }
@@ -8270,7 +8277,7 @@ const ADD_TYPES = [
   ['Embed', 8, 8, () => ({ type: 'embed' })],
   ['Markdown', 4, 6, () => ({ type: 'markdown', text: '' })], // CAP-T10PRE.json
   // Not built yet (T11, T12): a stand-in of the size the oracle gives (parity/findings/U5.json sizes).
-  ...Object.entries({ Product: [6, 10], 'Pricing Plan': [8, 11], Donation: [6, 15], Scheduling: [8, 17], Summary: [18, 11], Newsletter: [10, 8], Quote: [6, 6], Audio: [6, 3], Calendar: [12, 18], Menu: [12, 28], Chart: [8, 8], 'Search Field': [8, 8], 'Page Link': [8, 5], 'Tag Cloud': [8, 5], RSS: [8, 5], Archive: [8, 21], Instagram: [8, 12], Tock: [18, 2], SoundCloud: [8, 8], Flickr: [8, 9], OpenTable: [8, 8], Zola: [8, 16], Bandsintown: [8, 5] })
+  ...Object.entries(STANDINS) // block-kind.js: the same list names a stand-in on its pill and its gridcell
     .map(([name, [w, h]]) => [name, w, h, () => ({ type: 'shape', fill: '#d9d4ca', radius: '0', label: name, ...(STANDIN_TYPES.includes(name) ? { standin: name.toLowerCase() } : {}), ...(PHONE_HEIGHTS[name] ? { phoneHeight: phoneHeightAt(name, 8) } : {}) })]),
 ];
 // A new block whose phone height isn't its desktop height (CAP-TURNTEST.json p6, CAP-X6FLOORSPHONE.json, CAP-T14CONTROL.json, CAP-T14LAND.json, CAP-T14HEIGHTS2.json).
@@ -9260,7 +9267,9 @@ function placeChrome(reopenFrame = 0) {
   // card stay 8 under it, and Add Section steps right of it.
   const chipQ = phone && document.querySelector('.phone-width.is-inside:not([hidden])')?.getBoundingClientRect(), frQ = frame.getBoundingClientRect();
   const chip = chipQ && chipQ.width ? { left: chipQ.left - frQ.left, right: chipQ.right - frQ.left, top: chipQ.top - frQ.top, bottom: chipQ.bottom - frQ.top } : null;
-  const inCanvas = { floor: Math.max(22, chip ? Math.ceil(chip.bottom + 8) : 0), chip, sheet };
+  // view-fit.js's note strip draws over the chrome: the top Add Section comes below it (sectionChromeLayout's note).
+  const fitNote = phone && document.getElementById('view-fit-note'), noteQ = fitNote && !fitNote.hidden ? fitNote.getBoundingClientRect() : null;
+  const inCanvas = { floor: Math.max(22, chip ? Math.ceil(chip.bottom + 8) : 0), chip, sheet, note: noteQ ? noteQ.bottom - stage.getBoundingClientRect().top : 0 };
   const L = sectionChromeLayout(el.getBoundingClientRect(), frQ, stage.getBoundingClientRect(), header ? header.getBoundingClientRect().bottom : 0, phone, grid, [drift(secs.indexOf(el)), drift(secs.indexOf(el) + 1)], inCanvas);
   if (oSid !== sid) {
     const hEl = sectionEl(oSid), hHeader = model.sections[0]?.id === oSid ? doc.getElementById('header') : null;
@@ -9594,6 +9603,7 @@ chrome.addEventListener('click', (e) => {
   // Edit Section opens with the focus on its panel, a dialog labelled 'Section editor form' (CAP-T12SECTABS.json 'opened', S1 and
   // S2, R1 and R2 alike; read again in rowC's End reads). Not read: Edit Section pressed by a key; a ring on the panel (ours draws none).
   if (act === 'edit') { openEditSection(sid); return; }
+  if (act === 'desktop') { deskForBlocks(sid, btn); return; } // the phone card's Switch to Desktop View to add blocks
   if (act === 'revert-section') { revertSection(sid); return; } // Changes (changes-view.js)
   if (act === 'revert-block') { revertBlockAt(sid, sel?.sid === sid ? sel.bid : null); return; } // block-revert.js
   // Add Block and Layers open over the section's top left (oracle screenshots: the Add Block
@@ -10039,7 +10049,9 @@ siteStyles.addEventListener('click', (e) => {
     note(ssStylesNote); renderSsPanel(); return;
   }
   const card = e.target.closest('[data-ss-pop]');
-  if (card) { openStylePopover(card.dataset.ssPop); if (!e.detail) focusPackTile(stylePop); return; } // a key press (detail 0) puts the focus on the picked tile (ss-pack-keys.js)
+  // A key press (detail 0) puts the focus on the picked tile (ss-pack-keys.js); so does a press or tap in the sheet, where the
+  // popover covers its card and the focus left on the card would be hidden under it (scout 11).
+  if (card) { openStylePopover(card.dataset.ssPop); if (!e.detail || ssSheet.sheet) focusPackTile(stylePop); return; }
   const tierBtn = e.target.closest('[data-ss-tier]');
   if (tierBtn) {
     ssTier = tierBtn.dataset.ssTier; ssTierFont = false;
@@ -10737,6 +10749,17 @@ function renderStylePopover() {
   try { packRedraw(stylePop, () => { stylePop.innerHTML = stylePopoverHtml(stylePopKind, model.siteStyles); }, document.activeElement); } finally { packRedrawing = false; }
 }
 bindPackKeys({ pop: stylePop, opener: () => siteStyles.querySelector(`[data-ss-pop="${stylePopKind}"]`), close: closeStylePopover });
+// Escape in the panel while a pack popover is open (a press opened it and left the focus on its card, from 768 px up) closes
+// the popover first, the focus on its card, as Escape in the popover does; before, it closed the whole of Site Styles and the
+// focus went to its button (scout 11). Heard on the panel itself: a list or field in it takes its own Escape first, and
+// ss-sheet.js's Escape (on the panel's parent and on the window) comes after.
+siteStyles.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !stylePopKind || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+  const card = siteStyles.querySelector(`[data-ss-pop="${stylePopKind}"]`);
+  e.preventDefault(); e.stopPropagation();
+  closeStylePopover();
+  card?.focus();
+});
 function openStylePopover(kind) {
   const again = stylePopKind === kind;
   closeStylePopover();
@@ -10746,9 +10769,9 @@ function openStylePopover(kind) {
   const card = siteStyles.querySelector(`[data-ss-pop="${kind}"]`);
   card.setAttribute('aria-expanded', 'true');
   stylePop.setAttribute('aria-label', `${kind} style pack`);
-  const p = stylePopoverPosition(kind, card.getBoundingClientRect().top, frame.getBoundingClientRect().right, innerHeight);
+  stylePop.hidden = false; // shown before it is placed: the left edge needs its drawn width
+  const p = stylePopoverPosition(kind, card.getBoundingClientRect().top, frame.getBoundingClientRect().right, innerHeight, document.documentElement.clientWidth, stylePop.offsetWidth);
   stylePop.style.left = `${p.left}px`; stylePop.style.top = `${p.top}px`; stylePop.style.height = `${p.height}px`;
-  stylePop.hidden = false;
   ssSheet.fit(stylePop); // under 768 px, below the sheet's header (ss-sheet.js)
 }
 function applyStylePick(t) {
@@ -11846,8 +11869,19 @@ document.addEventListener('click', (e) => {
   // (CAP-ESC2.json "the phone and back", "Preview and back").
   if (e.target.closest?.('#bp-desktop, #bp-mobile, #preview')) select(null);
 }, true);
-$('undo').addEventListener('click', (e) => { const skip = !!undoClosedLink && e.detail > 0 && undoClosedLink === undoStepNow(); undoClosedLink = null; if (skip) { updateUi(); return; } undo(true); });
-const redoButton = $('redo');
+const undoButton = $('undo'), redoButton = $('redo');
+undoButton.addEventListener('click', (e) => {
+  const skip = !!undoClosedLink && e.detail > 0 && undoClosedLink === undoStepNow(); undoClosedLink = null; if (skip) { updateUi(); return; }
+  const hadFocus = e.detail === 0 && document.activeElement === undoButton;
+  undo(true);
+  // A last Undo disables this button (scout 11's slice 6: the focus fell to <body>). As Redo below: keep any focus the
+  // step already restored, else the selected block, else Redo, now on.
+  const lost = () => [undoButton, document.body].includes(document.activeElement);
+  if (!hadFocus || !undoButton.disabled || !lost()) return;
+  const block = sel && blockEl(sel.bid);
+  if (block?.getClientRects().length) block.focus({ preventScroll: true });
+  if (lost()) redoButton.focus({ preventScroll: true });
+});
 redoButton.addEventListener('click', (e) => {
   const hadFocus = e.detail === 0 && document.activeElement === redoButton;
   redo();
@@ -11856,7 +11890,7 @@ redoButton.addEventListener('click', (e) => {
   if (!hadFocus || !redoButton.disabled || !lost()) return;
   const block = sel && blockEl(sel.bid);
   if (block?.getClientRects().length) block.focus({ preventScroll: true });
-  if (lost()) $('undo').focus({ preventScroll: true });
+  if (lost()) undoButton.focus({ preventScroll: true });
 });
 // Undo, Redo and their lists name a step in plain words (step-words.js), and the section it happened in when that is not
 // the one in view (step-where.js).

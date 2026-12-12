@@ -106,7 +106,7 @@ const card = 'lock edit layouts duplicate save up down remove fold'; // lock: se
 const want = [
   ['block selected', { blockSelected: true }, 'layers'],
   ['hover', {}, `layers add-block ${card} add-section-above add-section-below`],
-  ['phone', { phone: true }, `layers ${card.replace('layouts ', '')} add-section-above add-section-below`],
+  ['phone', { phone: true }, `layers ${card.replace('layouts ', '').replace('remove ', 'remove desktop ')} add-section-above add-section-below`], // desktop: Switch to Desktop View to add blocks, under Remove (scout 11, ours)
 ];
 const errors = want.filter(([, opts, w]) => acts(opts) !== w).map(([name, opts, w]) => `${name}: want ${w}, got ${acts(opts)}`);
 // New cases go in scripts/cases/chrome/<feature>.mjs, one file each (scripts/lib/case-files.mjs), not at the end of this file.

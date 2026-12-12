@@ -56,8 +56,16 @@ const ICON = {
 // them, so the page can get a first section back: Add Section, centred on the canvas, opens Add a Section (editor-frame.css).
 export const EMPTY_PAGE_HTML = '<div class="fe-empty-page"><button type="button" class="fe-empty-add" data-empty-add aria-label="Add Section">Add Section</button></div>';
 
+// Mobile View's way to blocks (ours; scout 11, slice 9): the oracle's phone view has no Add Block (CAP-T14PLACE.json), so the
+// phone card offers Switch to Desktop View to add blocks, last under Remove, so the card's controls read on the oracle keep
+// their places (CAP-PHONE.json). It shows Desktop View and opens the section's Add
+// Block; in a window too narrow for Desktop View it keeps the view and the note strip says how (view-fit.js), its reason read
+// with it from the Desktop View button's (#bp-desktop-why, empty while Desktop View fits).
+const DESK_BTN = `<button type="button" class="sc-wide sc-desk" data-sc="desktop" aria-describedby="bp-desktop-why">${svg(ICON.plus)}<span>Switch to Desktop View to add blocks</span></button>`;
+
 // Fold (section-fold.js, ours), under the card and not on the footer: the section drawn as a bar; Alt: every other one.
-// mode 'phone': no Add Block and no View Layouts (the oracle's phone view). blockSelected: only
+// mode 'phone': no Add Block and no View Layouts (the oracle's phone view), Switch to Desktop View to add blocks in the card
+// instead, under Remove (DESK_BTN, ours; not on the footer). blockSelected: only
 // the outline and Layers stay, as on the oracle while a block of the section is selected.
 // footer: a section of the site footer (footer-edit.js, ours) keeps Edit Section, Layers and Add Block; no View Layouts,
 // Duplicate, Save, Move, Remove nor Add Section.
@@ -75,7 +83,7 @@ export function sectionChromeHtml({ first, last, phone = false, blockSelected = 
     <div class="sc-pill" data-sc-part="layers"><button type="button" class="sc-left sc-layers" data-sc="layers" aria-label="Open Layers Panel"${ex('layers')}>${svg(ICON.layers)}</button></div>
     ${blockSelected ? '' : '<div class="sc-rows" data-sc-part="rows" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Drag to change the row count" title="Drag to add or remove rows"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"/></svg></div>'}
     <div class="sc-pill" data-sc-part="add-block"><button type="button" class="sc-left sc-add-block" data-sc="add-block" aria-label="Add Block"${ex('add-block')}>${svg(ICON.plus)}<span>Add Block</span></button></div>
-    <div class="sc-card" data-sc-part="card">${footer ? '' : sectionLockHtml(locked)}${footer || phone ? '' : sectionGripHtml()}${wide('edit', 'pencil', 'Open Section Settings', '', 'Edit Section')}${phone || footer ? '' : wide('layouts', 'layouts', 'View Layouts', layouts ? '' : 'sc-unbuilt')}${footer ? '' : `<div class="sc-row">${sq('duplicate', 'duplicate', 'Duplicate Section')}${sq('save', 'heart', 'Save Section')}${sq('up', 'up', 'Move Section Up', first)}${sq('down', 'down', 'Move Section Down', last)}</div>${wide('remove', 'trash', 'Remove Section', 'sc-remove', 'Remove')}<button type="button" class="sc-fold" data-sc="fold" aria-label="Fold Section" title="Fold Section (Alt: fold every other section)">Fold</button>`}</div>
+    <div class="sc-card" data-sc-part="card">${footer ? '' : sectionLockHtml(locked)}${footer || phone ? '' : sectionGripHtml()}${wide('edit', 'pencil', 'Open Section Settings', '', 'Edit Section')}${phone || footer ? '' : wide('layouts', 'layouts', 'View Layouts', layouts ? '' : 'sc-unbuilt')}${footer ? '' : `<div class="sc-row">${sq('duplicate', 'duplicate', 'Duplicate Section')}${sq('save', 'heart', 'Save Section')}${sq('up', 'up', 'Move Section Up', first)}${sq('down', 'down', 'Move Section Down', last)}</div>${wide('remove', 'trash', 'Remove Section', 'sc-remove', 'Remove')}${phone ? DESK_BTN : ''}<button type="button" class="sc-fold" data-sc="fold" aria-label="Fold Section" title="Fold Section (Alt: fold every other section)">Fold</button>`}</div>
     <button type="button" class="sc-add-section" data-sc="add-section-above" data-sc-part="add-top" aria-label="Add Section">Add Section</button>
     <button type="button" class="sc-add-section" data-sc="add-section-below" data-sc-part="add-bottom" aria-label="Add Section">Add Section</button>`
     .split('\n').filter((line) => !(blockSelected && /data-sc-part="(card|add-block|add-top|add-bottom)"/.test(line)) && !(phone && /data-sc-part="add-block"/.test(line)) && !(footer && /data-sc-part="add-(top|bottom)"/.test(line)) && !(sheet && /data-sc-part="(add-top|add-bottom|rows)"/.test(line))).join('\n')
@@ -96,14 +104,22 @@ export const chromeInside = (frame, stage) => {
 // canvas's coordinates: floor, how far below the canvas's top Layers and the card stay (22 as on desktop, or under the
 // phone's width chip, which draws over the chrome); chip, that chip's box, which the Add Section buttons step right of;
 // sheet, Edit Section open as a sheet under the card, which holds Layers and the card at the floor while it is open.
-export function sectionChromeLayout(sec, frame, stage, headerBottom, phone = false, grid = null, drift = [0, 0], { floor = 22, chip = null, sheet = false } = {}) {
+// note: the bottom of view-fit.js's note strip in the stage's coordinates while it shows (0 when not): the strip draws over the
+// chrome (z 15), so a top Add Section that would start under it, though partly below it, comes whole 4 px below it, and Layers
+// and the card 4 px below that (ours; scout 11, slice 13, seen at 320 and at 720 by 450). A section scrolled above the canvas
+// keeps its top Add Section at the canvas's top (top never goes above it), so below the strip too.
+export function sectionChromeLayout(sec, frame, stage, headerBottom, phone = false, grid = null, drift = [0, 0], { floor = 22, chip = null, sheet = false, note = 0 } = {}) {
   const ox = frame.left - stage.left, oy = frame.top - stage.top;
   if (phone) {
     // Phone view (oracle screenshot): the canvas is 428 wide in the middle; Layers sits 68px left
     // of it and the card 22px right of it, both at the same height as on desktop.
     const top = Math.max(sec.top + drift[0], headerBottom);
+    const below = note - oy; // the strip's bottom in the canvas's coordinates
+    const lifted = note > 0 && top - 18 < below + 4 && top + 18 > below;
+    const addTop = lifted ? below + 4 : top - 18;
+    if (lifted) floor = Math.max(floor, addTop + 36 + 4);
     const inside = chromeInside(frame, stage);
-    const cardTop = !inside ? Math.max(top, 0) + 22 : sheet ? floor : Math.max(top + 22, floor);
+    const cardTop = !inside ? Math.max(Math.max(top, 0) + 22, lifted ? floor : 0) : sheet ? floor : Math.max(top + 22, floor);
     const midX = sec.left + sec.width / 2 - 111.1 / 2;
     // An Add Section button the chip would cover steps right of it, still on the section's edge.
     const clear = (y) => (inside && chip && midX < chip.right && midX + 111.1 > chip.left && y < chip.bottom && y + 36 > chip.top
@@ -112,7 +128,7 @@ export function sectionChromeLayout(sec, frame, stage, headerBottom, phone = fal
       outline: { left: ox + sec.left, top: oy + sec.top, width: sec.width, height: sec.height },
       layers: { left: inside ? ox + sec.left + 22 : ox - 68, top: oy + cardTop },
       card: { left: inside ? ox + sec.right - 22 - 178 : ox + frame.width + 22, top: oy + cardTop },
-      'add-top': { left: ox + clear(top - 18), top: oy + top - 18 },
+      'add-top': { left: ox + clear(addTop), top: oy + addTop },
       'add-bottom': { left: ox + clear(sec.bottom + drift[1] - 18), top: oy + sec.bottom + drift[1] - 18 },
       // The row handle on phones (CAP-S4PHONE.json): 340 from the left of the 428 canvas.
       ...(grid ? { rows: { left: ox + grid.right - 88, top: oy + grid.bottom - 16 } } : {}),
