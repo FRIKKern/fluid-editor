@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1782,
-  "total": 1782,
+  "pass": 1783,
+  "total": 1783,
   "results": [
     {
       "name": "text",
@@ -6831,6 +6831,10 @@
     },
     {
       "name": "text 200 % scout 12 with text spacing at 320 and 390: on every published page with a form, each form label, legend, caption and '(required)' is inside the window and not cut by a box that hides overflow",
+      "same": true
+    },
+    {
+      "name": "text 200 % scout 14 at 390: a published Quote at root 32 sets its words and source at least 1.5 times their size at root 16, inside the window and not cut by a box that hides overflow, nothing scrolling sideways",
       "same": true
     },
     {
