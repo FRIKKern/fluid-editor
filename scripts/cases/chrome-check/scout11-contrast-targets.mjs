@@ -199,6 +199,33 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
     add(`scout 11 fit ${w}: Saved with a 50-letter name keeps every tile inside the window and every name whole in its tile`,
       tiles.tiles === 30 && tiles.out === 0 && !tiles.cut.length && !!tiles.long, J(tiles));
   }
+  // Scout 15 on main ee8519e0 (slice 4; ours): the off choices of the Edit panels' segment controls were #6f6f6f on the
+  // track's #f2f2f2, 4.49:1. New Image, Embed, Social Links and Accordion blocks at 1440, each panel's every tab: each off
+  // choice reads 4.5:1 or more on its track, Image's Fill and Shape and Embed's Code Snippet among them.
+  await fresh(1440, 900);
+  const segIds = read(`(() => { const out = {}; for (const k of ['Image', 'Embed', 'Social Links', 'Accordion']) { const sid = fe.addSection(); fe.addBlock(sid, k, true);
+    const b = fe.model.sections.find((x) => x.id === sid)?.blocks.at(-1); out[k] = b ? [sid, b.id] : null; } return JSON.stringify(out); })()`);
+  const offs = [];
+  for (const [kind, id] of Object.entries(segIds)) {
+    if (!id) continue;
+    const seen = read(`(async () => { const wait = (ms) => new Promise((r) => setTimeout(r, ms)), p = document.getElementById('block-panel'), ink = ${INK};
+      if (!p.hidden) { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(200); }
+      fe.select(${J(id[0])}, ${J(id[1])}); await wait(300);
+      document.getElementById('site-frame').contentDocument.querySelector('[data-block-id="${id[1]}"]')?.scrollIntoView({ block: 'center' }); await wait(200);
+      document.querySelector('#block-toolbar [data-tb="edit"]')?.click(); await wait(500);
+      const out = [], tabs = [...p.querySelectorAll('[data-btab]')].map((x) => x.dataset.btab);
+      for (const t of tabs.length ? tabs : ['']) {
+        if (t) { p.querySelector('[data-btab="' + t + '"]').click(); await wait(300); }
+        for (const m of p.querySelectorAll('.bp-mode:not(.is-on)')) if (m.getClientRects().length) out.push({ tab: t, ...ink(m), label: m.getAttribute('aria-label') || '' });
+      }
+      return JSON.stringify(out); })()`);
+    for (const c of seen) offs.push({ kind, ...c, ratio: ratio(c) });
+  }
+  capture('1440-segments');
+  const named = ['Fill', 'Shape', 'Code Snippet'].filter((n) => !offs.some((c) => c.text === n));
+  add('scout 15 contrast: every off choice of the Edit panels\' segment controls (Image, Embed, Social Links, Accordion) reads 4.5:1 or more on its track',
+    Object.values(segIds).every(Boolean) && offs.length >= 4 && !named.length && offs.every((c) => c.ratio >= MIN),
+    `${offs.length} read, lowest ${offs.length ? Math.min(...offs.map((c) => c.ratio)).toFixed(2) : '-'}; missing: ${named.join(', ') || 'none'}; ${J(offs.filter((c) => c.ratio < MIN).slice(0, 6))}`);
   viewport(S, 1600, 1000);
   cleanStart(S, BASE);
   read(`(() => { localStorage.clear(); sessionStorage.clear(); return 1; })()`);
