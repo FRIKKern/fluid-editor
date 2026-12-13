@@ -158,8 +158,16 @@ export function sectionChromeLayout(sec, frame, stage, headerBottom, phone = fal
 // Edit Section with the chrome inside the canvas (ours): the panel opens 8 under the card and whatever hangs under it (Fold,
 // the changes chip), down to the stage's bottom, so it never hides the card's buttons. In a window under 768 px it is a
 // sheet as wide as the stage (editor-shell.css, .is-sheet); from 768 it keeps its 320 width at Desktop View's left.
-// cardBottom and stageBottom are in window coordinates; returns the panel's top and its height there.
-export const sectionSheetTop = ({ cardBottom, stageBottom }) => ({ top: Math.round(cardBottom + 8), height: Math.max(0, Math.round(stageBottom - cardBottom - 8)) });
+// cardBottom, stageTop and stageBottom are in window coordinates; returns the panel's top and its height there.
+// least: the sheet's floor (ours; scout 12, slice 3). In a short window the card's foot sits low (at 720 by 450, 200 % zoom, the
+// sheet was 20 tall after #2132's Switch button, and showed none of its tabs): the sheet then starts higher, over the card's
+// lower buttons, so it is least tall, never above the stage's top. 280 holds the tabs (55) and the Design tab's Grid head with
+// its rows and the next head's first row whole. 0 (from 768 up) keeps it under the card.
+export const SHEET_LEAST = 280;
+export const sectionSheetTop = ({ cardBottom, stageTop = -Infinity, stageBottom, least = 0 }) => {
+  const top = Math.round(Math.max(stageTop, Math.min(cardBottom + 8, stageBottom - least)));
+  return { top, height: Math.max(0, Math.round(stageBottom - top)) };
+};
 
 // Where Edit Section's panel sits, in window coordinates (parity/findings/SECTIONBAR.json, panelTop).
 // edit is the top of the Edit Section button, H the window height. On opening: 49px under the button
