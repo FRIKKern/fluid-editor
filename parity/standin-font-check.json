@@ -1,0 +1,19 @@
+{
+ "check": "content that follows the width, font rows",
+ "pass": 3,
+ "total": 3,
+ "results": [
+  {
+   "what": "Search Field panel: tabs as read, opens on Content",
+   "ok": true
+  },
+  {
+   "what": "Search Field panel, Content: every label at its read place",
+   "ok": true
+  },
+  {
+   "what": "Search Field panel, Design: every label at its read place",
+   "ok": true
+  }
+ ]
+}
