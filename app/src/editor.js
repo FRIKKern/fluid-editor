@@ -116,7 +116,7 @@ import { FOCAL_SPOTS, markSpots } from './focal-presets.js';
 import { anchorPopHtml, APPEAR, anchorText, blockPanelHtml, panelTabs, blockPanelPosition, CODE_MODES, CODE_PANEL_WIDTH, codeGuessHtml, codeModalHtml, embedModalHtml, mdModalHtml, mdLinkSummaryHtml, linkBoxHtml, shapePickerHtml, shapeColorHtml, mapStylesHtml, DESIGN_FIELDS, designText, designRange, PAD_PCT, linkPopoverHtml, linkPopoverPosition, pinPopoverHtml, pinRangeValue , blendValue, clipLength, clipMeta, dataUrlBytes, picSize } from './block-panel.js';
 import { profileProblem, noteHtml } from './social-profile.js';
 import { soundcloudPlayer } from './soundcloud-block.js';
-import { dialogOf, dialogHtml, DIALOG_DEFAULTS, chartOf, chartCsv, parseCsv, bindChartGridSort, bindChartPaletteList } from './dialogs.js';
+import { dialogOf, dialogHtml, fitDialogRows, DIALOG_DEFAULTS, chartOf, chartCsv, parseCsv, bindChartGridSort, bindChartPaletteList } from './dialogs.js';
 import { bindLayersFilter } from './layers-filter.js';
 import { rowWithWords } from './layers-words.js';
 import { bindLayersFold } from './layers-fold.js';
@@ -3154,8 +3154,8 @@ function renderDialog(b) {
     dialogEl.dataset.bid = b.id;
     if (had) dialogEl.querySelector(`[data-dl="${had}"]`)?.focus({ preventScroll: true });
   }
+  dialogEl.hidden = false; // shown before it is placed: a narrow box's rows are measured to fit them (fitDialogRows)
   placeDialog(b);
-  dialogEl.hidden = false;
   if (opening) dialogFirst().focus({ preventScroll: true });
 }
 // The box is held inside the part of the stage the window shows (scout 16, ours, not read): 16 px in at the sides and under
@@ -3176,6 +3176,7 @@ function placeDialog(b) {
   dialogEl.style.top = `${y - st.top}px`;
   dialogEl.classList.toggle('is-narrow', w < d.w);
   dialogEl.style.setProperty('--dl-fit', `${Math.max(0, w - 66)}px`);
+  fitDialogRows(dialogEl);
 }
 // A row's change is one undo step. A gallery row that changes the content's height refits the rows to it, as Flickr
 // read four times (CAP-ROWSFLICKR.json) and Instagram 13 times (CAP-T12INSTAASPECT-*.json).

@@ -305,7 +305,7 @@ function rowHtml(r, cw, b, pages) {
     // Closed it looks as a select does; a press, ArrowDown or ArrowUp opens paletteListHtml under it (bindChartPaletteList).
     case 'palette': return `<div class="dl-row dl-select dl-palette" ${at(r.y, 44)}><span class="dl-sel-text">${esc(v)}</span>${CHEVRON}<button type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="dl-pal-list" aria-label="Color Palette: ${esc(v)}" data-dl-pal="${esc(v)}"></button></div>`;
     case 'field': return `<div class="${cls}" ${at(r.y, 44)}><input type="text"${data}${r.key ? ` value="${esc(v)}"` : ''} placeholder="${esc(r.placeholder || '')}"${r.max ? ` maxlength="${r.max}"` : ''} aria-label="${esc(r.name || r.placeholder || 'Field')}"${dis}>${r.code ? '<svg class="dl-code" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M7 6l-4 4 4 4M13 6l4 4-4 4M11 4.5l-2 11"/></svg>' : ''}</div>`;
-    case 'check': return `<div class="${cls}" ${at(r.y, null)}><button type="button" role="checkbox" class="dl-box${v ? ' is-on' : ''}" aria-checked="${!!v}" aria-label="${esc(r.text)}"${data}${dis}>${v ? TICK : ''}</button><div class="dl-check-label">${esc(r.text)}</div>${r.help ? `<div class="dl-check-help" style="height:${r.helpH || 22}px">${esc(r.help)}</div>` : ''}</div>`;
+    case 'check': return `<div class="${cls}" ${at(r.y, 22 + (r.help ? r.helpH || 22 : 0))}><button type="button" role="checkbox" class="dl-box${v ? ' is-on' : ''}" aria-checked="${!!v}" aria-label="${esc(r.text)}"${data}${dis}>${v ? TICK : ''}</button><div class="dl-check-label">${esc(r.text)}</div>${r.help ? `<div class="dl-check-help" style="height:${r.helpH || 22}px">${esc(r.help)}</div>` : ''}</div>`;
     case 'slider': {
       const n = v ?? r.min;
       return `<div class="${cls}" ${at(r.y, 44)}><div class="dl-count">${r.suffix ? `${r.unit} ${esc(n)}${r.suffix}` : `${esc(n)} ${r.unit}`}</div><span class="dl-track"></span><input type="range" aria-label="${r.unit}"${r.suffix ? ` data-suffix="${r.suffix}"` : ''}${data} min="${r.min}" max="${r.max}" step="1" value="${esc(n)}"${dis}></div>`;
@@ -387,6 +387,33 @@ export function dialogHtml(b, tab, pages = []) {
   // and before it the panel stops 2 short of scrolling. Nothing shows there; the 79 is inferred from the scroll.
   const end = Math.max(...moved.map((r) => r.y + (r.k === 'pages' ? 49.5 * pages.length : r.k === 'grid' ? 44 * (chartRows(dialogValue(b, r.key)).length + 1) + 2 + 79 : r.h ?? 44)));
   return `<div class="dl-title" style="width:${cw}px">${esc(d.title)}</div>${tabs}${moved.map((r) => rowHtml(r, cw, b, pages)).join('')}<div class="dl-end" style="top:${end + 33}px"></div>`;
+}
+
+// In a box narrower than its read width (editor.js placeDialog sets is-narrow) every row but Chart's data grid is held to
+// the box and its words wrap (dialogs.css), so a row can need more than its read height. Such a row takes the height of its
+// words, and every row, refused field's line (editor.js dialogSay) and the end mark under it moves down by what it grew.
+// Each pass first puts back what the last one changed, so a box back at its read width has every row at its read place
+// (scout 17, ours, WCAG 1.4.10).
+const GROWS = ':scope > :is(.dl-text, .dl-help, .dl-notice, .dl-empty, .dl-pages, .dl-check, .dl-label, .dl-heading, .dl-button)';
+export function fitDialogRows(el) {
+  const all = [...el.querySelectorAll(':scope > :is(.dl-row, .dl-say, .dl-end)')];
+  for (const r of all) {
+    if (r.dataset.dlMoved) { r.style.top = `${parseFloat(r.style.top) - Number(r.dataset.dlMoved)}px`; delete r.dataset.dlMoved; }
+    if (r.dataset.dlReadH) { r.style.height = r.dataset.dlReadH; delete r.dataset.dlReadH; }
+  }
+  if (!el.classList.contains('is-narrow') || el.hidden) return;
+  const grew = [];
+  for (const r of el.querySelectorAll(GROWS)) {
+    const read = r.style.height, h = parseFloat(read);
+    if (!(h > 0)) continue;
+    r.style.height = 'auto';
+    const need = r.getBoundingClientRect().height;
+    if (need > h + 0.5) { r.dataset.dlReadH = read; r.style.height = `${need}px`; grew.push([parseFloat(r.style.top) + h, need - h]); } else r.style.height = read;
+  }
+  for (const r of all) {
+    const top = parseFloat(r.style.top), by = grew.reduce((n, [at, d]) => n + (top >= at - 0.5 ? d : 0), 0);
+    if (by) { r.style.top = `${top + by}px`; r.dataset.dlMoved = String(by); }
+  }
 }
 
 // Chart's Color Palette list (ours: the oracle's is a native menu of names only). Each option shows its name and its three
