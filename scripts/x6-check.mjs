@@ -52,6 +52,12 @@ const PHONE_ROWS_UNBUILT = /^Summary /;
 // The oracle's own step failed before this read (CAP-X6PHONEFLOORS.json errors: its e drag found no block), so the read holds no
 // area: nothing to compare, named. Any other read with no oracle area is a miss, so a findings change can't shrink the total.
 const NO_AREA = new Set(['CAP-X6PHONEFLOORS Summary e far in']);
+// Ours since #2148 (scout 14): a new Menu on a phone draws its items in one column, its tile as tall as they are, so none is
+// cut and no name breaks inside a word. Its side pulls take rows from that height at the press: 1036.9 at 8 phone columns,
+// 1093.2 at 7, 1138.0 at 6 (the oracle's 980.7, 1003.1, 1077.2), so these reads keep 1 or 2 rows more than the oracle's.
+// The oracle's phone Menu was read only for its height. Each read must be our exact area, start row too; named (ours).
+const OURS = { 'CAP-X6PHONEROWS Menu e 7': '1/2/31/9', 'CAP-X6PHONEROWS Menu e 6': '1/2/33/8', 'CAP-X6PHONEROWS Menu e back 7': '1/2/34/9',
+  'CAP-X6PHONEROWS Menu e back 8': '1/2/34/10', 'CAP-X6FARSETTLE Menu e 7': '1/2/31/9' };
 let known = 0;
 // Cmd+Shift+Arrow moves the start edges, the end edges stay, one undo step each: ours, for keyboard parity with the top and
 // left handles (not read on the oracle). Real key presses on a selected Shape at 3/2/6/8.
@@ -96,6 +102,8 @@ for (const file of FILES) {
         off = (upDown ? 1 : want[0]) - landed[view === 'mobile' ? 1 : 0];
       }
       off ??= want[0] - have[0];
+      const ours = OURS[`${file} ${step[1]}`];
+      if (ours) { const ok = have.join('/') === ours; total++; if (ok) pass++; else console.log(`DIFF ${file} ${step[1]} (ours): want ${ours} ours ${have.join('/')}`); results.push({ file, read: `${step[1]} (ours)`, ok }); continue; }
       const w = [want[0] - off, want[1], want[2] - off, want[3]].join('/'), named = LAG.has(`${file} ${step[1]}`) || /^CAP-X6SUMMARY(WALK|FAR2?)$/.test(file) || (view === 'mobile' ? PHONE_ROWS_UNBUILT.test(step[1]) : ROWS_UNBUILT.test(step[1]));
       const ok = named ? want[1] === have[1] && want[3] === have[3] : w === have.join('/');
       total++; if (ok) pass++; else console.log(`DIFF ${file} ${step[1]}: oracle ${w} ours ${have.join('/')}`);
