@@ -11,6 +11,11 @@
 // paragraph does. On main they were px (24.4 and 16) and stayed so at root 32, while paragraphs, Accordion and Form grew.
 // At 390 by 844, a new Quote alone in a section, read at root 16 and root 32: each at least 1.5 times its size, inside the
 // window and inside every box round it that hides overflow, and nothing scrolls sideways.
+// Scout 17 (2026-12-13, main 982e9e1e), slice 5: every published heading '#' (Copy link) is the top element at its centre,
+// so a press lands on it and copies the link. On main a later block whose grid area takes in the heading's last line
+// painted over it: the demo at 768 (3 of 8, '24 columns and two gutter tracks' under its paragraph) and About at 320 and
+// at root 32 ('Chase Nevins-Agaro' under 'Co-founder, Chief Strategy Officer'); a real press there copied nothing.
+// Slice 6: Page Not Found at 320 with root 32: its Search the site box ran 45 px past the window (19 to 365 in 320).
 import { BASE } from '../../lib/base.mjs';
 
 const PAGES = ['', 'about', 'contact', 'services'];
@@ -35,8 +40,31 @@ const READ = `(() => new Promise((done) => requestAnimationFrame(() => requestAn
     hashes: document.querySelectorAll('.fe-hlink').length, forms: document.querySelectorAll('main .fe-form').length, labels: labels.length, reqs: labels.filter((e) => e.matches('.req')).length,
     cut: labels.filter(cut).map((e) => e.className + ' "' + e.textContent.trim().slice(0, 24) + '" ' + Math.round(e.getBoundingClientRect().left) + '..' + Math.round(e.getBoundingClientRect().right)), past: [...document.querySelectorAll('.fe-hlink, .header-title, .header-burger')].filter(past).map((e) => e.className + ' ' + Math.round(e.getBoundingClientRect().right)) }));
 }, 400)))))()`;
+// Each shown heading '#', scrolled to the window's middle: what a press at its centre lands on.
+const HLINKS = `(async () => { const W = document.documentElement.clientWidth, out = [], wait = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 150))));
+  await wait();
+  for (const b of document.querySelectorAll('.fe-hlink')) { if (!b.getClientRects().length) continue;
+    b.scrollIntoView({ block: 'center', behavior: 'instant' }); await wait();
+    const q = b.getBoundingClientRect(), top = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+    out.push({ name: (b.getAttribute('aria-label') || '').replace(/^Copy link to /, '').slice(0, 32), box: [q.left, q.top, q.width, q.height].map(Math.round),
+      top: top === b || b.contains(top) ? 'self' : top ? top.tagName + '.' + String(top.className).slice(0, 24) + ' "' + (top.textContent || '').trim().slice(0, 24) + '"' : null }); }
+  window.scrollTo(0, 0);
+  return JSON.stringify({ W, sw: document.documentElement.scrollWidth, n: out.length, covered: out.filter((r) => r.top !== 'self') }); })()`;
+// The named heading's '#' in the window's middle, with a stand-in clipboard (no real copy reaches the machine's clipboard).
+const AIM = (name) => `(() => { const b = [...document.querySelectorAll('.fe-hlink')].find((x) => x.getAttribute('aria-label') === ${JSON.stringify(`Copy link to ${name}`)});
+  if (!b) return JSON.stringify(null);
+  window.__hlCopied = null;
+  try { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (t) => { window.__hlCopied = String(t); return Promise.resolve(); } } }); } catch {}
+  b.scrollIntoView({ block: 'center', behavior: 'instant' });
+  const q = b.getBoundingClientRect();
+  return JSON.stringify({ stub: String(navigator.clipboard?.writeText).includes('__hlCopied'), at: [Math.round(q.left + q.width / 2), Math.round(q.top + q.height / 2)], want: '#' + encodeURIComponent(b.closest('.fe-hlink-h')?.id || '') }); })()`;
+const PRESSED = `(() => JSON.stringify({ copied: window.__hlCopied, said: [...document.querySelectorAll('[role="status"]')].map((e) => e.textContent.trim()).filter(Boolean),
+  active: document.activeElement ? (document.activeElement.tagName + '.' + String(document.activeElement.className)).slice(0, 40) : null }))()`;
+const MISSING = `(() => { const W = document.documentElement.clientWidth, i = [...document.querySelectorAll('.fe-missing-search input[type="search"]')].find((e) => e.getClientRects().length), l = i?.closest('label');
+  const box = (e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; };
+  return JSON.stringify(i ? { W, sw: document.documentElement.scrollWidth, root: getComputedStyle(document.documentElement).fontSize, font: getComputedStyle(i).fontSize, input: box(i), label: l ? box(l) : null } : null); })()`;
 
-export default async ({ S, evalJs, goto, waitFor, viewport, pause, add }) => {
+export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, add }) => {
   const forms = {};
   for (const [w, h] of [[320, 640], [390, 844]]) for (const spacing of [false, true]) {
     viewport(S, w, h);
@@ -80,5 +108,47 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, add }) => {
   const [a, b] = [quote[16], quote[32]];
   add('text 200 % scout 14 at 390: a published Quote at root 32 sets its words and source at least 1.5 times their size at root 16, inside the window and not cut by a box that hides overflow, nothing scrolling sideways',
     !!a?.quote && !!b?.quote && b.quote >= 1.5 * a.quote && b.source >= 1.5 * a.source && [a, b].every((r) => r.cut?.length === 0 && r.sw === r.W && r.W === 390), JSON.stringify(quote));
+
+  const json = (r) => (typeof r === 'string' ? JSON.parse(r) : r);
+  const hl = {}, presses = {};
+  for (const [w, h, root] of [[320, 640, 16], [390, 844, 16], [768, 1024, 16], [1440, 900, 16], [320, 640, 32]]) {
+    viewport(S, w, h);
+    for (const page of ['', 'about']) {
+      const key = `${w}${root === 32 ? ' root 32' : ''} ${page || 'demo'}`;
+      goto(S, `${BASE}/page.html${page ? `?page=${page}` : ''}`);
+      try { waitFor(S, `(() => !!document.querySelector('main#page .page-section') && document.querySelectorAll('.fe-hlink').length > 0)()`, 20); } catch {}
+      await pause(600);
+      if (root === 32) { evalJs(S, `(() => { document.documentElement.style.fontSize = '32px'; dispatchEvent(new Event('resize')); return 1; })()`); await pause(500); }
+      try { hl[key] = json(evalJs(S, HLINKS)); } catch (e) { hl[key] = { error: String(e.message || e).slice(0, 120) }; }
+      // A real press by mouse on the '#' main covered: the demo's at 768, About's at 320.
+      const name = w === 768 && !page ? '24 columns and two gutter tracks' : w === 320 && root === 16 && page === 'about' ? 'Chase Nevins-Agaro' : null;
+      if (!name) continue;
+      let aim = null, got = null;
+      try { aim = json(evalJs(S, AIM(name))); } catch (e) { aim = { error: String(e.message || e).slice(0, 120) }; }
+      await pause(300);
+      if (aim?.stub && aim.at) {
+        mouse(S, 'move', aim.at[0], aim.at[1]); await pause(60); mouse(S, 'down', aim.at[0], aim.at[1], { buttons: 1 }); await pause(40); mouse(S, 'up', aim.at[0], aim.at[1]); await pause(400);
+        try { got = json(evalJs(S, PRESSED)); } catch (e) { got = { error: String(e.message || e).slice(0, 120) }; }
+      }
+      presses[key] = { name, aim, got };
+    }
+  }
+  const pressed = Object.values(presses);
+  add("scout17 published heading '#' at 320, 390, 768 and 1440 and at 320 with root 32, on the demo and About: each shown '#' is the top element at its centre, and a real press on the demo's at 768 and About's at 320 copies the heading's link and says Link copied",
+    Object.keys(hl).length === 10 && Object.values(hl).every((r) => r.n > 0 && r.covered?.length === 0 && r.sw === r.W) && pressed.length === 2
+      && pressed.every((p) => p.aim?.stub && p.aim.want.length > 1 && typeof p.got?.copied === 'string' && p.got.copied.endsWith(p.aim.want) && p.got.said.includes('Link copied')),
+    JSON.stringify({ hl, presses }));
+
+  viewport(S, 320, 640);
+  goto(S, `${BASE}/page.html?page=nope-page`);
+  try { waitFor(S, `(() => !!document.querySelector('.fe-missing-search input[type="search"]'))()`, 20); } catch {}
+  await pause(600);
+  evalJs(S, `(() => { document.documentElement.style.fontSize = '32px'; dispatchEvent(new Event('resize')); return 1; })()`);
+  await pause(500);
+  let missing = null;
+  try { missing = json(evalJs(S, MISSING)); } catch (e) { missing = { error: String(e.message || e).slice(0, 120) }; }
+  add('scout17 Page Not Found at 320 with root 32: the Search the site box and its label are inside the window, at 200 % text, nothing scrolling sideways',
+    !!missing?.input && missing.W === 320 && missing.sw === 320 && missing.root === '32px' && parseFloat(missing.font) >= 24 && missing.input[0] >= 0 && missing.input[1] <= 320.5
+      && !!missing.label && missing.label[0] >= 0 && missing.label[1] <= 320.5, JSON.stringify(missing));
   viewport(S, 1600, 1000);
 };
