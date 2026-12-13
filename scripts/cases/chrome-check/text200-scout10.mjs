@@ -16,6 +16,10 @@
 // painted over it: the demo at 768 (3 of 8, '24 columns and two gutter tracks' under its paragraph) and About at 320 and
 // at root 32 ('Chase Nevins-Agaro' under 'Co-founder, Chief Strategy Officer'); a real press there copied nothing.
 // Slice 6: Page Not Found at 320 with root 32: its Search the site box ran 45 px past the window (19 to 365 in 320).
+// Phone room (2026-12-13, main 548061ff): on a published phone page no block's words lie on another block's words. The
+// stored phone layouts let a block start inside the rows of the one above it; when the upper one's words wrap, its rows
+// grow but the lower one stays on its row. On main About's 'Chase Nevins-Agaro' lay 18 px into 'Co-founder, Chief
+// Strategy Officer' at 320, and at root 32 both names lay 14 to 21 px into their lines at 320 and 390 (phone-room.js).
 import { BASE } from '../../lib/base.mjs';
 
 const PAGES = ['', 'about', 'contact', 'services'];
@@ -68,6 +72,21 @@ const MISSING = `(() => { const W = document.documentElement.clientWidth, i = [.
   const box = (e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; };
   return JSON.stringify(i ? { W, sw: document.documentElement.scrollWidth, root: getComputedStyle(document.documentElement).fontSize, font: getComputedStyle(i).fontSize, input: box(i), label: l ? box(l) : null } : null); })()`;
 
+// Every pair of shown blocks in one section grid, the earlier by phone row first: whether any line of the earlier's words
+// lies on a line of the later's. pairs counts the later blocks that start inside an earlier one's rows, where it can happen.
+const ROOM = `(() => { const sy = scrollY, out = { W: document.documentElement.clientWidth, sw: document.documentElement.scrollWidth, pairs: 0, on: [] };
+  const words = (blk) => { const r = [], tw = document.createTreeWalker(blk, NodeFilter.SHOW_TEXT); for (let n = tw.nextNode(); n; n = tw.nextNode()) { const p = n.parentElement;
+    if (!n.data.trim() || !p || p.closest('.fe-hlink, style, script')) continue; const g = document.createRange(); g.selectNodeContents(n);
+    for (const q of g.getClientRects()) if (q.width > 0.5 && q.height > 0.5) r.push([q.left, q.top + sy, q.right, q.bottom + sy]); } return r; };
+  const hit = (a, b) => a[0] < b[2] - 1 && b[0] < a[2] - 1 && a[1] < b[3] - 1 && b[1] < a[3] - 1;
+  for (const grid of new Set([...document.querySelectorAll('main .fe-block')].map((b) => b.parentElement))) {
+    const bl = [...grid.children].filter((b) => b.classList.contains('fe-block') && b.getClientRects().length).map((b) => { const c = getComputedStyle(b);
+      return { b, rs: parseInt(c.gridRowStart), re: parseInt(c.gridRowEnd), cs: parseInt(c.gridColumnStart), ce: parseInt(c.gridColumnEnd), w: words(b) }; });
+    for (const A of bl) for (const B of bl) { if (A === B || !(A.rs < B.rs || (A.rs === B.rs && A.cs < B.cs))) continue;
+      if (A.rs < B.rs && B.rs < A.re && A.cs < B.ce && B.cs < A.ce && A.w.length && B.w.length) out.pairs++;
+      const x = A.w.find((a) => B.w.some((b) => hit(a, b))); if (!x) continue; const y = B.w.find((b) => hit(x, b));
+      out.on.push(A.b.textContent.trim().slice(0, 24) + ' on ' + B.b.textContent.trim().slice(0, 24) + ' ' + Math.round(x[3] - y[1])); } }
+  return JSON.stringify(out); })()`;
 export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, add }) => {
   const forms = {};
   for (const [w, h] of [[320, 640], [390, 844]]) for (const spacing of [false, true]) {
@@ -144,6 +163,22 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, add })
     Object.keys(hl).length === 10 && Object.values(hl).every((r) => r.n > 0 && r.covered?.length === 0 && r.sw === r.W)
       && pressed.every((p) => p?.aim?.stub && p.aim.top === 'self' && p.aim.want.length > 1 && typeof p.got?.copied === 'string' && p.got.copied.endsWith(p.aim.want) && p.got.said.includes('Link copied')),
     JSON.stringify({ hl, presses }));
+
+  const room = {};
+  for (const [w, h] of [[320, 640], [390, 844]]) for (const root of [16, 32]) {
+    viewport(S, w, h);
+    for (const page of PAGES) {
+      const key = `${w}${root === 32 ? ' root 32' : ''} ${page || 'demo'}`;
+      goto(S, `${BASE}/page.html${page ? `?page=${page}` : ''}`);
+      try { waitFor(S, `(() => !!document.querySelector('main#page .page-section'))()`, 20); } catch {}
+      await pause(600);
+      if (root === 32) { evalJs(S, `(() => { document.documentElement.style.fontSize = '32px'; dispatchEvent(new Event('resize')); return 1; })()`); await pause(500); }
+      try { room[key] = json(evalJs(S, ROOM)); } catch (e) { room[key] = { error: String(e.message || e).slice(0, 120) }; }
+    }
+  }
+  add("phone room at 320 and 390, root 16 and 32: on the published demo, About, Contact and Services no block's words lie on another block's words, and About has blocks that start inside another's rows",
+    Object.keys(room).length === 16 && Object.values(room).every((r) => r.W && r.sw === r.W && r.on?.length === 0) && ['320 about', '390 about', '320 root 32 about', '390 root 32 about'].every((k) => room[k]?.pairs > 0),
+    JSON.stringify(room));
 
   viewport(S, 320, 640);
   goto(S, `${BASE}/page.html?page=nope-page`);
