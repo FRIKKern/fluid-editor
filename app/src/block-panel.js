@@ -685,6 +685,9 @@ function mapDesignHtml(c, pairs) {
     + `<div class="bp-thead"><span>Transforms</span>${MORE}</div>${pairs}`;
 }
 
+// The tabs a block's panel shows, by its content (null: a block with no Content tab).
+export const panelTabs = (content) => (content?.kind === 'standin' ? standinTabs(content.name) : content?.kind === 'markdown' ? ['Content'] : content?.kind === 'newsletter' ? ['Content', 'Design', 'Storage'] : content?.kind === 'form' ? ['Content', 'Design', 'Animation', 'Storage'] : content?.kind === 'accordion' ? ['Content', 'Design'] : content?.kind === 'line' ? ['Design', 'Animation'] : content ? ['Content', 'Design', 'Animation'] : ['Design', 'Animation']);
+
 export function blockPanelHtml(d, tab, content = null, open = null, shape = null, image = null, stack = null, button = null, kid = null) {
   if (image && open?.startsWith('image-shape:')) return imageShapeHtml(image.shapeId, open.slice(12), image);
   if (image && open === 'image-fx') return effectPanelHtml(image);
@@ -798,7 +801,7 @@ export function blockPanelHtml(d, tab, content = null, open = null, shape = null
   if (kid && tab === 'Design') body = kidSizeHtml(kid) + body;
   if (content?.kind === 'form' && tab === 'Design') body = formDesignHtml(content, open === 'bstyle') + body;
   if ((tab === 'Content' && (open === 'embed-data' || (content?.kind === 'scrolling' && content.item != null) || open?.startsWith('acc-item:') || open?.startsWith('soc-row:'))) || open === 'acc-dividers' || open === 'acc-title' || open === 'acc-desc') return `<div class="sp-body">${body}</div>`;
-  const tabs = content?.kind === 'standin' ? standinTabs(content.name) : content?.kind === 'markdown' ? ['Content'] : content?.kind === 'newsletter' ? ['Content', 'Design', 'Storage'] : content?.kind === 'form' ? ['Content', 'Design', 'Animation', 'Storage'] : content?.kind === 'accordion' ? ['Content', 'Design'] : content?.kind === 'line' ? ['Design', 'Animation'] : content ? ['Content', 'Design', 'Animation'] : ['Design', 'Animation'];
+  const tabs = panelTabs(content);
   // The header is also the drag handle (U13): the oracle labels it Click and drag to reposition block editor form.
   // Tock's panel has no tab row (CAP-T12PANELS-C.json): its body is the whole panel.
   if (content?.kind === 'standin' && STANDIN_PANELS[content.name].bare) return `<div class="bp-drag is-bare" role="button" aria-label="Click and drag to reposition block editor form" data-drag-panel></div><div class="sp-body is-bare">${body}</div>`;
