@@ -624,6 +624,9 @@ button.ss-palette { display: block; border: 0; text-align: left; cursor: pointer
 .ss-dotpop .ss-hex-in { flex: 0 0 49px; }
 .ss-dotpop .ss-hex-a { flex: 0 0 62px; padding: 0 0 0 11px; }
 .ss-dotpop .ss-hex-a input { width: 62px; flex: none; }
+/* The Alpha box's refusal line (editor.js alphaSay; ours, scout 16): placed under the format row, which ends at 414; the
+   pop-up grows by its height, so no other part moves. */
+.ss-dotpop > .typed-say { position: absolute; left: 16px; top: 414px; width: 288px; margin: 0; padding-top: 4px; }
 .ss-theme-help.ss-theme-help-rows { margin-bottom: 0; }
 /* Ours: the rows' search box and Changed switch fill the 35px above the Aa row, so nothing below moves. */
 .ss-rf { display: flex; align-items: center; gap: 6px; width: 276px; height: 28px; margin: 4px 0 3px; }

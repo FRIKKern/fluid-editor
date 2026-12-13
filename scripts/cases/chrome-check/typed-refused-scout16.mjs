@@ -7,7 +7,11 @@
 // - SoundCloud ▸ Edit: "my song" is refused (aria-invalid), and a valid address typed after it takes the words away.
 // Each time the focus stays in the box, and a role=alert line right under the box's row says why, tied to the box by
 // aria-describedby, in the editor's field-error red; in the dialog the rows under the field move down to make room.
+// Then Product ▸ Design ▸ Corner radius (0 to 1000 px, as the editor's other corner boxes), which stored any text: at 1440
+// and at 390, "abc" stays 0px, 99999 becomes 1000px and 24 becomes 24px, by real keys, with the same line, the focus kept, the
+// line whole inside the window with nothing over it, and its colour the same under prefers-color-scheme: dark.
 import { BASE } from '../../lib/base.mjs';
+import { cdp } from '../../lib/cmux.mjs';
 
 const READ = (host, q, row) => `(() => { const P = ${host}, box = P.querySelector('${q}'), r = box?.closest('${row}'), say = r?.nextElementSibling;
   const is = !!say?.classList.contains('bp-au-err'), sr = is ? say.getBoundingClientRect() : null, br = r?.getBoundingClientRect(), next = is ? say.nextElementSibling : r?.nextElementSibling;
@@ -64,4 +68,36 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, cleanStart, b
     cBad.inv === '' && said(cBad, ['soundcloud.com address', 'keeps']) && cBad.clear && cBad.nextTop > before.nextTop
       && cGood.inv === null && cGood.say === null && cGood.desc === null && cGood.nextTop === before.nextTop && cGood.v === 'https://soundcloud.com/artist/track',
     JSON.stringify({ before, cBad, cGood }));
+
+  // Product ▸ Design ▸ Corner radius, at 1440 and at 390, each in a fresh editor.
+  const PQ = 'input[data-sp-field="pdRadius"]', PR = READ("document.getElementById('block-panel')", PQ, '.bp-sp-corner');
+  // The line brought into view in its panel: whole inside the window, and the topmost thing at its words.
+  const FIT = `(() => { const box = document.querySelector('#block-panel ${PQ}'), say = box && document.getElementById(box.getAttribute('aria-describedby') || '-');
+    if (!say) return JSON.stringify(null); say.scrollIntoView({ block: 'center' }); const r = say.getBoundingClientRect(), at = document.elementFromPoint(r.left + Math.min(r.width, 40) / 2, r.top + r.height / 2);
+    return JSON.stringify({ box: [r.left, r.top, r.right, r.bottom].map(Math.round), view: [innerWidth, innerHeight], inside: r.width > 0 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, hit: !!at && (at === say || say.contains(at)) }); })()`;
+  const DARK = `(() => { const box = document.querySelector('#block-panel ${PQ}'), say = box && document.getElementById(box.getAttribute('aria-describedby') || '-');
+    return JSON.stringify({ dark: matchMedia('(prefers-color-scheme: dark)').matches, color: say ? getComputedStyle(say).color : null, shown: !!say && say.getClientRects().length > 0 }); })()`;
+  const corner = {};
+  for (const [w, h] of [[1440, 900], [390, 844]]) {
+    viewport(S, w, h);
+    cleanStart(S, BASE);
+    goto(S, `${BASE}/index.html`);
+    waitFor(S, '(() => !!window.fe && !!document.getElementById("site-frame").contentDocument?.querySelector(".fe-block"))()', 20);
+    await pause(600);
+    if (evalJs(S, '!!document.querySelector(".draft-bar")')) browser(S, 'click', '.draft-bar button:last-of-type');
+    Object.assign(ids, evalJs(S, `(() => { try { const sid = fe.addSection(); fe.addBlock(sid, 'Product', true); const b = fe.model.sections.find((x) => x.id === sid)?.blocks.at(-1); return JSON.stringify({ Product: b ? [sid, b.id] : null }); } catch (e) { return JSON.stringify({ Product: null }); } })()`));
+    await edit('Product', 'Design');
+    if (!evalJs(S, `!!document.querySelector('#block-panel ${PQ}')`)) { await pause(400); await edit('Product', 'Design'); } // at 390 the toolbar may still be moving
+    const abc = await type(`#block-panel ${PQ}`, 'abc', PR), abcFit = evalJs(S, FIT);
+    const over = await type(`#block-panel ${PQ}`, '99999', PR), overFit = evalJs(S, FIT);
+    const dark = JSON.parse(cdp(S, { op: 'media', features: [{ name: 'prefers-color-scheme', value: 'dark' }], js: DARK }));
+    const ok = await type(`#block-panel ${PQ}`, '24', PR);
+    const stored = evalJs(S, `(() => { const b = fe.model.sections.find((x) => x.id === ${JSON.stringify(ids.Product?.[0])})?.blocks.find((x) => x.id === ${JSON.stringify(ids.Product?.[1])}); return JSON.stringify(b?.sp?.pdRadius ?? null); })()`);
+    corner[w] = { abc, abcFit, over, overFit, dark, ok, stored };
+  }
+  const cornerOk = (c) => !!c && c.abc.v === '0px' && said(c.abc, ['Corner radius takes a number from 0 to 1000 px', 'it stays 0px']) && c.abcFit?.inside && c.abcFit.hit
+    && c.over.v === '1000px' && said(c.over, ['Corner radius is at most 1000 px', 'set to 1000px']) && c.overFit?.inside && c.overFit.hit
+    && c.dark.dark && c.dark.shown && c.dark.color === RED && c.ok.v === '24px' && c.ok.focus && c.ok.say === null && c.stored === '24px';
+  add('Product ▸ Design ▸ Corner radius "abc" + Enter stays 0px, 99999 becomes 1000px and 24 becomes 24px, at 1440 and 390: the focus stays in the box and a role=alert line under it, tied by aria-describedby, whole in the window and the same red under dark, says it takes 0 to 1000 px',
+    cornerOk(corner[1440]) && cornerOk(corner[390]), JSON.stringify(corner));
 };
