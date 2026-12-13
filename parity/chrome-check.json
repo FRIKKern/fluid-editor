@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1801,
-  "total": 1801,
+  "pass": 1803,
+  "total": 1803,
   "results": [
     {
       "name": "text",
@@ -6891,6 +6891,14 @@
     },
     {
       "name": "text 200 % scout 14 at 390: a published Quote at root 32 sets its words and source at least 1.5 times their size at root 16, inside the window and not cut by a box that hides overflow, nothing scrolling sideways",
+      "same": true
+    },
+    {
+      "name": "scout17 published heading '#' at 320, 390, 768 and 1440 and at 320 with root 32, on the demo and About: each shown '#' is the top element at its centre, and a real press on the demo's at 768 copies the heading's link and says Link copied",
+      "same": true
+    },
+    {
+      "name": "scout17 Page Not Found at 320 with root 32: the Search the site box and its label are inside the window, at 200 % text, nothing scrolling sideways",
       "same": true
     },
     {

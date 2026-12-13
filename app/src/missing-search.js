@@ -5,6 +5,8 @@
 // with its first matching words; Enter opens the first. The address's words prefill the box ('/opening-hours' fills
 // opening hours) and their matches are drawn already. Every page's row is in the markup, shown or hidden by the box's
 // inline handler, so page.html's link rewriting at draw reaches them all and an exported 404.html needs no script file.
+// The box is no wider than the page's column (max-width, its padding inside), so with 200 % text on a phone it drops under
+// its label inside the window (scout 17: 19 to 365 in 320, size 20 at 32 px).
 import { demoModel } from './demo.js';
 import { fileName } from './page-file.js';
 import { escapeHtml } from './render.js';
@@ -93,5 +95,5 @@ export function missingSearchHtml(name, pages, files = false, { routes = false }
     const text = pageWords(p.name ? IMPORTED[p.name] : demoModel()), shown = firstWords(text, q);
     return `<li class="fe-missing-hit" data-words="${escapeHtml(text)}"${shown ? '' : ' style="display:none"'}>${link(p, 'fe-missing-hit-link')}<span>${shown ? escapeHtml(` ${shown}`) : ''}</span></li>`;
   }).join('');
-  return `${said}<form class="fe-missing-search" role="search" onsubmit="${escapeHtml(SUBMIT_JS)}"><label>Search the site <input type="search" name="q" value="${escapeHtml(q)}" autocomplete="off" style="font:inherit;padding:4px 8px;" oninput="${escapeHtml(INPUT_JS)}"></label><ul style="list-style:none;padding:0;">${rows}</ul></form>${routes ? `<script>${ROUTE_SCRIPT()}</script>` : ''}`;
+  return `${said}<form class="fe-missing-search" role="search" onsubmit="${escapeHtml(SUBMIT_JS)}"><label>Search the site <input type="search" name="q" value="${escapeHtml(q)}" autocomplete="off" style="font:inherit;padding:4px 8px;max-width:100%;box-sizing:border-box;" oninput="${escapeHtml(INPUT_JS)}"></label><ul style="list-style:none;padding:0;">${rows}</ul></form>${routes ? `<script>${ROUTE_SCRIPT()}</script>` : ''}`;
 }
