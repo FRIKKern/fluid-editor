@@ -1,6 +1,6 @@
 {
   "check": "code and embed panels",
-  "pass": 1257,
+  "pass": 1240,
   "total": 1257,
   "results": [
     {
@@ -1769,31 +1769,38 @@
     },
     {
       "what": "Heading in its place",
-      "ok": true
+      "ok": false,
+      "known": "Linux font"
     },
     {
       "what": "Bold in its place",
-      "ok": true
+      "ok": false,
+      "known": "Linux font"
     },
     {
       "what": "Italic in its place",
-      "ok": true
+      "ok": false,
+      "known": "Linux font"
     },
     {
       "what": "Link in its place",
-      "ok": true
+      "ok": false,
+      "known": "Linux font"
     },
     {
       "what": "Bulleted List in its place",
-      "ok": true
+      "ok": false,
+      "known": "Linux font"
     },
     {
       "what": "Numbered List in its place",
-      "ok": true
+      "ok": false,
+      "known": "Linux font"
     },
     {
       "what": "Quote in its place",
-      "ok": true
+      "ok": false,
+      "known": "Linux font"
     },
     {
       "what": "Expand in its place",
@@ -2273,11 +2280,13 @@
     },
     {
       "what": "Link: URL pill in its place",
-      "ok": true
+      "ok": false,
+      "known": "Linux font"
     },
     {
       "what": "Link: field in its place",
-      "ok": true
+      "ok": false,
+      "known": "Linux font"
     },
     {
       "what": "Link: first page in its place",
@@ -2581,7 +2590,8 @@
     },
     {
       "what": "The view: Link in its place",
-      "ok": true
+      "ok": false,
+      "known": "Linux font"
     },
     {
       "what": "The view: Link writes there",
@@ -4829,7 +4839,8 @@
     },
     {
       "what": "Tip: Numbered List",
-      "ok": true
+      "ok": false,
+      "known": "Linux font"
     },
     {
       "what": "Tip: Quote",
@@ -4869,27 +4880,33 @@
     },
     {
       "what": "Phone bar: Bold",
-      "ok": true
+      "ok": false,
+      "known": "Linux font"
     },
     {
       "what": "Phone bar: Italic",
-      "ok": true
+      "ok": false,
+      "known": "Linux font"
     },
     {
       "what": "Phone bar: Link",
-      "ok": true
+      "ok": false,
+      "known": "Linux font"
     },
     {
       "what": "Phone bar: Bulleted List",
-      "ok": true
+      "ok": false,
+      "known": "Linux font"
     },
     {
       "what": "Phone bar: Numbered List",
-      "ok": true
+      "ok": false,
+      "known": "Linux font"
     },
     {
       "what": "Phone bar: Quote",
-      "ok": true
+      "ok": false,
+      "known": "Linux font"
     },
     {
       "what": "Phone A0: 1/2/7/6,1/2/7/10",
@@ -5031,5 +5048,24 @@
       "what": "Copy: puts the code on the clipboard",
       "ok": true
     }
+  ],
+  "known": [
+    "Heading in its place",
+    "Bold in its place",
+    "Italic in its place",
+    "Link in its place",
+    "Bulleted List in its place",
+    "Numbered List in its place",
+    "Quote in its place",
+    "Link: URL pill in its place",
+    "Link: field in its place",
+    "The view: Link in its place",
+    "Tip: Numbered List",
+    "Phone bar: Bold",
+    "Phone bar: Italic",
+    "Phone bar: Link",
+    "Phone bar: Bulleted List",
+    "Phone bar: Numbered List",
+    "Phone bar: Quote"
   ]
 }
