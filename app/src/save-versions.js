@@ -8,6 +8,10 @@
 // Escape or closing the menu draws the page as it is again (unpreview()), no undo step and the selection kept.
 // A save can be named (F2 on its row) and pinned (the row's pin button): save-pins.js. Its Download button, or Shift+Enter on
 // the row, writes that save as a page file and told(text) says so: save-download.js.
+// By keys once the page is saved (scout 17): Save is then disabled and no Tab stop, so Find an action's 'Earlier saves'
+// opens the list too (a hidden #save-earlier the box presses), greyed there while no save is kept. Escape, Tab or a pick
+// gives the focus back to Save, or, while Save is off, to what had it before the list opened, else the bar's next button
+// (Exit): never to the body.
 import { changedParts } from './undo-reveal.js';
 import { readSaves, saveId, savesKey, trimSaves, dropOrder, cleanName, saveRowHtml, renameRow } from './save-pins.js';
 import { downloadButtonHtml, downloadVersion } from './save-download.js';
@@ -103,7 +107,10 @@ export function savesMenu({ button, key, off, restore, current, preview, unprevi
     const r = (canvas || document.body).getBoundingClientRect();
     banner.style.left = `${Math.round(r.left + r.width / 2)}px`; banner.style.top = `${Math.round(Math.max(r.top, 0) + 10)}px`;
   };
-  const close = (back) => { if (menu.hidden) return; hide(); menu.hidden = true; if (back) button.focus(); };
+  let before = null; // what had the focus when the list opened
+  const takes = (el) => !!el && el !== document.body && el.isConnected && !el.disabled && !el.closest('[hidden]') && el.getClientRects().length > 0;
+  const backTo = () => [button, before, ...button.parentElement.querySelectorAll('button')].find(takes);
+  const close = (back) => { if (menu.hidden) return; hide(); menu.hidden = true; if (back) backTo()?.focus(); };
   const draw = () => {
     const now = current?.();
     menu.innerHTML = shown.map((v, k) => saveRowHtml(v, k, saveName(v.at, v.model.sections.length), now ? changesOf(v.model, now) : '').replace(/<\/div>$/, `${downloadButtonHtml(k)}</div>`)).join('');
@@ -115,10 +122,11 @@ export function savesMenu({ button, key, off, restore, current, preview, unprevi
     if (back) focusRow(rows()[Math.max(0, shown.findIndex((x) => x.id === v.id))]);
     redrawing = false;
   };
-  const open = () => {
+  const open = (asked = false) => {
     if (off()) return;
     shown = readSaves(key);
-    if (!shown.length) return;
+    if (!shown.length) { if (asked) told?.('No earlier saves yet: each Save keeps one here'); return; }
+    before = document.activeElement;
     draw();
     menu.hidden = false;
     const r = button.getBoundingClientRect();
@@ -132,8 +140,14 @@ export function savesMenu({ button, key, off, restore, current, preview, unprevi
     const r = v && await downloadVersion(key, v.id, v.model.title || current?.()?.title);
     if (r) told?.(`Downloaded ${r.name}${r.missing ? `; ${r.missing} picture${r.missing === 1 ? '' : 's'} no longer in this browser left out` : ''}`);
   };
-  const pick = (row) => { const v = shown[Number(row.dataset.save)]; close(false); if (v) restore(v.model, v.at); button.focus(); };
+  const pick = (row) => { const v = shown[Number(row.dataset.save)]; close(false); if (v) restore(v.model, v.at); backTo()?.focus(); };
   button.addEventListener('contextmenu', (e) => { e.preventDefault(); open(); });
+  const trigger = document.createElement('button');
+  trigger.type = 'button'; trigger.id = 'save-earlier'; trigger.hidden = true; trigger.dataset.dev = ''; trigger.textContent = 'Earlier saves';
+  // Off while no save is kept (or the list can't open), read when Find an action lists it: its row is greyed then.
+  Object.defineProperty(trigger, 'disabled', { configurable: true, get: () => { try { const s = localStorage.getItem(savesKey(key)); return !s || s === '[]' || off(); } catch { return true; } } });
+  trigger.addEventListener('click', () => open(true));
+  document.body.append(trigger);
   button.addEventListener('keydown', (e) => {
     if (e.key !== 'ContextMenu' && !(e.key === 'F10' && e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey)) return;
     e.preventDefault(); e.stopPropagation(); open();

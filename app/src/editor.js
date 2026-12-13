@@ -3062,7 +3062,7 @@ function renderBlockPanel() {
   if (shapeUi?.kind === 'anchor') queueMicrotask(() => { if (shapeUi?.kind === 'anchor') renderShapePop(); }); // an undo too
   const b = sel && designOpen === sel.bid && !sel.more?.length ? B(sel.sid, sel.bid) : null;
   if (b && dialogOf(b)) { blockPanel.hidden = true; renderDialog(b); return; }
-  if (!dialogEl.hidden) { dialogEl.hidden = true; dialogEl.dataset.key = ''; }
+  if (!dialogEl.hidden) { const had = dialogEl.contains(document.activeElement); dialogEl.hidden = true; dialogEl.dataset.key = ''; if (had) refocusSelected(true); } // the focus was in it: back to the block, not the body (scout 17)
   if (!sel || sel.bid !== linkPop.dataset.bid) closeLinkPopover();
   if (!b && accView) for (const li of doc.querySelectorAll('.accordion-item[data-is-open]')) if (li.previousElementSibling || li.parentElement.dataset.isExpandedFirstItem !== 'true') li.removeAttribute('data-is-open');
   if (!b) { anim = { ...ANIM_LIST }; syncAnimView(null); blendOpen = false; blendPrev.end(); bstyleOpen = false; fihOpen = false; embedData = false; spView = null; accView = null; scrView = null; scrMore = null; imageView = null; ffView = null; showFormPost(null); fxView = null; panelMoved = null; if (!blockPanel.hidden) { blockPanel.hidden = true; } if (designOpen && (!sel || designOpen !== sel.bid)) designOpen = null; return; }
@@ -3140,6 +3140,10 @@ const dialogPages = () => pageRoutes().sort((a, b) => a.title.localeCompare(b.ti
 // Edit gives the first control that takes input the focus, with its ring (CAP-T12PALETTES.json: Chart Type on Chart, read
 // once; CAP-T12DIALOGFOCUS4.json: SoundCloud's live field, Bandsintown and Flickr, rows out under 0005 that still take it, read twice). A row that redraws the dialog keeps the focus on its own control.
 const DIALOG_FIRST = '.dl-row select:not([disabled]), .dl-row input[type="text"]:not([disabled]), .dl-row textarea:not([disabled])';
+// With none (Page Link, Instagram, Calendar, Tag Cloud, RSS), the shown tab, else the first page row, else the first control
+// that takes the focus, else the dialog itself: the toolbar's Edit hides as the dialog opens, and its focus fell to the body (scout 17).
+const dialogFirst = () => dialogEl.querySelector(DIALOG_FIRST) || dialogEl.querySelector('.dl-tab[aria-selected="true"]') || dialogEl.querySelector('[data-dl-page]')
+  || [...dialogEl.querySelectorAll('button:not([disabled]), [tabindex="0"]')].find((el) => el.getClientRects().length) || Object.assign(dialogEl, { tabIndex: -1 });
 function renderDialog(b) {
   const d = dialogOf(b), key = JSON.stringify([b, dlgTab]), opening = dialogEl.hidden;
   if (dialogEl.dataset.key !== key) {
@@ -3152,7 +3156,7 @@ function renderDialog(b) {
   }
   placeDialog(b);
   dialogEl.hidden = false;
-  if (opening) dialogEl.querySelector(DIALOG_FIRST)?.focus({ preventScroll: true });
+  if (opening) dialogFirst().focus({ preventScroll: true });
 }
 // The box is held inside the part of the stage the window shows (scout 16, ours, not read): 16 px in at the sides and under
 // the canvas's top (the Mobile View note sits over the stage above it), 8 at the foot, so Chart at 1440 by 900 keeps its read place (235 to 892). Past that it moves in, then shrinks, and

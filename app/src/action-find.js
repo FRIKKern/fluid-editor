@@ -26,6 +26,7 @@ export const MORE_ACTIONS = [
   ['#export-pick-pagefile', 'Download page file', '', 'export json'],
   ['#page-open', 'Open page file', '', 'import json'],
   ['#print-site', 'Print Site'],
+  ['#save-earlier', 'Earlier saves', '', 'versions history restore'], // save-versions.js: Save's right-press list, by keys
 ];
 const NAMES = { 'This sheet': 'Keyboard Shortcuts' };
 const isMac = () => /mac|iphone|ipad/i.test(globalThis.navigator?.userAgentData?.platform || globalThis.navigator?.platform || '');
@@ -107,7 +108,7 @@ export function bindActionFind(shortcuts, hints, busy = () => false) {
       const toggle = document.getElementById(id);
       return !!toggle && !toggle.closest('[hidden]') && toggle.getClientRects().length > 0;
     };
-    const usable = (b) => !b.disabled && (b.id === 'page-open' || b.closest('#export-dialog') ? popShown('pages-toggle') && !document.querySelector('.page-settings')
+    const usable = (b) => !b.disabled && (b.id === 'save-earlier' ? popShown('save') : b.id === 'page-open' || b.closest('#export-dialog') ? popShown('pages-toggle') && !document.querySelector('.page-settings')
       : b.closest('#dev-pop') ? popShown('dev-toggle')
       : b.closest('#view-pop') ? popShown('view-toggle') && !b.hidden && getComputedStyle(b).display !== 'none'
       : !b.closest('[hidden]') && b.getClientRects().length > 0);
