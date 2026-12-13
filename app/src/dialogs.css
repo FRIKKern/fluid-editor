@@ -1,6 +1,13 @@
 /* T12's older block dialogs (app/src/dialogs.js): box, title, tabs and rows as read (CAP-T12D*.json). */
-.fe-dialog { position: absolute; z-index: 13; box-sizing: border-box; overflow: hidden auto; background: #f6f6f6; border-radius: 4px; box-shadow: rgba(0, 0, 0, .22) 0 4px 33px 0, rgba(0, 0, 0, .04) 0 0 0 1px; color: #3e3e3e; font: 400 12px/22px "Helvetica Neue", Helvetica, Arial, sans-serif; }
+/* Held inside the window by editor.js (placeDialog, scout 16, ours): it scrolls inside itself, sideways too while it is narrower
+   than its rows, and a focused row scrolls clear of the title and tabs (the band 0 to 45, or 0 to 78 with tabs) with room for its ring. */
+.fe-dialog { position: absolute; z-index: 13; box-sizing: border-box; overflow: hidden auto; overscroll-behavior: contain; scroll-padding: 56px 0 8px; background: #f6f6f6; border-radius: 4px; box-shadow: rgba(0, 0, 0, .22) 0 4px 33px 0, rgba(0, 0, 0, .04) 0 0 0 1px; color: #3e3e3e; font: 400 12px/22px "Helvetica Neue", Helvetica, Arial, sans-serif; }
 .fe-dialog[hidden] { display: none; }
+.fe-dialog.is-narrow { overflow-x: auto; }
+/* There the one-line rows that take the focus (menus, fields, sliders, buttons) and their labels are held to the box, 33 in
+   from each side, so a focused one shows whole; the paragraphs keep their width and scroll sideways, as their heights are read. */
+.fe-dialog.is-narrow > :is(.dl-title, .dl-label, .dl-select, .dl-field, .dl-slider, .dl-area, .dl-button) { max-width: var(--dl-fit); }
+.fe-dialog:has(> .dl-tabs) { scroll-padding-top: 88px; }
 .fe-dialog > * { position: absolute; box-sizing: border-box; }
 .dl-title { top: 11px; left: 33px; height: 22px; text-align: center; font-weight: 500; letter-spacing: .5px; text-transform: uppercase; }
 .dl-rule { top: 44px; left: 0; right: 0; height: 1px; background: #e4e4e4; }
@@ -8,17 +15,18 @@
 .dl-tabs { top: 33px; left: 0; right: 0; display: flex; }
 /* The title and the tabs stay put while the rows scroll under them (CAP-T12CHARTCELLS2.json rowplus shot: the text under the tabs
    moved up 42, the title and tabs did not). --dl-scroll is the panel's scrollTop; the band 0 to 78 is opaque. */
-.dl-title, .dl-tabs, .dl-rule { transform: translateY(var(--dl-scroll, 0px)); }
+.dl-title, .dl-tabs, .dl-rule { transform: translate(var(--dl-scroll-x, 0px), var(--dl-scroll, 0px)); }
 .dl-title { z-index: 3; }
 .dl-tabs { z-index: 2; background: #f6f6f6; box-shadow: 0 -33px 0 #f6f6f6; }
 .dl-rule { z-index: 2; box-shadow: 0 -22px 0 22px #f6f6f6; }
-.dl-tab { flex: 1; height: 45px; padding: 0; border: 0; border-bottom: 1px solid #e4e4e4; background: none; color: #797979; font: inherit; cursor: pointer; }
+.dl-tab { flex: 1; height: 45px; padding: 0; border: 0; border-bottom: 1px solid #e4e4e4; background: none; color: var(--muted); font: inherit; cursor: pointer; }
 .dl-tab.is-on { color: #3e3e3e; border-bottom-color: #3e3e3e; }
 .dl-row.is-out { opacity: .45; }
 .dl-row.is-out * { cursor: default; }
 .dl-learn { display: inline; padding: 0; border: 0; border-bottom: 1px solid #797979; background: none; color: inherit; font: inherit; line-height: 15px; cursor: pointer; }
-.dl-help { color: #797979; font-size: 11px; }
-.dl-note { color: #797979; font-size: 11px; line-height: 22px; }
+/* The grey words are --muted, 4.93:1 on the dialog's #f6f6f6 (were #797979, 4.03:1; the totals line #767676, 4.20:1; scout 16, WCAG 1.4.3). */
+.dl-help { color: var(--muted); font-size: 11px; }
+.dl-note { color: var(--muted); font-size: 11px; line-height: 22px; }
 .dl-help .dl-learn { line-height: 14px; }
 .dl-label { font-weight: 500; }
 /* Chart Data's Swap Rows and Series (ours): a text button at the label row's right end, off while there is nothing to turn. */
@@ -50,7 +58,7 @@
 .dl-box.is-on { border-color: #3e3e3e; background: #3e3e3e; }
 .dl-box svg { display: block; margin: -1px; }
 .dl-check-label { margin-left: 33px; height: 22px; font-weight: 500; }
-.dl-check-help { margin-left: 33px; color: #797979; font-size: 11px; }
+.dl-check-help { margin-left: 33px; color: var(--muted); font-size: 11px; }
 .dl-count { height: 22px; }
 .dl-row input[type="range"] { position: absolute; left: 0; width: 100%; height: 22px; margin: 0; background: none; appearance: none; -webkit-appearance: none; cursor: pointer; }
 .dl-slider input[type="range"] { top: 22.8px; }
@@ -79,7 +87,7 @@
 .dl-grid-end { width: 23px; height: 1px; }
 /* Chart Data's totals line (chart-grid.js bindChartGridStats, ours): a column of small figures under each series. */
 .dl-stats { left: 0; width: 1px; height: 102px; } /* six values and the not-a-number count, 14px each */
-.dl-stat { position: absolute; top: 4px; width: 110px; padding: 0 11px; box-sizing: border-box; color: #767676; font-size: 11px; line-height: 14px; white-space: nowrap; }
+.dl-stat { position: absolute; top: 4px; width: 110px; padding: 0 11px; box-sizing: border-box; color: var(--muted); font-size: 11px; line-height: 14px; white-space: nowrap; }
 .dl-stat > span { display: block; overflow: hidden; text-overflow: ellipsis; }
 .dl-stat-bad { color: #b3261e; }
 /* A value cell that is no number, and the offer of a typed sign as the Chart's unit (chart-cell-numbers.js; ours, not read). */
