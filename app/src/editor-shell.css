@@ -3281,6 +3281,12 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .bp-sp-lf.is-notes .bp-sp-lfbox { height: 200px; margin-top: 10px; padding: 15px 11px; background: #f7f7f7; }
 .bp-sp-lf.is-notes textarea { height: 170px; }
 .bp-sp-lf textarea::placeholder, .bp-sp-lf input::placeholder { color: var(--muted); }
+/* Text boxes in the Edit panels that drop the browser's ring draw the editor's own, as .sc-box, .bp-rt-wrap and .bp-ff-kind
+   do: 2 px of #0e0e0e round the box (19:1 on the panel's white, 17:1 on #f2f2f2; the editor's chrome has no dark styles).
+   The box itself where it has a ground or a line of its own, else the grey box it sits in (scout 16 slice 3). */
+:is(.bp-sp-in, .bp-sp-side input, .bp-sp-corner input, .bp-socf, .bp-qta, .bp-map-zoom input, .bp-form-f > input, .bp-lb-text > input,
+  .bp-nl-name > input, .bp-nl-in, .bp-ffo-row input, .bp-ff-max input):focus-visible { outline: 2px solid #0e0e0e; }
+:is(.bp-sp-lfbox, .bp-sp-code, .bp-sp-each, .bp-fu-box, .an-cbox, .ss-hex-in):focus-within { outline: 2px solid #0e0e0e; }
 .bp-sp-v .bp-sp-rule { margin-top: 23px; }
 .bp-sp-v .bp-sp-rule + .bp-sp-boxsel { margin-top: 18px; }
 .bp-sp-v .bp-sp-bsv { width: 135px; padding-left: 11px; }

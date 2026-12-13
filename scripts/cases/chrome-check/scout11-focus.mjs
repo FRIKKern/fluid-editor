@@ -167,5 +167,56 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
       moved.open && !moved.note && moved.row !== null, J({ moved }));
     read(`(() => { localStorage.removeItem('fluid-editor:pages:v1'); for (const p of ${J(MADE)}) localStorage.removeItem('fluid-editor:model:v2:' + p.name); return 1; })()`);
   }
+
+  // Scout 16 slice 3 (main 8a7a9bc5): the stand-in panels' text boxes (Donation, Pricing Plan, Product, Audio, Menu) set
+  // outline: none and showed nothing when focused. At 1440, each kind in a section of its own, Edit, every tab: each text
+  // box is reached by a real Tab from the stop before it, and then it (or the grey box it sits in) has a ring of 2 px or
+  // more, 3:1 or more against the ground outside it and the box's own (editor-shell.css, after .bp-sp-lf's placeholder).
+  viewport(S, 1440, 900);
+  await start();
+  const KINDS16 = ['Donation', 'Pricing Plan', 'Product', 'Audio', 'Menu'];
+  const ids16 = read(`(() => { const o = {}; for (const k of ${J(KINDS16)}) { const sid = fe.addSection(); fe.addBlock(sid, k, true); const s = fe.model.sections.find((x) => x.id === sid); o[k] = [sid, s.blocks.at(-1).id]; } return JSON.stringify(o); })()`);
+  const BOXES = '.bp-sp-in, .bp-sp-side input, .bp-sp-corner input, .bp-sp-each input, .bp-sp-code textarea, .bp-sp-lfbox input, .bp-sp-lfbox textarea';
+  // The ring on the box or the grey box round it; its colour against the first ground outside it and the box's own.
+  const RING = `(() => { const a = document.activeElement, rgb = (s) => (s.match(/[\\d.]+/g) || []).map(Number), lum = ([r, g, b]) => [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const ratio = (x, y) => { const [p, q] = [lum(x), lum(y)].sort((m, n) => n - m); return Math.round((p + 0.05) / (q + 0.05) * 100) / 100; };
+    const ground = (e) => { for (; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length === 3 || c[3] > 0) return c.slice(0, 3); } return [255, 255, 255]; };
+    let best = null;
+    for (const e of [a, a.closest('.bp-sp-lfbox, .bp-sp-code, .bp-sp-each')].filter(Boolean)) {
+      const c = getComputedStyle(e), w = c.outlineStyle === 'none' ? 0 : parseFloat(c.outlineWidth), sh = /(rgba?\\([^)]*\\))\\s+0px\\s+0px\\s+0px\\s+([\\d.]+)px/.exec(c.boxShadow);
+      const ring = w >= 2 ? { by: 'outline', w, color: rgb(c.outlineColor).slice(0, 3) } : sh && parseFloat(sh[2]) >= 2 ? { by: 'shadow', w: parseFloat(sh[2]), color: rgb(sh[1]).slice(0, 3) } : null;
+      if (ring) { best = { ...ring, on: e === a ? 'box' : 'wrap', out: ratio(ring.color, ground(e.parentElement)), own: ratio(ring.color, ground(e)) }; break; }
+    }
+    return { label: a.getAttribute('aria-label') || a.id || a.tagName, ring: best }; })()`;
+  const reached = [], missed = [];
+  for (const kind of KINDS16) {
+    const tabs = read(`(async () => { const wait = (ms) => new Promise((r) => setTimeout(r, ms)), p = document.getElementById('block-panel'), id = ${J(ids16[kind])};
+      if (!p.hidden) { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(200); }
+      fe.select(id[0], id[1]); await wait(300);
+      document.getElementById('site-frame').contentDocument.querySelector('[data-block-id="' + id[1] + '"]')?.scrollIntoView({ block: 'center' }); await wait(200);
+      document.querySelector('#block-toolbar [data-tb="edit"]')?.click(); await wait(500);
+      return JSON.stringify(!p.hidden && p.dataset.bid === id[1] ? [...p.querySelectorAll('[data-btab]')].map((t) => t.dataset.btab) : null); })()`);
+    if (!tabs) { missed.push(`${kind}: no panel`); continue; }
+    for (const tab of tabs.length ? tabs : [null]) {
+      if (tab) { read(`(async () => { document.querySelector('#block-panel [data-btab="' + ${J(tab)} + '"]').click(); await new Promise((r) => setTimeout(r, 350)); return 1; })()`); }
+      const n = read(`[...document.querySelectorAll('#block-panel :is(${BOXES})')].filter((e) => e.getClientRects().length && !e.disabled && !e.readOnly).length`);
+      for (let i = 0; i < n; i++) {
+        // The stop before the box, by the panel's own Tab order (tabindex >= 0, shown, not disabled), takes the focus; then a real Tab.
+        const prep = read(`(() => { const p = document.getElementById('block-panel'), boxes = [...p.querySelectorAll(':is(${BOXES})')].filter((e) => e.getClientRects().length && !e.disabled && !e.readOnly), t = boxes[${i}];
+          const stops = [...p.querySelectorAll('a[href], button, input, select, textarea, [tabindex], [contenteditable="true"]')].filter((e) => e.tabIndex >= 0 && !e.disabled && e.getClientRects().length);
+          const before = stops[stops.indexOf(t) - 1]; t.scrollIntoView({ block: 'center' }); (before || t).focus({ preventScroll: true });
+          t.dataset.s16 = '1'; return JSON.stringify({ label: t.getAttribute('aria-label') || t.id || t.tagName, before: !!before }); })()`);
+        await key('Tab', 150);
+        const at = { ...read(RING), there: read(`document.activeElement?.dataset?.s16 === '1'`) };
+        read(`(() => { document.querySelectorAll('[data-s16]').forEach((e) => delete e.dataset.s16); return 1; })()`);
+        const row = `${kind}${tab ? ' ▸ ' + tab : ''} ▸ ${prep.label}`;
+        if (prep.before && at.there && at.ring && at.ring.out >= 3 && at.ring.own >= 3) reached.push(row);
+        else missed.push(`${row}: ${J({ before: prep.before, there: at.there, ring: at.ring })}`);
+        if (i === 0) capture(`s16-3-${kind.replace(/\W/g, '').toLowerCase()}-${(tab || 'panel').replace(/\W/g, '').toLowerCase()}`);
+      }
+    }
+  }
+  add(`scout16 focus 1440: slice 3, each stand-in text box (Donation, Pricing Plan, Product, Audio, Menu) reached by Tab shows a ring of 2 px or more, 3:1 against the ground outside it and its own`,
+    reached.length >= 8 && !missed.length, `${reached.length} ringed: ${reached.join(' | ')}; missed: ${missed.slice(0, 6).join(' | ')}`);
   viewport(S, 1600, 1000);
 };
