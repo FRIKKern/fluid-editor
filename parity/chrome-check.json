@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1786,
-  "total": 1786,
+  "pass": 1789,
+  "total": 1789,
   "results": [
     {
       "name": "text",
@@ -4366,6 +4366,10 @@
       "same": true
     },
     {
+      "name": "scout15 site dialogs at 720 by 450 (1440 at 200 % zoom) and 1024 by 768: Page Settings, Promotional Pop-up, Announcement Bar, Cookie Banner and Mobile Information Bar each lie inside the window, heading on screen, and Tab to Save, or Shift+Tab to the first field, shows it with its focus ring whole",
+      "same": true
+    },
+    {
       "name": "focus scout 5 1440: a section added by Enter gives the focus to its first block, ring drawn",
       "same": true
     },
@@ -5370,6 +5374,10 @@
       "same": true
     },
     {
+      "name": "scout15 Markdown panel at 390 and 320: nothing scrolls sideways, and its seven format buttons, Quote last, lie inside the panel, each taking a press at its middle",
+      "same": true
+    },
+    {
       "name": "draft clearance: Desktop keeps the offer 8 px below the header and the canvas flush",
       "same": true
     },
@@ -5723,6 +5731,10 @@
     },
     {
       "name": "scout 11 fit 320: Saved with a 50-letter name keeps every tile inside the window and every name whole in its tile",
+      "same": true
+    },
+    {
+      "name": "scout 15 contrast: every off choice of the Edit panels' segment controls (Image, Embed, Social Links, Accordion) reads 4.5:1 or more on its track",
       "same": true
     },
     {
