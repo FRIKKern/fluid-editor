@@ -261,17 +261,20 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
 }
 {
   // What Edit focuses (CAP-T12DIALOGFOCUS4.json, read twice): SoundCloud's and Bandsintown's fields and Flickr's account menu take it, though they're
-  // out under 0005; Instagram, Page Link and RSS focus nothing. Boxes against the dialog's (CAP-DIALOGS.json), within 1px.
+  // out under 0005. Boxes against the dialog's (CAP-DIALOGS.json), within 1px. Instagram, Page Link and RSS focus nothing there; ours (scout 17)
+  // keep the keys in the dialog: the shown tab, the first page row, the first control. Their boxes are our own run's, within 1px.
   const F = read('CAP-T12DIALOGFOCUS4.json').reads, got = [], bad = [];
+  const OURS = { Instagram: { is: '.dl-tab[aria-selected="true"]', text: 'Account', tag: 'button', box: [0, 33, 198, 45] }, 'Page Link': { is: '[data-dl-page]', text: 'About', tag: 'div', box: [33, 276, 269, 44] }, RSS: { is: '.dl-learn', text: 'Learn more', tag: 'button', box: [74, 114, 61, 16] } };
   for (const name of ['SoundCloud', 'Bandsintown', 'Flickr', 'Instagram', 'Page Link', 'RSS']) {
     await fresh(name);
-    const a = q(`const a = document.activeElement; if (!a || !dl.contains(a)) return 'null'; const b = a.getBoundingClientRect(), o = dl.getBoundingClientRect(); return JSON.stringify({ tag: a.tagName.toLowerCase(), box: [b.left - o.left, b.top - o.top, b.width, b.height].map((v) => Math.round(v)) });`);
-    const w = F[`1 ${name}`].focused, o = D.dialogs[name].box;
-    const ok = w ? a?.tag === w.tag && near(a.box, [w.box[0] - o[0], w.box[1] - o[1], w.box[2], w.box[3]], 1) : a === null;
-    got.push(`${name} ${a ? `${a.tag} ${a.box}` : 'none'}`);
+    const w = F[`1 ${name}`].focused, o = D.dialogs[name].box, u = OURS[name];
+    const a = q(`const a = document.activeElement; if (!a || !dl.contains(a)) return 'null'; const b = a.getBoundingClientRect(), o = dl.getBoundingClientRect(); return JSON.stringify({ tag: a.tagName.toLowerCase(), box: [b.left - o.left, b.top - o.top, b.width, b.height].map((v) => Math.round(v)), first: ${u ? `a === dl.querySelector('${u.is}')` : 'null'}, text: a.textContent.replace(/\\s+/g, ' ').trim() });`);
+    const ok = u ? a?.tag === u.tag && a.first === true && a.text === u.text && near(a.box, u.box, 1)
+      : w ? a?.tag === w.tag && near(a.box, [w.box[0] - o[0], w.box[1] - o[1], w.box[2], w.box[3]], 1) : a === null;
+    got.push(`${name} ${a ? `${a.tag}${u ? ` "${a.text}"${a.first ? '' : ' not first'}` : ''} ${a.box}` : 'none'}`);
     if (!ok) bad.push(name);
   }
-  add('Edit focuses SoundCloud, Bandsintown, Flickr rows; not Instagram, Page Link, RSS', bad.length === 0, `${bad.join(', ')}: ${got.join('; ')}`);
+  add('Edit focuses SoundCloud, Bandsintown, Flickr rows; Instagram tab, Page Link page, RSS Learn more (ours)', bad.length === 0, `${bad.join(', ')}: ${got.join('; ')}`);
 }
 {
   // Chart's rows (CAP-ROWSCHART.json changes, CAP-T12CHARTLOOK.json boxes), in the read order: Title, Caption, Show Legend,
