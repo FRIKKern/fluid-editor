@@ -77,11 +77,13 @@ export function changesOf(saved, now) {
 }
 
 // off(): no menu (Preview, a text edit open). No save kept: none. A disabled Save (nothing to save) still opens it.
+// The menu ends 8 px above the window's foot and scrolls on its own (a short window: 1440 at 200 % zoom stands 720×450, the
+// SAVES_KEPT rows 432 tall); a row reached with the keys is scrolled into view (focusRow), its inset ring whole (editor-shell.css).
 export function savesMenu({ button, key, off, restore, current, preview, unpreview, canvas, told }) {
   const menu = document.createElement('div');
   Object.assign(menu, { className: 'cm-menu', id: 'save-versions', hidden: true });
   menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'Earlier saves');
-  menu.style.cssText = 'position:fixed;width:auto;min-width:174px;max-width:320px;z-index:30';
+  menu.style.cssText = 'position:fixed;width:auto;min-width:174px;max-width:320px;z-index:30;overflow-y:auto;overscroll-behavior:contain';
   const banner = document.createElement('div');
   Object.assign(banner, { id: 'save-preview-banner', hidden: true });
   banner.setAttribute('role', 'status');
@@ -89,6 +91,7 @@ export function savesMenu({ button, key, off, restore, current, preview, unprevi
   document.body.append(menu, banner);
   let shown = [], showing = null, redrawing = false;
   const rows = () => [...menu.querySelectorAll('[role="menuitem"][data-save]')];
+  const focusRow = (row) => { if (!row) return; row.focus({ preventScroll: true }); row.scrollIntoView({ block: 'nearest', inline: 'nearest' }); };
   // The page as it is back on the canvas; nothing in the model moved.
   const hide = () => { if (showing == null) return; showing = null; banner.hidden = true; unpreview?.(); };
   const show = (row) => {
@@ -109,7 +112,7 @@ export function savesMenu({ button, key, off, restore, current, preview, unprevi
   const mark = (v, change, back = true) => {
     if (!markSave(key, v.id, change)) return;
     redrawing = back; shown = readSaves(key); draw();
-    if (back) rows()[Math.max(0, shown.findIndex((x) => x.id === v.id))]?.focus();
+    if (back) focusRow(rows()[Math.max(0, shown.findIndex((x) => x.id === v.id))]);
     redrawing = false;
   };
   const open = () => {
@@ -119,8 +122,10 @@ export function savesMenu({ button, key, off, restore, current, preview, unprevi
     draw();
     menu.hidden = false;
     const r = button.getBoundingClientRect();
-    menu.style.left = `${Math.round(Math.max(8, Math.min(r.left, innerWidth - menu.offsetWidth - 8)))}px`; menu.style.top = `${Math.round(r.bottom + 4)}px`;
-    rows()[0].focus();
+    const top = Math.round(r.bottom + 4);
+    menu.style.left = `${Math.round(Math.max(8, Math.min(r.left, innerWidth - menu.offsetWidth - 8)))}px`; menu.style.top = `${top}px`;
+    menu.style.maxHeight = `${Math.max(0, innerHeight - top - 8)}px`; menu.scrollTop = 0;
+    focusRow(rows()[0]);
   };
   // The save as a page file; the page and the menu stay as they are.
   const download = async (v) => {
@@ -142,7 +147,7 @@ export function savesMenu({ button, key, off, restore, current, preview, unprevi
   });
   menu.addEventListener('keydown', (e) => {
     const list = rows(), at = list.indexOf(document.activeElement);
-    const go = (row) => { row?.focus(); show(row); };
+    const go = (row) => { focusRow(row); show(row); };
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') go(list[(at + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length]);
     else if (e.key === 'Home' || e.key === 'End') go(e.key === 'Home' ? list[0] : list.at(-1));
     else if (e.key === 'Enter' && e.shiftKey) { if (list[at]) download(shown[Number(list[at].dataset.save)]); }

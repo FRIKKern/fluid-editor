@@ -77,10 +77,10 @@ const typedNumber = (v) => parseFloat(String(v).trim().replace(/,(?=\d{3}(?!\d))
 // (.bp-au-err, as Audio's and Edit Image's errors): "Page Width is at most 3000 px; set to 3000." The panel's next drawing
 // takes them away. The line sits in the flow under the box's row, so it covers nothing.
 function sayUnder(box, text) {
-  const row = box?.isConnected && (box.closest('.sp-row, .ss-slide') || box);
+  const row = box?.isConnected && (box.closest('.sp-row, .ss-slide, .ss-hex, .ss-fline') || box);
   if (!row) return;
   if (row.nextElementSibling?.classList.contains('typed-say')) row.nextElementSibling.remove();
-  const id = `fe-typed-say-${box.dataset.act || box.dataset.ssSet || 'box'}`.replace(/[^\w-]/g, '-');
+  const id = `fe-typed-say-${box.dataset.act || box.dataset.ssSet || box.getAttribute('aria-label') || 'box'}`.replace(/[^\w-]/g, '-');
   row.insertAdjacentHTML('afterend', `<p class="bp-au-err typed-say" id="${id}" role="alert">${escapeHtml(text)}</p>`);
   box.setAttribute('aria-describedby', id);
 }
@@ -113,7 +113,7 @@ import { mdPasteRich } from './md-html-paste.js';
 import { APPEAR_FROM, APPEAR_MS, APPEAR_EASE } from './quote-appear.js';
 import { usedLinks } from './link-used.js';
 import { FOCAL_SPOTS, markSpots } from './focal-presets.js';
-import { anchorPopHtml, APPEAR, anchorText, blockPanelHtml, blockPanelPosition, CODE_MODES, CODE_PANEL_WIDTH, codeGuessHtml, codeModalHtml, embedModalHtml, mdModalHtml, mdLinkSummaryHtml, linkBoxHtml, shapePickerHtml, shapeColorHtml, mapStylesHtml, DESIGN_FIELDS, designText, designRange, PAD_PCT, linkPopoverHtml, linkPopoverPosition, pinPopoverHtml, pinRangeValue , blendValue, clipLength, clipMeta, dataUrlBytes, picSize } from './block-panel.js';
+import { anchorPopHtml, APPEAR, anchorText, blockPanelHtml, panelTabs, blockPanelPosition, CODE_MODES, CODE_PANEL_WIDTH, codeGuessHtml, codeModalHtml, embedModalHtml, mdModalHtml, mdLinkSummaryHtml, linkBoxHtml, shapePickerHtml, shapeColorHtml, mapStylesHtml, DESIGN_FIELDS, designText, designRange, PAD_PCT, linkPopoverHtml, linkPopoverPosition, pinPopoverHtml, pinRangeValue , blendValue, clipLength, clipMeta, dataUrlBytes, picSize } from './block-panel.js';
 import { profileProblem, noteHtml } from './social-profile.js';
 import { soundcloudPlayer } from './soundcloud-block.js';
 import { dialogOf, dialogHtml, DIALOG_DEFAULTS, chartOf, chartCsv, parseCsv, bindChartGridSort, bindChartPaletteList } from './dialogs.js';
@@ -183,7 +183,7 @@ import { scrollOf, scrollItems, wireScrolling, showHeldLink, SCROLL_ITEMS, waveI
 import { MARQUEE_SCRIPT } from './marquee.js';
 import { bindLightbox } from './lightbox.js'; import { bindLightboxZoom } from './lightbox-zoom.js'; import { bindLightboxMorph } from './lightbox-morph.js'; import { bindLightboxGallery } from './lightbox-gallery.js'; import { bindLightboxCaption } from './lightbox-caption.js'; import { downloadPicture } from './image-download.js'; import { needsAlt, bindAltHint } from './alt-hint.js';
 import { recentBlocks } from './recent-blocks.js'; import { isPickUnder, pickUnder, blocksUnder, bindPickList } from './pick-under.js';
-import { bindPictureDrop } from './picture-drop.js'; import { bindTextDrop } from './text-drop.js'; import { bindLinkDrop } from './link-drop.js'; import { bindSectionBgDrop } from './section-bg-drop.js'; import { heldAcross, clearAcross, landAcross, moveAcross, acrossKey, keyAreas } from './drag-across.js'; import { emptySpot, placeAtCell } from './dblclick-add.js'; import { startDrawAdd } from './draw-add.js'; import { dblClickAct, editTab, firstControl } from './dblclick-edit.js'; import { bindAddBlockDrag } from './add-block-drag.js'; import { guardLeave } from './leave-guard.js'; import { bindAutoSave } from './auto-save.js'; import { regionKeys } from './region-keys.js';
+import { bindPictureDrop } from './picture-drop.js'; import { bindTextDrop } from './text-drop.js'; import { bindLinkDrop } from './link-drop.js'; import { bindSectionBgDrop } from './section-bg-drop.js'; import { heldAcross, clearAcross, landAcross, moveAcross, acrossKey, keyAreas } from './drag-across.js'; import { emptySpot, placeAtCell } from './dblclick-add.js'; import { startDrawAdd } from './draw-add.js'; import { dblClickAct, editTab, tabKey, firstControl } from './dblclick-edit.js'; import { bindAddBlockDrag } from './add-block-drag.js'; import { guardLeave } from './leave-guard.js'; import { bindAutoSave } from './auto-save.js'; import { regionKeys } from './region-keys.js';
 import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
 import { bindHandleFit, fitArea } from './handle-fit.js';
 import { keepSectionInView, refocusChrome } from './section-moves.js';
@@ -1152,7 +1152,7 @@ function openEdit(b, first = false) {
   dblPanel = first ? b.id : null;
   if (dialogOf(b)) { designOpen = b.id; dlgTab = dialogOf(b).tabs?.[0] || null; updateUi(); return; } // T12's older dialogs (dialogs.js)
   bgKeysFresh(); // the Background switch's first Space or Enter does nothing (stroke-keys.js)
-  // Edit opens on the tab this block type's panel last showed, kept for the session; none yet: the type's first (CAP-T15EDITTAB.json).
+  // Edit opens on the tab this block kind's panel (a panel stand-in by its name) last showed, kept for the session; none yet: the type's first (CAP-T15EDITTAB.json).
   // It opens with the focus on the panel, a dialog labelled 'Block Editor Form' (CAP-T12TABEND.json 'opened', a Scrolling and a Text
   // block, R1 and R2 alike). Not read: Edit pressed by a key, another block kind, a ring on the panel (ours draws none).
   kidSizeOpen = null; designOpen = b.id; designTab = editTab(b, tabOfType, standinPanelOf); updateUi();
@@ -3082,6 +3082,7 @@ function renderBlockPanel() {
   if (spView && (spView.bid !== b.id || content?.kind !== 'standin')) spView = null;
   if ((!content || content.kind === 'line') && designTab === 'Content') designTab = 'Design';
   if (b.type === 'markdown') designTab = 'Content'; // it has no other tab (CAP-T10MD3.json)
+  if (!panelTabs(content).includes(designTab)) designTab = panelTabs(content)[0]; // a tab this panel lacks (Formatting Help or Design on a stand-in without it) opens its first, never one it can't draw (scout 15)
   if (content?.kind === 'newsletter' ? designTab === 'Animation' : designTab === 'Storage' && content?.kind !== 'form') designTab = content ? 'Content' : 'Design'; // a Newsletter and a Form have Storage (form-send-to.js); a Newsletter has no Animation
   if (b.type !== 'social') { socView = null; socErr = ''; } else if (socView?.startsWith('soc-row:') && !socialList()[Number(socView.slice(8))]) socView = null; // undo can take the row away
   if ((b.type !== 'form' && b.standin !== 'newsletter') || blockPanel.dataset.bid !== b.id) ffView = null; else if (ffOpen() && !(ffField(b) && (!ffView.startsWith('ff-opt:') || followOf(ffField(b), ffView.split(':')[2]).length))) ffView = 'ff-list'; // undo can take the field away
@@ -3688,7 +3689,7 @@ blockPanel.addEventListener('click', (e) => {
   if (!t) return;
   designTab = t.dataset.btab;
   const tb = sel && B(sel.sid, sel.bid), had = document.activeElement === t;
-  if (tb) tabOfType.set(tb.standin || tb.type, designTab);
+  if (tb) tabOfType.set(tabKey(tb, standinPanelOf), designTab);
   closeLinkPopover();
   closeShapePop(); // CAP-T7DESIGN.json
   renderBlockPanel();
@@ -10638,13 +10639,35 @@ siteStyles.addEventListener('paste', (e) => {
   e.preventDefault();
   setPalette(colors, 'paste palette');
 });
+// A refused colour or thickness box (ours, scout 15): the panel is drawn again with the value kept, and a role=alert line
+// under the box says what it takes and what it stays, as the range boxes do (sayUnder). held: the box had the focus.
+function refusedBox(q, words, held) {
+  renderSsPanel();
+  const box = siteStyles.querySelector(q);
+  if (!box) return;
+  if (held && document.activeElement !== box && (document.activeElement === document.body || !document.activeElement?.isConnected)) caretAtEnd(box);
+  sayUnder(box, words(box));
+}
+const keptColor = (box) => [...box.closest('.ss-hex').querySelectorAll('input[data-cformat]')].map((b) => b.value).join(', ');
+function colorTakes(box) {
+  const fmt = box.dataset.cformat;
+  if (fmt === 'Hex') return `Hex takes # and three or six digits, such as #1A2B3C, or a color name; it stays ${box.value}.`;
+  if (fmt === 'RGB') return `Red, Green and Blue each take a number from 0 to 255; they stay ${keptColor(box)}.`;
+  return `Hue takes a number from 0 to 360, Saturation and Lightness from 0 to 100; they stay ${keptColor(box)}.`;
+}
+const thickTakes = (box) => `Border Thickness takes a whole number of 1 px or more; it stays ${box.value}.`;
 siteStyles.addEventListener('change', (e) => {
   if (e.target.matches('[data-pal-see]')) { pal.see = e.target.value; renderSsPanel(); return; }
   if (e.target.matches('[data-pal-image]')) { paletteImage(e.target.files[0]); e.target.value = ''; return; }
-  if (e.target.matches('[data-cformat]')) { const rgb = typedColor(e.target); if (rgb) setPalette({ [pal.swatch]: rgbToHsl(rgb) }, 'palette color'); else renderSsPanel(); return; }
+  if (e.target.matches('[data-cformat]')) {
+    const rgb = typedColor(e.target);
+    if (rgb) setPalette({ [pal.swatch]: rgbToHsl(rgb) }, 'palette color');
+    else refusedBox(`input[data-cformat][aria-label="${e.target.getAttribute('aria-label')}"]`, colorTakes, document.activeElement === e.target);
+    return;
+  }
   if (e.target.matches('[data-ss-othickin]')) {
     const n = parseInt(e.target.value, 10);
-    if (Number.isFinite(n) && n >= 1) setFormKind('border thickness', { thick: n }); else renderSsPanel();
+    if (Number.isFinite(n) && n >= 1) setFormKind('border thickness', { thick: n }); else refusedBox('[data-ss-othickin]', thickTakes, document.activeElement === e.target);
     return;
   }
   if (e.target.matches('[data-ss-oradius]')) {
@@ -10655,7 +10678,7 @@ siteStyles.addEventListener('change', (e) => {
   }
   if (e.target.matches('[data-ss-fthickin]')) {
     const n = parseInt(e.target.value, 10);
-    if (Number.isFinite(n) && n >= 1) setForms('border thickness', { thick: n }); else renderSsPanel();
+    if (Number.isFinite(n) && n >= 1) setForms('border thickness', { thick: n }); else refusedBox('[data-ss-fthickin]', thickTakes, document.activeElement === e.target);
     return;
   }
   if (e.target.matches('[data-ss-fradius]')) {
