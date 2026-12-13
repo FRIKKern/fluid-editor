@@ -6366,7 +6366,7 @@
       "diffs": []
     },
     {
-      "name": "bar place: 1024 one",
+      "name": "bar place: 1024 one, above the block, no room beside the phone (ours)",
       "diffs": []
     },
     {
@@ -6378,11 +6378,11 @@
       "diffs": []
     },
     {
-      "name": "bar place: desktop group, scrolled 180",
+      "name": "bar place: desktop group, scrolled 180, under the group, off Add Block (ours)",
       "diffs": []
     },
     {
-      "name": "bar place: desktop group, scrolled 300",
+      "name": "bar place: desktop group, scrolled 300, under the group, off Add Block (ours)",
       "diffs": []
     },
     {
