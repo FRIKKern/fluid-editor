@@ -4,6 +4,7 @@
 // parts, each part's own verdict: html, rows, undo, controls, checked, save, path and `has <name>`. And seen: what html and rows read on each side.
 import { browser, cdp, evalJs, goto, mouse, pause } from './cmux.mjs';
 import { BASE } from './base.mjs';
+import { dropDrafts } from './link-box-replay.mjs';
 import { STUB_JS } from './clip-guard.mjs';
 import { parseColor, ratio, over, HINT_MIN, ORACLE_HINT } from '../../app/src/text-hint-color.js';
 
@@ -78,6 +79,10 @@ export async function replay(S, finding, add) {
   };
   const sid = () => evalJs(S, `JSON.stringify(fe.model.sections[1].id)`);
   const fresh = async () => {
+    // Each file opens the page as the oracle's did, a first visit: an earlier file that ended with changes Save never kept left
+    // its draft, and since 6e56e26a a draft not offered on one visit is kept for the next, so the Restore / Discard bar came up
+    // in a later file's controls (red-main 3). That draft goes before the page opens (draft-keep.js).
+    dropDrafts(S);
     goto(S, `${BASE}/index.html`); await pause(1200);
     // cdp-run sends Meta+c, x and v only with the clipboard stub in place (clip-guard.mjs), never Chrome's own command.
     evalJs(S, STUB_JS);
