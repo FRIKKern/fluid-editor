@@ -11,12 +11,12 @@ export const L = 'ubuntu-24.04', M = 'macos-15';
 // name, extra args, job time limit in minutes, runner, and for a sharded check its shard count. Longest first, so they start first. A check that measures
 // text in the editor's own font (Helvetica Neue, which Linux has no match for) or leans on a Mac key runs on macOS.
 // text-check runs twice: its 2-min sample on Linux, its --full replay on macOS (Meta+u underlines only on a Mac).
-// marks-check runs on both (about 45 min). On Linux 5 rows that measure Helvetica Neue text miss by their width alone,
-// excused for that only (fontRow in scripts/marks-check.mjs); macOS scores them in full. Its fades are read frame by
-// frame and its tip by the ms, so the macOS job turns off the kernel's timer coalescing first (see "Fonts and Chrome").
-// code-check --full and standin-check run on Linux the same way: their rows placed by Helvetica Neue text (17 and 1) are
-// named known misses there (fontRow in each script), and their macOS jobs, code-font-check and standin-font-check (the
-// script with --fonts), run only the parts that hold those rows and score them in full (about 5 and 2 min, from 15 and 14).
+// marks-check, code-check --full and standin-check run on Linux: their rows placed by Helvetica Neue text (5, 17 and 1)
+// are named known misses there (fontRow in each script), and their macOS jobs, marks-font-check, code-font-check and
+// standin-font-check (the script with --fonts), run only the parts that hold those rows and score them in full (about 2, 6
+// and 1 min, from 52, 16 and 14). marks-font-check's parts (label reads, the top bar's tips, Font Packs) hold no fade or
+// timer row (the bar's tips show with no delay), so it needs no timer-coalescing switch, which browser-checks turns off
+// for a macOS marks-check only ("Fonts and Chrome").
 // scrolling-check takes about 1.6 s a row on Linux and keeps growing (18 min at 607 rows; 20 min ran out at 638 of 647;
 // 41 min at 1594 rows; 45 min ran out at 1661 of 1664; 44 min at 1752). So it runs as 6 shard jobs, shard k taking the
 // parts whose place in its PARTS list is k-1 mod 6. A part runs whole in one shard, so the shards job turns red on a part
@@ -25,11 +25,11 @@ export const L = 'ubuntu-24.04', M = 'macos-15';
 // layouts 18, pages 37, so the shards take about 11.4, 4.9, 7.4, 6.4, 15.0 and 3.6 min of rows. 120 min each.
 export const CHECKS = [
   ['scrolling-check', '', 120, L, 6],
-  ['marks-check', '', 75, L], ['marks-check', '', 75, M], ['neworder-check', '--full', 60, L], ['textpush-check', '', 45, L],
+  ['marks-check', '', 75, L], ['neworder-check', '--full', 60, L], ['textpush-check', '', 45, L],
   ['code-check', '--full', 40, L], ['mid-check', '', 40, M], ['row-check', '--full', 30, L],
   ['text-check', '--full', 60, M], ['text-check', '', 20, L], ['x6-check', '', 40, L], ['form-check', '', 30, L],
   ['dialog-check', '', 30, L], ['anim-check', '', 30, L], ['standin-check', '', 30, L],
-  ['code-font-check', '', 20, M], ['standin-font-check', '', 15, M],
+  ['marks-font-check', '', 15, M], ['code-font-check', '', 20, M], ['standin-font-check', '', 15, M],
   ['t11-check', '', 30, L], ['block-design-check', '', 30, L], ['video-check', '', 30, L],
   ['shape-check', '', 30, L], ['snap-check', '', 30, L], ['paste-check', '--full', 20, L],
   // chrome-check took 18-19 min of its 20 at 926-952 rows (runs 48481464573, 48484698754) and timed out on #2052.
@@ -51,8 +51,8 @@ const job = (check, args, minutes, os, shard = '') => ({ check, args: [args, sha
 // The account's 5 macOS runners are shared by all its repos, and main's macOS jobs alone take about 150 min a run. So
 // browser-checks runs its macOS jobs only on main, a train (a train/* branch: PRs batched to merge together) and a tag, and
 // on main at most once every MAC_EVERY_H hours (macPlan). A run by hand on any other branch runs Linux jobs, plus the macOS
-// job of each check named in its list (a check named is asked for; mid-check, code-font-check and standin-font-check have no
-// other job, and storing text-check's result needs its --full job). pr-browser-checks runs Linux only.
+// job of each check named in its list (a check named is asked for; mid-check and the three *-font-check have no other job,
+// and storing text-check's result needs its --full job). pr-browser-checks runs Linux only.
 export const macOn = (ref = '') => ref === 'refs/heads/main' || ref.startsWith('refs/heads/train/') || ref.startsWith('refs/tags/');
 
 // Main's macOS jobs by their job names, as browser-checks.yml names its check-macos jobs.
@@ -118,9 +118,9 @@ export function mainPlan(only = [], mac = true) {
 // 5 min on Linux, so its PR limit is 12, not main's 30). On top, each check the PR edits, so a row a PR adds runs in that
 // PR, not first on main: the file its npm script runs (scripts/<name>-check.mjs; textpush-check runs neworder-check.mjs
 // --text, so an edit there runs both), or a scripts/ module that exactly one check in CHECKS imports
-// (import ... from or import(), a relative path written in the check's own file; a module two checks share, like
-// lib/near.mjs, picks neither). Only the check's Linux jobs run, with main's args and limits: a check with no Linux job
-// (mid-check, code-font-check, standin-font-check) and the macOS halves of marks-check and text-check (--full) stay on main
+// (import ... from or import(), a relative path written in the check's own file; a module two check files share, like
+// lib/near.mjs, picks neither; one file run by two checks, as marks-check.mjs is by marks-font-check, picks both). Only the check's Linux jobs run, with main's args and limits: a check with no Linux job
+// (mid-check, marks-font-check, code-font-check, standin-font-check) and text-check's macOS half (--full) stay on main
 // only, as does MAIN_ONLY. A sharded check in ALWAYS (chrome-check) runs every shard, and sums names it for the job that
 // adds them up under the check's own job name. Another sharded check (scrolling-check) runs the shards holding the parts the PR edits: its module
 // scripts/scrolling-<part>.mjs is part <part> (and <part>2, as jumps2), placed by the check's PARTS list; an edit to the
@@ -147,6 +147,7 @@ export function prPlan(changed, read) {
   let npm = {};
   try { npm = JSON.parse(read('package.json') ?? '{}').scripts ?? {}; } catch {}
   const fileOf = (c) => /\bnode (scripts\/[\w./-]+\.mjs)\b/.exec(npm[c] ?? '')?.[1] ?? `scripts/${c}.mjs`;
+  // A module's importers by check file: marks-check and marks-font-check both run marks-check.mjs, one importer.
   const importers = new Map();
   for (const name of names) {
     const src = read(fileOf(name));
@@ -154,13 +155,14 @@ export function prPlan(changed, read) {
     for (const spec of imports(src)) {
       const p = posix.normalize(posix.join(posix.dirname(fileOf(name)), spec));
       if (!importers.has(p)) importers.set(p, new Set());
-      importers.get(p).add(name);
+      importers.get(p).add(fileOf(name));
     }
   }
   const edited = new Map();
   for (const f of changed) {
     const own = names.filter((c) => fileOf(c) === f || INPUTS[c]?.(f));
-    for (const by of own.length ? own : importers.get(f)?.size === 1 ? [...importers.get(f)] : []) {
+    const only = importers.get(f)?.size === 1 ? [...importers.get(f)][0] : null;
+    for (const by of own.length ? own : only ? names.filter((c) => fileOf(c) === only) : []) {
       if (!edited.has(by)) edited.set(by, []);
       edited.get(by).push(f);
     }

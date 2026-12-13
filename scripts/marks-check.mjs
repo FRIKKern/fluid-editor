@@ -1,5 +1,7 @@
 // Small marks of the editor chrome against parity/findings/MARKS.json, TOPBAR.json, SECTIONBAR.json, P3.json, PIN.json, TOOLBARS.json, CAP-HEADER.json, S3.json, U5.json, CAP-DIVSHAPES.json and CAP-ADDSECTIONVIEWS.json, with real input in our editor.
-// Writes parity/marks-check.json. Usage: npm run marks-check (FLUID_SURFACE=cdp:<port> FLUID_PORT=<port>).
+// Writes parity/marks-check.json. Usage: npm run marks-check (FLUID_SURFACE=cdp:<port> FLUID_PORT=<port>). browser-checks runs it on Linux.
+// `-- --fonts` (npm run marks-font-check) runs only the three parts that hold the five font rows below and writes
+// parity/marks-font-check.json: browser-checks' macOS job, which scores those rows in full.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, browser, drag, mouse, moves, wheel } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
@@ -9,16 +11,24 @@ import { outlineDrawn } from './lib/outline-drawn.mjs';
 import { blankSection } from '../app/src/add-section.js';
 import { runCaseFiles } from './lib/case-files.mjs';
 const CASES = 1790; // the rows marks-check runs: scripts/lib/cases-count.mjs
+const MARKS_FONT_CASES = 60; // the rows --fonts runs (npm run marks-font-check): scripts/lib/cases-count.mjs
+const FONTS = process.argv.includes('--fonts');
+const stray = process.argv.slice(2).find((a) => a !== '--fonts');
+if (stray !== undefined) { console.error(`marks-check refused, nothing ran: unknown argument ${stray}; it takes only --fonts`); process.exit(2); }
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/MARKS.json', import.meta.url)));
+const T = JSON.parse(readFileSync(new URL('../parity/findings/TOPBAR.json', import.meta.url)));
+// Section 2, and the frame, as the parts below read them (here, above --fonts, which uses them).
+const SEC = 2;
+const FR = `const f = document.querySelector('iframe'), d = f.contentDocument, W = d.defaultView, fr = f.getBoundingClientRect();`;
 let pass = 0, total = 0;
 const fails = [], known = [];
 // Linux only (browser-checks runs marks-check on ubuntu-24.04): five rows measure text drawn in Helvetica Neue, which Linux
 // lacks, so a stand-in font draws it a few px wider or narrower (Newsletter 90.1 against 87.2), the same in every run (task-0e8236be179cc5c4).
 // Those rows go through fontRow, with the width part apart from the rest (text, top, height, count, place). On Linux a row whose
 // width alone is off, by no more than 8px (the most read is 5.04), is a named known miss: printed every run, never a pass, not a
-// failed run. Any other miss on them fails on Linux too (task-d62e4d36dda2bc16). On a Mac they're scored in full.
+// failed run. Any other miss on them fails on Linux too (task-d62e4d36dda2bc16). On a Mac they're scored in full (marks-font-check).
 // Every other row, fades and timers included, fails on Linux as anywhere.
 const LINUX = process.platform === 'linux';
 const add = (what, ok, detail = '') => {
@@ -40,6 +50,10 @@ viewport(S, 1600, 1000);
 // FLUID_CPU_THROTTLE=4: run every row with the page's CPU 4x slower (headless Chrome only). Off by default; CI never sets it.
 const THROTTLE = throttleRate(process.env.FLUID_CPU_THROTTLE);
 const throttle = THROTTLE > 1 ? await throttleCpu(S, THROTTLE) : null;
+
+// --fonts (npm run marks-font-check, browser-checks' macOS job): only the three parts that hold the five font rows, each
+// from its own start as in the full run and in its order (labelRows, topBarRows, fontPackRows), 60 rows scored in full.
+if (FONTS) { await labelRows(); await topBarRows(); await fontPackRows(siteStyles()); await finish(); }
 
 // U13: the block panel's drag limits, and where it reopens.
 await fresh();
@@ -99,9 +113,7 @@ for (const [name, w, mode] of [['1600', 1600, 'desktop'], ['1280', 1280, 'deskto
 viewport(S, 1600, 1000);
 
 // U3, Z5: hover, selection, text editing and groups, with real mouse moves.
-const SEC = 2;
 const BIDS = { head: 'yui_3_17_2_1_1793705593367_15917', text: 'yui_3_17_2_1_1793705593367_16145', shape: 'yui_3_17_2_1_1793705593367_16395' };
-const FR = `const f = document.querySelector('iframe'), d = f.contentDocument, W = d.defaultView, fr = f.getBoundingClientRect();`;
 const boxOf = (id) => evalJs(S, `(() => { ${FR} const q = d.querySelector('.fe-block[data-block-id="${id}"]').getBoundingClientRect(); return JSON.stringify([q.left + fr.left, q.top + fr.top, q.width, q.height]); })()`);
 const state = () => evalJs(S, `(() => { ${FR}
   const ind = [...d.querySelectorAll('.fe-indicator')].map((e) => ({ cls: e.className, z: W.getComputedStyle(e).zIndex, top: e.getBoundingClientRect().top + fr.top, handles: e.querySelectorAll('.fe-handle').length, inner: W.getComputedStyle(e, '::before').borderTopColor, outer: W.getComputedStyle(e, '::after').borderTopColor }));
@@ -222,63 +234,71 @@ const hp = evalJs(S, `(() => { ${FR} const b = d.querySelector('.fe-block[data-b
 add('phone: handle boxes', near(hp[0], [-18, -18, 34], 1) && near(hp[4], [phoneBox[2] - 16, phoneBox[3] - 16, 34], 1), JSON.stringify(hp));
 evalJs(S, `(() => { fe.setBp('desktop'); fe.select(null); return 'true'; })()`); await pause(300);
 // Labels of every type the Add Block menu gives. Width within 2px: Clarkson is not in the repo (O2).
-await fresh();
-const named = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const out = {}; ${FR}
-  const sid0 = fe.model.sections[${SEC}].id;
-  for (const n of ['Text', 'Button', 'Shape', 'Image', 'Scrolling', 'Form', 'Video', 'Accordion', 'Line', 'Code', 'Embed']) {
-    const before = new Set(fe.model.sections[${SEC}].blocks.map((b) => b.id));
-    fe.addBlock(sid0, n); await sleep(60);
-    const id = fe.model.sections[${SEC}].blocks.find((b) => !before.has(b.id)).id;
-    const g = d.querySelector('.fe-label[data-for="' + id + '"]'); out[n] = [g.firstElementChild.textContent, g.getBoundingClientRect().width];
-    fe.select(null);
+// From a fresh page; Newsletter and Search Field are font rows (fontRow).
+async function labelRows() {
+  await fresh();
+  const named = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const out = {}; ${FR}
+    const sid0 = fe.model.sections[${SEC}].id;
+    for (const n of ['Text', 'Button', 'Shape', 'Image', 'Scrolling', 'Form', 'Video', 'Accordion', 'Line', 'Code', 'Embed']) {
+      const before = new Set(fe.model.sections[${SEC}].blocks.map((b) => b.id));
+      fe.addBlock(sid0, n); await sleep(60);
+      const id = fe.model.sections[${SEC}].blocks.find((b) => !before.has(b.id)).id;
+      const g = d.querySelector('.fe-label[data-for="' + id + '"]'); out[n] = [g.firstElementChild.textContent, g.getBoundingClientRect().width];
+      fe.select(null);
+    }
+    return JSON.stringify(out); })()`);
+  for (const [n, [txt, w]] of Object.entries(named)) add(`label ${n}`, txt === n && Math.abs(w - F.labels.width[n]) <= 2, `${txt} ${w} oracle ${F.labels.width[n]}`);
+  // The other types read (CAP-X13LABELS.json), stand-ins among them. Within 2px too.
+  const LBL = { ...JSON.parse(readFileSync(new URL('../parity/findings/CAP-X13LABELS.json', import.meta.url))).reads, ...JSON.parse(readFileSync(new URL('../parity/findings/CAP-X13LABELS2.json', import.meta.url))).reads };
+  const labelled = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const out = {}; ${FR}
+    const sid0 = fe.model.sections[${SEC}].id;
+    for (const n of ${JSON.stringify(Object.keys(LBL))}) {
+      const before = new Set(fe.model.sections[${SEC}].blocks.map((b) => b.id));
+      fe.addBlock(sid0, n); await sleep(60);
+      const id = fe.model.sections[${SEC}].blocks.find((b) => !before.has(b.id)).id;
+      const g = d.querySelector('.fe-label[data-for="' + id + '"]'); out[n] = [g.firstElementChild.textContent, g.getBoundingClientRect().width];
+      fe.select(null);
+    }
+    return JSON.stringify(out); })()`);
+  // Donation is 74.6 on the oracle and 72.05 here: same name and size in a fallback font, whose letters run narrower for this word (inferred). No other word passes 2.
+  const LABEL_ROOM = { Donation: 3 };
+  for (const [n, [txt, w]] of Object.entries(labelled)) {
+    const want = LBL[n].frameEls[0], named = txt === want.label, wide = Math.abs(w - want.box[2]) <= (LABEL_ROOM[n] ?? 2), detail = `${txt} ${w} oracle ${want.label} ${want.box[2]}`;
+    if (n === 'Newsletter' || n === 'Search Field') fontRow(`label read ${n}`, named, wide, Math.abs(w - want.box[2]) <= FONT_ROOM, detail); else add(`label read ${n}`, named && wide, detail);
   }
-  return JSON.stringify(out); })()`);
-for (const [n, [txt, w]] of Object.entries(named)) add(`label ${n}`, txt === n && Math.abs(w - F.labels.width[n]) <= 2, `${txt} ${w} oracle ${F.labels.width[n]}`);
-// The other types read (CAP-X13LABELS.json), stand-ins among them. Within 2px too.
-const LBL = { ...JSON.parse(readFileSync(new URL('../parity/findings/CAP-X13LABELS.json', import.meta.url))).reads, ...JSON.parse(readFileSync(new URL('../parity/findings/CAP-X13LABELS2.json', import.meta.url))).reads };
-const labelled = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const out = {}; ${FR}
-  const sid0 = fe.model.sections[${SEC}].id;
-  for (const n of ${JSON.stringify(Object.keys(LBL))}) {
-    const before = new Set(fe.model.sections[${SEC}].blocks.map((b) => b.id));
-    fe.addBlock(sid0, n); await sleep(60);
-    const id = fe.model.sections[${SEC}].blocks.find((b) => !before.has(b.id)).id;
-    const g = d.querySelector('.fe-label[data-for="' + id + '"]'); out[n] = [g.firstElementChild.textContent, g.getBoundingClientRect().width];
-    fe.select(null);
-  }
-  return JSON.stringify(out); })()`);
-// Donation is 74.6 on the oracle and 72.05 here: same name and size in a fallback font, whose letters run narrower for this word (inferred). No other word passes 2.
-const LABEL_ROOM = { Donation: 3 };
-for (const [n, [txt, w]] of Object.entries(labelled)) {
-  const want = LBL[n].frameEls[0], named = txt === want.label, wide = Math.abs(w - want.box[2]) <= (LABEL_ROOM[n] ?? 2), detail = `${txt} ${w} oracle ${want.label} ${want.box[2]}`;
-  if (n === 'Newsletter' || n === 'Search Field') fontRow(`label read ${n}`, named, wide, Math.abs(w - want.box[2]) <= FONT_ROOM, detail); else add(`label read ${n}`, named && wide, detail);
 }
+await labelRows();
 
 // U6: the top bar's looks, tooltips, keys and the exit dialog (parity/findings/TOPBAR.json).
-const T = JSON.parse(readFileSync(new URL('../parity/findings/TOPBAR.json', import.meta.url)));
-await fresh();
-const css = (sel, ...props) => evalJs(S, `(() => { const c = getComputedStyle(document.querySelector('${sel}')); return JSON.stringify([${props.map((p) => `c['${p}']`).join()}]); })()`);
-const barTip = () => evalJs(S, `(() => { const e = document.getElementById('bar-tip'); if (e.hidden) return 'null'; const b = (x) => { const q = x.getBoundingClientRect(); return [q.left, q.top, q.width, q.height]; }; return JSON.stringify({ text: e.firstChild.textContent, box: b(e), chips: [...e.querySelectorAll('kbd')].map(b) }); })()`);
-const barAway = async () => { mouse(S, 'move', 800, 700); await pause(120); };
-const hoverBar = async (x, y = 27) => { mouse(S, 'move', x, y); await pause(150); };
-const near4 = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 4);
-await barAway();
-add('Save off: grey, not allowed', JSON.stringify(css('#save', 'backgroundColor', 'cursor')) === JSON.stringify([T.states.save.off.bg, T.states.save.off.cursor]), JSON.stringify(css('#save', 'backgroundColor', 'cursor')));
-await hoverBar(40); add('Save off: no tooltip', barTip() === null, JSON.stringify(barTip()));
-await hoverBar(100); add('Exit: no tooltip, grey words', barTip() === null && css('#exit', 'color')[0] === T.states.exit.hoverColor, css('#exit', 'color')[0]);
-await barAway();
-add('Undo off at .2', css('#undo', 'opacity')[0] === String(T.states.undo.offOpacity), css('#undo', 'opacity')[0]);
-add('Bar group grey with 2px line', JSON.stringify(css('.tb-seg', 'backgroundColor', 'borderTopWidth')) === JSON.stringify([T.states.device.bg, '2px']), JSON.stringify(css('.tb-seg', 'backgroundColor', 'borderTopWidth')));
-add('Selected device dark, other grey', css('#bp-desktop', 'color')[0] === T.states.device.on.color && css('#bp-mobile', 'color')[0] === T.states.device.off.color);
-const tipCases = [['Desktop View', 1413], ['Mobile View', 1459], ['Site Styles', 1513], ['Preview', 1560]];
-for (const [name, x] of tipCases) {
-  await hoverBar(x);
-  const t = barTip(), want = T.tips.boxes[name];
-  const rest = !!t && t.text === name && t.box[1] === want[1] && t.box[3] === want[3];
-  // Under a font row the tip's middle still has to sit within 4px of the oracle's, and its left may be off by more
-  // than 4px only when its width is too: the left follows the width, never misses alone (task-fb382af6618c417e).
-  if (name === 'Mobile View' || name === 'Preview') fontRow(`tooltip ${name}`, rest && Math.abs(t.box[0] + t.box[2] / 2 - (want[0] + want[2] / 2)) <= 4 && (Math.abs(t.box[0] - want[0]) <= 4 || Math.abs(t.box[2] - want[2]) > 4), !!t && near4(t.box, want), !!t && Math.abs(t.box[2] - want[2]) <= FONT_ROOM, JSON.stringify(t));
-  else add(`tooltip ${name}`, rest && near4(t.box, want), JSON.stringify(t));
+// The helpers are function declarations, so --fonts can run topBarRows before these lines; T is read at the top.
+function css(sel, ...props) { return evalJs(S, `(() => { const c = getComputedStyle(document.querySelector('${sel}')); return JSON.stringify([${props.map((p) => `c['${p}']`).join()}]); })()`); }
+function barTip() { return evalJs(S, `(() => { const e = document.getElementById('bar-tip'); if (e.hidden) return 'null'; const b = (x) => { const q = x.getBoundingClientRect(); return [q.left, q.top, q.width, q.height]; }; return JSON.stringify({ text: e.firstChild.textContent, box: b(e), chips: [...e.querySelectorAll('kbd')].map(b) }); })()`); }
+async function barAway() { mouse(S, 'move', 800, 700); await pause(120); }
+async function hoverBar(x, y = 27) { mouse(S, 'move', x, y); await pause(150); }
+function near4(a, b) { return a.every((v, i) => Math.abs(v - b[i]) <= 4); }
+// From a fresh page: the bar at rest, then its tips, Mobile View and Preview among them (fontRow).
+async function topBarRows() {
+  await fresh();
+  await barAway();
+  add('Save off: grey, not allowed', JSON.stringify(css('#save', 'backgroundColor', 'cursor')) === JSON.stringify([T.states.save.off.bg, T.states.save.off.cursor]), JSON.stringify(css('#save', 'backgroundColor', 'cursor')));
+  await hoverBar(40); add('Save off: no tooltip', barTip() === null, JSON.stringify(barTip()));
+  await hoverBar(100); add('Exit: no tooltip, grey words', barTip() === null && css('#exit', 'color')[0] === T.states.exit.hoverColor, css('#exit', 'color')[0]);
+  await barAway();
+  add('Undo off at .2', css('#undo', 'opacity')[0] === String(T.states.undo.offOpacity), css('#undo', 'opacity')[0]);
+  add('Bar group grey with 2px line', JSON.stringify(css('.tb-seg', 'backgroundColor', 'borderTopWidth')) === JSON.stringify([T.states.device.bg, '2px']), JSON.stringify(css('.tb-seg', 'backgroundColor', 'borderTopWidth')));
+  add('Selected device dark, other grey', css('#bp-desktop', 'color')[0] === T.states.device.on.color && css('#bp-mobile', 'color')[0] === T.states.device.off.color);
+  const tipCases = [['Desktop View', 1413], ['Mobile View', 1459], ['Site Styles', 1513], ['Preview', 1560]];
+  for (const [name, x] of tipCases) {
+    await hoverBar(x);
+    const t = barTip(), want = T.tips.boxes[name];
+    const rest = !!t && t.text === name && t.box[1] === want[1] && t.box[3] === want[3];
+    // Under a font row the tip's middle still has to sit within 4px of the oracle's, and its left may be off by more
+    // than 4px only when its width is too: the left follows the width, never misses alone (task-fb382af6618c417e).
+    if (name === 'Mobile View' || name === 'Preview') fontRow(`tooltip ${name}`, rest && Math.abs(t.box[0] + t.box[2] / 2 - (want[0] + want[2] / 2)) <= 4 && (Math.abs(t.box[0] - want[0]) <= 4 || Math.abs(t.box[2] - want[2]) > 4), !!t && near4(t.box, want), !!t && Math.abs(t.box[2] - want[2]) <= FONT_ROOM, JSON.stringify(t));
+    else add(`tooltip ${name}`, rest && near4(t.box, want), JSON.stringify(t));
+  }
 }
+await topBarRows();
 await hoverBar(1560);
 add('Preview tooltip keeps 22px from the right', barTip().box[0] + barTip().box[2] === 1578, JSON.stringify(barTip().box));
 add('Preview tooltip has three chips', barTip().chips.length === 3 && barTip().chips.every((c, i) => near4(c, T.tips.chips.Preview[i])), JSON.stringify(barTip().chips));
@@ -1554,7 +1574,8 @@ const ST = JSON.parse(readFileSync(new URL('../parity/findings/S3.json', import.
 }
 
 // U12: the rows behind Site Styles: Headings, Paragraphs, Spacing, Animations, lists, tip, theme rows.
-{
+// Its helpers are a function, so --fonts can open Font Packs (fontPackRows) before this part's line runs.
+function siteStyles() {
   const near = (got, want, tol = 1) => Array.isArray(got) && got.length === want.length && got.every((v, n) => Math.abs(v - want[n]) <= tol);
   const R = JSON.parse(readFileSync(new URL('../parity/findings/CAP-SITESTYLEROWS.json', import.meta.url)));
   const start = async () => { viewport(S, 1600, 1000); goto(S, `${BASE}/index.html`); await pause(1200); await click('#site-styles-toggle'); await pause(300); };
@@ -1565,6 +1586,17 @@ const ST = JSON.parse(readFileSync(new URL('../parity/findings/S3.json', import.
   const page = () => evalJs(S, `(() => { const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow; const c = (s) => { const e = [...d.querySelectorAll(s)].find((x) => x.getBoundingClientRect().width > 0), g = W.getComputedStyle(e); return [g.fontSize, g.lineHeight, g.letterSpacing, Math.round(e.getBoundingClientRect().width)]; }; return JSON.stringify({ h2: c('h2'), p: c('.sqs-html-content p, p'), title: c('.header-title'), nav: c('.header-nav-item') }); })()`);
   const sameText = (got, want) => got.slice(0, 3).every((v, n) => v === want[n] || Math.abs(parseFloat(v) - parseFloat(want[n])) <= 0.02);
   const inputs = (rows) => rows.filter((r) => r[0] === 'INPUT' && r[3].startsWith('range')).map((r) => r.slice(4));
+  return { near, R, start, click, go, setRange, boxes, page, sameText, inputs };
+}
+// Font Packs' tiles and tabs: the tabs' widths are their names' in Helvetica Neue (fontRow).
+async function fontPackRows({ start, go, boxes, near, R }) {
+  await start(); await go('Fonts', 'FontPacks');
+  const fp = boxes('.ss-pack');
+  add('Font Packs: tiles', near(fp[0], R.lists.FontPacks.tile) && Math.abs(fp[1][1] - fp[0][1] - R.lists.FontPacks.pitch) <= 1, JSON.stringify(fp[0]));
+  fontRow('Font Packs: tabs', boxes('.ss-tab').length === R.lists.FontPacks.tabs.length, near(boxes('.ss-tab').map((b) => b[2]), R.lists.FontPacks.tabs.map((t) => t[3]), 3), near(boxes('.ss-tab').map((b) => b[2]), R.lists.FontPacks.tabs.map((t) => t[3]), FONT_ROOM), JSON.stringify(boxes('.ss-tab')));
+}
+{
+  const { near, R, start, click, go, setRange, boxes, page, sameText, inputs } = siteStyles();
 
   // Where the rows go.
   await start(); await go('Fonts', 'Headings');
@@ -1630,10 +1662,7 @@ const ST = JSON.parse(readFileSync(new URL('../parity/findings/S3.json', import.
   await go('EditPalette');
   add('Edit Palette: swatches, map and tabs', near(boxes('.ss-swatch').flat(), L.EditPalette.swatches.map((s) => s.slice(1)).flat()) && near(boxes('.ss-map')[0], L.EditPalette.map) && near(boxes('.ss-tab').map((b) => b[1]), L.EditPalette.tabs.map((t) => t[2])) && near(boxes('.ss-pal-row')[0], TR.presets.first), JSON.stringify(boxes('.ss-pal-row')[0]));
   add('Edit Palette: colors named', evalJs(S, `(() => JSON.stringify([...document.querySelectorAll('.ss-swatch')].map((e) => e.getAttribute('aria-label'))))()`).join() === L.EditPalette.swatches.map((s) => s[0]).join());
-  await start(); await go('Fonts', 'FontPacks');
-  const fp = boxes('.ss-pack');
-  add('Font Packs: tiles', near(fp[0], L.FontPacks.tile) && Math.abs(fp[1][1] - fp[0][1] - L.FontPacks.pitch) <= 1, JSON.stringify(fp[0]));
-  fontRow('Font Packs: tabs', boxes('.ss-tab').length === L.FontPacks.tabs.length, near(boxes('.ss-tab').map((b) => b[2]), L.FontPacks.tabs.map((t) => t[3]), 3), near(boxes('.ss-tab').map((b) => b[2]), L.FontPacks.tabs.map((t) => t[3]), FONT_ROOM), JSON.stringify(boxes('.ss-tab')));
+  await fontPackRows({ start, go, boxes, near, R });
   await click('.ss-pack[data-v="manrope"]');
   add('Font Packs: a tile is a pick', evalJs(S, `(() => JSON.stringify(fe.model.siteStyles.font))()`) === 'manrope' && /Manrope/.test(evalJs(S, `(() => document.getElementById('site-frame').contentWindow.getComputedStyle(document.getElementById('site-frame').contentDocument.querySelector('h2')).fontFamily)()`)));
   await click('.ss-back'); await click('.ss-back'); await go('Buttons', 'ButtonPacks');
@@ -4330,10 +4359,15 @@ const ST = JSON.parse(readFileSync(new URL('../parity/findings/S3.json', import.
 }
 // New cases go in scripts/cases/marks/<feature>.mjs, one file each (scripts/lib/case-files.mjs), not at the end of this file.
 await runCaseFiles('marks', { S, evalJs, goto, viewport, pause, mouse, browser, add, BASE });
-console.log(`Marks: ${pass} of ${total} checks match${known.length ? `, ${known.length} named known miss (Linux font)` : ''}${throttle ? `, CPU throttle ${THROTTLE}x` : ''}`);
-// A throttled run that lost its throttle midway proved nothing at the rate asked, so it fails. It never writes the stored result.
-const cpuHeld = throttle ? await throttle.check() : true;
-if (throttle) await throttle.close();
-else writeFileSync(new URL('../parity/marks-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails, ...(known.length && { known }) }, null, 2)}\n`);
-if (!cpuHeld) console.log(`CPU throttle ${THROTTLE}x was lost during the run`);
-if (fails.length || pass + known.length !== total || total === 0 || !cpuHeld) process.exit(1);
+await finish();
+
+// The count, the result file (parity/marks-font-check.json with --fonts) and the exit code. It ends the run.
+async function finish() {
+  console.log(`Marks${FONTS ? ' (font rows)' : ''}: ${pass} of ${total} checks match${known.length ? `, ${known.length} named known miss (Linux font)` : ''}${throttle ? `, CPU throttle ${THROTTLE}x` : ''}`);
+  // A throttled run that lost its throttle midway proved nothing at the rate asked, so it fails. It never writes the stored result.
+  const cpuHeld = throttle ? await throttle.check() : true;
+  if (throttle) await throttle.close();
+  else writeFileSync(new URL(`../parity/${FONTS ? 'marks-font-check' : 'marks-check'}.json`, import.meta.url), `${JSON.stringify({ pass, total, fails, ...(known.length && { known }) }, null, 2)}\n`);
+  if (!cpuHeld) console.log(`CPU throttle ${THROTTLE}x was lost during the run`);
+  process.exit(fails.length || pass + known.length !== total || total === 0 || !cpuHeld ? 1 : 0);
+}

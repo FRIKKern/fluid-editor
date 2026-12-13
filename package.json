@@ -37,6 +37,7 @@
     "image-shape-check": "node scripts/image-shape-check.mjs",
     "site-styles-check": "node scripts/site-styles-check.mjs",
     "marks-check": "node scripts/marks-check.mjs",
+    "marks-font-check": "node scripts/marks-check.mjs --fonts",
     "code-check": "node scripts/code-check.mjs",
     "code-font-check": "node scripts/code-check.mjs --fonts",
     "fold-check": "node scripts/fold-check.mjs",

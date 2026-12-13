@@ -58,6 +58,7 @@ const others = [
   ['code-check.mjs', ['--ful'], {}, 2, /code-check refused, nothing ran: unknown argument --ful; it takes --full or --fonts/],
   ['code-check.mjs', ['--full', '--fonts'], {}, 2, /code-check refused, nothing ran: --full and --fonts together/],
   ['standin-check.mjs', ['--font'], {}, 2, /standin-check refused, nothing ran: unknown argument --font; it takes only --fonts/],
+  ['marks-check.mjs', ['--full'], {}, 2, /marks-check refused, nothing ran: unknown argument --full; it takes only --fonts/],
   ['coverage-check.mjs', ['--stor'], { FLUID_SURFACE: 'cdp:1' }, 2, /coverage-check refused, nothing ran: unknown argument --stor; it takes only --store/],
   ['capture.mjs', ['--delay', 'x'], {}, 2, /--delay needs a number of milliseconds, 1000 or more, got "x"/],
   ['headless.mjs', [], { CDP_PORT: 'x' }, 2, /CDP_PORT must be a port number \(1-65535\), got "x"/],

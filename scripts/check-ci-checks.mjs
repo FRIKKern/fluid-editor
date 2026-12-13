@@ -10,12 +10,13 @@ let pass = 0, total = 0;
 const add = (what, ok, detail) => { total++; if (ok) pass++; console.log(`${what.padEnd(70)} ${ok ? 'ok' : `FAIL ${JSON.stringify(detail)}`}`); };
 
 const FILES = {
-  'package.json': JSON.stringify({ scripts: { 'neworder-check': 'node scripts/neworder-check.mjs', 'textpush-check': 'node scripts/neworder-check.mjs --text', 'row-check': 'node scripts/row-check.mjs', 'code-font-check': 'node scripts/code-check.mjs --fonts', 'gate-c': 'node scripts/replay.mjs' } }),
+  'package.json': JSON.stringify({ scripts: { 'neworder-check': 'node scripts/neworder-check.mjs', 'textpush-check': 'node scripts/neworder-check.mjs --text', 'row-check': 'node scripts/row-check.mjs', 'code-font-check': 'node scripts/code-check.mjs --fonts', 'marks-font-check': 'node scripts/marks-check.mjs --fonts', 'gate-c': 'node scripts/replay.mjs' } }),
   'scripts/replay.mjs': "import { tracesSha } from './lib/gate-c.mjs';",
   'scripts/check-gate-c.mjs': "import { tracesSha } from './lib/gate-c.mjs';",
   'scripts/row-check.mjs': "import { replay } from './lib/row-replay.mjs';\nimport { near } from './lib/near.mjs';",
   'scripts/button-check.mjs': "import { near } from './lib/near.mjs';",
   'scripts/mid-check.mjs': "import { pin } from './lib/x8-phone-pin.mjs';",
+  'scripts/marks-check.mjs': "import { outlineDrawn } from './lib/outline-drawn.mjs';\nimport { near } from './lib/near.mjs';",
   'scripts/text-check.mjs': "import { t } from './lib/text-replay.mjs';",
   'scripts/paste-check.mjs': "import { t } from './lib/text-replay.mjs';",
   'scripts/image-import-check.mjs': "const { read } = await import('./lib/image-read.mjs');",
@@ -100,9 +101,11 @@ add('PR editing lib/text-replay.mjs (text-check and paste-check): neither', same
 add('PR editing neworder-check.mjs: neworder-check --full and textpush-check (its --text)', same(jobs(['scripts/neworder-check.mjs']), [...base, 'neworder-check --full', 'textpush-check']), jobs(['scripts/neworder-check.mjs']));
 add('PR editing a script that is not a browser check: nothing more', same(jobs(['scripts/oracle-setup-check.mjs', 'scripts/check-ci-count.mjs', 'scripts/ci-count.mjs']), base), jobs(['scripts/oracle-setup-check.mjs']));
 add('PR editing code-check.mjs: code-check --full on Linux; code-font-check main only, named', same(jobs(['scripts/code-check.mjs']), [...base, 'code-check --full']) && /main only: macOS only \(code-font-check\)/.test(why(['scripts/code-check.mjs'], 'code-font-check')), [jobs(['scripts/code-check.mjs']), why(['scripts/code-check.mjs'], 'code-font-check')]);
-add('main: code-check --full and standin-check on Linux; their font rows in code-font-check and standin-font-check on macOS', same(mainPlan(['code-check', 'code-font-check', 'standin-check', 'standin-font-check']).include.map((j) => `${j.check}|${j.os}`), ['code-check|ubuntu-24.04', 'standin-check|ubuntu-24.04', 'code-font-check|macos-15', 'standin-font-check|macos-15']) && same(MAC_JOBS, ['marks-check (macos-15)', 'mid-check (macos-15)', 'text-check --full (macos-15)', 'code-font-check (macos-15)', 'standin-font-check (macos-15)']), [mainPlan(['code-check', 'code-font-check', 'standin-check', 'standin-font-check']).include, MAC_JOBS]);
+add('main: code-check --full and standin-check on Linux; their font rows in code-font-check and standin-font-check on macOS', same(mainPlan(['code-check', 'code-font-check', 'standin-check', 'standin-font-check']).include.map((j) => `${j.check}|${j.os}`), ['code-check|ubuntu-24.04', 'standin-check|ubuntu-24.04', 'code-font-check|macos-15', 'standin-font-check|macos-15']) && same(MAC_JOBS, ['mid-check (macos-15)', 'text-check --full (macos-15)', 'marks-font-check (macos-15)', 'code-font-check (macos-15)', 'standin-font-check (macos-15)']), [mainPlan(['code-check', 'code-font-check', 'standin-check', 'standin-font-check']).include, MAC_JOBS]);
 add('PR editing mid-check\'s helper: main only, named', same(jobs(['scripts/lib/x8-phone-pin.mjs']), base) && /main only/.test(why(['scripts/lib/x8-phone-pin.mjs'], 'mid-check')), why(['scripts/lib/x8-phone-pin.mjs'], 'mid-check'));
-add('PR editing marks-check.mjs: its Linux job; macOS on main', same(jobs(['scripts/marks-check.mjs']), [...base, 'marks-check']) && /macOS job stays on main/.test(why(['scripts/marks-check.mjs'], 'marks-check')), jobs(['scripts/marks-check.mjs']));
+add('main: marks-check on Linux only; its font rows in marks-font-check on macOS', same(mainPlan(['marks-check', 'marks-font-check']).include.map((j) => `${j.check}|${j.args}|${j.os}|${j.joblimit}`), ['marks-check||ubuntu-24.04|80', 'marks-font-check||macos-15|20']), mainPlan(['marks-check', 'marks-font-check']).include);
+add('PR editing marks-check.mjs: its Linux job; marks-font-check main only, named', same(jobs(['scripts/marks-check.mjs']), [...base, 'marks-check']) && /main only: macOS only \(marks-font-check\)/.test(why(['scripts/marks-check.mjs'], 'marks-font-check')), [jobs(['scripts/marks-check.mjs']), why(['scripts/marks-check.mjs'], 'marks-font-check')]);
+add('PR editing a helper only marks-check.mjs imports (two checks, one file): marks-check, and marks-font-check named', same(jobs(['scripts/lib/outline-drawn.mjs']), [...base, 'marks-check']) && /main only: macOS only/.test(why(['scripts/lib/outline-drawn.mjs'], 'marks-font-check')), prPlan(['scripts/lib/outline-drawn.mjs'], read).picked);
 add('PR editing text-check.mjs: its Linux sample', same(jobs(['scripts/text-check.mjs']), [...base, 'text-check']), jobs(['scripts/text-check.mjs']));
 add('PR editing coverage-check.mjs: main only', same(jobs(['scripts/coverage-check.mjs']), base) && /main only/.test(why(['scripts/coverage-check.mjs'], 'coverage-check')), why(['scripts/coverage-check.mjs'], 'coverage-check'));
 add('PR editing scrolling-jumps.mjs: the shards of jumps and jumps2', same(jobs(['scripts/scrolling-jumps.mjs']), [...base, 'scrolling-check --shard 4-of-6', 'scrolling-check --shard 5-of-6']), jobs(['scripts/scrolling-jumps.mjs']));
@@ -121,4 +124,4 @@ const big = ['scripts/tiles-check.mjs', 'scripts/scrolling-check.mjs', 'scripts/
 add('PR whose shards would pass the cap: scrolling-check left out whole, later ones still run', same(jobs(big), [...base, 'tiles-check', 'menu-check']) && /^left out/.test(why(big, 'scrolling-check')), jobs(big));
 
 console.log(`ci-checks cases: ${pass} of ${total}`);
-process.exit(pass === total && total === 56 ? 0 : 1);
+process.exit(pass === total && total === 58 ? 0 : 1);
