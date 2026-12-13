@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1798,
-  "total": 1798,
+  "pass": 1801,
+  "total": 1801,
   "results": [
     {
       "name": "text",
@@ -4695,6 +4695,18 @@
     },
     {
       "name": "keyboard route hint 390: a click selects with no hint",
+      "same": true
+    },
+    {
+      "name": "scout17 Sections row menu by Shift+F10 at 1440, 390x844 and 720x450: all 7 entries one per line inside the window, End reaches Remove in view, Escape gives the focus back to the row",
+      "same": true
+    },
+    {
+      "name": "scout17 Earlier saves on a saved page by keys: Cmd+K \"earlier\" + Enter opens the list on a row, Escape gives the focus back to Undo; after a right press on the disabled Save, Escape leaves the focus on a top bar button, not the body",
+      "same": true
+    },
+    {
+      "name": "scout17 Enter on the block toolbar Edit for Page Link, Instagram, Calendar, Tag Cloud and RSS at 1440 and 390x844: the dialog opens with the focus inside it, not on the body",
       "same": true
     },
     {

@@ -35,8 +35,10 @@ export function bindOutlineMenu(list, { state, pick }) {
     close(false);
     row = r;
     menu = document.createElement('li');
-    menu.className = 'so-menu'; menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'Section actions');
-    menu.style.cssText = 'position:fixed;z-index:80;min-width:200px;padding:6px 0;background:#fff;border-radius:3px;box-shadow:0 2px 12px rgba(0,0,0,0.18);list-style:none';
+    // Its own class, one entry per line: it took the top bar's .so-menu (display: flex) and ran as one 789 px strip off a
+    // 390 window (scout 17). Held to the window, never wider or taller than it; it scrolls inside itself if it must.
+    menu.className = 'so-row-menu'; menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'Section actions');
+    menu.style.cssText = 'position:fixed;z-index:80;display:block;box-sizing:border-box;min-width:min(200px,calc(100vw - 8px));max-width:calc(100vw - 8px);max-height:calc(100vh - 8px);overflow-y:auto;padding:6px 0;background:#fff;border-radius:3px;box-shadow:0 2px 12px rgba(0,0,0,0.18);list-style:none';
     menu.innerHTML = outlineMenuHtml(outlineMenuItems(...state(r)));
     list.append(menu);
     const w = menu.offsetWidth, h = menu.offsetHeight;
@@ -44,6 +46,7 @@ export function bindOutlineMenu(list, { state, pick }) {
     menu.style.top = `${Math.max(4, Math.min(y, innerHeight - h - 4))}px`;
     items()[0]?.focus({ preventScroll: true });
   };
+  const show = (btn) => { btn.focus({ preventScroll: true }); btn.scrollIntoView({ block: 'nearest' }); };
   const run = (btn) => {
     const r = row, id = btn.dataset.soMenu;
     close(true);
@@ -64,7 +67,7 @@ export function bindOutlineMenu(list, { state, pick }) {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (all[at]) run(all[at]); return; }
       const to = e.key === 'ArrowDown' ? (at + 1) % all.length : e.key === 'ArrowUp' ? (at - 1 + all.length) % all.length
         : e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : -1;
-      if (to >= 0) { e.preventDefault(); all[to].focus({ preventScroll: true }); }
+      if (to >= 0) { e.preventDefault(); show(all[to]); }
       return;
     }
     if (!e.target.matches?.('.so-row') || !(e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey))) return;
