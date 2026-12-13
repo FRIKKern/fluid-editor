@@ -1128,8 +1128,9 @@ button.vp-time:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 /* After a View Layouts pick a Quote has 3% (CAP-U10QUOTEH.json). */
 .sqs-block-quote.quote-pad-3 { padding: 3%; }
 .sqs-quote-block-contents { margin: 16px 0; }
-.sqs-quote-block-contents blockquote { margin: 0; font-size: 24.4px; line-height: 34.16px; }
-.sqs-quote-block-contents .source { font-size: 16px; line-height: 16px; font-weight: 500; text-align: right; }
+/* In rem, the px read at the 16px root, so a reader's larger text grows them as it does a paragraph (scout 14, WCAG 1.4.4). */
+.sqs-quote-block-contents blockquote { margin: 0; font-size: 1.525rem; line-height: 2.135rem; }
+.sqs-quote-block-contents .source { font-size: 1rem; line-height: 1rem; font-weight: 500; text-align: right; }
 /* A Quote's Style (quote-style.js; ours, not read on the oracle). The words keep their text styles and theme colours. Large
    marks: a big opening mark in the theme's accent above the words, in place of the small marks. Side bar: a 4px bar in the
    Quote Text colour down the left, the words set in from it. Card: the quote on the block's Background colour, rounded
@@ -1224,6 +1225,12 @@ button.fe-share { padding: 0; border: 0; background: none; font: inherit; color:
 @media (max-width: 767px) {
   .sqs-block-shape .sqs-block-content[style*="--phone-h"] { height: var(--phone-h); }
   .fe-drawn-tile[style*="--phone-h"] { height: var(--phone-h); }
+  /* A Menu on a phone (ours: the oracle's phone Menu was not read past its height): its items in one column, and the tile as
+     tall as its content, never shorter than the oracle's height. Two columns in 282 to 343 px broke the dish names inside
+     their words, and the stored height cut the last items away (scout 14: 1357 of content in 980.7 at 390, 1660 at 320). */
+  .fe-drawn-tile.sqs-block-menu[style*="--phone-h"] { height: auto; min-height: var(--phone-h); }
+  .fe-drawn-tile.sqs-block-menu > .sqs-block-content { position: relative; }
+  .fe-drawn-tile .menu-items { column-count: 1; }
   .sqs-block-flickr .fe-tiles, .sqs-block-instagram .fe-tiles { grid-template-columns: repeat(2, 1fr); }
 }
 .fe-status { position: absolute; inset: 0 0 auto; box-sizing: border-box; padding: 22px 56px 22px 22px; border: 1px solid rgba(0, 0, 0, .12); border-radius: 2px; background: #fff; color: rgb(62, 62, 62); text-align: left; }
