@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1784,
-  "total": 1784,
+  "pass": 1786,
+  "total": 1786,
   "results": [
     {
       "name": "text",
@@ -5230,6 +5230,10 @@
       "same": true
     },
     {
+      "name": "Edit Palette Hex \"abc\", Red \"x\" and Forms' Border Thickness \"abc\", each + Enter: the value stays and a role=alert line under the box says what it takes",
+      "same": true
+    },
+    {
       "name": "panel focus scout 7 1440: Add a Video by Enter: the clip lands and the focus stays on its button (Replace now)",
       "same": true
     },
@@ -6427,6 +6431,10 @@
     },
     {
       "name": "site styles 1440: Close gives the canvas back in Desktop View",
+      "same": true
+    },
+    {
+      "name": "Edit on each of the 37 Add Block kinds after another kind's last tab (Menu ▸ Formatting Help, then Search Field; Donation ▸ Design, then Scheduling): its panel (or its dialog) opens, no page error",
       "same": true
     },
     {
