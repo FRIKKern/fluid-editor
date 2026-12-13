@@ -89,4 +89,29 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
   const desk = read(`(() => { const c = document.querySelector('.desk-width .pw-chip'), q = c?.getBoundingClientRect();
     return JSON.stringify({ chip: c?.textContent, label: c?.getAttribute('aria-label'), h: q ? Math.round(q.height) : null }); })()`);
   add("desktop width chip at 1440: reads 'Fit to window', 24 px tall", desk.chip === 'Fit to window' && desk.label === 'Desktop width, Fit to window' && desk.h === 24, JSON.stringify(desk));
+
+  // Scout 15 on main ee8519e0 (slice 3; ours, not read on the oracle): under 600 px the Edit panel is 320 wide and the
+  // Markdown block's one-row format bar was 391, so the panel scrolled sideways, Numbered List was cut at its edge and Quote
+  // lay past it (355 to 391 at 320). At 390 and at 320 the bar wraps: nothing scrolls sideways, and its seven buttons lie
+  // inside the panel, each taking a press at its middle.
+  const at = (a) => ({ area: a, z: 1, justify: 'flex-start', align: 'flex-start' });
+  const MD = { version: 1, title: 'Scout 15', sections: [{ id: 's15', theme: '', height: 'medium', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 10 }, blocks: [
+    { id: 's15m', type: 'markdown', text: '## Notes\n\nSome words.', layout: { desktop: at([2, 2, 8, 8]), mobile: at([2, 2, 8, 8]) } }] }] };
+  const mds = [];
+  for (const [w, h] of [[390, 844], [320, 640]]) {
+    await fresh(w, h);
+    read(`(async () => { fe.load(${JSON.stringify(MD)}); await new Promise((r) => setTimeout(r, 300)); fe.select('s15', 's15m'); await new Promise((r) => setTimeout(r, 300)); return 1; })()`);
+    try { browser(S, 'click', '#block-toolbar [data-tb="edit"]'); } catch {}
+    try { waitFor(S, `(() => !document.getElementById('block-panel').hidden)()`, 10); } catch {}
+    await pause(300);
+    if (!read(`!!document.querySelector('#block-panel .bp-md-bar')`)) { try { browser(S, 'click', '#block-panel .sp-tab[data-btab="Content"]'); } catch {} await pause(300); }
+    mds.push(read(`(() => { const p = document.getElementById('block-panel'), bar = p.querySelector('.bp-md-bar');
+      const q = p.getBoundingClientRect(), left = q.left + p.clientLeft, right = left + p.clientWidth;
+      const btns = bar ? [...bar.querySelectorAll(':scope > .bp-md-head > .bp-md-heading, :scope > .bp-md-btn')] : [];
+      return JSON.stringify({ w: innerWidth, open: !p.hidden, panel: [Math.round(left), Math.round(right)], sideways: p.scrollWidth - p.clientWidth, page: document.documentElement.scrollWidth,
+        btns: btns.map((b) => { const r = b.getBoundingClientRect(); return { name: b.getAttribute('aria-label'), box: [r.left, r.right].map(Math.round), inside: r.left >= left - 0.5 && r.right <= right + 0.5,
+          hit: b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) }; }) }); })()`));
+  }
+  add('scout15 Markdown panel at 390 and 320: nothing scrolls sideways, and its seven format buttons, Quote last, lie inside the panel, each taking a press at its middle',
+    mds.length === 2 && mds.every((M) => M.open && M.btns.length === 7 && M.btns.at(-1).name === 'Quote' && M.sideways <= 0 && M.page <= M.w && M.btns.every((b) => b.inside && b.hit)), JSON.stringify(mds));
 };
