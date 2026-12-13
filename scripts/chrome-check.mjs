@@ -13,7 +13,7 @@ import { near } from './lib/near.mjs';
 import { j12FocusHover } from './j12-focus-hover.mjs';
 import { sealProbe, sealSteps } from './lib/seal-probe.mjs';
 import { runCaseFiles } from './lib/case-files.mjs';
-const CASES = 1782; // the rows chrome-check runs: scripts/lib/cases-count.mjs
+const CASES = 1783; // the rows chrome-check runs: scripts/lib/cases-count.mjs
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/TOOLBARGEO.json', import.meta.url)));
@@ -1826,7 +1826,7 @@ if (part('step-labels-2')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(
 }
 // Earlier saves (save-versions.js, ours): a real ArrowDown, Save, another ArrowDown, Save; a right press on Save lists the two
 // saves newest first; the second row puts the first save's page back as one undo step with Save on; one Undo gives the
-// twice-moved block back.
+// twice-moved block back. At 720×450 with 10 saves the list ends inside the window and scrolls the 10th row into view.
 if (part('save-versions')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const start = (evalJs(S, `(() => { const s = fe.model.sections[0], b = s.blocks[0]; fe.normalize(s.id); document.activeElement?.blur?.();
     fe.select(s.id, b.id); return JSON.stringify({ sid: s.id, bid: b.id }); })()`));
@@ -1845,14 +1845,33 @@ if (part('save-versions')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(
   const picked = at();
   evalJs(S, `(() => { fe.undo(); return '1'; })()`); await pause(300);
   const undone = at();
+  // A short window (1440 at 200 % zoom stands 720×450) with SAVES_KEPT = 10 saves: the list ends inside the window, and
+  // nine real ArrowDowns reach the 10th row, scrolled into view with its focus ring whole (inside the window and the menu).
+  evalJs(S, `(() => { const k = Object.keys(localStorage).find((x) => x.endsWith(':saves')), list = JSON.parse(localStorage.getItem(k) || '[]');
+    if (list[0]) localStorage.setItem(k, JSON.stringify(Array.from({ length: 10 }, (_, i) => ({ ...list[0], at: list[0].at - i * 60000, id: list[0].at - i * 60000, name: undefined, pin: undefined }))));
+    document.getElementById('save-versions').hidden = true; return '1'; })()`);
+  viewport(S, 720, 450); await pause(500);
+  evalJs(S, `(() => { document.getElementById('save').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); return '1'; })()`); await pause(200);
+  for (let n = 0; n < 9; n++) { browser(S, 'press', 'ArrowDown'); await pause(150); }
+  const short = (evalJs(S, `(() => { const m = document.getElementById('save-versions'), a = document.activeElement, q = m.getBoundingClientRect(), r = a.getBoundingClientRect(), c = getComputedStyle(a);
+    const ext = c.outlineStyle === 'none' ? 0 : Math.max(0, parseFloat(c.outlineOffset) + Math.max(parseFloat(c.outlineWidth), c.outlineStyle === 'auto' ? 2 : 0));
+    const ring = [r.left - ext, r.top - ext, r.right + ext, r.bottom + ext], clips = getComputedStyle(m).overflowY !== 'visible';
+    const port = [q.left + m.clientLeft, q.top + m.clientTop, q.left + m.clientLeft + m.clientWidth, q.top + m.clientTop + m.clientHeight];
+    const inside = (b, o) => b[0] >= o[0] - 0.5 && b[1] >= o[1] - 0.5 && b[2] <= o[2] + 0.5 && b[3] <= o[3] + 0.5;
+    return JSON.stringify({ open: !m.hidden, rows: m.querySelectorAll('[role=menuitem][data-save]').length, at: a.dataset?.save ?? null, ring: c.outlineStyle !== 'none' && a.matches(':focus-visible'),
+      menu: [q.top, q.bottom].map(Math.round), win: [innerWidth, innerHeight], row: [r.top, r.bottom].map(Math.round), ext,
+      ringIn: inside(ring, [0, 0, innerWidth, innerHeight]) && (!clips || inside(ring, port)) }); })()`));
+  viewport(S, 1600, 1000); await pause(300);
   evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
   const steps = [
     ['two saves of two different areas', !!first.area && !!second.area && first.area !== second.area && !second.save],
     ['a right press on Save lists 2 rows, newest first', opened.open && opened.rows.length === 2 && opened.rows.every((r) => /^Today \d\d:\d\d, \d+ sections?$/.test(r))],
     ['the second row brings the first save back as one step, Save on', !picked.open && picked.area === first.area && picked.depth === second.depth + 1 && picked.save],
     ['one Undo gives the moved area back', undone.area === second.area && undone.depth === second.depth],
+    ['at 720×450 with 10 saves, the list ends inside the window and ArrowDown shows the 10th row', short.open && short.rows === 10 && short.at === '9' && short.ring && short.ringIn
+      && short.menu[0] >= 0 && short.menu[1] <= short.win[1]],
   ];
-  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF save versions: ${name}: ${JSON.stringify({ start, first, second, opened, picked, undone })}`); results.push({ name: `save versions: ${name}`, same: !!ok }); }
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF save versions: ${name}: ${JSON.stringify({ start, first, second, opened, picked, undone, short })}`); results.push({ name: `save versions: ${name}`, same: !!ok }); }
 }
 // A save pointed at in Save's menu (save-versions.js, ours): a real ArrowDown, Save, another ArrowDown, Save, Cmd+D; a right press on Save and
 // the pointer on the second row draw the first save on the canvas, the block back at its first place and the copy gone,
