@@ -4,7 +4,9 @@
 // input, so a Backspace in the code must stay in the code.
 // Usage: FLUID_SURFACE=cdp:<port> npm run code-check. Under 2 min; `-- --full` also replays the row
 // walks, every read edit and Link press, the last score, tips and the phone chains, 10 to 12 min,
-// and writes the result file.
+// and writes the result file. `-- --fonts` runs the short way plus the three --full parts that hold the font rows (list
+// keys and Link, the Code Editor view, tips and the phone chains) and writes parity/code-font-check.json: the macOS job
+// (npm run code-font-check), which scores the font rows in full. browser-checks runs --full on Linux.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, browser, drag, mouse } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
@@ -19,18 +21,34 @@ import { colourAt as cssColourAt, recolour } from '../app/src/code-colors.js';
 import { detectMode } from '../app/src/code-detect.js';
 import { formatCode, formatRange } from '../app/src/code-format.js';
 const CASES = 1257; // the rows code-check runs: scripts/lib/cases-count.mjs
+const CODE_FONT_CASES = 618; // the rows --fonts runs (npm run code-font-check): scripts/lib/cases-count.mjs
 
-const FULL = process.argv.includes('--full');
+const FULL = process.argv.includes('--full'), FONTS = process.argv.includes('--fonts');
 // Any other argument is refused before the browser is used: a misspelt --full would run the short way, write nothing and exit 0.
-const stray = process.argv.slice(2).find((a) => a !== '--full');
-if (stray !== undefined) { console.error(`code-check refused, nothing ran: unknown argument ${stray}; it takes only --full`); process.exit(2); }
+const stray = process.argv.slice(2).find((a) => a !== '--full' && a !== '--fonts');
+if (stray !== undefined || (FULL && FONTS)) { console.error(`code-check refused, nothing ran: ${stray === undefined ? '--full and --fonts together' : `unknown argument ${stray}`}; it takes --full or --fonts`); process.exit(2); }
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/CODEEMBED.json', import.meta.url)));
 const M = JSON.parse(readFileSync(new URL('../parity/findings/CODEMODAL.json', import.meta.url)));
 const read = (name) => JSON.parse(readFileSync(new URL(`../parity/findings/${name}.json`, import.meta.url)));
 let pass = 0, total = 0;
-const results = [];
+const results = [], known = [];
 const add = (what, ok, detail) => { total++; if (ok) pass++; results.push({ what, ok }); console.log(`${what.padEnd(34)} ${ok ? 'match' : `DIFF ${detail}`}`); };
+// Linux only (browser-checks runs code-check --full on ubuntu-24.04): 17 rows place the Markdown bar's buttons, its Link
+// box and one tip, all set by text drawn in Helvetica Neue, which Linux lacks. Its stand-in draws Heading's name 2.07 px
+// narrower (108.03 against 110.1), so every button after Heading, and the Link box under Link, sits 2.07 px further left,
+// and the Numbered List tip is 5.35 px narrower (91.05 + 22 against 118.4, room 5). Each goes through fontRow, with its
+// x (or width) apart from the rest (top, height, and width where the font doesn't set it, text, colour). On Linux a row
+// whose x alone is off, by Heading's own shift (headDx) to within the row's room, or whose width alone is off by no more
+// than FONT_ROOM, is a named known miss: printed every run, never a pass, not a failed run. Any other miss fails there too.
+// On a Mac (npm run code-font-check, --fonts) they're scored in full, rest and width together, as before.
+const LINUX = process.platform === 'linux';
+const FONT_ROOM = 8;
+let headDx = 0; // our Heading button's width less the read's: what the font moves every button after it by
+const fontRow = (what, rest, width, inRoom, detail = '') => {
+  if (!(LINUX && rest && !width && inRoom)) return add(what, rest && width, detail);
+  total++; known.push(what); results.push({ what, ok: false, known: 'Linux font' }); console.log(`${what.padEnd(34)} KNOWN MISS (Linux: no Helvetica Neue, ${detail}`);
+};
 const norm = (s) => String(s).replace(/\s+/g, ' ').replace(/> </g, '><').trim();
 
 ensureVisible(S);
@@ -467,8 +485,10 @@ const pBox = mdBox('#block-panel'), inP = (b) => [b[0] - pBox[0] + 343, b[1] - p
 add('Panel 575 by 500', pBox[2] === 575 && pBox[3] === 500, pBox);
 const readBar = PRE.reads['markdown panel'].controls;
 for (const l of ['Heading', 'Bold', 'Italic', 'Link', 'Bulleted List', 'Numbered List', 'Quote']) {
-  const w = readBar.find((c) => c.label === l).box, g = inP(mdBox(`#block-panel .bp-md-bar [aria-label="${l}"]`));
-  add(`${l} in its place`, g.every((v, i) => Math.abs(v - w[i]) <= 1.5), `${g} want ${w}`);
+  const w = readBar.find((c) => c.label === l).box, g = inP(mdBox(`#block-panel .bp-md-bar [aria-label="${l}"]`)), ok = (i, by = 0) => Math.abs(g[i] - by - w[i]) <= 1.5;
+  // Heading's width is its name's; each button after it moves by that width alone (fontRow).
+  if (l === 'Heading') { headDx = g[2] - w[2]; fontRow(`${l} in its place`, ok(0) && ok(1) && ok(3), ok(2), ok(2, headDx) && Math.abs(headDx) <= FONT_ROOM, `width only) ${g} want ${w}`); }
+  else fontRow(`${l} in its place`, ok(1) && ok(2) && ok(3), ok(0), ok(0, headDx) && Math.abs(headDx) <= FONT_ROOM, `x by Heading's ${headDx.toFixed(2)} px only) ${g} want ${w}`);
 }
 const wantExp = readBar.find((c) => c.label === '' && c.box[2] === 36).box, gotExp = inP(mdBox('#block-panel .bp-code-expand'));
 add('Expand in its place', gotExp.every((v, i) => Math.abs(v - wantExp[i]) <= 1.5), `${gotExp} want ${wantExp}`);
@@ -588,7 +608,7 @@ await pressAt('#block-panel .sp-tab'); await pause(150);
 const MD8 = read('CAP-T10MD8');
 const page = (href) => `#link-popover .lk-page[data-href="${href}"]`;
 const lr = MD3.reads['link services'].controls, lk = (l) => lr.find((c) => c.label === l).box;
-if (FULL) { // list keys and Link, each press
+if (FULL || FONTS) { // list keys and Link, each press
 // Enter and Backspace on a list line (CAP-T10MD5.json, CAP-T10MD6.json).
 const keysOn = async (text, keys, want, name) => { await setMd(text); caret(text.length); for (const k of keys) await key(k); add(name, mdVal() === want, JSON.stringify(mdVal())); };
 await keysOn('* a', ['Enter', 'b'], line('Enter on bullet'), 'Enter on a bullet');
@@ -612,8 +632,13 @@ const linkOpen = () => evalJs(S, `(() => JSON.stringify(!document.getElementById
 const noUrl = (s) => s.replace(/<https>/g, 'https://');
 await setMd('word'); selAll(); await pressAt(mdBtn('Link'));
 const inPanel = (b) => { const P = mdBox('#block-panel'); return [b[0] - P[0] + 343, b[1] - P[1] + 301, b[2], b[3]]; };
-add('Link: URL pill in its place', inPanel(mdBox('#link-popover .lk-pill')).slice(0, 2).every((v, i) => Math.abs(v - lk('URL')[i]) <= 2), inPanel(mdBox('#link-popover .lk-pill')));
-add('Link: field in its place', inPanel(mdBox('#link-popover .lk-row')).every((v, i) => Math.abs(v - lk('Enter link, search, or add files')[i]) <= 2), inPanel(mdBox('#link-popover .lk-row')));
+// The box hangs under Link, so it moves with Link, by Heading's width (fontRow).
+{
+  const pill = inPanel(mdBox('#link-popover .lk-pill')), row = inPanel(mdBox('#link-popover .lk-row')), wp = lk('URL'), wr = lk('Enter link, search, or add files');
+  const x = (g, w, by = 0) => Math.abs(g[0] - by - w[0]) <= 2, inRoom = (g, w) => x(g, w, headDx) && Math.abs(headDx) <= FONT_ROOM;
+  fontRow('Link: URL pill in its place', Math.abs(pill[1] - wp[1]) <= 2, x(pill, wp), inRoom(pill, wp), `x by Heading's ${headDx.toFixed(2)} px only) ${pill} want ${wp}`);
+  fontRow('Link: field in its place', [1, 2, 3].every((i) => Math.abs(row[i] - wr[i]) <= 2), x(row, wr), inRoom(row, wr), `x by Heading's ${headDx.toFixed(2)} px only) ${row} want ${wr}`);
+}
 add('Link: first page in its place', inPanel(mdBox(page('/services'))).every((v, i) => Math.abs(v - lk('Services/services')[i]) <= 5), `${inPanel(mdBox(page('/services')))} want ${lk('Services/services')}`);
 add('Link: no new tab box here', evalJs(S, `(() => JSON.stringify(document.querySelector('#link-popover .lk-newtab').offsetHeight))()`) === 0);
 add('Link: the button stays lit', mdBox('#block-panel .bp-md-btn.is-on') !== null);
@@ -812,7 +837,7 @@ add('Undo takes the typing next', mdVal() === line('undo twice', MD7), JSON.stri
   add("Pairs: a quote after a letter adds none", codePair('don', 3, 3, "'", 'javascript') === null);
   add('Pairs: none in Markdown', [codePair('', 0, 0, '(', 'markdown'), codePair('a', 0, 1, '"', 'markdown'), codePair('<p', 2, 2, '>', 'markdown'), codeUnpair('()', 1, 1, 'markdown')].every((r) => r === null));
 }
-if (FULL) { // a double-click, and the Code Editor view by real keys
+if (FULL || FONTS) { // a double-click, and the Code Editor view by real keys
 // Double-click, and the Code Editor view (CAP-T10MD3.json). A Markdown block of its own: the Code block rows above load a fresh page.
 const mv = await freshMd();
 evalJs(S, `(async () => { fe.select(null); await new Promise((r) => setTimeout(r, 200)); const d = document.getElementById('site-frame').contentDocument; d.querySelector('.fe-block[data-block-id="${mv}"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`); await pause(350);
@@ -832,7 +857,7 @@ add('The view: the block waits', norm(mdBlock(mv)) === '<p>word</p>', mdBlock(mv
 evalJs(S, `(() => { const f = document.querySelector('#code-modal ${MD_FIELD}'); f.focus(); f.setSelectionRange(0, 8); return 'true'; })()`);
 await pressAt('#code-modal .bp-md-bar [aria-label="Link"]');
 const viewPill = mdBox('#link-popover .lk-pill'), wantPill = MD8.reads['view link'].controls.find((c) => c.label === 'URL').box;
-add('The view: Link in its place', Math.abs(viewPill[0] - wantPill[0]) <= 1.5 && Math.abs(viewPill[1] - wantPill[1]) <= 1.5, `${viewPill} want ${wantPill}`);
+fontRow('The view: Link in its place', Math.abs(viewPill[1] - wantPill[1]) <= 1.5, Math.abs(viewPill[0] - wantPill[0]) <= 1.5, Math.abs(viewPill[0] - headDx - wantPill[0]) <= 1.5 && Math.abs(headDx) <= FONT_ROOM, `x by Heading's ${headDx.toFixed(2)} px only) ${viewPill} want ${wantPill}`);
 await pressAt(page('/about')); await key('Enter');
 add('The view: Link writes there', mdVal('#code-modal') === '[**word**](/about)', mdVal('#code-modal'));
 await pressAt('.code-modal-close'); await pause(200);
@@ -1279,13 +1304,13 @@ oP.forEach((o, n) => add(`Two rows: piece ${n + 1}`, !!two.sels[n] && Math.abs(t
 await pressAt('#block-panel .sp-tab'); await pause(120);
 add('Focus away: its colour', lookIn().sels[0]?.[4] === oP[0].bg, JSON.stringify(lookIn().sels));
 
-if (FULL) { // tips, the view waiting, Preview and the phone chains
+if (FULL || FONTS) { // tips, the view waiting, Preview and the phone chains
 // Tips on the bar: the place, the height, the width near the oracle's (its font isn't ours), and none on Expand.
 const tips = read('CAP-T10STATE').reads;
 for (const l of ['Heading', 'Bold', 'Italic', 'Link', 'Bulleted List', 'Numbered List', 'Quote']) {
   const b = mdBox(mdBtn(l)); mouse(S, 'move', b[0] + b[2] / 2, b[1] + b[3] / 2); await pause(150);
   const t = evalJs(S, `(() => { const c = getComputedStyle(document.querySelector('${mdBtn(l)}'), '::after'); return JSON.stringify({ text: c.content, w: parseFloat(c.width), h: parseFloat(c.height), top: parseFloat(c.top), bg: c.backgroundColor }); })()`), o = tips[`tip: ${l}`].panelCss[0];
-  add(`Tip: ${l}`, t.text === `"${l}"` && t.bg === o.bg && t.h === o.box[3] && t.top === 47 && Math.abs(t.w + 22 - o.box[2]) <= 5, `${JSON.stringify(t)} wants ${JSON.stringify(o.box)}`);
+  fontRow(`Tip: ${l}`, t.text === `"${l}"` && t.bg === o.bg && t.h === o.box[3] && t.top === 47, Math.abs(t.w + 22 - o.box[2]) <= 5, Math.abs(t.w + 22 - o.box[2]) <= FONT_ROOM, `width only) ${JSON.stringify(t)} wants ${JSON.stringify(o.box)}`);
 }
 mouse(S, 'move', 5, 500);
 
@@ -1322,7 +1347,8 @@ await openPanel(phId);
 const phEl = (l) => ph.reads.start.panelCss.find((e) => e.label === l).box, phEd = ph.reads.start.panelCss.find((e) => e.cls.startsWith('cm-editor')).box, phP = mdBox('#block-panel .bp-code.is-look');
 for (const l of ['Heading', 'Bold', 'Italic', 'Link', 'Bulleted List', 'Numbered List', 'Quote']) {
   const b = mdBox(mdBtn(l)), o = phEl(l);
-  add(`Phone bar: ${l}`, !!b && Math.abs(b[0] - phP[0] - (o[0] - phEd[0])) <= 1 && Math.abs(b[1] - phP[1] - (o[1] - phEd[1])) <= 1, `${b} ${phP} wants ${o} ${phEd}`);
+  const dx = (by = 0) => !!b && Math.abs(b[0] - phP[0] - by - (o[0] - phEd[0])) <= 1;
+  fontRow(`Phone bar: ${l}`, !!b && Math.abs(b[1] - phP[1] - (o[1] - phEd[1])) <= 1, dx(), l !== 'Heading' && dx(headDx) && Math.abs(headDx) <= FONT_ROOM, `x by Heading's ${headDx.toFixed(2)} px only) ${b} ${phP} wants ${o} ${phEd}`);
 }
 evalJs(S, `(() => { fe.setBp('desktop'); return 'true'; })()`); await pause(200);
 for (const n of 'ABCDE') {
@@ -1407,12 +1433,15 @@ for (const n of 'ABCDE') {
   evalJs(S, `(() => { const c = { data: null }; window.__copyStub = c; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t) => { c.data = String(t); }, readText: async () => c.data ?? '' }, configurable: true }); return 'true'; })()`);
   const btn = evalJs(S, `(() => { const b = document.querySelector('#block-copy-probe .code-copy-button'); return JSON.stringify(b ? { tag: b.tagName, type: b.type, text: b.textContent, tab: b.tabIndex } : null); })()`);
   add('Copy: a real button on the page', !!btn && btn.tag === 'BUTTON' && btn.type === 'button' && btn.text === 'Copy' && btn.tab === 0, JSON.stringify(btn));
+  // The page scrolls smoothly (site.css): a press from offscreen would land where the button was before the scroll ends.
+  evalJs(S, `(() => { document.querySelector('#block-copy-probe .code-copy-button')?.scrollIntoView({ block: 'center', behavior: 'instant' }); return 'true'; })()`);
   if (btn) browser(S, 'click', '#block-copy-probe .code-copy-button');
   await pause(300);
   const got = evalJs(S, `(async () => JSON.stringify({ text: await navigator.clipboard.readText(), label: document.querySelector('#block-copy-probe .code-copy-button')?.textContent }))()`);
   add('Copy: puts the code on the clipboard', got.text === 'a\nb' && got.label === 'Copied', JSON.stringify(got));
   goto(S, `${BASE}/index.html`); await pause(1500);
 }
-console.log(`Code and embed: ${pass} of ${total} checks match`);
-if (FULL) writeFileSync(new URL('../parity/code-check.json', import.meta.url), JSON.stringify({ check: 'code and embed panels', pass, total, results }, null, 2) + '\n');
-if (!total || pass !== total) process.exitCode = 1;
+console.log(`Code and embed: ${pass} of ${total} checks match${known.length ? `, ${known.length} named known miss (Linux font)` : ''}`);
+if (FULL) writeFileSync(new URL('../parity/code-check.json', import.meta.url), JSON.stringify({ check: 'code and embed panels', pass, total, results, ...(known.length && { known }) }, null, 2) + '\n');
+if (FONTS) writeFileSync(new URL('../parity/code-font-check.json', import.meta.url), JSON.stringify({ check: 'code and embed panels, font rows', pass, total, results, ...(known.length && { known }) }, null, 2) + '\n');
+if (!total || pass + known.length !== total) process.exitCode = 1;
