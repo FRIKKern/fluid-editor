@@ -3031,7 +3031,8 @@ if (part('reading-order')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF reading order: ${name}: ${JSON.stringify(v)}`); results.push({ name: `reading order: ${name}`, same: !!ok }); }
   // Scout 13: Match Layout clear of the page map. A tall first section, then 's' scrolled to the frame's middle, Reading order
   // on; at 1440 x 900 and 1024 x 768 (the page map shown inside the frame's right edge) every point of 's''s Match Layout,
-  // 2 px apart, reaches the frame in the editor and the button in the frame (none under the page map), and it is 24 px tall.
+  // 2 px apart inside its rounded ends, reaches the frame in the editor and the button in the frame (none under the page map),
+  // and it is 24 px tall.
   const fit = {};
   for (const [w, h] of [[1440, 900], [1024, 768]]) {
     viewport(S, w, h); await pause(600);
@@ -3046,8 +3047,10 @@ if (part('reading-order')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(
       if (!b || !map || map.hidden) return JSON.stringify({ button: !!b, map: !!map && !map.hidden });
       const r = b.getBoundingClientRect(), fr = f.getBoundingClientRect(), mr = map.getBoundingClientRect();
       let points = 0; const misses = [];
+      // Chrome hits a rounded box only inside its rounding, so only points inside the pill's ends count.
+      const R = r.height / 2, inPill = (x, y) => (x - Math.min(Math.max(x, r.left + R), r.right - R)) ** 2 + (y - r.top - R) ** 2 <= (R - 1.5) ** 2;
       for (let y = r.top + 1; y <= r.bottom - 1; y += 2) for (let x = r.left + 1; x <= r.right - 1; x += 2) {
-        points++; const top = document.elementFromPoint(fr.left + x, fr.top + y), inner = d.elementFromPoint(x, y);
+        if (!inPill(x, y)) continue; points++; const top = document.elementFromPoint(fr.left + x, fr.top + y), inner = d.elementFromPoint(x, y);
         if (top !== f || inner?.closest('.fe-read-match') !== b) misses.push([Math.round(x), Math.round(y), top?.className || top?.id || top?.tagName]);
       }
       toggle?.click(); await sleep(100);
