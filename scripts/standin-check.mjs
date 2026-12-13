@@ -12,7 +12,7 @@ import { imageShapesOf } from '../app/src/image-shapes.js';
 import { emptyAudioRows } from './lib/scout9-visitors.mjs';
 import { audioFitRows } from './lib/scout9-audio-rows.mjs';
 const CASES = 266; // the rows standin-check runs: scripts/lib/cases-count.mjs
-const STANDIN_FONT_CASES = 0; // the rows --fonts runs (npm run standin-font-check): scripts/lib/cases-count.mjs
+const STANDIN_FONT_CASES = 3; // the rows --fonts runs (npm run standin-font-check): scripts/lib/cases-count.mjs
 const FONTS = process.argv.includes('--fonts');
 // Any other argument is refused before the browser is used.
 const stray = process.argv.slice(2).find((a) => a !== '--fonts');
