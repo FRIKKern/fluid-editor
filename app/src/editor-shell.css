@@ -147,14 +147,16 @@ body.is-preview .fold-host { display: none; }
 .panel { display: none; }
 body.show-inspector:not(.is-replay) .panel { display: block; }
 
-/* Exit Without Saving? (parity/findings/TOPBAR.json, dialog) */
+/* Exit Without Saving? (parity/findings/TOPBAR.json, dialog). Under 436 px the box at 78 would run off the right edge (at 320
+   its Exit was off screen): it moves left to 16 from each edge and its buttons wrap, as the reopen-file question does
+   (export-dialog.css, #2062). Wider, the oracle's place. */
 .exit-overlay { position: fixed; inset: 0; z-index: 80; background: rgba(231, 231, 231, 0.6); animation: exit-fade 0.2s; }
 .exit-overlay[hidden] { display: none; }
-.exit-dialog { position: fixed; top: 45px; left: 78px; width: 342px; box-sizing: border-box; padding: 27px 33px 16px; background: #fff; color: #0e0e0e; box-shadow: rgba(0, 0, 0, 0.12) 0 16px 64px, rgba(0, 0, 0, 0.08) 0 0 1px; z-index: 81; font: 400 14px/22px "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: -0.14px; animation: exit-in 0.2s; }
+.exit-dialog { position: fixed; top: 45px; left: clamp(16px, calc(100vw - 358px), 78px); width: 342px; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 27px 33px 16px; background: #fff; color: #0e0e0e; box-shadow: rgba(0, 0, 0, 0.12) 0 16px 64px, rgba(0, 0, 0, 0.08) 0 0 1px; z-index: 81; font: 400 14px/22px "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: -0.14px; animation: exit-in 0.2s; }
 .exit-dialog[hidden] { display: none; }
 .exit-dialog p { margin: 0; }
 .exit-dialog .exit-title { font-weight: 600; }
-.exit-row { display: flex; justify-content: flex-end; gap: 22px; margin-top: 11px; }
+.exit-row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 22px; margin-top: 11px; }
 .exit-row button { height: 36px; padding: 0; border: 0; background: none; color: #0e0e0e; font: 500 14px/14px "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: -0.14px; cursor: pointer; }
 .exit-row button:hover { color: #666; }
 .exit-row .is-exit { color: rgb(195, 45, 56); }
@@ -184,7 +186,9 @@ body.show-inspector:not(.is-replay) .panel { display: block; }
 .ks-close:hover { color: #666; }
 .ks-body { columns: 2; column-gap: 33px; }
 .ks-group { break-inside: avoid; margin-bottom: 16px; }
-.ks-group h3 { margin: 0 0 4px; font-size: 11px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; color: #797979; }
+/* The sheet's grey words (group names, the system not shown, No shortcut matches.) are --muted, 5.33:1 on its white,
+   where #797979 read 4.35:1 (WCAG 1.4.3). */
+.ks-group h3 { margin: 0 0 4px; font-size: 11px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; color: var(--muted); }
 .ks-group dl { margin: 0; }
 .ks-row { display: flex; justify-content: space-between; gap: 11px; }
 .ks-row dt { margin: 0; }
@@ -195,17 +199,25 @@ body.show-inspector:not(.is-replay) .panel { display: block; }
 .ks-tools { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; }
 .ks-tools .ks-search { flex: 1; min-width: 0; width: auto; margin: 0; }
 .ks-os { display: flex; flex: none; border: 1px solid #d4d4d4; border-radius: 3px; }
-.ks-os-btn, .ks-print, .ks-press { flex: none; height: 34px; padding: 0 11px; border: 0; background: none; color: #797979; font: inherit; font-weight: 500; cursor: pointer; }
+.ks-os-btn, .ks-print, .ks-press { flex: none; height: 34px; padding: 0 11px; border: 0; background: none; color: var(--muted); font: inherit; font-weight: 500; cursor: pointer; }
 .ks-os-btn[aria-pressed="true"] { background: #0e0e0e; color: #fff; }
 .ks-print, .ks-press { height: 36px; color: #0e0e0e; }
 .ks-press { border: 1px solid #d4d4d4; border-radius: 3px; }
 .ks-press[aria-pressed="true"] { border-color: #0e0e0e; background: #0e0e0e; color: #fff; }
 .ks-print:hover, .ks-press[aria-pressed="false"]:hover, .ks-os-btn[aria-pressed="false"]:hover { color: #0e0e0e; text-decoration: underline; }
-.ks-none { margin: 0 0 16px; color: #797979; }
+.ks-none { margin: 0 0 16px; color: var(--muted); }
 .ks-group[hidden], .ks-row[hidden], .ks-none[hidden] { display: none; }
 .ks-row { margin: 0 -6px; padding: 0 6px; border-radius: 3px; cursor: pointer; }
 .ks-row[data-ks-shown-only] { cursor: default; }
 .ks-row.is-lit { background: #e8f0fe; }
+/* Under 480 px (a phone): one column, the search on a row of its own at full width and the buttons wrapping under it,
+   so nothing scrolls sideways and no column draws over another (at 390 the search was 24 px wide). */
+@media (max-width: 479px) {
+  .ks-sheet { padding-left: 16px; padding-right: 16px; }
+  .ks-body { columns: 1; }
+  .ks-tools { flex-wrap: wrap; }
+  .ks-tools .ks-search { flex: 1 0 100%; }
+}
 .exit-row .is-exit:hover { color: rgb(150, 35, 43); }
 @keyframes exit-fade { from { opacity: 0; } }
 @keyframes exit-in { from { opacity: 0; transform: translateY(6px); } }

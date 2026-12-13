@@ -4827,11 +4827,22 @@ blockPanel.addEventListener('change', (e) => {
 let tabOut = null;
 document.addEventListener('keydown', (e) => { if (e.key !== 'Tab') return; tabOut = { el: e.target, back: e.shiftKey }; setTimeout(() => { tabOut = null; }); }, true);
 const TABBABLE = 'a[href], button, input, select, textarea, [tabindex]';
-const keepContentFocus = (c, redraw) => keepFocus(c, blockPanel, `[data-content="${c.dataset.content}"]`, redraw);
+// The Edit panel draws nothing round a field that has the focus (renderBlockPanel keeps a field being typed in), so the
+// field lets go of it first; else an Embed URL's Custom thumbnail stayed off for a YouTube link (video-check). keepFocus
+// gives it back after the redraw.
+const keepContentFocus = (c, redraw) => keepFocus(c, blockPanel, `[data-content="${c.dataset.content}"]`, () => { if (document.activeElement === c) c.blur(); redraw(); });
+// A press on a switch or a choice in the panel ends the typing in another of its fields, as a press that moves the focus
+// does. Safari leaves the focus where it was on a press (and a scripted click does too), and renderBlockPanel would then
+// draw nothing round the field still focused: Custom thumbnail on never showed its Add an Image box (video-check).
+blockPanel.addEventListener('change', (e) => {
+  const a = document.activeElement;
+  if (a !== e.target && /^(checkbox|radio)$/.test(e.target.type) && blockPanel.contains(a) && a.matches('input, textarea')) a.blur();
+}, true);
 function keepFocus(c, panel, q, redraw) {
   const held = document.activeElement === c, tab = tabOut?.el === c ? tabOut : null;
   redraw();
   const f = panel.querySelector(q);
+  if (f === c && held && !tab && document.activeElement !== c) { c.focus(); return; } // not drawn again: the field keeps the focus it had
   if (!f || f === c || (!held && !tab)) return; // not drawn again, or the focus went elsewhere by a press
   if (!tab) { caretAtEnd(f); return; }
   const list = [...panel.querySelectorAll(TABBABLE)].filter((x) => x.tabIndex >= 0 && !x.disabled && x.getClientRects().length);
