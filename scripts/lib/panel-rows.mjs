@@ -21,7 +21,11 @@ export const rowsJs = (root) => `(() => { const root = ${root}; if (!root) retur
       const off = e.hasAttribute('data-unbuilt') || e.disabled === true;
       const lines = (e.innerText || '').split('\\n').map(clean).filter(Boolean);
       if (/^reset/i.test(aria)) { if (cur) cur.reset = true; return; }
-      const name = aria || (k === 'button' || k === 'menu' || (k === 'switch' && e.tagName === 'DIV') ? lines[0] : '') || clean(e.getAttribute('placeholder'));
+      let name = aria || (k === 'button' || k === 'menu' || (k === 'switch' && e.tagName === 'DIV') ? lines[0] : '') || clean(e.getAttribute('placeholder'));
+      // An older dialog's menu (dialogs.js .dl-select) is named by its label row since #2156, and shows its choice in a text of
+      // its own just before it. Read it by that choice, as before: pair() below then makes it the label row's value.
+      const shown = e.tagName === 'SELECT' ? clean(e.selectedOptions[0]?.textContent) : '', label = rows[rows.length - 2];
+      if (k === 'menu' && e.parentElement?.classList.contains('dl-select') && shown && cur && !cur.k.length && cur.n === shown && label && !label.k.length && label.n === name) name = shown;
       if (k === 'choice' && r0(e) !== 'radiogroup') { if (cur && !cur.k.includes('choice')) cur.k.push('choice'); return; }
       if (k === 'button' && !name) { if (cur && !cur.k.length) cur.k.push('button'); return; }
       if (!name || (cur && cur.n === name)) {
