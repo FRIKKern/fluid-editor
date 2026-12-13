@@ -103,7 +103,8 @@ for (const t of traces) {
   goto(surface, url);
   waitFor(surface, `(() => !!window.fe)()`, 20);
   // Viewport emulation in a small pane can land a pixel off; nudge until exact.
-  for (let k = 0, w = t.oracle.frameWidth; k < 4; k++) {
+  let w = t.oracle.frameWidth;
+  for (let k = 0; k < 4; k++) {
     const got = evalJs(surface, `(() => JSON.stringify(document.getElementById('site-frame').clientWidth))()`);
     if (got === t.oracle.frameWidth) break;
     w += t.oracle.frameWidth - got;
@@ -118,6 +119,18 @@ for (const t of traces) {
   // Text height decides row stretch, so wait until the canvas has its fonts.
   const fonts = evalJs(surface, `(async () => { const d = document.getElementById('site-frame').contentDocument; await d.fonts.ready; await d.fonts.load('400 16px Poppins'); await d.fonts.load('500 16px Poppins'); await new Promise((r) => setTimeout(r, 300)); return JSON.stringify(d.fonts.check('400 16px Poppins')); })()`);
   if (fonts !== true) throw new Error('Poppins did not load in the editor canvas');
+  // The canvas gets the oracle's height as well as its width: the recorded view's, else 945 (the oracle's 1000-tall window
+  // under its 55-px bar, as T0010 and T0016 recorded). Ours is 945 at 1600, but in a phone's 428-px window our bar stacks
+  // (bar-fit.js, #2045) and the Desktop View note takes a strip (view-fit.js), so a 1000-tall window left the canvas 755 tall.
+  const frameH = t.view?.innerHeight ?? 945;
+  for (let k = 0, h = 1000; k < 4; k++) {
+    const got = evalJs(surface, `(() => JSON.stringify(document.getElementById('site-frame').contentWindow.innerHeight))()`);
+    if (got === frameH) break;
+    h += frameH - got;
+    viewport(surface, w, h);
+    await pause(400);
+  }
+  waitFor(surface, `(() => document.getElementById('site-frame').contentWindow.innerHeight === ${frameH} && document.getElementById('site-frame').clientWidth === ${t.oracle.frameWidth})()`, 10);
   const g = t.gesture;
   evalJs(surface, SELECT(g.target, false, t.view));
   if (only.length) console.log('  start', evalJs(surface, `(() => { const f = document.getElementById('site-frame'); const b = f.contentDocument.querySelector('.fe-block[data-block-id="${g.target}"]'); return JSON.stringify({ top: Math.round(b.getBoundingClientRect().top * 10) / 10, h: f.contentWindow.innerHeight, scrollY: f.contentWindow.scrollY }); })()`));
