@@ -11,7 +11,8 @@ import { menuParse, MENU_TEXT, tileHtml } from '../app/src/standin-tiles.js';
 import { imageShapesOf } from '../app/src/image-shapes.js';
 import { emptyAudioRows } from './lib/scout9-visitors.mjs';
 import { audioFitRows } from './lib/scout9-audio-rows.mjs';
-const CASES = 266; // the rows standin-check runs: scripts/lib/cases-count.mjs
+import { menuPhoneRows } from './lib/scout14-menu-phone.mjs';
+const CASES = 267; // the rows standin-check runs: scripts/lib/cases-count.mjs
 const STANDIN_FONT_CASES = 3; // the rows --fonts runs (npm run standin-font-check): scripts/lib/cases-count.mjs
 const FONTS = process.argv.includes('--fonts');
 // Any other argument is refused before the browser is used.
@@ -1470,6 +1471,8 @@ const asVisitor = (js) => JSON.parse(cdp(S, { op: 'eval', gesture: true, js }));
 await emptyAudioRows({ S, add });
 // A published 6-column Audio fits its block at 1440, 390 and 320 (scout 9, slice 3; scripts/lib/scout9-audio-rows.mjs).
 await audioFitRows({ S, evalJs, goto, viewport, pause, add, BASE });
+// A new published Menu fits a phone at 390 and 320, its names whole (scout 14, slice 1; scripts/lib/scout14-menu-phone.mjs).
+await menuPhoneRows({ S, evalJs, goto, viewport, pause, add, BASE });
 save('standin-check.json', 'content that follows the width');
 console.log(`Stand-ins: ${pass} of ${total} checks match${known.length ? `, ${known.length} named known miss (Linux font)` : ''}`);
 process.exit(total && pass + known.length === total ? 0 : 1);

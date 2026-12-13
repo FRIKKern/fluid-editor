@@ -7,10 +7,21 @@
 // Scout 12 (2026-12-12, main 776727c8), slice 4: with spacing, every published form's labels and each '(required)' sit
 // inside the window and inside every box around them that hides overflow. On main Name's 'Last Name (required)' kept its
 // half of the row, and '(required)' ran past the field into the form's grid, which cuts it (Contact at 390: 217 to 413).
+// Scout 14 (2026-12-13, main 59fa42d0), slice 3: a published Quote's words and source grow with a reader's text as a
+// paragraph does. On main they were px (24.4 and 16) and stayed so at root 32, while paragraphs, Accordion and Form grew.
+// At 390 by 844, a new Quote alone in a section, read at root 16 and root 32: each at least 1.5 times its size, inside the
+// window and inside every box round it that hides overflow, and nothing scrolls sideways.
 import { BASE } from '../../lib/base.mjs';
 
 const PAGES = ['', 'about', 'contact', 'services'];
 const SPACING = "* { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important; } p { margin-bottom: 2em !important; }";
+const QUOTE = `(() => { const blk = document.getElementById('block-qt14'), q = blk?.querySelector('blockquote'), src = blk?.querySelector('.source');
+  if (!q || !src) return JSON.stringify(null);
+  const W = document.documentElement.clientWidth, cut = (e) => { const r = e.getBoundingClientRect(); if (r.left < -0.5 || r.right > W + 0.5) return true;
+    for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const s = getComputedStyle(p), o = p.getBoundingClientRect();
+      if ((/hidden|clip|auto|scroll/.test(s.overflowX) || /hidden|clip|auto|scroll/.test(s.overflowY)) && (r.left < o.left - 0.5 || r.right > o.right + 0.5 || r.top < o.top - 0.5 || r.bottom > o.bottom + 0.5)) return true; } return false; };
+  return JSON.stringify({ W, sw: document.documentElement.scrollWidth, root: getComputedStyle(document.documentElement).fontSize, quote: parseFloat(getComputedStyle(q).fontSize), source: parseFloat(getComputedStyle(src).fontSize),
+    h: Math.round(blk.getBoundingClientRect().height), cut: [q, src].filter(cut).map((e) => e.tagName + ' ' + Math.round(e.getBoundingClientRect().bottom)) }); })()`;
 const READ = `(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
   const W = document.documentElement.clientWidth, past = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > W + 0.5 || r.left < -0.5); };
   const burger = document.querySelector('.header-burger');
@@ -46,5 +57,28 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, add }) => {
   const fs = Object.values(forms).flatMap((o) => Object.values(o));
   add("text 200 % scout 12 with text spacing at 320 and 390: on every published page with a form, each form label, legend, caption and '(required)' is inside the window and not cut by a box that hides overflow",
     Object.keys(forms).length === 2 && Object.values(forms).every((o) => Object.keys(o).length > 0) && fs.every((r) => r.labels > 0 && r.cut?.length === 0) && fs.some((r) => r.reqs > 0), JSON.stringify(forms));
+  // A new Quote as Add Block makes it, alone in the second section, saved as Save does.
+  viewport(S, 1600, 1000);
+  goto(S, `${BASE}/index.html`);
+  try { waitFor(S, '(() => !!window.fe)()', 20); } catch {}
+  await pause(800);
+  evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); m.sections[1].blocks = []; m.sections[1].rows = { desktop: 8, mobile: 8 }; fe.setBp('desktop'); fe.load(m); await new Promise((res) => setTimeout(res, 300));
+    fe.addBlock(fe.model.sections[1].id, 'Quote'); await new Promise((res) => setTimeout(res, 300));
+    const n = JSON.parse(JSON.stringify(fe.model)); const b = n.sections[1].blocks.find((x) => x.label === 'Quote'); if (b) b.id = 'qt14';
+    localStorage.setItem('fluid-editor:model:v2', JSON.stringify(n)); return 1; })()`);
+  viewport(S, 390, 844);
+  const quote = {};
+  for (const root of [16, 32]) {
+    goto(S, `${BASE}/page.html?saved`);
+    try { waitFor(S, `(() => !!document.getElementById('block-qt14'))()`, 20); } catch {}
+    await pause(600);
+    evalJs(S, `(() => { document.documentElement.style.fontSize = '${root}px'; dispatchEvent(new Event('resize')); document.getElementById('block-qt14')?.scrollIntoView({ block: 'center' }); return 1; })()`);
+    await pause(500);
+    try { const r = evalJs(S, QUOTE); quote[root] = typeof r === 'string' ? JSON.parse(r) : r; } catch (e) { quote[root] = { error: String(e.message || e).slice(0, 120) }; }
+  }
+  evalJs(S, `(() => { localStorage.removeItem('fluid-editor:model:v2'); return 1; })()`);
+  const [a, b] = [quote[16], quote[32]];
+  add('text 200 % scout 14 at 390: a published Quote at root 32 sets its words and source at least 1.5 times their size at root 16, inside the window and not cut by a box that hides overflow, nothing scrolling sideways',
+    !!a?.quote && !!b?.quote && b.quote >= 1.5 * a.quote && b.source >= 1.5 * a.source && [a, b].every((r) => r.cut?.length === 0 && r.sw === r.W && r.W === 390), JSON.stringify(quote));
   viewport(S, 1600, 1000);
 };

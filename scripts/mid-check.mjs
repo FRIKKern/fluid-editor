@@ -557,10 +557,14 @@ for (const [what, area0, plain, alt, extra] of [['shape', '2 / 15 / 12 / 25', '2
   await load([im], { desktop: 8, mobile: 6 }); evalJs(S, `fe.select('s', 'i')`); await pause(80); evalJs(S, `(() => { document.getElementById('site-frame').contentDocument.dispatchEvent(new KeyboardEvent('keydown', { key: 'h', code: 'KeyH', metaKey: true, shiftKey: true, bubbles: true, cancelable: true })); return 1; })()`); await pause(150); groupCases.push({ name: 'Cmd+Shift+H hides on desktop', diffs: [read('i').w !== 0 && 'not hidden'].filter(Boolean) });
   const box = evalJs(S, `(() => { const f = document.getElementById('site-frame'), q = f.getBoundingClientRect(), b = f.contentDocument.querySelector('section[data-section-id="s"]').getBoundingClientRect(); return JSON.stringify([q.left + b.left + b.width / 2, q.top + b.top + 60]); })()`); mouse(S, 'move', box[0], box[1]); await pause(200);
   const eye = () => evalJs(S, `JSON.stringify([...document.querySelectorAll('.lp-eye')].map((e) => e.getAttribute('aria-label')).join())`);
-  evalJs(S, `(async () => { document.querySelector('[data-sc="layers"]').click(); await new Promise((r) => setTimeout(r, 200)); return 1; })()`); const e0 = eye(), grey = evalJs(S, `JSON.stringify(document.querySelector('.lp-row').classList.contains('is-hidden'))`);
+  // Open Layers Panel by a press, as on the oracle: a bare .click() has detail 0, which the editor reads as Enter or Space and
+  // answers with the focus in Filter blocks (fe889952). Left there, the next rows' keys went into the filter: the lock row's
+  // Cmd+Shift+L locked nothing (red-main 3).
+  const layers = `document.querySelector('[data-sc="layers"]').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }))`;
+  evalJs(S, `(async () => { ${layers}; await new Promise((r) => setTimeout(r, 200)); return 1; })()`); const e0 = eye(), grey = evalJs(S, `JSON.stringify(document.querySelector('.lp-row').classList.contains('is-hidden'))`);
   evalJs(S, `(async () => { document.querySelector('.lp-eye').click(); await new Promise((r) => setTimeout(r, 200)); return 1; })()`); const e1 = eye(), back = read('i');
   groupCases.push({ name: 'the eye in Layers', diffs: [e0 !== 'Display Block' && `hidden: oracle Display Block, ours ${e0}`, !grey && 'row not grey', e1 !== 'Hide Block' && `shown: oracle Hide Block, ours ${e1}`, back.w === 0 && 'not back', back.handles && 'selected after'].filter(Boolean) });
-  evalJs(S, `(() => { document.querySelector('[data-sc="layers"]').click(); return 1; })()`); await pause(100);
+  evalJs(S, `(() => { ${layers}; return 1; })()`); await pause(100);
 }
 // Lock (ours, block-lock.js): Cmd+Shift+L locks a block, so a real drag, ArrowRight and Backspace leave it; unlocked it moves
 // again. Lock and unlock are one undo step each, and the Layers row's lock says it is pressed.

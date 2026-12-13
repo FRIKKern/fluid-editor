@@ -13,7 +13,7 @@ import { near } from './lib/near.mjs';
 import { j12FocusHover } from './j12-focus-hover.mjs';
 import { sealProbe, sealSteps } from './lib/seal-probe.mjs';
 import { runCaseFiles } from './lib/case-files.mjs';
-const CASES = 1781; // the rows chrome-check runs: scripts/lib/cases-count.mjs
+const CASES = 1783; // the rows chrome-check runs: scripts/lib/cases-count.mjs
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/TOOLBARGEO.json', import.meta.url)));
@@ -3029,6 +3029,38 @@ if (part('reading-order')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(
     ['the switch off: no numbers, no Match Layout', v.off === 0],
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF reading order: ${name}: ${JSON.stringify(v)}`); results.push({ name: `reading order: ${name}`, same: !!ok }); }
+  // Scout 13: Match Layout clear of the page map. A tall first section, then 's' scrolled to the frame's middle, Reading order
+  // on; at 1440 x 900 and 1024 x 768 (the page map shown inside the frame's right edge) every point of 's''s Match Layout,
+  // 2 px apart inside its rounded ends, reaches the frame in the editor and the button in the frame (none under the page map),
+  // and it is 24 px tall.
+  const fit = {};
+  for (const [w, h] of [[1440, 900], [1024, 768]]) {
+    viewport(S, w, h); await pause(600);
+    const m = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop'); fe.select(null);
+      const bl = (id, area) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area, z: 1, justify: 'flex-start', align: 'flex-start' } } });
+      const sec = (id, rows) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: rows, mobile: rows }, blocks: [bl(id + 'low', [8, 2, 10, 8]), bl(id + 'high', [2, 2, 4, 8])] });
+      fe.load({ version: 1, title: 't', sections: [sec('a', 40), sec('s', 14)] }); await sleep(300);
+      const toggle = document.getElementById('reading-toggle'); if (toggle?.getAttribute('aria-checked') !== 'true') toggle?.click(); await sleep(200);
+      const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow, s = d.querySelector('section[data-section-id="s"]');
+      W.scrollTo(0, W.scrollY + s.getBoundingClientRect().top - W.innerHeight / 2); await sleep(400);
+      const b = s.querySelector(':scope .fe-read-match'), map = document.getElementById('page-map');
+      if (!b || !map || map.hidden) return JSON.stringify({ button: !!b, map: !!map && !map.hidden });
+      const r = b.getBoundingClientRect(), fr = f.getBoundingClientRect(), mr = map.getBoundingClientRect();
+      let points = 0; const misses = [];
+      // Chrome hits a rounded box only inside its rounding, so only points inside the pill's ends count.
+      const R = r.height / 2, inPill = (x, y) => (x - Math.min(Math.max(x, r.left + R), r.right - R)) ** 2 + (y - r.top - R) ** 2 <= (R - 1.5) ** 2;
+      for (let y = r.top + 1; y <= r.bottom - 1; y += 2) for (let x = r.left + 1; x <= r.right - 1; x += 2) {
+        if (!inPill(x, y)) continue; points++; const top = document.elementFromPoint(fr.left + x, fr.top + y), inner = d.elementFromPoint(x, y);
+        if (top !== f || inner?.closest('.fe-read-match') !== b) misses.push([Math.round(x), Math.round(y), top?.className || top?.id || top?.tagName]);
+      }
+      toggle?.click(); await sleep(100);
+      return JSON.stringify({ button: true, map: true, box: [r.left + fr.left, r.top + fr.top, r.width, r.height].map(Math.round), mapBox: [mr.left, mr.top, mr.width, mr.height].map(Math.round), points, misses: misses.slice(0, 6), missed: misses.length }); })()`);
+    fit[w] = typeof m === 'string' ? JSON.parse(m) : m;
+  }
+  evalJs(S, `(() => { fe.select(null); localStorage.clear(); sessionStorage.clear(); return '1'; })()`); viewport(S, 1600, 1000);
+  const clear = (x) => x?.button && x.map && x.points > 0 && x.missed === 0 && x.box[3] >= 24;
+  total++; if (clear(fit[1440]) && clear(fit[1024])) pass++; else console.log(`DIFF reading order: Match Layout clear of the page map: ${JSON.stringify(fit)}`);
+  results.push({ name: 'reading order: at 1440 and 1024 every point of Match Layout reaches it, none under the page map; it is at least 24 px tall', same: clear(fit[1440]) && clear(fit[1024]) });
 }
 // Notes (block-notes.js, ours): on the demo a Text is selected and Alt+Shift+C opens its note box; 'Check prices' and Enter
 // keep it as the block's note, with a yellow tab at its top right corner. The Notes list has one row, naming that block; Export
