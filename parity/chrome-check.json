@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1796,
-  "total": 1796,
+  "pass": 1798,
+  "total": 1798,
   "results": [
     {
       "name": "text",
@@ -5250,6 +5250,10 @@
       "same": true
     },
     {
+      "name": "Site Styles theme colour pop-up Alpha \"abc\" + Enter stays 100%, 150 becomes 100% and 40 becomes 40%, at 1440 and 390: the focus stays in the box and a role=alert line under the format row, tied by aria-describedby, whole in the pop-up and the same red under dark, says it takes 0% to 100%; no other part of the pop-up moves",
+      "same": true
+    },
+    {
       "name": "panel focus scout 7 1440: Add a Video by Enter: the clip lands and the focus stays on its button (Replace now)",
       "same": true
     },
@@ -7111,6 +7115,10 @@
     },
     {
       "name": "SoundCloud ▸ Edit \"my song\" + Enter: refused (aria-invalid), the focus stays, and a role=alert line under the field, tied by aria-describedby, says it takes a soundcloud.com address; a valid address takes the words away",
+      "same": true
+    },
+    {
+      "name": "Product ▸ Design ▸ Corner radius \"abc\" + Enter stays 0px, 99999 becomes 1000px and 24 becomes 24px, at 1440 and 390: the focus stays in the box and a role=alert line under it, tied by aria-describedby, whole in the window and the same red under dark, says it takes 0 to 1000 px",
       "same": true
     },
     {
