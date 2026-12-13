@@ -24,6 +24,11 @@ export const rowsJs = (root) => `(() => { const root = ${root}; if (!root) retur
       const name = aria || (k === 'button' || k === 'menu' || (k === 'switch' && e.tagName === 'DIV') ? lines[0] : '') || clean(e.getAttribute('placeholder'));
       if (k === 'choice' && r0(e) !== 'radiogroup') { if (cur && !cur.k.includes('choice')) cur.k.push('choice'); return; }
       if (k === 'button' && !name) { if (cur && !cur.k.length) cur.k.push('button'); return; }
+      // A menu named by its label (dialogs.js, #2156) shows its choice in a text of its own just before it: that text is its
+      // value, not a row, so the menu joins the label row as it did when it was named by its choice.
+      const shown = e.tagName === 'SELECT' ? clean(e.selectedOptions[0]?.textContent) : '';
+      const label = rows[rows.length - 2];
+      if (k === 'menu' && shown && cur && !cur.k.length && cur.n === shown && name !== shown && label && !label.k.length && label.n === name) { rows.pop(); cur = label; cur.v = shown; }
       if (!name || (cur && cur.n === name)) {
         if (!cur) open('(no name)');
         if (!cur.k.includes(k)) cur.k.push(k);
