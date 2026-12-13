@@ -213,7 +213,10 @@ body.is-preview .fe-phone-num { display: none; }
 .fe-read-n.is-jump { background: rgb(217, 48, 37); }
 .fe-read-n:focus-visible { outline: 2px solid rgb(2, 122, 255); outline-offset: 2px; }
 .fe-read-match-box { grid-area: 1 / 1 / 2 / -1; position: relative; pointer-events: none; z-index: 999997; }
-.fe-read-match { pointer-events: auto; position: absolute; top: 4px; right: 4px; padding: 0 8px; height: 22px; border: 1px solid #0e0e0e; border-radius: 11px; background: #fff; color: #0e0e0e; font: 500 11px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; cursor: pointer; }
+/* Match Layout sits 36 px in from the section's right: the page map (page-map.js) lies over the frame's right 18 to 28 px
+   when it is inside the frame, so 28 + an 8 px gap keeps the whole pill clear of it and pressable. 24 px tall (WCAG 2.5.8). */
+.fe-read-match { pointer-events: auto; position: absolute; top: 4px; right: 36px; padding: 0 8px; height: 24px; border: 1px solid #0e0e0e; border-radius: 12px; background: #fff; color: #0e0e0e; font: 500 11px/22px "Helvetica Neue", Helvetica, Arial, sans-serif; cursor: pointer; }
+.fe-read-match:focus-visible { outline: 2px solid rgb(2, 122, 255); outline-offset: 2px; }
 body.is-preview .fe-read-num, body.is-preview .fe-read-match-box { display: none; }
 .sqs-block-stack { position: relative; }
 /* A page with no sections: one Add Section button in the middle of the canvas (section-chrome.js EMPTY_PAGE_HTML), as the section edges' own. */
