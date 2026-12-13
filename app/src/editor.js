@@ -77,7 +77,7 @@ const typedNumber = (v) => parseFloat(String(v).trim().replace(/,(?=\d{3}(?!\d))
 // (.bp-au-err, as Audio's and Edit Image's errors): "Page Width is at most 3000 px; set to 3000." The panel's next drawing
 // takes them away. The line sits in the flow under the box's row, so it covers nothing.
 function sayUnder(box, text) {
-  const row = box?.isConnected && (box.closest('.sp-row, .ss-slide, .ss-hex, .ss-fline') || box);
+  const row = box?.isConnected && (box.closest('.sp-row, .ss-slide, .ss-hex, .ss-fline, .bp-sp-range, .bp-trow') || box);
   if (!row) return;
   if (row.nextElementSibling?.classList.contains('typed-say')) row.nextElementSibling.remove();
   const id = `fe-typed-say-${box.dataset.act || box.dataset.ssSet || box.getAttribute('aria-label') || 'box'}`.replace(/[^\w-]/g, '-');
@@ -3253,7 +3253,7 @@ dialogEl.addEventListener('click', (e) => {
 dialogEl.addEventListener('input', (e) => {
   const area = e.target.closest('[data-dl-area]');
   if (area && sel) { const u = dialogEl.querySelector('[data-dl-action="csv"]'); if (u) u.disabled = chartCsvInput(area) === chartCsv(chartOf(B(sel.sid, sel.bid)).data); return; }
-  if (e.target.matches?.('[data-dl="scUrl"]')) e.target.removeAttribute('aria-invalid'); // typing clears the refusal
+  if (e.target.matches?.('[data-dl="scUrl"]')) { e.target.removeAttribute('aria-invalid'); dialogSay(e.target, ''); } // typing clears the refusal and its words
   const r = e.target.closest('input[type="range"][data-dl]');
   if (r) r.parentElement.querySelector('.dl-count').textContent = r.dataset.suffix ? `${r.getAttribute('aria-label')} ${r.value}${r.dataset.suffix}` : `${r.value} ${r.getAttribute('aria-label')}`;
 });
@@ -3290,10 +3290,29 @@ dialogEl.addEventListener('change', (e) => {
   const c = e.target.closest('[data-dl]');
   if (!c || !sel) return;
   // SoundCloud's box takes a soundcloud.com address or nothing; another is refused, shown invalid, and the block keeps its own.
-  if (c.dataset.dl === 'scUrl') { const v = c.value.trim(); c.toggleAttribute('aria-invalid', !!v && !soundcloudPlayer(v)); if (c.hasAttribute('aria-invalid')) return; c.value = v; }
+  if (c.dataset.dl === 'scUrl') { const v = c.value.trim(); c.toggleAttribute('aria-invalid', !!v && !soundcloudPlayer(v)); dialogSay(c, c.hasAttribute('aria-invalid') ? SC_TAKES : ''); if (c.hasAttribute('aria-invalid')) return; c.value = v; }
   setDialogValue(c.dataset.dl, c.type === 'range' ? Number(c.value) : c.value);
   if (c.type === 'range') c.blur();
 });
+// A refused dialog field's words (SoundCloud's address; ours, scout 16): a role=alert line right under the field's row, tied
+// by aria-describedby, as sayUnder does in the panels. The dialog's rows are placed by top, so the rows under the field move
+// down by the line's height while it shows, and back when it goes (typing in the field takes it away, a redraw drops both).
+const SC_TAKES = 'SoundCloud takes a soundcloud.com address, such as https://soundcloud.com/artist/track; the block keeps the one it has.';
+const dlRows = () => [...dialogEl.querySelectorAll(':scope > .dl-row')];
+function dialogSay(box, text) {
+  const row = box.closest('.dl-row'), old = dialogEl.querySelector(':scope > .dl-say');
+  if (old) {
+    const at = parseFloat(old.style.top), h = old.offsetHeight;
+    old.remove(); box.removeAttribute('aria-describedby');
+    for (const r of dlRows()) if (parseFloat(r.style.top) > at) r.style.top = `${parseFloat(r.style.top) - h}px`;
+  }
+  if (!text || !row) return;
+  const at = parseFloat(row.style.top) + row.offsetHeight, id = `fe-typed-say-${box.dataset.dl}`;
+  row.insertAdjacentHTML('afterend', `<p class="dl-say bp-au-err" id="${id}" role="alert" style="top:${at}px;left:${row.style.left};width:${row.style.width}">${escapeHtml(text)}</p>`);
+  const h = dialogEl.querySelector(`#${id}`).offsetHeight;
+  for (const r of dlRows()) if (parseFloat(r.style.top) >= at) r.style.top = `${parseFloat(r.style.top) + h}px`;
+  box.setAttribute('aria-describedby', id);
+}
 const dialogOpen = () => !dialogEl.hidden && sel && designOpen === sel.bid;
 function holdDialogEscape(e) {
   if (dialogOpen()) dialogEl.querySelector('.dl-confirm')?.classList.add('is-key'); // a key shows Confirm's ring (CAP-T12CHARTASK.json escape)
@@ -4468,8 +4487,14 @@ blockPanel.addEventListener('change', (e) => {
   if (t.dataset.spRange) return setStandinValue(t.dataset.spRange, Number(t.value));
   const f = t.dataset.spField;
   if (t.dataset.min == null) return setStandinValue(f, t.value);
-  const n = Math.round(parseFloat(t.value));
-  if (Number.isFinite(n)) setStandinValue(f, Math.max(Number(t.dataset.min), Math.min(Number(t.dataset.max), n))); else renderBlockPanel();
+  // A number box (Number of Items, Items to Display, Column Width...) keeps the focus through the redraw, and a role=alert
+  // line under its row says why it refused or held a typed value, as Site Styles' range boxes do (ours, scout 16).
+  const n = Math.round(parseFloat(t.value)), lo = Number(t.dataset.min), hi = Number(t.dataset.max), to = Math.max(lo, Math.min(hi, n));
+  const q = `input[data-sp-field="${f}"]`, name = t.getAttribute('aria-label'), unit = t.parentElement.querySelector('.bp-sp-px') ? ' px' : '';
+  keepFocus(t, blockPanel, q, () => { if (Number.isFinite(n)) setStandinValue(f, to); renderBlockPanel(); }); // drawn again even with no change, so 99999 on 30 shows 30
+  const box = blockPanel.querySelector(q);
+  if (!Number.isFinite(n)) sayUnder(box, `${name} takes a number from ${lo} to ${hi}${unit}; it stays ${box?.value}.`);
+  else if (to !== n) sayUnder(box, `${name} is at ${n > hi ? 'most' : 'least'} ${to}${unit}; set to ${to}.`);
 });
 blockPanel.addEventListener('input', (e) => {
   const r = e.target.closest('input[data-sp-range]');
@@ -7270,6 +7295,7 @@ function onDesignChange(e) {
   const b = B(sel.sid, sel.bid);
   const k = input.dataset.design;
   const bag = designBag(bp), twin = scaleLinked(b, 'design') && designTwin(k); // a linked Scale pair takes both (scale-link.js)
+  let held = null; // a Transforms box's refusal [field] or hold [field, typed], said under it after the redraw (scout 16)
   designChange(b, twin ? [k, twin] : [k], () => {
     const d = { ...(b[bag] || {}) };
     // A number typed after the shown unit joins it, as on Animation's fields: 0px then 5 is 5px.
@@ -7285,13 +7311,14 @@ function onDesignChange(e) {
     else if (bag === 'designMobile') {
       const f = DESIGN_FIELDS.find((x) => x[0] === k);
       if (input.type === 'checkbox') d[k] = input.checked;
-      else if (!Number.isFinite(val)) return;
-      else d[k] = f ? Math.min(f[4], Math.max(f[3], val)) : val;
+      else if (!Number.isFinite(val)) { if (f) held = [f]; return; }
+      else { d[k] = f ? Math.min(f[4], Math.max(f[3], val)) : val; if (f && d[k] !== val) held = [f, val]; }
     } else if (input.type === 'checkbox') { if (input.checked) d[k] = true; else delete d[k]; }
     else {
-      const f = DESIGN_FIELDS.find((x) => x[0] === k) || [k, k, 'px', 0, 500];
-      if (!Number.isFinite(val)) return;
+      const f = DESIGN_FIELDS.find((x) => x[0] === k) || [k, k, 'px', 0, 500], known = DESIGN_FIELDS.includes(f);
+      if (!Number.isFinite(val)) { if (known) held = [f]; return; }
       const c = Math.min(f[4], Math.max(f[3], val));
+      if (known && c !== val) held = [f, val];
       if (c === (DESIGN_DEFAULTS[k] ?? 0)) delete d[k]; else d[k] = c;
     }
     if (twin) { if (k in d) d[twin] = d[k]; else delete d[twin]; }
@@ -7301,6 +7328,14 @@ function onDesignChange(e) {
   const from = k === 'strokePx' && input.type === 'range' ? thickJoin(`${b.id} ${bp}`, before, undoStack, undoRuns) : before; commit(from, `${k} set on ${b.id}`, from !== before);
   renderBlockPanel();
   if (typing) caretAtEnd(blockPanel.querySelector(`input[data-design="${k}"]`));
+  // A Transforms box (Opacity, Rotate, Scale, Offset, Skew) says why it refused or held a typed value, in a role=alert line
+  // under its row, as the stand-in and Site Styles boxes do (ours, scout 16): "Opacity is at most 100%; set to 100%."
+  const box = held && blockPanel.querySelector(`input[type="text"][data-design="${k}"]`);
+  if (box) {
+    const [[, , , lo, hi], was] = held, name = box.getAttribute('aria-label');
+    sayUnder(box, was === undefined ? `${name} takes a number from ${designText(k, lo)} to ${designText(k, hi)}; it stays ${box.value}.`
+      : `${name} is at ${was > hi ? 'most' : 'least'} ${designText(k, was > hi ? hi : lo)}; set to ${box.value}.`);
+  }
 }
 panel.addEventListener('change', onDesignChange, true);
 // The Rotate dial (rotate-dial.js) writes through the Rotate field: live on the block while held, and the field's change

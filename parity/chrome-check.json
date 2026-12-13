@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1793,
-  "total": 1793,
+  "pass": 1796,
+  "total": 1796,
   "results": [
     {
       "name": "text",
@@ -7099,6 +7099,18 @@
     },
     {
       "name": "top bar View by keys: a press on the canvas closes it",
+      "same": true
+    },
+    {
+      "name": "Summary ▸ Design ▸ Number of Items \"abc\" + Enter stays 3 and 99999 + Enter becomes 30: the focus stays in the box and a role=alert line under it, tied by aria-describedby, says it takes 1 to 30",
+      "same": true
+    },
+    {
+      "name": "Image ▸ Design ▸ Opacity 150 + Enter becomes 100% and \"abc\" + Enter stays 100%: the focus stays in the box and a role=alert line under its row, tied by aria-describedby, says why",
+      "same": true
+    },
+    {
+      "name": "SoundCloud ▸ Edit \"my song\" + Enter: refused (aria-invalid), the focus stays, and a role=alert line under the field, tied by aria-describedby, says it takes a soundcloud.com address; a valid address takes the words away",
       "same": true
     },
     {
