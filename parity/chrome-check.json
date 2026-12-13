@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1783,
-  "total": 1783,
+  "pass": 1784,
+  "total": 1784,
   "results": [
     {
       "name": "text",
@@ -2039,6 +2039,10 @@
     },
     {
       "name": "save versions: one Undo gives the moved area back",
+      "same": true
+    },
+    {
+      "name": "save versions: at 720×450 with 10 saves, the list ends inside the window and ArrowDown shows the 10th row",
       "same": true
     },
     {
