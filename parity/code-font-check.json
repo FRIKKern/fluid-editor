@@ -1,0 +1,2479 @@
+{
+  "check": "code and embed panels, font rows",
+  "pass": 618,
+  "total": 618,
+  "results": [
+    {
+      "what": "Opens on Content",
+      "ok": true
+    },
+    {
+      "what": "Panel is 575 wide",
+      "ok": true
+    },
+    {
+      "what": "Mode lists",
+      "ok": true
+    },
+    {
+      "what": "Holds the code",
+      "ok": true
+    },
+    {
+      "what": "Typed HTML shows as HTML",
+      "ok": true
+    },
+    {
+      "what": "Backspace edits the code only",
+      "ok": true
+    },
+    {
+      "what": "Display Source Code",
+      "ok": true
+    },
+    {
+      "what": "Markdown renders",
+      "ok": true
+    },
+    {
+      "what": "CSS shows as source",
+      "ok": true
+    },
+    {
+      "what": "CSS turns the source switch on",
+      "ok": true
+    },
+    {
+      "what": "Source stays on back on HTML",
+      "ok": true
+    },
+    {
+      "what": "Long code adds rows",
+      "ok": true
+    },
+    {
+      "what": "Undo is one step",
+      "ok": true
+    },
+    {
+      "what": "Embed opens on Content, 320 wide",
+      "ok": true
+    },
+    {
+      "what": "Embed row Embed as",
+      "ok": true
+    },
+    {
+      "what": "Embed row Link",
+      "ok": true
+    },
+    {
+      "what": "Embed row Code Snippet",
+      "ok": true
+    },
+    {
+      "what": "Embed row Custom thumbnail",
+      "ok": true
+    },
+    {
+      "what": "Embed row Only available for embedded videos.",
+      "ok": true
+    },
+    {
+      "what": "Embed row Description",
+      "ok": true
+    },
+    {
+      "what": "Empty embed text",
+      "ok": true
+    },
+    {
+      "what": "Bad link shows the errors",
+      "ok": true
+    },
+    {
+      "what": "Embed data writes the snippet",
+      "ok": true
+    },
+    {
+      "what": "Back returns to the tab",
+      "ok": true
+    },
+    {
+      "what": "Design is the transforms alone",
+      "ok": true
+    },
+    {
+      "what": "Learn More ends the note, new tab",
+      "ok": true
+    },
+    {
+      "what": "Embed data has Expand (ours)",
+      "ok": true
+    },
+    {
+      "what": "Fills its section, 10 lines: 10 rows",
+      "ok": true
+    },
+    {
+      "what": "Fills its section on the phone, 6 lines: 1/2/9/10",
+      "ok": true
+    },
+    {
+      "what": "Fills its section on the phone, 20 lines: 1/2/24/10",
+      "ok": true
+    },
+    {
+      "what": "Fills its section on the phone, 2 lines: 1/2/3/10",
+      "ok": true
+    },
+    {
+      "what": "The desktop stays",
+      "ok": true
+    },
+    {
+      "what": "Fills, Code desktop 30: 1/2/29/6, 30 rows",
+      "ok": true
+    },
+    {
+      "what": "Fills, Code desktop 40: 1/2/39/6, 40 rows",
+      "ok": true
+    },
+    {
+      "what": "Fills, Code desktop 2: 1/2/3/6, 4 rows",
+      "ok": true
+    },
+    {
+      "what": "View, closed on CSS: 1/2/4/6",
+      "ok": true
+    },
+    {
+      "what": "View, closed on Markdown: 1/2/4/6",
+      "ok": true
+    },
+    {
+      "what": "View, closed on HTML, switch off: 1/2/4/6",
+      "ok": true
+    },
+    {
+      "what": "Markdown headings",
+      "ok": true
+    },
+    {
+      "what": "Markdown setext",
+      "ok": true
+    },
+    {
+      "what": "Markdown paragraphs",
+      "ok": true
+    },
+    {
+      "what": "Markdown hardBreak",
+      "ok": true
+    },
+    {
+      "what": "Markdown emphasis",
+      "ok": true
+    },
+    {
+      "what": "Markdown escapes",
+      "ok": true
+    },
+    {
+      "what": "Markdown bullets",
+      "ok": true
+    },
+    {
+      "what": "Markdown numbers",
+      "ok": true
+    },
+    {
+      "what": "Markdown task",
+      "ok": true
+    },
+    {
+      "what": "Markdown quote",
+      "ok": true
+    },
+    {
+      "what": "Markdown rules",
+      "ok": true
+    },
+    {
+      "what": "Markdown link",
+      "ok": true
+    },
+    {
+      "what": "Markdown image",
+      "ok": true
+    },
+    {
+      "what": "Markdown fence",
+      "ok": true
+    },
+    {
+      "what": "Markdown indent",
+      "ok": true
+    },
+    {
+      "what": "Markdown table",
+      "ok": true
+    },
+    {
+      "what": "Markdown html",
+      "ok": true
+    },
+    {
+      "what": "Markdown footnote",
+      "ok": true
+    },
+    {
+      "what": "Markdown definition",
+      "ok": true
+    },
+    {
+      "what": "Expand sits where the oracle's does",
+      "ok": true
+    },
+    {
+      "what": "Expand opens the view",
+      "ok": true
+    },
+    {
+      "what": "The view is modal",
+      "ok": true
+    },
+    {
+      "what": "View 900 by 675, centred",
+      "ok": true
+    },
+    {
+      "what": "Close in its place",
+      "ok": true
+    },
+    {
+      "what": "Mode 406 wide, in its place",
+      "ok": true
+    },
+    {
+      "what": "Editor 834 by 471, in its place",
+      "ok": true
+    },
+    {
+      "what": "Scrim colour and opacity",
+      "ok": true
+    },
+    {
+      "what": "The block waits while it is open",
+      "ok": true
+    },
+    {
+      "what": "Backspace stays in the code",
+      "ok": true
+    },
+    {
+      "what": "Close writes the block and the panel",
+      "ok": true
+    },
+    {
+      "what": "Closing gives the focus back to Expand",
+      "ok": true
+    },
+    {
+      "what": "One undo takes it all back",
+      "ok": true
+    },
+    {
+      "what": "Escape closes it, the panel stays",
+      "ok": true
+    },
+    {
+      "what": "A scrim click closes it, the panel stays",
+      "ok": true
+    },
+    {
+      "what": "Find: the bar reads 1 of 3",
+      "ok": true
+    },
+    {
+      "what": "Find: Enter twice picks the third",
+      "ok": true
+    },
+    {
+      "what": "Find: Replace All swaps every match, one undo takes it back",
+      "ok": true
+    },
+    {
+      "what": "Find: Escape shuts the bar, not the view",
+      "ok": true
+    },
+    {
+      "what": "Find: a second Escape shuts the view",
+      "ok": true
+    },
+    {
+      "what": "Find: Cmd+F on a selection fills the box with it",
+      "ok": true
+    },
+    {
+      "what": "Find: Cmd+G twice from the code picks the third",
+      "ok": true
+    },
+    {
+      "what": "Find: Cmd+Shift+G steps back",
+      "ok": true
+    },
+    {
+      "what": "Find: id over id hidden ID reads 1 of 3",
+      "ok": true
+    },
+    {
+      "what": "Find: Whole Word reads 1 of 2",
+      "ok": true
+    },
+    {
+      "what": "Find: Alt+C for Match Case reads 1 of 1",
+      "ok": true
+    },
+    {
+      "what": "Find: the switches start off again",
+      "ok": true
+    },
+    {
+      "what": "Go to: lineCol of a, bc at 3 is [2, 2]",
+      "ok": true
+    },
+    {
+      "what": "Go to: the status line reads Ln 12, Col 5",
+      "ok": true
+    },
+    {
+      "what": "Go to: 40:7 puts the caret there and shuts the box",
+      "ok": true
+    },
+    {
+      "what": "Go to: the jump opens a fold over line 40",
+      "ok": true
+    },
+    {
+      "what": "Go to: Escape shuts the box, not the view",
+      "ok": true
+    },
+    {
+      "what": "css colour swatch: #abc stays short, same case",
+      "ok": true
+    },
+    {
+      "what": "css colour swatch: shown in the colour",
+      "ok": true
+    },
+    {
+      "what": "css colour swatch: the pick goes into the code",
+      "ok": true
+    },
+    {
+      "what": "css colour swatch: one undo gives #ff0000",
+      "ok": true
+    },
+    {
+      "what": "css colour swatch: hidden off a colour",
+      "ok": true
+    },
+    {
+      "what": "Markdown lands in its place",
+      "ok": true
+    },
+    {
+      "what": "Markdown holds its placeholder",
+      "ok": true
+    },
+    {
+      "what": "Markdown class and type",
+      "ok": true
+    },
+    {
+      "what": "Placeholder colour, z, height",
+      "ok": true
+    },
+    {
+      "what": "Content tab alone",
+      "ok": true
+    },
+    {
+      "what": "Markdown toolbar",
+      "ok": true
+    },
+    {
+      "what": "Editor placeholder",
+      "ok": true
+    },
+    {
+      "what": "Panel 575 by 500",
+      "ok": true
+    },
+    {
+      "what": "Heading in its place",
+      "ok": true
+    },
+    {
+      "what": "Bold in its place",
+      "ok": true
+    },
+    {
+      "what": "Italic in its place",
+      "ok": true
+    },
+    {
+      "what": "Link in its place",
+      "ok": true
+    },
+    {
+      "what": "Bulleted List in its place",
+      "ok": true
+    },
+    {
+      "what": "Numbered List in its place",
+      "ok": true
+    },
+    {
+      "what": "Quote in its place",
+      "ok": true
+    },
+    {
+      "what": "Expand in its place",
+      "ok": true
+    },
+    {
+      "what": "Editor in its place",
+      "ok": true
+    },
+    {
+      "what": "Cheatsheet link in its place",
+      "ok": true
+    },
+    {
+      "what": "Cheatsheet is our own note",
+      "ok": true
+    },
+    {
+      "what": "Bold on nothing, then a letter",
+      "ok": true
+    },
+    {
+      "what": "Italic on nothing, then a letter",
+      "ok": true
+    },
+    {
+      "what": "Bulleted List on nothing, then a letter",
+      "ok": true
+    },
+    {
+      "what": "Numbered List on nothing, then a letter",
+      "ok": true
+    },
+    {
+      "what": "Quote on nothing, then a letter",
+      "ok": true
+    },
+    {
+      "what": "Bold wraps a selection",
+      "ok": true
+    },
+    {
+      "what": "Bold again takes it off",
+      "ok": true
+    },
+    {
+      "what": "Italic wraps a selection",
+      "ok": true
+    },
+    {
+      "what": "Cmd+B wraps a selection",
+      "ok": true
+    },
+    {
+      "what": "Cmd+B again takes it off",
+      "ok": true
+    },
+    {
+      "what": "Cmd+I wraps it as Italic does",
+      "ok": true
+    },
+    {
+      "what": "Cmd+Shift+8 bullets the lines as Bulleted List does",
+      "ok": true
+    },
+    {
+      "what": "Cmd+Shift+8 again takes them off",
+      "ok": true
+    },
+    {
+      "what": "Cmd+Shift+7 numbers them",
+      "ok": true
+    },
+    {
+      "what": "Cmd+Shift+9 quotes them",
+      "ok": true
+    },
+    {
+      "what": "The sheet lists Heading 1 to 4 as Mod+Alt+6 5 4 3",
+      "ok": true
+    },
+    {
+      "what": "Cmd+Alt+6 makes the line Heading 1, as the sheet's row says",
+      "ok": true
+    },
+    {
+      "what": "Cmd+Alt+5 makes the line Heading 2, as the sheet's row says",
+      "ok": true
+    },
+    {
+      "what": "Cmd+Alt+4 makes the line Heading 3, as the sheet's row says",
+      "ok": true
+    },
+    {
+      "what": "Cmd+Alt+3 makes the line Heading 4, as the sheet's row says",
+      "ok": true
+    },
+    {
+      "what": "Cmd+Alt+1 back to Paragraph",
+      "ok": true
+    },
+    {
+      "what": "Cmd+Alt+0 back to Paragraph",
+      "ok": true
+    },
+    {
+      "what": "A pasted address links the selection",
+      "ok": true
+    },
+    {
+      "what": "Bold over two lines",
+      "ok": true
+    },
+    {
+      "what": "Bullets on two lines",
+      "ok": true
+    },
+    {
+      "what": "Bullets again",
+      "ok": true
+    },
+    {
+      "what": "Numbers on two lines",
+      "ok": true
+    },
+    {
+      "what": "Quote on two lines",
+      "ok": true
+    },
+    {
+      "what": "Quote",
+      "ok": true
+    },
+    {
+      "what": "Quote twice",
+      "ok": true
+    },
+    {
+      "what": "Number",
+      "ok": true
+    },
+    {
+      "what": "Number twice",
+      "ok": true
+    },
+    {
+      "what": "Bullet",
+      "ok": true
+    },
+    {
+      "what": "Bullet then number",
+      "ok": true
+    },
+    {
+      "what": "Enter on a bullet",
+      "ok": true
+    },
+    {
+      "what": "Enter on a number",
+      "ok": true
+    },
+    {
+      "what": "Enter on a quote",
+      "ok": true
+    },
+    {
+      "what": "Enter twice on a bullet",
+      "ok": true
+    },
+    {
+      "what": "Enter twice on a number",
+      "ok": true
+    },
+    {
+      "what": "Enter twice on a quote",
+      "ok": true
+    },
+    {
+      "what": "Backspace on a new bullet",
+      "ok": true
+    },
+    {
+      "what": "Enter three times on a bullet",
+      "ok": true
+    },
+    {
+      "what": "Enter three times on a number",
+      "ok": true
+    },
+    {
+      "what": "Enter three times on a quote",
+      "ok": true
+    },
+    {
+      "what": "Backspace on a new number",
+      "ok": true
+    },
+    {
+      "what": "Backspace on a new quote",
+      "ok": true
+    },
+    {
+      "what": "Enter on plain",
+      "ok": true
+    },
+    {
+      "what": "Enter mid line",
+      "ok": true
+    },
+    {
+      "what": "Enter at the start of a bullet",
+      "ok": true
+    },
+    {
+      "what": "Link: URL pill in its place",
+      "ok": true
+    },
+    {
+      "what": "Link: field in its place",
+      "ok": true
+    },
+    {
+      "what": "Link: first page in its place",
+      "ok": true
+    },
+    {
+      "what": "Link: no new tab box here",
+      "ok": true
+    },
+    {
+      "what": "Link: the button stays lit",
+      "ok": true
+    },
+    {
+      "what": "A page fills the field and stays",
+      "ok": true
+    },
+    {
+      "what": "Enter writes it and closes",
+      "ok": true
+    },
+    {
+      "what": "A press away writes it too",
+      "ok": true
+    },
+    {
+      "what": "A caret at the end: the address is the words",
+      "ok": true
+    },
+    {
+      "what": "A caret at the start",
+      "ok": true
+    },
+    {
+      "what": "An empty block",
+      "ok": true
+    },
+    {
+      "what": "A typed domain gains https",
+      "ok": true
+    },
+    {
+      "what": "A link shows with Edit, Copy, Remove Link",
+      "ok": true
+    },
+    {
+      "what": "A press away leaves it",
+      "ok": true
+    },
+    {
+      "what": "Remove Link",
+      "ok": true
+    },
+    {
+      "what": "Remove Link mid line",
+      "ok": true
+    },
+    {
+      "what": "Edit shows the field with the link",
+      "ok": true
+    },
+    {
+      "what": "Edit writes the new address",
+      "ok": true
+    },
+    {
+      "what": "A caret mid word",
+      "ok": true
+    },
+    {
+      "what": "Escape drops it and lets the block go",
+      "ok": true
+    },
+    {
+      "what": "Undo after typing",
+      "ok": true
+    },
+    {
+      "what": "Redo after typing",
+      "ok": true
+    },
+    {
+      "what": "Undo after Bold",
+      "ok": true
+    },
+    {
+      "what": "Undo takes the typing next",
+      "ok": true
+    },
+    {
+      "what": "Cmd+] indents the selected lines",
+      "ok": true
+    },
+    {
+      "what": "Cmd+[ outdents them",
+      "ok": true
+    },
+    {
+      "what": "One undo takes the indent back",
+      "ok": true
+    },
+    {
+      "what": "Cmd+] in a Markdown block",
+      "ok": true
+    },
+    {
+      "what": "Cmd+/ comments the selected lines in HTML",
+      "ok": true
+    },
+    {
+      "what": "A second Cmd+/ takes the comment off",
+      "ok": true
+    },
+    {
+      "what": "toggleComment gives // in JavaScript",
+      "ok": true
+    },
+    {
+      "what": "Embed data colours the tags",
+      "ok": true
+    },
+    {
+      "what": "Cmd+/ comments Embed data",
+      "ok": true
+    },
+    {
+      "what": "Expand opens Embed data in the view",
+      "ok": true
+    },
+    {
+      "what": "One undo takes the comment back",
+      "ok": true
+    },
+    {
+      "what": "Embed data folds a tag over lines",
+      "ok": true
+    },
+    {
+      "what": "Alt+ArrowUp moves the line up",
+      "ok": true
+    },
+    {
+      "what": "At the first line it stays",
+      "ok": true
+    },
+    {
+      "what": "One undo takes the move back",
+      "ok": true
+    },
+    {
+      "what": "duplicateLines copies the line below, the selection on the copy",
+      "ok": true
+    },
+    {
+      "what": "duplicateLines copies every touched line",
+      "ok": true
+    },
+    {
+      "what": "deleteLines takes the line, the caret at its column below",
+      "ok": true
+    },
+    {
+      "what": "deleteLines on the only line leaves nothing",
+      "ok": true
+    },
+    {
+      "what": "Cmd+Shift+D on the second line leaves it twice in the code",
+      "ok": true
+    },
+    {
+      "what": "Cmd+Shift+K deletes the caret's line",
+      "ok": true
+    },
+    {
+      "what": "Format: HTML nests one element per line",
+      "ok": true
+    },
+    {
+      "what": "Format: HTML keeps inline tags on their line",
+      "ok": true
+    },
+    {
+      "what": "Format: HTML style is laid out as CSS",
+      "ok": true
+    },
+    {
+      "what": "Format: CSS: a declaration a line, a blank between rules",
+      "ok": true
+    },
+    {
+      "what": "Format: CSS: a string holding { is not split",
+      "ok": true
+    },
+    {
+      "what": "Format: JavaScript re-indents by brackets",
+      "ok": true
+    },
+    {
+      "what": "Format: JavaScript: a string holding { is not split",
+      "ok": true
+    },
+    {
+      "what": "Format: JavaScript: a comment holding { opens nothing",
+      "ok": true
+    },
+    {
+      "what": "Format: Markdown is left alone",
+      "ok": true
+    },
+    {
+      "what": "Format: a selection tidies only its lines",
+      "ok": true
+    },
+    {
+      "what": "Shift+Alt+F tidies the HTML in the panel",
+      "ok": true
+    },
+    {
+      "what": "One undo takes the tidying back",
+      "ok": true
+    },
+    {
+      "what": "Enter after { steps in",
+      "ok": true
+    },
+    {
+      "what": "Enter between {} opens the pair",
+      "ok": true
+    },
+    {
+      "what": "Enter after an open tag steps in",
+      "ok": true
+    },
+    {
+      "what": "Enter after a void tag does not",
+      "ok": true
+    },
+    {
+      "what": "Enter keeps the indent in the panel",
+      "ok": true
+    },
+    {
+      "what": "Pairs: ( adds )",
+      "ok": true
+    },
+    {
+      "what": "Pairs: \" wraps a selection",
+      "ok": true
+    },
+    {
+      "what": "Pairs: ) steps over its twin",
+      "ok": true
+    },
+    {
+      "what": "Pairs: > adds the closing tag",
+      "ok": true
+    },
+    {
+      "what": "Pairs: > on a void tag adds none",
+      "ok": true
+    },
+    {
+      "what": "Pairs: Backspace takes an empty pair",
+      "ok": true
+    },
+    {
+      "what": "Pairs: a quote after a letter adds none",
+      "ok": true
+    },
+    {
+      "what": "Pairs: none in Markdown",
+      "ok": true
+    },
+    {
+      "what": "A double-click opens the panel",
+      "ok": true
+    },
+    {
+      "what": "The view: the same text",
+      "ok": true
+    },
+    {
+      "what": "The view: Close in its place",
+      "ok": true
+    },
+    {
+      "what": "The view: the toolbar in its place",
+      "ok": true
+    },
+    {
+      "what": "The view: the editor in its place",
+      "ok": true
+    },
+    {
+      "what": "The view: Bold writes there",
+      "ok": true
+    },
+    {
+      "what": "The view: the block waits",
+      "ok": true
+    },
+    {
+      "what": "The view: Link in its place",
+      "ok": true
+    },
+    {
+      "what": "The view: Link writes there",
+      "ok": true
+    },
+    {
+      "what": "Close writes the block",
+      "ok": true
+    },
+    {
+      "what": "One undo takes the view back",
+      "ok": true
+    },
+    {
+      "what": "An empty link field has no clear button",
+      "ok": true
+    },
+    {
+      "what": "A filled one has",
+      "ok": true
+    },
+    {
+      "what": "Preview: typing shows the page's h1 beside the source",
+      "ok": true
+    },
+    {
+      "what": "Preview off removes the half",
+      "ok": true
+    },
+    {
+      "what": "Preview is not stored on the block",
+      "ok": true
+    },
+    {
+      "what": "Preview: a web link opens in a new tab",
+      "ok": true
+    },
+    {
+      "what": "Preview: pressing its links keeps the editor and the view",
+      "ok": true
+    },
+    {
+      "what": "Preview: scrolling the source brings the same block to the Preview's top",
+      "ok": true
+    },
+    {
+      "what": "Preview: pressing the second list item puts the caret at the start of line 7, in the source",
+      "ok": true
+    },
+    {
+      "what": "Preview: pressing the paragraph puts the caret at the start of line 3",
+      "ok": true
+    },
+    {
+      "what": "Preview: pressing a block under a fold opens it",
+      "ok": true
+    },
+    {
+      "what": "md outline: 3 rows One, Two, Three at levels 1, 2, 2",
+      "ok": true
+    },
+    {
+      "what": "md outline: pressing Three puts the caret at Ln 7, Col 1, the text unchanged",
+      "ok": true
+    },
+    {
+      "what": "Editor box and colour",
+      "ok": true
+    },
+    {
+      "what": "One digit: the numbers' width",
+      "ok": true
+    },
+    {
+      "what": "Number colour",
+      "ok": true
+    },
+    {
+      "what": "Placeholder colour",
+      "ok": true
+    },
+    {
+      "what": "The empty field has its band",
+      "ok": true
+    },
+    {
+      "what": "Marks: as many runs",
+      "ok": true
+    },
+    {
+      "what": "Mark 1: #",
+      "ok": true
+    },
+    {
+      "what": "Mark 2:  h1",
+      "ok": true
+    },
+    {
+      "what": "Mark 3: ##",
+      "ok": true
+    },
+    {
+      "what": "Mark 4:  h2",
+      "ok": true
+    },
+    {
+      "what": "Mark 5: **",
+      "ok": true
+    },
+    {
+      "what": "Mark 6: bold",
+      "ok": true
+    },
+    {
+      "what": "Mark 7: **",
+      "ok": true
+    },
+    {
+      "what": "Mark 8: *",
+      "ok": true
+    },
+    {
+      "what": "Mark 9: ital",
+      "ok": true
+    },
+    {
+      "what": "Mark 10: *",
+      "ok": true
+    },
+    {
+      "what": "Mark 11: ``",
+      "ok": true
+    },
+    {
+      "what": "Mark 12: [",
+      "ok": true
+    },
+    {
+      "what": "Mark 13: a",
+      "ok": true
+    },
+    {
+      "what": "Mark 14: ](",
+      "ok": true
+    },
+    {
+      "what": "Mark 15: /x",
+      "ok": true
+    },
+    {
+      "what": "Mark 16: )",
+      "ok": true
+    },
+    {
+      "what": "Mark 17: *1.>",
+      "ok": true
+    },
+    {
+      "what": "Mark 18: ---",
+      "ok": true
+    },
+    {
+      "what": "Mark 19: ```",
+      "ok": true
+    },
+    {
+      "what": "Mark 20: js",
+      "ok": true
+    },
+    {
+      "what": "Mark 21: ```",
+      "ok": true
+    },
+    {
+      "what": "Mark 22: bb",
+      "ok": true
+    },
+    {
+      "what": "Mark 23: ![",
+      "ok": true
+    },
+    {
+      "what": "Mark 24: i",
+      "ok": true
+    },
+    {
+      "what": "Mark 25: ](",
+      "ok": true
+    },
+    {
+      "what": "Mark 26: /y",
+      "ok": true
+    },
+    {
+      "what": "Mark 27: )[",
+      "ok": true
+    },
+    {
+      "what": "Mark 28: r",
+      "ok": true
+    },
+    {
+      "what": "Mark 29: ]",
+      "ok": true
+    },
+    {
+      "what": "Two digits: the numbers' width",
+      "ok": true
+    },
+    {
+      "what": "Under the colours, the same text",
+      "ok": true
+    },
+    {
+      "what": "The band is on the caret's line",
+      "ok": true
+    },
+    {
+      "what": "Its number is lit the same",
+      "ok": true
+    },
+    {
+      "what": "Band colour",
+      "ok": true
+    },
+    {
+      "what": "The selection: as many pieces",
+      "ok": true
+    },
+    {
+      "what": "The selection: piece 1",
+      "ok": true
+    },
+    {
+      "what": "The selection: piece 2",
+      "ok": true
+    },
+    {
+      "what": "The selection: piece 3",
+      "ok": true
+    },
+    {
+      "what": "A caret draws none",
+      "ok": true
+    },
+    {
+      "what": "Undo redraws the colours",
+      "ok": true
+    },
+    {
+      "what": "A bar press redraws them",
+      "ok": true
+    },
+    {
+      "what": "Marks in the text stay text",
+      "ok": true
+    },
+    {
+      "what": "A wrapped line: one number that tall",
+      "ok": true
+    },
+    {
+      "what": "Its top",
+      "ok": true
+    },
+    {
+      "what": "The band covers the whole line",
+      "ok": true
+    },
+    {
+      "what": "Field and colours wrap alike",
+      "ok": true
+    },
+    {
+      "what": "And on long words and spaces",
+      "ok": true
+    },
+    {
+      "what": "The band follows the caret",
+      "ok": true
+    },
+    {
+      "what": "It stays when focus leaves",
+      "ok": true
+    },
+    {
+      "what": "Thirty lines: the numbers' width",
+      "ok": true
+    },
+    {
+      "what": "Its full height",
+      "ok": true
+    },
+    {
+      "what": "Numbers and colours scroll together",
+      "ok": true
+    },
+    {
+      "what": "The field scrolled them",
+      "ok": true
+    },
+    {
+      "what": "Link dark: two plain lines",
+      "ok": true
+    },
+    {
+      "what": "Link dark: a selected word",
+      "ok": true
+    },
+    {
+      "what": "Link lit: the caret in a link",
+      "ok": true
+    },
+    {
+      "what": "Link lit: a selected link",
+      "ok": true
+    },
+    {
+      "what": "Link lit: lines ending in a link",
+      "ok": true
+    },
+    {
+      "what": "Link dark: a heading",
+      "ok": true
+    },
+    {
+      "what": "Link dark: a fence",
+      "ok": true
+    },
+    {
+      "what": "Link dark: inline code",
+      "ok": true
+    },
+    {
+      "what": "A selected heading names itself",
+      "ok": true
+    },
+    {
+      "what": "Link is lit while its form is open",
+      "ok": true
+    },
+    {
+      "what": "And dark when it closes",
+      "ok": true
+    },
+    {
+      "what": "The view: Markdown has its colours",
+      "ok": true
+    },
+    {
+      "what": "The Mode list holds its press: html",
+      "ok": true
+    },
+    {
+      "what": "HTML: tag names green, brackets plain",
+      "ok": true
+    },
+    {
+      "what": "HTML wraps",
+      "ok": true
+    },
+    {
+      "what": "The Mode list holds its press: css",
+      "ok": true
+    },
+    {
+      "what": "CSS doesn't wrap",
+      "ok": true
+    },
+    {
+      "what": "CSS locks the source switch at once",
+      "ok": true
+    },
+    {
+      "what": "The view: changing the mode redraws",
+      "ok": true
+    },
+    {
+      "what": "Markdown M1 1: _",
+      "ok": true
+    },
+    {
+      "what": "Markdown M1 2: it",
+      "ok": true
+    },
+    {
+      "what": "Markdown M1 3: _",
+      "ok": true
+    },
+    {
+      "what": "Markdown M1 4: __",
+      "ok": true
+    },
+    {
+      "what": "Markdown M1 5: bo",
+      "ok": true
+    },
+    {
+      "what": "Markdown M1 6: __",
+      "ok": true
+    },
+    {
+      "what": "Markdown M1 7: *",
+      "ok": true
+    },
+    {
+      "what": "Markdown M1 8: **",
+      "ok": true
+    },
+    {
+      "what": "Markdown M1 9: bi",
+      "ok": true
+    },
+    {
+      "what": "Markdown M1 10: **",
+      "ok": true
+    },
+    {
+      "what": "Markdown M1 11: *",
+      "ok": true
+    },
+    {
+      "what": "Markdown M1 12: \\*\\*",
+      "ok": true
+    },
+    {
+      "what": "Markdown M1 13: <",
+      "ok": true
+    },
+    {
+      "what": "Markdown M1 14: x@y.z",
+      "ok": true
+    },
+    {
+      "what": "Markdown M1 15: >",
+      "ok": true
+    },
+    {
+      "what": "Markdown M1 16: [",
+      "ok": true
+    },
+    {
+      "what": "Markdown M1 17: a",
+      "ok": true
+    },
+    {
+      "what": "Markdown M1 18: ]",
+      "ok": true
+    },
+    {
+      "what": "Markdown M1 19: [r]",
+      "ok": true
+    },
+    {
+      "what": "Markdown M1 20: [",
+      "ok": true
+    },
+    {
+      "what": "Markdown M1 21: a",
+      "ok": true
+    },
+    {
+      "what": "Markdown M1 22: ]",
+      "ok": true
+    },
+    {
+      "what": "Markdown M1 23: []",
+      "ok": true
+    },
+    {
+      "what": "Markdown M1 24: [",
+      "ok": true
+    },
+    {
+      "what": "Markdown M1 25: a",
+      "ok": true
+    },
+    {
+      "what": "Markdown M1 26: ]",
+      "ok": true
+    },
+    {
+      "what": "Markdown M1 27: &amp;",
+      "ok": true
+    },
+    {
+      "what": "Markdown M2 1: #",
+      "ok": true
+    },
+    {
+      "what": "Markdown M2 2:  ",
+      "ok": true
+    },
+    {
+      "what": "Markdown M2 3: **",
+      "ok": true
+    },
+    {
+      "what": "Markdown M2 4: b",
+      "ok": true
+    },
+    {
+      "what": "Markdown M2 5: **##",
+      "ok": true
+    },
+    {
+      "what": "Markdown M2 6:  ",
+      "ok": true
+    },
+    {
+      "what": "Markdown M2 7: *",
+      "ok": true
+    },
+    {
+      "what": "Markdown M2 8: i",
+      "ok": true
+    },
+    {
+      "what": "Markdown M2 9: *",
+      "ok": true
+    },
+    {
+      "what": "Markdown M2 10: >",
+      "ok": true
+    },
+    {
+      "what": "Markdown M2 11: **",
+      "ok": true
+    },
+    {
+      "what": "Markdown M2 12: b",
+      "ok": true
+    },
+    {
+      "what": "Markdown M2 13: **",
+      "ok": true
+    },
+    {
+      "what": "Markdown M2 14: [",
+      "ok": true
+    },
+    {
+      "what": "Markdown M2 15: a",
+      "ok": true
+    },
+    {
+      "what": "Markdown M2 16: ](",
+      "ok": true
+    },
+    {
+      "what": "Markdown M2 17: /x",
+      "ok": true
+    },
+    {
+      "what": "Markdown M2 18: )",
+      "ok": true
+    },
+    {
+      "what": "Markdown M2 19: *",
+      "ok": true
+    },
+    {
+      "what": "Markdown M2 20: **",
+      "ok": true
+    },
+    {
+      "what": "Markdown M2 21: b",
+      "ok": true
+    },
+    {
+      "what": "Markdown M2 22: **",
+      "ok": true
+    },
+    {
+      "what": "Markdown M2 23: ``1.",
+      "ok": true
+    },
+    {
+      "what": "Markdown M2 24: [",
+      "ok": true
+    },
+    {
+      "what": "Markdown M2 25: a",
+      "ok": true
+    },
+    {
+      "what": "Markdown M2 26: ](",
+      "ok": true
+    },
+    {
+      "what": "Markdown M2 27: /x",
+      "ok": true
+    },
+    {
+      "what": "Markdown M2 28: )",
+      "ok": true
+    },
+    {
+      "what": "Markdown M2 29: -+1)",
+      "ok": true
+    },
+    {
+      "what": "Markdown M3 1: h",
+      "ok": true
+    },
+    {
+      "what": "Markdown M3 2: ===",
+      "ok": true
+    },
+    {
+      "what": "Markdown M3 3: h2",
+      "ok": true
+    },
+    {
+      "what": "Markdown M3 4: ---",
+      "ok": true
+    },
+    {
+      "what": "Markdown M3 5: ~~~",
+      "ok": true
+    },
+    {
+      "what": "Markdown M3 6: js",
+      "ok": true
+    },
+    {
+      "what": "Markdown M3 7: ~~~",
+      "ok": true
+    },
+    {
+      "what": "Markdown M3 8: ***___",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 1: [",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 2: **",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 3: word",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 4: **",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 5: ](",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 6: /x",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 7: )",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 8: **",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 9: a ",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 10: *",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 11: b",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 12: *",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 13:  c",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 14: **",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 15: *",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 16: a ",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 17: **",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 18: b",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 19: **",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 20:  c",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 21: *",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 22: **",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 23: [",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 24: a",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 25: ](",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 26: /x",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 27: )",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 28: **",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 29: ``",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 30: ![",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 31: **",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 32: i",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 33: **",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 34: ](",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 35: /y",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 36:  ",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 37: \"t\"",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 38: )[",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 39: a",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 40: ](",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 41: /x",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 42:  ",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 43: \"title\"",
+      "ok": true
+    },
+    {
+      "what": "Markdown M4 44: )",
+      "ok": true
+    },
+    {
+      "what": "Markdown M5 1: <!-- c -->",
+      "ok": true
+    },
+    {
+      "what": "Markdown M5 2: div",
+      "ok": true
+    },
+    {
+      "what": "Markdown M5 3: \"x\"y",
+      "ok": true
+    },
+    {
+      "what": "Markdown M5 4: divbr",
+      "ok": true
+    },
+    {
+      "what": "Markdown M5 5: &copy;",
+      "ok": true
+    },
+    {
+      "what": "Markdown M5 6: a",
+      "ok": true
+    },
+    {
+      "what": "Markdown M5 7: \"/x\"",
+      "ok": true
+    },
+    {
+      "what": "Markdown M5 8: a",
+      "ok": true
+    },
+    {
+      "what": "Markdown M6 1: **1.>>--",
+      "ok": true
+    },
+    {
+      "what": "Markdown M6 2: [",
+      "ok": true
+    },
+    {
+      "what": "Markdown M6 3: x",
+      "ok": true
+    },
+    {
+      "what": "Markdown M6 4: ]",
+      "ok": true
+    },
+    {
+      "what": "Markdown M7 1: #",
+      "ok": true
+    },
+    {
+      "what": "Markdown M7 2:  h1",
+      "ok": true
+    },
+    {
+      "what": "Markdown M7 3: ##",
+      "ok": true
+    },
+    {
+      "what": "Markdown M7 4:  h2",
+      "ok": true
+    },
+    {
+      "what": "Markdown M7 5: ###",
+      "ok": true
+    },
+    {
+      "what": "Markdown M7 6:  h3",
+      "ok": true
+    },
+    {
+      "what": "Markdown M7 7: ####",
+      "ok": true
+    },
+    {
+      "what": "Markdown M7 8:  h4",
+      "ok": true
+    },
+    {
+      "what": "Markdown M7 9: #####",
+      "ok": true
+    },
+    {
+      "what": "Markdown M7 10:  h5",
+      "ok": true
+    },
+    {
+      "what": "Markdown M7 11: ######",
+      "ok": true
+    },
+    {
+      "what": "Markdown M7 12:  h6",
+      "ok": true
+    },
+    {
+      "what": "Code CSS 1: /* c */",
+      "ok": true
+    },
+    {
+      "what": "Code CSS 2: a",
+      "ok": true
+    },
+    {
+      "what": "Code CSS 3: #b",
+      "ok": true
+    },
+    {
+      "what": "Code CSS 4: p",
+      "ok": true
+    },
+    {
+      "what": "Code CSS 5: hoverbefore",
+      "ok": true
+    },
+    {
+      "what": "Code CSS 6: red",
+      "ok": true
+    },
+    {
+      "what": "Code CSS 7: 01",
+      "ok": true
+    },
+    {
+      "what": "Code CSS 8: px!important",
+      "ok": true
+    },
+    {
+      "what": "Code CSS 9: 10",
+      "ok": true
+    },
+    {
+      "what": "Code CSS 10: %@media",
+      "ok": true
+    },
+    {
+      "what": "Code CSS 11: 1",
+      "ok": true
+    },
+    {
+      "what": "Code CSS 12: px",
+      "ok": true
+    },
+    {
+      "what": "Code CSS 13: a",
+      "ok": true
+    },
+    {
+      "what": "Code CSS 14: url",
+      "ok": true
+    },
+    {
+      "what": "Code CSS 15: \"/x.png\"",
+      "ok": true
+    },
+    {
+      "what": "Code CSS 16: #fff",
+      "ok": true
+    },
+    {
+      "what": "Code CSS 17: root",
+      "ok": true
+    },
+    {
+      "what": "Code CSS 18: 1",
+      "ok": true
+    },
+    {
+      "what": "Code CSS 19: @import",
+      "ok": true
+    },
+    {
+      "what": "Code CSS 20: \"y\"",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript 1: // c/* d */",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript 2: const",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript 3: a",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript 4: 1",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript 5: b",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript 6: \"s\"",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript 7: c",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript 8: 't'",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript 9: d",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript 10: `u`",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript 11: function",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript 12: fx",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript 13: returnnull",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript 14: true",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript 15: /r/g",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript 16: class",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript 17: C",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript 18: extends",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript 19: m",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript 20: this",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript 21: 1",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript 22: iffor",
+      "ok": true
+    },
+    {
+      "what": "Code Markdown 1: #",
+      "ok": true
+    },
+    {
+      "what": "Code Markdown 2:  h",
+      "ok": true
+    },
+    {
+      "what": "Code Markdown 3: **",
+      "ok": true
+    },
+    {
+      "what": "Code Markdown 4: b",
+      "ok": true
+    },
+    {
+      "what": "Code Markdown 5: **",
+      "ok": true
+    },
+    {
+      "what": "Code Markdown 6: [",
+      "ok": true
+    },
+    {
+      "what": "Code Markdown 7: a",
+      "ok": true
+    },
+    {
+      "what": "Code Markdown 8: ](",
+      "ok": true
+    },
+    {
+      "what": "Code Markdown 9: /x",
+      "ok": true
+    },
+    {
+      "what": "Code Markdown 10: )",
+      "ok": true
+    },
+    {
+      "what": "Code Markdown 11: bb",
+      "ok": true
+    },
+    {
+      "what": "Code HTML 1: pp",
+      "ok": true
+    },
+    {
+      "what": "Code HTML, all kinds 1: a",
+      "ok": true
+    },
+    {
+      "what": "Code HTML, all kinds 2: \"/x\"'y'1",
+      "ok": true
+    },
+    {
+      "what": "Code HTML, all kinds 3: a",
+      "ok": true
+    },
+    {
+      "what": "Code HTML, all kinds 4: <!-- c -->",
+      "ok": true
+    },
+    {
+      "what": "Code HTML, all kinds 5: stylep",
+      "ok": true
+    },
+    {
+      "what": "Code HTML, all kinds 6: red",
+      "ok": true
+    },
+    {
+      "what": "Code HTML, all kinds 7: style",
+      "ok": true
+    },
+    {
+      "what": "Code HTML, all kinds 8: &amp;",
+      "ok": true
+    },
+    {
+      "what": "Code HTML, all kinds 9: br",
+      "ok": true
+    },
+    {
+      "what": "Code HTML, all kinds 10: <!DOCTYPE html>",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript J1 1: let",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript J1 2: n",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript J2 1: exportdefault",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript J3 1: let",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript J3 2: ab",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript J3 3: nullexportdefaultfun",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript J3 4: g",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript J3 5: returnexportconst",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript J3 6: c",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript J3 7: 1",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript J3 8: import",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript J3 9: d",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript J3 10: from",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript J3 11: \"e\"",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript J3 12: var",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript J3 13: f",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript J3 14: void",
+      "ok": true
+    },
+    {
+      "what": "Code JavaScript J3 15: 0",
+      "ok": true
+    },
+    {
+      "what": "Focused: a pixel at three corners",
+      "ok": true
+    },
+    {
+      "what": "Focus away: none",
+      "ok": true
+    },
+    {
+      "what": "CSS doesn't wrap",
+      "ok": true
+    },
+    {
+      "what": "JavaScript doesn't wrap",
+      "ok": true
+    },
+    {
+      "what": "Plain Text doesn't wrap",
+      "ok": true
+    },
+    {
+      "what": "HTML wraps",
+      "ok": true
+    },
+    {
+      "what": "Markdown wraps",
+      "ok": true
+    },
+    {
+      "what": "Dim: its colour, and not disabled",
+      "ok": true
+    },
+    {
+      "what": "Dim: a press does nothing",
+      "ok": true
+    },
+    {
+      "what": "Lit: its colour",
+      "ok": true
+    },
+    {
+      "what": "Two rows: two pieces",
+      "ok": true
+    },
+    {
+      "what": "Two rows: piece 1",
+      "ok": true
+    },
+    {
+      "what": "Two rows: piece 2",
+      "ok": true
+    },
+    {
+      "what": "Focus away: its colour",
+      "ok": true
+    },
+    {
+      "what": "Tip: Heading",
+      "ok": true
+    },
+    {
+      "what": "Tip: Bold",
+      "ok": true
+    },
+    {
+      "what": "Tip: Italic",
+      "ok": true
+    },
+    {
+      "what": "Tip: Link",
+      "ok": true
+    },
+    {
+      "what": "Tip: Bulleted List",
+      "ok": true
+    },
+    {
+      "what": "Tip: Numbered List",
+      "ok": true
+    },
+    {
+      "what": "Tip: Quote",
+      "ok": true
+    },
+    {
+      "what": "View: the block waits",
+      "ok": true
+    },
+    {
+      "what": "View: Close brings it",
+      "ok": true
+    },
+    {
+      "what": "View: one undo takes it back",
+      "ok": true
+    },
+    {
+      "what": "Preview: the placeholder stays",
+      "ok": true
+    },
+    {
+      "what": "Preview: full black",
+      "ok": true
+    },
+    {
+      "what": "Preview: rows kept",
+      "ok": true
+    },
+    {
+      "what": "Back from Preview: pale again",
+      "ok": true
+    },
+    {
+      "what": "Phone bar: Heading",
+      "ok": true
+    },
+    {
+      "what": "Phone bar: Bold",
+      "ok": true
+    },
+    {
+      "what": "Phone bar: Italic",
+      "ok": true
+    },
+    {
+      "what": "Phone bar: Link",
+      "ok": true
+    },
+    {
+      "what": "Phone bar: Bulleted List",
+      "ok": true
+    },
+    {
+      "what": "Phone bar: Numbered List",
+      "ok": true
+    },
+    {
+      "what": "Phone bar: Quote",
+      "ok": true
+    },
+    {
+      "what": "Phone A0: 1/2/7/6,1/2/7/10",
+      "ok": true
+    },
+    {
+      "what": "Phone A1: 1/2/7/6,1/2/7/10",
+      "ok": true
+    },
+    {
+      "what": "Phone A2: 1/2/7/6,1/2/12/10",
+      "ok": true
+    },
+    {
+      "what": "Phone A3: 1/2/7/6,1/2/2/10",
+      "ok": true
+    },
+    {
+      "what": "Phone B0: 1/2/7/6,1/2/7/10",
+      "ok": true
+    },
+    {
+      "what": "Phone B1: 1/2/7/6,1/2/5/10",
+      "ok": true
+    },
+    {
+      "what": "Phone C0: 1/2/7/6,1/2/7/10",
+      "ok": true
+    },
+    {
+      "what": "Phone C1: 1/2/7/6,1/2/2/10",
+      "ok": true
+    },
+    {
+      "what": "Phone C2: 1/2/7/6,1/2/2/10",
+      "ok": true
+    },
+    {
+      "what": "Phone D0: 1/2/7/6,1/2/7/10",
+      "ok": true
+    },
+    {
+      "what": "Phone D1: 1/2/7/6,1/2/5/10",
+      "ok": true
+    },
+    {
+      "what": "Phone E0: 1/2/7/6,1/2/7/10",
+      "ok": true
+    },
+    {
+      "what": "Phone E1: 1/2/7/6,1/2/7/10",
+      "ok": true
+    },
+    {
+      "what": "Phone E2: 1/2/7/6,1/2/5/10",
+      "ok": true
+    },
+    {
+      "what": "93 Bold on empty: the rule as read",
+      "ok": true
+    },
+    {
+      "what": "93 A rule between two lines",
+      "ok": true
+    },
+    {
+      "what": "93 Phone: the rule keeps 75%, centred",
+      "ok": true
+    },
+    {
+      "what": "94 Bulleted List on empty: the text \"* \"",
+      "ok": true
+    },
+    {
+      "what": "95 Empty Embed: box, title, message as read",
+      "ok": true
+    },
+    {
+      "what": "95 Rotate 50: the content box moves as read",
+      "ok": true
+    },
+    {
+      "what": "Code file: Open file and Download in the head",
+      "ok": true
+    },
+    {
+      "what": "Code file: a .css file gives code and Mode CSS",
+      "ok": true
+    },
+    {
+      "what": "Code file: one undo gives the field before",
+      "ok": true
+    },
+    {
+      "what": "Code file: words ask Replace the code? first",
+      "ok": true
+    },
+    {
+      "what": "Code file: Download saves the code as .html",
+      "ok": true
+    },
+    {
+      "what": "Detect \".a { color: red; }\"",
+      "ok": true
+    },
+    {
+      "what": "Detect \"<div>x</div>\"",
+      "ok": true
+    },
+    {
+      "what": "Detect \"const x = () => 1;\"",
+      "ok": true
+    },
+    {
+      "what": "Detect \"# Title\\n\\n- a\"",
+      "ok": true
+    },
+    {
+      "what": "Detect \"hello\"",
+      "ok": true
+    },
+    {
+      "what": "A CSS paste sets Mode to CSS",
+      "ok": true
+    },
+    {
+      "what": "One undo: the starter in HTML",
+      "ok": true
+    },
+    {
+      "what": "Copy: none on the editor canvas",
+      "ok": true
+    },
+    {
+      "what": "Copy: a real button on the page",
+      "ok": true
+    },
+    {
+      "what": "Copy: puts the code on the clipboard",
+      "ok": true
+    }
+  ]
+}
