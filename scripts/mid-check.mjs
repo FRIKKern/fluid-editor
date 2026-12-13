@@ -1462,15 +1462,40 @@ await runCaseFiles('mid', { S, evalJs, pause, mouse, viewport, browser, groupCas
   // At other widths and scrolled to the canvas top, a group on desktop too (CAP-PHONEBAR.json, CAP-GROUPBARTOP.json). x from the phone's right or the block's left, y in the window.
   const PB = JSON.parse(readFileSync(new URL('../parity/findings/CAP-PHONEBAR.json', import.meta.url))).reads, GT = JSON.parse(readFileSync(new URL('../parity/findings/CAP-GROUPBARTOP.json', import.meta.url))).reads;
   const tall = (id, d, m) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area: d, z: 1, justify: 'center', align: 'center' }, mobile: { area: m, z: 1, justify: 'center', align: 'center' } } });
+  // Three rows read ours, named (ours); the oracle's places stay here. At 1024 the oracle's one-block bar stands 27 right of the
+  // phone, 213.5 down; ours with its size chip has no room there (besidePhone, #2060) and takes Desktop View's anchor above the
+  // block (toolbarPosition). Scrolled 180 and 300 the oracle's group bar stands 2 right of the group's left, 81 down, over Add
+  // Block; ours moves off Layers and Add Block (#2052, avoidSectionButtons) and finds no room beside or above them, so it goes
+  // under the lower of them and the group's ring, 8 px apart.
+  const OURS_BAR = { '1024 one': 'above', 'desktop group, scrolled 180': 'below', 'desktop group, scrolled 300': 'below' };
   const placed = [['1600 one', PB, 1600, 1], ['1600 one, scrolled 130', PB, 1600, 1], ['1600 one, scrolled 180', PB, 1600, 1], ['1600 one, scrolled 300', PB, 1600, 1], ['1600 group', PB, 1600, 2], ['1600 group, scrolled 180', PB, 1600, 2], ['1280 one', PB, 1280, 1], ['1280 group', PB, 1280, 2], ['1024 one', PB, 1024, 1], ['1024 group', PB, 1024, 2], ['desktop group', GT, 1600, 2], ['desktop group, scrolled 180', GT, 1600, 2], ['desktop group, scrolled 300', GT, 1600, 2]];
   for (const [name, F, width, members] of placed) {
     const phone = !name.startsWith('desktop'), R = F[name], want = R.controls.find((c) => c.label === (members > 1 ? 'Stack Blocks' : 'Edit')).box, blockAt = R.block.box;
     viewport(S, width, 1000); await pause(200);
     evalJs(S, `(async () => { fe.setBp('${phone ? 'mobile' : 'desktop'}'); fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 80, mobile: 80 }, blocks: ${JSON.stringify([tall('l', [30, 2, 36, 8], [30, 2, 36, 10]), tall('m', [30, 10, 36, 16], [36, 2, 42, 10])])} }] }); await new Promise((r) => setTimeout(r, 150)); return 1; })()`); await pause(100);
     if (members > 1) bar('l', 'm'); else { evalJs(S, `fe.select('s', 'l')`); await pause(120); }
-    const got = evalJs(S, `(async () => { const f = document.getElementById('site-frame'), W = f.contentWindow, d = f.contentDocument, q = f.getBoundingClientRect(), el = d.querySelector('.fe-block[data-block-id="l"]'); W.scrollTo({ top: W.scrollY + el.getBoundingClientRect().top - ${blockAt[1]}, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 200)); const b = document.querySelector('#block-toolbar > .tb-btn').getBoundingClientRect(), r = el.getBoundingClientRect(); return JSON.stringify([Math.round((${phone} ? b.left - q.right : b.left - q.left - r.left) * 10) / 10, Math.round(b.top * 10) / 10, Math.round(r.top * 10) / 10]); })()`);
-    const wantX = phone ? want[0] - (width + 428) / 2 : want[0] - blockAt[0];
-    groupCases.push({ name: `bar place: ${name}`, diffs: Math.abs(got[0] - wantX) <= 1 && Math.abs(got[1] - want[1]) <= 1.5 && Math.abs(got[2] - blockAt[1]) <= 1 ? [] : [`oracle ${wantX},${want[1]} under a block at ${blockAt[1]}; ours ${got}`] });
+    // got: the first button's x (from the phone's right, or the block's left) and top, the block's top in the frame; then, in the
+    // window, the bar's box with its size chip, the frame's top left, the block's left, the selection's ring and Layers and Add Block.
+    const [gx, gy, gr, sees] = evalJs(S, `(async () => { const f = document.getElementById('site-frame'), W = f.contentWindow, d = f.contentDocument, q = f.getBoundingClientRect(), el = d.querySelector('.fe-block[data-block-id="l"]'); W.scrollTo({ top: W.scrollY + el.getBoundingClientRect().top - ${blockAt[1]}, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 200)); const b = document.querySelector('#block-toolbar > .tb-btn').getBoundingClientRect(), r = el.getBoundingClientRect();
+      const box = (e, dx = 0, dy = 0) => { if (!e || !e.getClientRects().length) return null; const o = e.getBoundingClientRect(); return [o.left + dx, o.top + dy, o.right + dx, o.bottom + dy]; };
+      const tb = document.querySelector('#block-toolbar'), bar = [box(tb), box(tb.querySelector('.tb-size'))].filter(Boolean).reduce((a, c) => [Math.min(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[2], c[2]), Math.max(a[3], c[3])]);
+      const ring = box(d.querySelector('.fe-indicator.is-group') || el.querySelector(':scope > .fe-indicator.is-kid') || d.querySelector('.fe-indicator:not(.is-member):not(.is-hover)'), q.left, q.top);
+      return JSON.stringify([Math.round((${phone} ? b.left - q.right : b.left - q.left - r.left) * 10) / 10, Math.round(b.top * 10) / 10, Math.round(r.top * 10) / 10, { bar, frame: [q.left, q.top], blockLeft: r.left, ring, buttons: [...document.querySelectorAll('[data-sc-part="layers"], [data-sc-part="add-block"]')].map((e) => box(e)).filter(Boolean) }]); })()`);
+    const got = [gx, gy, gr], wantX = phone ? want[0] - (width + 428) / 2 : want[0] - blockAt[0];
+    const r1 = (v) => Math.round(v * 10) / 10, meet = (a, c) => a[0] < c[2] && a[2] > c[0] && a[1] < c[3] && a[3] > c[1];
+    const ours = OURS_BAR[name];
+    if (!ours) { groupCases.push({ name: `bar place: ${name}`, diffs: Math.abs(got[0] - wantX) <= 1 && Math.abs(got[1] - want[1]) <= 1.5 && Math.abs(got[2] - blockAt[1]) <= 1 ? [] : [`oracle ${wantX},${want[1]} under a block at ${blockAt[1]}; ours ${got}`] }); evalJs(S, `fe.select(null)`); continue; }
+    // Ours: the bar (its size chip too) covers neither Layers nor Add Block nor the selection, at the place below, as exact as the
+    // oracle's rows (1 px across, 1.5 down). The block stands where the oracle's did.
+    const { bar: B, frame: [fl, ft], blockLeft, ring, buttons } = sees;
+    const [wl, wt] = ours === 'above' ? [fl + blockLeft + 4, ft + got[2] - 60] : [null, Math.max(...buttons.map((c) => c[3]), ring?.[3] ?? NaN) + 8];
+    const where = ours === 'above' ? `bar at ${r1(wl)},${r1(wt)} (4 right of the block's left, 60 above its top)` : `x ${wantX} from the block's left, bar top ${r1(wt)} (8 under the lower of Layers, Add Block and the group's ring)`;
+    groupCases.push({ name: `bar place: ${name}, ${ours === 'above' ? 'above the block, no room beside the phone' : 'under the group, off Add Block'} (ours)`, diffs: [
+      Math.abs(got[2] - blockAt[1]) > 1 && `the block at ${got[2]}, the oracle's at ${blockAt[1]}`,
+      (wl === null ? Math.abs(got[0] - wantX) > 1 : Math.abs(B[0] - wl) > 1) || Math.abs(B[1] - wt) > 1.5 ? `want ${where}; ours bar ${B.map(r1)}, first button ${got}` : null,
+      buttons.some((c) => meet(B, c)) && `the bar ${B.map(r1)} covers ${buttons.filter((c) => meet(B, c)).map((c) => c.map(r1)).join(' and ')}`,
+      ring && meet(B, ring) && `the bar ${B.map(r1)} covers the selection ${ring.map(r1)}`,
+    ].filter(Boolean) });
     evalJs(S, `fe.select(null)`);
   }
   viewport(S, 1600, 1000); await pause(200);
