@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1781,
-  "total": 1781,
+  "pass": 1782,
+  "total": 1782,
   "results": [
     {
       "name": "text",
@@ -2807,6 +2807,10 @@
     },
     {
       "name": "reading order: the switch off: no numbers, no Match Layout",
+      "same": true
+    },
+    {
+      "name": "reading order: at 1440 and 1024 every point of Match Layout reaches it, none under the page map; it is at least 24 px tall",
       "same": true
     },
     {
