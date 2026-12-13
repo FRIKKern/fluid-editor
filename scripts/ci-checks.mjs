@@ -23,9 +23,9 @@ export const L = 'ubuntu-24.04', M = 'macos-15';
 export const CHECKS = [
   ['scrolling-check', '', 120, L, 6],
   ['marks-check', '', 75, L], ['marks-check', '', 75, M], ['neworder-check', '--full', 60, L], ['textpush-check', '', 45, L],
-  ['code-check', '--full', 40, M], ['mid-check', '', 40, M], ['row-check', '--full', 30, L],
+  ['code-check', '--full', 40, L], ['mid-check', '', 40, M], ['row-check', '--full', 30, L],
   ['text-check', '--full', 60, M], ['text-check', '', 20, L], ['x6-check', '', 40, L], ['form-check', '', 30, L],
-  ['dialog-check', '', 30, L], ['anim-check', '', 30, L], ['standin-check', '', 30, M],
+  ['dialog-check', '', 30, L], ['anim-check', '', 30, L], ['standin-check', '', 30, L],
   ['t11-check', '', 30, L], ['block-design-check', '', 30, L], ['video-check', '', 30, L],
   ['shape-check', '', 30, L], ['snap-check', '', 30, L], ['paste-check', '--full', 20, L],
   // chrome-check took 18-19 min of its 20 at 926-952 rows (runs 48481464573, 48484698754) and timed out on #2052.
