@@ -2512,22 +2512,22 @@
     },
     {
       "file": "CAP-X6PHONEROWS",
-      "read": "Menu e 7",
+      "read": "Menu e 7 (ours)",
       "ok": true
     },
     {
       "file": "CAP-X6PHONEROWS",
-      "read": "Menu e 6",
+      "read": "Menu e 6 (ours)",
       "ok": true
     },
     {
       "file": "CAP-X6PHONEROWS",
-      "read": "Menu e back 7",
+      "read": "Menu e back 7 (ours)",
       "ok": true
     },
     {
       "file": "CAP-X6PHONEROWS",
-      "read": "Menu e back 8",
+      "read": "Menu e back 8 (ours)",
       "ok": true
     },
     {
@@ -2882,7 +2882,7 @@
     },
     {
       "file": "CAP-X6FARSETTLE",
-      "read": "Menu e 7",
+      "read": "Menu e 7 (ours)",
       "ok": true
     },
     {
