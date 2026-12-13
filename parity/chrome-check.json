@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1792,
-  "total": 1792,
+  "pass": 1793,
+  "total": 1793,
   "results": [
     {
       "name": "text",
@@ -5831,6 +5831,10 @@
     },
     {
       "name": "scout11 focus 320: slice 4, the removed line goes on the list's next key, so it never covers the row the focus moves to",
+      "same": true
+    },
+    {
+      "name": "scout16 focus 1440: slice 3, each stand-in text box (Donation, Pricing Plan, Product, Audio, Menu) reached by Tab shows a ring of 2 px or more, 3:1 against the ground outside it and its own",
       "same": true
     },
     {
