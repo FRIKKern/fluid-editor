@@ -8,6 +8,9 @@
 // (fe-hlink-in), still absolutely placed, so no heading moves. With no room there either (200 % text on a phone, scout 10:
 // it hung back past the edge, and with text spacing every page scrolled sideways, 438 in 390) it flows after the last
 // word as an inline box (fe-hlink-wrap), dropping under it inside the window; only then may its heading grow a line.
+// A later block whose grid area takes in the heading's last line paints over a '#' there, so a press lands on its words
+// (scout 17: the demo at 768, About at 320). The heading's block is then raised over that block (fe-hlink-lift), and its
+// wrappers let presses through, so only its own words and controls take them and the block under keeps the rest.
 // page-a11y.js appends HEADING_LINKS_SCRIPT, so the functions are written into the page as text: they import nothing.
 
 // A heading's id from its words, one not in taken (which then holds it): lower case, marks dropped, spaces as '-'.
@@ -66,6 +69,7 @@ export function bindHeadingLinks(doc, headingSlug, anchorHeadings) {
     + '.fe-hlink-h:hover .fe-hlink,.fe-hlink:focus,.fe-hlink:focus-visible,.fe-hlink:hover{opacity:1}'
     + '.fe-hlink:focus-visible{outline:2px solid currentColor;outline-offset:2px}'
     + '@media (hover:none){.fe-hlink{opacity:1}}'
+    + '.fe-hlink-lift{pointer-events:none}.fe-hlink-lift :is(h1,h2,h3,h4,h5,h6,p,li,dt,dd,blockquote,pre,figure,table,a,button,input,select,textarea,label,summary,img,video,iframe){pointer-events:auto}'
     + '.fe-hlink-alias{position:absolute}.fe-hlink-h,.fe-hlink-alias{scroll-margin-top:var(--fe-hlink-margin,0px)}'
     + '@media print{.fe-hlink{display:none!important}}';
   doc.head.append(style);
@@ -125,6 +129,25 @@ export function bindHeadingLinks(doc, headingSlug, anchorHeadings) {
       if (left >= -0.5) continue;
       if (left >= -4) b.style.right = `calc(100% + ${left}px)`;
       else { b.classList.remove('fe-hlink-in'); b.classList.add('fe-hlink-wrap'); }
+    }
+    // A '#' whose centre a block painted after its own lies in (a higher z-index, or the same one later in the grid) is
+    // under it: its heading's block goes one above the highest such block. Each is put back first, so a wider window,
+    // where the line no longer reaches the block below, keeps its own z-index.
+    for (const k of doc.querySelectorAll('.fe-hlink-lift')) { k.classList.remove('fe-hlink-lift'); k.style.zIndex = ''; }
+    const zOf = (e) => parseInt(win.getComputedStyle(e).zIndex, 10) || 0;
+    for (const b of all) {
+      const blk = b.parentElement?.closest('.fe-block');
+      if (!blk?.parentElement) continue;
+      const q = b.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2, own = zOf(blk);
+      if (!q.width) continue;
+      let after = false, over = null;
+      for (const e of blk.parentElement.children) {
+        if (e === blk) { after = true; continue; }
+        if (!e.classList.contains('fe-block')) continue;
+        const r = e.getBoundingClientRect(), z = zOf(e);
+        if ((z > own || (z === own && after)) && x > r.left && x < r.right && y > r.top && y < r.bottom) over = Math.max(over ?? z, z);
+      }
+      if (over !== null) { blk.classList.add('fe-hlink-lift'); blk.style.zIndex = String(over + 1); }
     }
     // The ids are new, so the browser found nothing at the address's # when the page opened: go there now.
     if (jumped || !win.location.hash) return;
