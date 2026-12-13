@@ -68,7 +68,7 @@ import { patternColorOf, writePatternColor, wireBgPattern } from './section-bg-p
 import { footerEditing, FOOTER_ACTS, isFooterSection, sectionEditable, drawFooter, bindFooterEdit } from './footer-edit.js';
 import { bindFooterSections, footerSectionAct } from './footer-sections.js';
 import { animatedBlocks } from './section-anims.js';
-import { sectionChromeHtml, EMPTY_PAGE_HTML, sectionChromeLayout, chromeInside, sectionSheetTop, sectionPanelTop, sectionPanelHtml, sectionPanelScrolled, sectionPanelReopenScrolls, PANEL_BAND_CLOSES_AT, layoutsOpenTop, sectionActValue, wireRowFit } from './section-chrome.js';
+import { sectionChromeHtml, EMPTY_PAGE_HTML, sectionChromeLayout, chromeInside, sectionSheetTop, SHEET_LEAST, sectionPanelTop, sectionPanelHtml, sectionPanelScrolled, sectionPanelReopenScrolls, PANEL_BAND_CLOSES_AT, layoutsOpenTop, sectionActValue, wireRowFit } from './section-chrome.js';
 const showActValue = (input, s) => { const v = input.dataset.act === 'rows' ? String(s.rows[bp]) : input.type === 'text' && sectionActValue(s, input.dataset.act); if (typeof v === 'string') input.value = v; };
 // A typed number (ours, scout 9): a comma is a decimal point, as a Norwegian or German author types it ("1,5" is 1.5), except
 // before exactly three digits, where it marks thousands ("1,200" is 1200), as the editor's other number boxes read it.
@@ -9310,7 +9310,15 @@ function placeChrome(reopenFrame = 0) {
       // the boxes drawn: a card drawn again comes in on its own short animation.
       const card = chrome.querySelector('[data-sc-part="card"]');
       const cardBottom = st.top + L.card.top + Math.max(card.offsetHeight, ...[...card.children].filter((e) => e.offsetHeight).map((e) => card.clientTop + e.offsetTop + e.offsetHeight));
-      const { top, height } = sectionSheetTop({ cardBottom, stageBottom: st.bottom });
+      // Under 768 at least SHEET_LEAST tall, or 80 % of the stage where that is less (sectionSheetTop's least).
+      const least = st.width < 768 ? Math.min(SHEET_LEAST, Math.round(st.height * 0.8)) : 0;
+      const { top, height } = sectionSheetTop({ cardBottom, stageTop: st.top, stageBottom: st.bottom, least });
+      // The card's parts and the Layers button that the sheet starts over hide while it is open, so none is pressed or
+      // reached by Tab behind it.
+      const over = top - st.top - L.card.top;
+      for (const e of card.children) e.style.visibility = e.offsetHeight && card.clientTop + e.offsetTop + e.offsetHeight > over ? 'hidden' : '';
+      const lb = chrome.querySelector('[data-sc-part="layers"]');
+      if (lb) lb.style.visibility = L.layers.top + lb.offsetHeight > top - st.top ? 'hidden' : '';
       sectionPanel.style.left = st.width < 768 ? '0px' : `${st.width - 342}px`;
       sectionPanel.style.top = `${top - st.top}px`;
       sectionPanel.style.maxHeight = st.width < 768 ? '' : `${Math.min(476, height)}px`;
@@ -9641,8 +9649,10 @@ chrome.addEventListener('click', (e) => {
     layersPanel.hidden = false;
     markChromeOpen();
     // By a key (Enter or Space on Open Layers Panel) the focus goes to Filter blocks, not 7 Tabs away behind the block
-    // toolbar; Escape gives it back to the button. A press leaves the focus where it was (scout 7 slice 6; ours).
-    if (e.detail === 0) layersPanel.querySelector('.lp-filter')?.focus({ preventScroll: true });
+    // toolbar; Escape gives it back to the button. A press leaves the focus where it was (scout 7 slice 6; ours), except in
+    // a window under 768 px: there the card, and the button in it, hide while Layers is open (editor-shell.css), which left
+    // the focus on <body> after a tap or a click. It goes to Filter blocks too (scout 12, slice 5).
+    if (e.detail === 0 || matchMedia('(max-width: 767.98px)').matches) layersPanel.querySelector('.lp-filter')?.focus({ preventScroll: true });
     return;
   }
   if (act === 'add-section-above' || act === 'add-section-below') { if (e.altKey) quickAdd.add(sid, act.endsWith('below')); else openAddSection(sid, act.endsWith('below'), btn); return; } // Alt: a blank one at once (addsec-quick.js)

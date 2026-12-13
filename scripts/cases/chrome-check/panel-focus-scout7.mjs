@@ -5,6 +5,7 @@
 // - 3: a video whose clip this tab never had (a blob: address from before a reload) says so in words on the block, 4.5:1
 //   or more, in the Block Editor with Add a Video, and in the failure line (fail-line.js). video-check walks the reload.
 // - 6: Open Layers Panel by Enter puts the focus on Filter blocks; Escape gives it back to the button.
+// - 6, scout 12: under 768 px a real tap or click on it puts the focus on Filter blocks too (its card hides while Layers is open).
 // - 11: Hide on mobile from the block menu, by keys (Shift+F10, H, H, Enter) and by pointer (a right press, then a press on
 //   the row), says "Hidden on mobile", as Cmd+Alt+H does, and the focus goes to a block, not the canvas body.
 import { BASE } from '../../lib/base.mjs';
@@ -182,6 +183,30 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
     add(`${N}: Hide on mobile from the block menu by pointer says "Hidden on mobile" and the focus goes to a block`,
       !!item && pHid && pSaid === 'Hidden on mobile' && pFocus.in === 'frame' && !!pFocus.block && (w < 768 || pFocus.block === at.bid), JSON.stringify({ at, menuOpen, item, pHid, pSaid, pFocus }));
     shot('hide-mobile-pointer');
+  }
+  // Scout 12 (main f5c043e9, slice 5; ours): under 768 px the section's card, and Open Layers Panel with it, hides while
+  // Layers is open, so Layers opened by a tap or a click left the focus on <body>. A real tap at 390 and 320, and a real
+  // click at 720 by 450 (1440 at 200 % zoom), open Layers with the focus in Filter blocks, as Enter does.
+  for (const [w, h, how] of [[390, 844, 'tap'], [320, 640, 'tap'], [720, 450, 'click']]) {
+    viewport(S, w, h);
+    cleanStart(S, BASE);
+    open();
+    const at = read(`(async () => { const f = document.getElementById('site-frame'), W = f.contentWindow, sec = f.contentDocument.querySelectorAll('section.page-section')[1];
+      W.scrollTo(0, W.scrollY + sec.getBoundingClientRect().top - 40); await new Promise((r) => setTimeout(r, 250));
+      const fr = f.getBoundingClientRect(), q = sec.getBoundingClientRect(); return [fr.left + q.left + q.width * 0.3, fr.top + q.top + Math.min(q.height - 20, 160)]; })()`);
+    mouse(S, 'move', at[0] - 6, at[1] - 6); mouse(S, 'move', at[0], at[1]); await pause(400);
+    const btn = read(`(() => { const b = document.querySelector('#section-chrome [data-sc="layers"]'); if (!b || !b.getClientRects().length) return null;
+      const q = b.getBoundingClientRect(), x = Math.round(q.left + q.width / 2), y = Math.round(q.top + q.height / 2), hit = document.elementFromPoint(x, y);
+      return { x, y, hit: !!hit && b.contains(hit) }; })()`);
+    if (btn && how === 'tap') cdp(S, { op: 'touch', from: [btn.x, btn.y], to: [btn.x, btn.y], steps: 0, holdMs: 40 });
+    if (btn && how === 'click') { mouse(S, 'move', btn.x, btn.y); mouse(S, 'down', btn.x, btn.y, { buttons: 1, button: 'left' }); mouse(S, 'up', btn.x, btn.y, { button: 'left' }); }
+    await pause(400);
+    const lp = focus(), lpOpen = read(`!document.getElementById('layers-panel').hidden`);
+    capture(`layers-by-${how}-${w}x${h}`);
+    add(`scout12 Layers ${w} by ${h}: Open Layers Panel by a real ${how} opens Layers with the focus in Filter blocks`,
+      !!btn && btn.hit && lpOpen && lp.in === 'editor' && lp.inLayers && lp.label === 'Filter blocks', JSON.stringify({ btn, lpOpen, lp }));
+    press('Escape');
+    await pause(200);
   }
   // Scout 10: walking the rows of a long section can scroll the selected block out of view while Layers stays open.
   for (const [w, h] of [[1440, 900], [390, 844], [320, 640]]) {
