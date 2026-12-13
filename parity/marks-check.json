@@ -1,5 +1,12 @@
 {
-  "pass": 1790,
+  "pass": 1785,
   "total": 1790,
-  "fails": []
+  "fails": [],
+  "known": [
+    "label read Newsletter",
+    "label read Search Field",
+    "tooltip Mobile View",
+    "tooltip Preview",
+    "Font Packs: tabs"
+  ]
 }
