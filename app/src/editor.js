@@ -77,7 +77,7 @@ const typedNumber = (v) => parseFloat(String(v).trim().replace(/,(?=\d{3}(?!\d))
 // (.bp-au-err, as Audio's and Edit Image's errors): "Page Width is at most 3000 px; set to 3000." The panel's next drawing
 // takes them away. The line sits in the flow under the box's row, so it covers nothing.
 function sayUnder(box, text) {
-  const row = box?.isConnected && (box.closest('.sp-row, .ss-slide, .ss-hex, .ss-fline, .bp-sp-range, .bp-trow') || box);
+  const row = box?.isConnected && (box.closest('.sp-row, .ss-slide, .ss-hex, .ss-fline, .bp-sp-range, .bp-trow, .bp-sp-corner, .bp-sp-four') || box);
   if (!row) return;
   if (row.nextElementSibling?.classList.contains('typed-say')) row.nextElementSibling.remove();
   const id = `fe-typed-say-${box.dataset.act || box.dataset.ssSet || box.getAttribute('aria-label') || 'box'}`.replace(/[^\w-]/g, '-');
@@ -4486,6 +4486,17 @@ blockPanel.addEventListener('change', (e) => {
   if (t.dataset.spSet) return setStandinValue(t.dataset.spSet, t.checked);
   if (t.dataset.spRange) return setStandinValue(t.dataset.spRange, Number(t.value));
   const f = t.dataset.spField;
+  // Product's Corner radius boxes (ours, scout 16): a number from 0 to 1000 px, as the editor's other corner boxes (CORNER_RANGE),
+  // kept with the unit the box shows (24px, or 24 in a corner's own box). A word stays, a number past the range is held to it,
+  // and a role=alert line under the box says why, with the focus kept, as the number boxes below do.
+  if (t.dataset.spRadius != null) {
+    const n = typedNumber(t.value), [lo, hi] = CORNER_RANGE, to = Math.max(lo, Math.min(hi, n)), q = `input[data-sp-field="${f}"]`, name = t.getAttribute('aria-label');
+    keepFocus(t, blockPanel, q, () => { if (Number.isFinite(n)) setStandinValue(f, `${+to.toFixed(2)}${t.dataset.spRadius}`); renderBlockPanel(); });
+    const box = blockPanel.querySelector(q);
+    if (!Number.isFinite(n)) sayUnder(box, `${name} takes a number from ${lo} to ${hi} px; it stays ${box?.value}.`);
+    else if (to !== n) sayUnder(box, `${name} is at ${n > hi ? 'most' : 'least'} ${to} px; set to ${box?.value}.`);
+    return;
+  }
   if (t.dataset.min == null) return setStandinValue(f, t.value);
   // A number box (Number of Items, Items to Display, Column Width...) keeps the focus through the redraw, and a role=alert
   // line under its row says why it refused or held a typed value, as Site Styles' range boxes do (ours, scout 16).
@@ -10537,11 +10548,31 @@ dotPop.addEventListener('keydown', (e) => {
 });
 dotPop.addEventListener('change', (e) => {
   const v = rowNow(dot.row);
-  if (e.target.matches('[data-calpha-in]')) { const a = parseFloat(e.target.value); if (Number.isFinite(a)) changeRow('row opacity', () => setRow(dot.row, { ...v, a: Math.min(100, Math.max(0, a)) / 100 })); else renderDotPop(); return; }
+  if (e.target.matches('[data-calpha-in]')) {
+    const held = document.activeElement === e.target, a = parseFloat(e.target.value), to = Math.min(100, Math.max(0, a));
+    if (Number.isFinite(a)) changeRow('row opacity', () => setRow(dot.row, { ...v, a: to / 100 }));
+    renderDotPop(); // drawn again even with no change, so 150 typed on 100% shows 100%
+    alphaSay(held, !Number.isFinite(a) ? (box) => `Alpha takes a number from 0% to 100%; it stays ${box.value}.` : to !== a ? (box) => `Alpha is at ${a > 100 ? 'most' : 'least'} ${to}%; set to ${box.value}.` : null);
+    return;
+  }
   if (!e.target.matches('[data-cformat]')) return;
   const rgb = typedColor(e.target);
   if (rgb) changeRow('row color', () => setRow(dot.row, { rgb, a: v.a ?? 1 })); else renderDotPop();
 });
+// The Alpha box's refusal or hold (ours, scout 16): the focus stays in the box, and a role=alert line under the format row,
+// tied by aria-describedby, says why, as Edit Palette's boxes do. The pop-up places its parts at fixed tops, so the line is
+// placed under the last row and the pop-up grows by its height: no other part moves. The next drawing takes it away.
+function alphaSay(held, words) {
+  const box = dotPop.querySelector('[data-calpha-in]');
+  if (!box) return;
+  if (held && document.activeElement !== box) caretAtEnd(box);
+  if (!words) return;
+  sayUnder(box, words(box));
+  const h = dotPopHeight(dot.custom, false) + (dotPop.querySelector(':scope > .typed-say')?.offsetHeight || 0);
+  dotPop.style.height = `${h}px`;
+  dotPop.style.top = `${Math.max(8, Math.min(parseFloat(dotPop.style.top), innerHeight - h - 8))}px`;
+  ssSheet.fit(dotPop);
+}
 document.addEventListener('pointerdown', (e) => { if (dot && !dotPop.contains(e.target) && !e.target.closest?.('[data-ss-row],[data-ss-fc-theme]')) closeDotPop(); }, true);
 document.addEventListener('keydown', (e) => { if (dot && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); popBack({ active: document.activeElement, pop: dotPop, opener: siteStyles.querySelector(dot.form ? `[data-ss-select="form-color-${dot.row}"]` : `[data-ss-row="${dot.row}"]`), body: document.body }); closeDotPop(); } }, true);
 // Only while Site Styles is open: a list left open there must not take Escape from the rest of the editor.
