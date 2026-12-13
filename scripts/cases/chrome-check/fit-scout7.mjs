@@ -208,13 +208,15 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
   // Mobile Information Bar ran past both; at 1024 by 768 Page Settings' and Pop-up's Save sat under the foot. Each now lies
   // inside the window with its heading on screen; the control before Save focused, a real Tab reaches Save, and from the
   // second control a real Shift+Tab reaches the first (Page Settings' Title), each with 2 px for its ring inside the box.
+  // The open dialog: the visible .ps-dialog (a closed one's host stays in the page, hidden).
+  const OPEN = `[...document.querySelectorAll('.ps-dialog')].find((e) => e.getClientRects().length)`;
   const DIALOGS = [['data-settings', 'Page Settings'], ['data-promo', 'Promotional Pop-up'], ['data-announce', 'Announcement Bar'], ['data-cookies', 'Cookie Banner'], ['data-info', 'Mobile Information Bar']];
-  const DLG = `(() => { const d = document.querySelector('.ps-dialog'); if (!d || !d.getClientRects().length) return JSON.stringify({ open: false });
+  const DLG = `(() => { const d = ${OPEN}; if (!d) return JSON.stringify({ open: false, dialogs: document.querySelectorAll('.ps-dialog').length, list: !document.getElementById('page-list')?.hidden });
     const box = (e) => { if (!e || !e.getClientRects().length) return null; const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom].map((v) => Math.round(v)); };
     const a = document.activeElement;
     return JSON.stringify({ open: true, name: d.querySelector('.ps-head')?.textContent, view: [innerWidth, innerHeight], box: box(d), head: box(d.querySelector('.ps-head')),
       focus: a && a !== d && d.contains(a) ? { box: box(a), save: a.matches('[data-ps="save"]'), name: a.getAttribute('aria-label') || a.textContent.trim().slice(0, 20) || a.className } : null }); })()`;
-  const TABS = `[...document.querySelector('.ps-dialog').querySelectorAll('button, input, select, textarea, a[href], [tabindex]')].filter((e) => e.tabIndex >= 0 && !e.disabled && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden')`;
+  const TABS = `[...${OPEN}.querySelectorAll('button, input, select, textarea, a[href], [tabindex]')].filter((e) => e.tabIndex >= 0 && !e.disabled && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden')`;
   const ringIn = (f, b) => !!f && !!b && f[0] - 2 >= b[0] && f[1] - 2 >= b[1] && f[2] + 2 <= b[2] && f[3] + 2 <= b[3];
   const bad = [];
   let opened = 0;
@@ -225,7 +227,7 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
       try { waitFor(S, `(() => !document.getElementById('page-list').hidden)()`, 10); } catch {}
       read(`(() => { document.querySelector('#page-list [${attr}]')?.scrollIntoView({ block: 'nearest' }); return 1; })()`); await pause(150);
       try { browser(S, 'click', `#page-list [${attr}]`); } catch {}
-      try { waitFor(S, `(() => !!document.querySelector('.ps-dialog')?.getClientRects().length)()`, 10); } catch {}
+      try { waitFor(S, `(() => !!${OPEN})()`, 10); } catch {}
       await pause(300);
       const D0 = read(DLG);
       const at = D0.open ? read(`(() => { const f = ${TABS}, i = f.findIndex((e) => e.matches('[data-ps="save"]')); f[i - 1]?.focus(); return i; })()`) : -1;
@@ -238,7 +240,7 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
         && !!D1.focus?.save && inWin(D1.box, D1.view) && ringIn(D1.focus.box, D1.box) && first && ringIn(D2.focus?.box, D2.box);
       if (!ok) bad.push(`${name} ${w}x${h}: ${JSON.stringify({ D0, at, D1, D2, first })}`);
       browser(S, 'press', 'Escape'); await pause(250);
-      if (read(`!!document.querySelector('.ps-dialog')`)) { read(`(() => { document.querySelector('.ps-dialog [data-ps="cancel"]')?.click(); return 1; })()`); await pause(250); }
+      if (read(`!!${OPEN}`)) { read(`(() => { ${OPEN}.querySelector('[data-ps="cancel"]')?.click(); return 1; })()`); await pause(250); }
     }
   }
   add('scout15 site dialogs at 720 by 450 (1440 at 200 % zoom) and 1024 by 768: Page Settings, Promotional Pop-up, Announcement Bar, Cookie Banner and Mobile Information Bar each lie inside the window, heading on screen, and Tab to Save, or Shift+Tab to the first field, shows it with its focus ring whole',
