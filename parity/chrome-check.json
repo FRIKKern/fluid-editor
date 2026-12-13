@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1803,
-  "total": 1803,
+  "pass": 1804,
+  "total": 1804,
   "results": [
     {
       "name": "text",
@@ -3399,6 +3399,10 @@
     },
     {
       "name": "scout16 the nine older block dialogs at 1440, every tab: each menu is named by the label row over it (Chart Type, Aspect Ratio), not by its choice (\"Bar Chart\", \"1:1 Square\"), and still shows and holds that choice as its value",
+      "same": true
+    },
+    {
+      "name": "scout17 the nine older block dialogs at 390 by 844 and 320 by 640, every tab: the words wrap inside the box (WCAG 1.4.10): no line of words and no control (Page Link's page rows too) ends past its inside, no line lies on another row, and only Chart's Data tab, for its grid, scrolls the box sideways (before, help lines, notices, the Flip X And Y Axes label and Page Link's rows ran up to 251 px past it)",
       "same": true
     },
     {
