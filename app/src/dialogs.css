@@ -4,9 +4,16 @@
 .fe-dialog { position: absolute; z-index: 13; box-sizing: border-box; overflow: hidden auto; overscroll-behavior: contain; scroll-padding: 56px 0 8px; background: #f6f6f6; border-radius: 4px; box-shadow: rgba(0, 0, 0, .22) 0 4px 33px 0, rgba(0, 0, 0, .04) 0 0 0 1px; color: #3e3e3e; font: 400 12px/22px "Helvetica Neue", Helvetica, Arial, sans-serif; }
 .fe-dialog[hidden] { display: none; }
 .fe-dialog.is-narrow { overflow-x: auto; }
-/* There the one-line rows that take the focus (menus, fields, sliders, buttons) and their labels are held to the box, 33 in
-   from each side, so a focused one shows whole; the paragraphs keep their width and scroll sideways, as their heights are read. */
-.fe-dialog.is-narrow > :is(.dl-title, .dl-label, .dl-select, .dl-field, .dl-slider, .dl-area, .dl-button, .dl-say) { max-width: var(--dl-fit); }
+/* There every row but Chart's data grid is held to the box, 33 in from each side, so a focused control shows whole and the
+   words wrap inside it: the paragraphs, help lines and notices, a checkbox's label and Page Link's page rows too. A row its
+   words outgrow takes their height and the rows under it move down (dialogs.js fitDialogRows; scout 17, ours, WCAG 1.4.10).
+   Only the grid, a table, still makes the box scroll sideways, the title and tabs held in place. Before (scout 16) only the
+   one-line controls and their labels were held; the paragraphs kept their read width and ran up to 251 px past the box. */
+.fe-dialog.is-narrow > :is(.dl-title, .dl-row:not(.dl-grid), .dl-say) { max-width: var(--dl-fit); overflow-wrap: break-word; }
+.fe-dialog.is-narrow :is(.dl-check-label, .dl-check-help) { height: auto !important; min-height: 22px; }
+.fe-dialog.is-narrow .dl-pages { padding-block: 11px; line-height: 22px; }
+.fe-dialog.is-narrow .dl-pages > span:first-child { white-space: normal; }
+.fe-dialog.is-narrow .dl-empty { padding: 0 11px; text-align: center; }
 .fe-dialog:has(> .dl-tabs) { scroll-padding-top: 88px; }
 .fe-dialog > * { position: absolute; box-sizing: border-box; }
 .dl-title { top: 11px; left: 33px; height: 22px; text-align: center; font-weight: 500; letter-spacing: .5px; text-transform: uppercase; }

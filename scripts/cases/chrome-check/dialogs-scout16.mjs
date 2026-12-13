@@ -12,6 +12,11 @@
 //   (.is-out), "There are no collections." (.dl-empty, a collection the editor doesn't have, 0005) and disabled controls aside.
 // - At 1440 each menu in them is named by the label row over it (Chart Type, Aspect Ratio, Connected Account…), not by its
 //   choice ("Bar Chart", "1:1 Square"), and still shows and holds that choice as its value (WCAG 4.1.2).
+// - Scout 17 (slice 4): at 390 by 844 and 320 by 640, on each tab of each, the words wrap inside the box (WCAG 1.4.10). With
+//   the box at its left edge, no line of words and no control (Page Link's page rows too) ends past its inside, no line of
+//   words lies on another row, and the box scrolls sideways only on Chart's Data tab, for its grid (a table, 1.4.10's
+//   exception). Before, the help lines, notices, the Flip X And Y Axes label and Page Link's page rows kept their read
+//   width: at 390 Chart's intro ran 49 to 555 in a box 16 to 374, and at 320 Page Link's rows ended 14 px past it.
 import { BASE } from '../../lib/base.mjs';
 
 const KINDS = ['Calendar', 'Chart', 'Page Link', 'Tag Cloud', 'RSS', 'Instagram', 'Flickr', 'SoundCloud', 'Bandsintown'];
@@ -47,6 +52,36 @@ const WORDS = `(() => { const d = document.getElementById('block-dialog');
     return { name: s.getAttribute('aria-label'), label: lab ? [...lab.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join('').trim() : null, shown: row.querySelector('.dl-sel-text')?.textContent ?? null, value: s.selectedOptions[0]?.textContent ?? null }; });
   return JSON.stringify({ words, menus }); })()`;
 
+// The open dialog at its left edge: each line of words in its rows (Chart's grid aside; a menu's shown choice is the menu's)
+// and each control that takes the focus, against the box's inside; a line lying on another row; whether the box scrolls sideways.
+const NARROW = `(() => { const d = document.getElementById('block-dialog'); d.scrollLeft = 0;
+  const b = d.getBoundingClientRect(), L = b.left + d.clientLeft, R = L + d.clientWidth, x = (v) => Math.round(v - b.left);
+  const tag = (e) => e.tagName.toLowerCase() + [...e.classList].slice(0, 2).map((c) => '.' + c).join('');
+  const rows = [...d.querySelectorAll(':scope > .dl-row, :scope > .dl-say')].filter((r) => r.getClientRects().length);
+  const past = [], over = []; let lines = 0, controls = 0;
+  for (const r of rows) {
+    if (r.matches('.dl-grid')) continue;
+    const w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT);
+    for (let t = w.nextNode(); t; t = w.nextNode()) {
+      const e = t.parentElement;
+      if (!t.data.trim() || e.closest('.dl-sel-text, select, option') || !e.getClientRects().length) continue;
+      const g = document.createRange(); g.selectNodeContents(t);
+      for (const q of g.getClientRects()) {
+        if (q.width < 1) continue;
+        lines++;
+        const say = tag(e) + ' "' + t.data.trim().slice(0, 24) + '" [' + x(q.left) + '..' + x(q.right) + ']';
+        if (q.left < L - 0.5 || q.right > R + 0.5) past.push(say);
+        for (const o of rows) { if (o === r) continue; const p = o.getBoundingClientRect(); if (q.left < p.right - 1 && q.right > p.left + 1 && q.top < p.bottom - 1 && q.bottom > p.top + 1) { over.push(say + ' on ' + tag(o)); break; } }
+      }
+    }
+  }
+  for (const e of d.querySelectorAll('button, input, select, textarea, [tabindex]')) {
+    if (e.closest('.dl-grid, .dl-tabs') || e.tabIndex < 0 || !e.getClientRects().length) continue;
+    const q = (e.closest('.dl-select') || e).getBoundingClientRect(); controls++;
+    if (q.left < L - 0.5 || q.right > R + 0.5) past.push(tag(e) + ' ' + (e.getAttribute('aria-label') || e.textContent.trim().slice(0, 24)) + ' [' + x(q.left) + '..' + x(q.right) + ']');
+  }
+  return JSON.stringify({ box: [x(L), x(R)], lines, controls, past, over, side: d.scrollWidth > d.clientWidth + 1 }); })()`;
+
 export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, cleanStart, add, capture = () => {} }) => {
   const read = (js) => evalJs(S, js);
   const inWin = (b, v) => !!b && b[0] >= -0.5 && b[1] >= -0.5 && b[2] <= v[0] + 0.5 && b[3] <= v[1] + 0.5;
@@ -54,7 +89,8 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
   const esc = async () => { if (read(`!document.getElementById('block-dialog').hidden`)) { browser(S, 'press', 'Escape'); await pause(250); } };
   const fit = [], low = [], names = [], menus = [];
   let opened = 0, stops = 0, words = 0;
-  for (const [w, h] of SIZES) {
+  // A clean editor at w by h with a blank section for each kind, its block new in it: { kind: [section, block] }.
+  const start = async (w, h) => {
     viewport(S, w, h);
     cleanStart(S, BASE);
     read(`(() => { localStorage.clear(); sessionStorage.clear(); return 1; })()`);
@@ -63,18 +99,25 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
     await pause(600);
     if (read('!!document.querySelector(".draft-bar")')) browser(S, 'click', '.draft-bar button:last-of-type');
     await pause(200);
-    const ids = read(`(() => { const out = {}; for (const k of ${JSON.stringify(KINDS)}) { try { const sid = fe.addSection(); fe.addBlock(sid, k, true); const b = fe.model.sections.find((x) => x.id === sid)?.blocks.at(-1); out[k] = b ? [sid, b.id] : null; } catch (e) { out[k] = null; } } return JSON.stringify(out); })()`);
+    return read(`(() => { const out = {}; for (const k of ${JSON.stringify(KINDS)}) { try { const sid = fe.addSection(); fe.addBlock(sid, k, true); const b = fe.model.sections.find((x) => x.id === sid)?.blocks.at(-1); out[k] = b ? [sid, b.id] : null; } catch (e) { out[k] = null; } } return JSON.stringify(out); })()`);
+  };
+  // Selects the block and presses its toolbar's Edit; the open dialog's READ.
+  const open = async (id) => {
+    await esc();
+    read(`(() => { fe.select(${JSON.stringify(id[0])}, ${JSON.stringify(id[1])}); return 1; })()`); await pause(300);
+    read(`(() => { document.getElementById('site-frame').contentDocument.querySelector('[data-block-id="${id[1]}"]')?.scrollIntoView({ block: 'center' }); return 1; })()`); await pause(300);
+    try { browser(S, 'click', '#block-toolbar [data-tb="edit"]'); } catch { read(`(() => { document.querySelector('#block-toolbar [data-tb="edit"]')?.click(); return 1; })()`); }
+    await pause(500);
+    // At 390 the toolbar can still be moving after the canvas scrolled, so a press may miss it: Edit once more by script.
+    if (!read(READ).open) { read(`(() => { fe.select(${JSON.stringify(id[0])}, ${JSON.stringify(id[1])}); return 1; })()`); await pause(400); read(`(() => { document.querySelector('#block-toolbar [data-tb="edit"]')?.click(); return 1; })()`); await pause(500); }
+    return read(READ);
+  };
+  for (const [w, h] of SIZES) {
+    const ids = await start(w, h);
     for (const k of KINDS) {
       const id = ids[k];
       if (!id) { fit.push(`${k} ${w}x${h}: not added`); continue; }
-      await esc();
-      read(`(() => { fe.select(${JSON.stringify(id[0])}, ${JSON.stringify(id[1])}); return 1; })()`); await pause(300);
-      read(`(() => { document.getElementById('site-frame').contentDocument.querySelector('[data-block-id="${id[1]}"]')?.scrollIntoView({ block: 'center' }); return 1; })()`); await pause(300);
-      try { browser(S, 'click', '#block-toolbar [data-tb="edit"]'); } catch { read(`(() => { document.querySelector('#block-toolbar [data-tb="edit"]')?.click(); return 1; })()`); }
-      await pause(500);
-      // At 390 the toolbar can still be moving after the canvas scrolled, so a press may miss it: Edit once more by script.
-      if (!read(READ).open) { read(`(() => { fe.select(${JSON.stringify(id[0])}, ${JSON.stringify(id[1])}); return 1; })()`); await pause(400); read(`(() => { document.querySelector('#block-toolbar [data-tb="edit"]')?.click(); return 1; })()`); await pause(500); }
-      const O = read(READ);
+      const O = await open(id);
       if (!O.open || O.bid !== id[1]) { fit.push(`${k} ${w}x${h}: ${JSON.stringify(O)}`); continue; }
       opened++;
       if (!inWin(O.box, O.view) || !O.head || (O.takes && !O.focus)) fit.push(`${k} ${w}x${h} open: ${JSON.stringify(O)}`);
@@ -108,5 +151,29 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
     words >= 100 && !low.length, `${words} words; ${low.slice(0, 12).join(' | ')}`);
   add('scout16 the nine older block dialogs at 1440, every tab: each menu is named by the label row over it (Chart Type, Aspect Ratio), not by its choice ("Bar Chart", "1:1 Square"), and still shows and holds that choice as its value',
     menus.length >= 8 && ['Chart: Chart Type', 'Instagram: Aspect Ratio', 'Flickr: Aspect Ratio'].every((m) => menus.includes(m)) && !names.length, `${menus.length} menus: ${menus.join(', ')}; ${names.slice(0, 8).join(' | ')}`);
+  // Scout 17: the words wrap inside a narrow box.
+  const cut = [], side = [], sideOk = [];
+  let walked = 0, lines = 0, controls = 0;
+  for (const [w, h] of [[390, 844], [320, 640]]) {
+    const ids = await start(w, h);
+    for (const k of KINDS) {
+      const id = ids[k];
+      if (!id) { cut.push(`${k} ${w}: not added`); continue; }
+      const O = await open(id);
+      if (!O.open || O.bid !== id[1]) { cut.push(`${k} ${w}: not open`); continue; }
+      const tabs = read(`JSON.stringify([...document.querySelectorAll('#block-dialog [data-dl-tab]')].map((t) => t.dataset.dlTab))`);
+      for (const tab of tabs.length ? tabs : [null]) {
+        if (tab) { read(`(() => { document.querySelector('#block-dialog [data-dl-tab="${tab}"]').click(); return 1; })()`); await pause(300); }
+        const N = read(NARROW), at = `${k}${tab ? `/${tab}` : ''} ${w}`;
+        walked++; lines += N.lines; controls += N.controls;
+        if (N.past.length || N.over.length) cut.push(`${at} box ${N.box.join('..')}: ${[...N.past, ...N.over].slice(0, 3).join('; ')}`);
+        if (N.side) (k === 'Chart' && tab === 'Data' ? sideOk : side).push(at);
+        if (['Chart', 'Page Link', 'SoundCloud', 'Instagram'].includes(k) && (!tab || tab === tabs[0])) capture(`dialog-narrow-${k.replace(/\W+/g, '')}-${w}`);
+      }
+      await esc();
+    }
+  }
+  add('scout17 the nine older block dialogs at 390 by 844 and 320 by 640, every tab: the words wrap inside the box (WCAG 1.4.10): no line of words and no control (Page Link\'s page rows too) ends past its inside, no line lies on another row, and only Chart\'s Data tab, for its grid, scrolls the box sideways (before, help lines, notices, the Flip X And Y Axes label and Page Link\'s rows ran up to 251 px past it)',
+    walked === 26 && lines >= 150 && controls >= 40 && !cut.length && !side.length, `${walked} tabs, ${lines} lines, ${controls} controls; sideways: ${sideOk.join(', ') || 'none'}${side.length ? `; also sideways: ${side.join(', ')}` : ''}; ${cut.slice(0, 6).join(' | ').slice(0, 1800)}`);
   viewport(S, 1600, 1000);
 };
