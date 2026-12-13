@@ -10,7 +10,7 @@ let pass = 0, total = 0;
 const add = (what, ok, detail) => { total++; if (ok) pass++; console.log(`${what.padEnd(70)} ${ok ? 'ok' : `FAIL ${JSON.stringify(detail)}`}`); };
 
 const FILES = {
-  'package.json': JSON.stringify({ scripts: { 'neworder-check': 'node scripts/neworder-check.mjs', 'textpush-check': 'node scripts/neworder-check.mjs --text', 'row-check': 'node scripts/row-check.mjs', 'gate-c': 'node scripts/replay.mjs' } }),
+  'package.json': JSON.stringify({ scripts: { 'neworder-check': 'node scripts/neworder-check.mjs', 'textpush-check': 'node scripts/neworder-check.mjs --text', 'row-check': 'node scripts/row-check.mjs', 'code-font-check': 'node scripts/code-check.mjs --fonts', 'gate-c': 'node scripts/replay.mjs' } }),
   'scripts/replay.mjs': "import { tracesSha } from './lib/gate-c.mjs';",
   'scripts/check-gate-c.mjs': "import { tracesSha } from './lib/gate-c.mjs';",
   'scripts/row-check.mjs': "import { replay } from './lib/row-replay.mjs';\nimport { near } from './lib/near.mjs';",
@@ -99,7 +99,8 @@ add('PR editing a helper two checks share (lib/near.mjs): neither', same(jobs(['
 add('PR editing lib/text-replay.mjs (text-check and paste-check): neither', same(jobs(['scripts/lib/text-replay.mjs']), base), jobs(['scripts/lib/text-replay.mjs']));
 add('PR editing neworder-check.mjs: neworder-check --full and textpush-check (its --text)', same(jobs(['scripts/neworder-check.mjs']), [...base, 'neworder-check --full', 'textpush-check']), jobs(['scripts/neworder-check.mjs']));
 add('PR editing a script that is not a browser check: nothing more', same(jobs(['scripts/oracle-setup-check.mjs', 'scripts/check-ci-count.mjs', 'scripts/ci-count.mjs']), base), jobs(['scripts/oracle-setup-check.mjs']));
-add('PR editing code-check.mjs (macOS only): main only, named', same(jobs(['scripts/code-check.mjs']), base) && /main only: macOS only \(code-check --full\)/.test(why(['scripts/code-check.mjs'], 'code-check')), why(['scripts/code-check.mjs'], 'code-check'));
+add('PR editing code-check.mjs: code-check --full on Linux; code-font-check main only, named', same(jobs(['scripts/code-check.mjs']), [...base, 'code-check --full']) && /main only: macOS only \(code-font-check\)/.test(why(['scripts/code-check.mjs'], 'code-font-check')), [jobs(['scripts/code-check.mjs']), why(['scripts/code-check.mjs'], 'code-font-check')]);
+add('main: code-check --full and standin-check on Linux; their font rows in code-font-check and standin-font-check on macOS', same(mainPlan(['code-check', 'code-font-check', 'standin-check', 'standin-font-check']).include.map((j) => `${j.check}|${j.os}`), ['code-check|ubuntu-24.04', 'standin-check|ubuntu-24.04', 'code-font-check|macos-15', 'standin-font-check|macos-15']) && same(MAC_JOBS, ['marks-check (macos-15)', 'mid-check (macos-15)', 'text-check --full (macos-15)', 'code-font-check (macos-15)', 'standin-font-check (macos-15)']), [mainPlan(['code-check', 'code-font-check', 'standin-check', 'standin-font-check']).include, MAC_JOBS]);
 add('PR editing mid-check\'s helper: main only, named', same(jobs(['scripts/lib/x8-phone-pin.mjs']), base) && /main only/.test(why(['scripts/lib/x8-phone-pin.mjs'], 'mid-check')), why(['scripts/lib/x8-phone-pin.mjs'], 'mid-check'));
 add('PR editing marks-check.mjs: its Linux job; macOS on main', same(jobs(['scripts/marks-check.mjs']), [...base, 'marks-check']) && /macOS job stays on main/.test(why(['scripts/marks-check.mjs'], 'marks-check')), jobs(['scripts/marks-check.mjs']));
 add('PR editing text-check.mjs: its Linux sample', same(jobs(['scripts/text-check.mjs']), [...base, 'text-check']), jobs(['scripts/text-check.mjs']));

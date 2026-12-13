@@ -1,5 +1,7 @@
 // T12: five menu types whose content sets the rows and follows the width, against
 // parity/findings/STANDINS.json. Writes parity/standin-check.json. FLUID_SURFACE=cdp:<port> npm run standin-check.
+// `-- --fonts` (npm run standin-font-check) runs only Search Field's panel labels, the rows Linux reads in another font,
+// and writes parity/standin-font-check.json: the macOS job, which scores them in full. browser-checks runs the rest on Linux.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, drag, mouse, wheel, screenshot, browser, cdp } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
@@ -10,12 +12,31 @@ import { imageShapesOf } from '../app/src/image-shapes.js';
 import { emptyAudioRows } from './lib/scout9-visitors.mjs';
 import { audioFitRows } from './lib/scout9-audio-rows.mjs';
 const CASES = 266; // the rows standin-check runs: scripts/lib/cases-count.mjs
+const STANDIN_FONT_CASES = 0; // the rows --fonts runs (npm run standin-font-check): scripts/lib/cases-count.mjs
+const FONTS = process.argv.includes('--fonts');
+// Any other argument is refused before the browser is used.
+const stray = process.argv.slice(2).find((a) => a !== '--fonts');
+if (stray !== undefined) { console.error(`standin-check refused, nothing ran: unknown argument ${stray}; it takes only --fonts`); process.exit(2); }
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/STANDINS.json', import.meta.url)));
 let pass = 0, total = 0;
-const results = [];
+const results = [], known = [];
 const add = (what, ok, detail = '') => { total++; if (ok) pass++; results.push({ what, ok: !!ok }); console.log(`${what.padEnd(44)} ${ok ? 'match' : `DIFF ${detail}`}`); };
+// Linux only (browser-checks runs standin-check on ubuntu-24.04): FONT_LABELS rows place words that follow other words in
+// Helvetica Neue, which Linux lacks. Search Field's Content note ends "page. Learn more", the link inline after "page. ",
+// and the stand-in draws "page. " 1.6 px narrower (Learn more at 55.4 against 57, room 1.5). In such a row a label whose
+// height is right and whose x alone is off, by no more than FONT_ROOM, is a named known miss: printed every run, never a
+// pass, not a failed run. Any other miss in the row fails on Linux too. On a Mac (npm run standin-font-check, --fonts)
+// they're scored in full, as before.
+const LINUX = process.platform === 'linux';
+const FONT_ROOM = 8;
+const FONT_LABELS = ['Search Field panel, Content: every label at its read place'];
+const fontRow = (what, rest, width, inRoom, detail = '') => {
+  if (!(LINUX && rest && !width && inRoom)) return add(what, rest && width, detail);
+  total++; known.push(what); results.push({ what, ok: false, known: 'Linux font' }); console.log(`${what.padEnd(44)} KNOWN MISS (Linux: no Helvetica Neue, x only) ${detail}`);
+};
+const save = (file, check) => writeFileSync(new URL(`../parity/${file}`, import.meta.url), `${JSON.stringify({ check, pass, total, results, ...(known.length && { known }) }, null, 1)}\n`);
 
 ensureVisible(S);
 viewport(S, 1600, 1400);
@@ -23,6 +44,12 @@ goto(S, `${BASE}/index.html`); await pause(1000);
 evalJs(S, `(() => { localStorage.clear(); return 'true'; })()`);
 goto(S, `${BASE}/index.html`); await pause(1800);
 const sid = evalJs(S, `(() => JSON.stringify(fe.model.sections[1].id))()`);
+if (FONTS) {
+  await panelLabels(panelKit(), ['Search Field']);
+  save('standin-font-check.json', 'content that follows the width, font rows');
+  console.log(`Stand-ins, font rows: ${pass} of ${total} checks match`);
+  process.exit(total && pass === total ? 0 : 1);
+}
 // One block of a type at a span and row count, as if the menu had made it.
 const place = (type, span, rows) => evalJs(S, `(async () => { const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'one', type: 'shape', fill: '#d9d4ca', radius: '0', label: ${JSON.stringify(type)}, standin: ${JSON.stringify(type.toLowerCase())}, layout: { desktop: { area: [1, 2, ${1 + rows}, ${2 + span}], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, ${1 + rows}, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(next); await new Promise((res) => setTimeout(res, 350)); document.getElementById('site-frame').contentDocument.querySelectorAll('.page-section')[1].scrollIntoView(); await new Promise((res) => setTimeout(res, 150)); return 'true'; })()`);
 const area = () => evalJs(S, `(() => JSON.stringify(fe.model.sections[1].blocks[0].layout.desktop.area))()`);
@@ -374,10 +401,9 @@ viewport(S, 1600, 1400);
   add('Newsletter: an empty line in Description is one line tall, rows as read', sameBoxes(el, readBoxes(ND.emptyLine.read.tree)) && el.rows === ND.emptyLine.read.rows, JSON.stringify(el));
   add('Newsletter, phone: the names stack, the button below, the disclaimer at 14.92px, as read', near(ph.boxes.flat(), [PH.fieldset, PH.first, PH.last, PH.email, PH.button, PH.disclaimer].flat(), 0.6) && ph.font === '14.92px', JSON.stringify(ph));
 }
-// The plain stand-ins' panels (standin-panels.js) against CAP-T12PANELS-A.json to -C.json: every label of each tab at
-// the read's place, from the tab row (the read's panel box sits 2px lower); then each in-scope row by a real press
-// keeps its value, is one undo step, and leaves the tile's rows alone (CAP-T12PRESS-D.json: none changed the rows).
-{
+// The plain stand-ins' panels: what the panel rows below press and read with. A function, so --fonts can run the label rows
+// before the rest of the check has run (and with it, the rows above).
+function panelKit() {
   const PANELS = Object.assign({}, ...['A', 'B', 'C'].map((l) => JSON.parse(readFileSync(new URL(`../parity/findings/CAP-T12PANELS-${l}.json`, import.meta.url))).blocks));
   const qs = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const p = document.getElementById('block-panel'); ${body} })()`);
   const at = (sel) => qs(`const e = p.querySelector(${JSON.stringify(sel)}) || document.querySelector(${JSON.stringify(sel)}); e.scrollIntoView({ block: 'center' }); await sleep(50); const r = e.getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]);`);
@@ -385,7 +411,12 @@ viewport(S, 1600, 1400);
   const key = async (k, w = 120) => { browser(S, 'press', k); await pause(w); };
   const state = () => qs(`const b = fe.model.sections[1].blocks[0]; return JSON.stringify({ sp: b.sp || {}, area: b.layout.desktop.area });`);
   const labels = () => qs(`p.querySelector('.sp-body').scrollTop = 0; await sleep(50); const P0 = p.getBoundingClientRect(); return JSON.stringify([...p.querySelectorAll('*')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()); }).map((e) => { const r = e.getBoundingClientRect(); return [(e.tagName === 'TEXTAREA' ? e.value : e.innerText).replace(/\\s+/g, ' ').trim(), r.left - P0.left, r.top - P0.top + r.height / 2]; }));`); // a text box by its value
-  for (const [name, span, rows] of [['Zola', 8, 16], ['Search Field', 8, 8], ['Donation', 6, 15], ['Audio', 6, 3], ['Pricing Plan', 8, 11], ['Product', 6, 10], ['Menu', 12, 28], ['Summary', 18, 11], ['Archive', 8, 21], ['OpenTable', 8, 8], ['Scheduling', 8, 17], ['Tock', 18, 2]]) {
+  return { PANELS, qs, at, press, key, state, labels };
+}
+// Every label of each tab at the read's place, for every panel, or those named in only (--fonts: Search Field alone).
+async function panelLabels({ PANELS, qs, press, labels }, only) {
+  const all = [['Zola', 8, 16], ['Search Field', 8, 8], ['Donation', 6, 15], ['Audio', 6, 3], ['Pricing Plan', 8, 11], ['Product', 6, 10], ['Menu', 12, 28], ['Summary', 18, 11], ['Archive', 8, 21], ['OpenTable', 8, 8], ['Scheduling', 8, 17], ['Tock', 18, 2]];
+  for (const [name, span, rows] of all.filter(([n]) => !only || only.includes(n))) {
     const R0 = PANELS[name];
     qs(`const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'one', type: 'shape', fill: '#d9d4ca', radius: '0', label: ${JSON.stringify(name)}, layout: { desktop: { area: [1, 2, ${1 + rows}, ${2 + span}], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, ${1 + rows}, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(next); await sleep(350); fe.select(${JSON.stringify(sid)}, 'one'); await sleep(200); document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(300); return 'true';`);
     const first = qs(`return JSON.stringify([...p.querySelectorAll('[data-btab]')].map((t) => [t.textContent, t.classList.contains('is-on')]));`);
@@ -399,10 +430,21 @@ viewport(S, 1600, 1400);
       const ours = labels(), want = R0.panel[tab][0].text.map((t) => { const m = t.match(/^([\s\S]*) @(-?[\d.]+),(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)/); return [m[1].replace(/\s+/g, ' ').trim(), +m[2], +m[3] + +m[5] / 2, +m[4], +m[5]]; })
         .filter(([t, , , w, h]) => w > 1 && h > 0 && !R0.tabs.includes(t) && (name !== 'Donation' || tab !== 'Design' || t.startsWith('Form style'))); // a 1px or 0-high label is hidden
       const same = (o, t) => o.toLowerCase() === t.toLowerCase() || (t.length > 60 && o.startsWith(t));
-      const miss = want.filter(([t, x, y]) => !ours.some(([o, ox, oy]) => same(o, t) && (x > 60 || Math.abs(ox - x) <= 1.5) && Math.abs(oy - y) <= 1.5)).map(([t, x, y]) => `${t.slice(0, 24)}@${x},${y} ours ${JSON.stringify(ours.filter(([o]) => same(o, t)).map(([, ox, oy]) => [+ox.toFixed(1), +oy.toFixed(1)]))}`);
-      add(`${name} panel, ${tab}: every label at its read place`, !miss.length, miss.join(' | '));
+      const placed = ([t, x, y], room) => ours.some(([o, ox, oy]) => same(o, t) && (x > 60 || Math.abs(ox - x) <= room) && Math.abs(oy - y) <= 1.5);
+      const missed = want.filter((w) => !placed(w, 1.5)), miss = missed.map(([t, x, y]) => `${t.slice(0, 24)}@${x},${y} ours ${JSON.stringify(ours.filter(([o]) => same(o, t)).map(([, ox, oy]) => [+ox.toFixed(1), +oy.toFixed(1)]))}`);
+      const what = `${name} panel, ${tab}: every label at its read place`;
+      // A font row: every miss is a label at its height whose x alone is off (fontRow).
+      if (FONT_LABELS.includes(what)) fontRow(what, missed.every(([t, , y]) => ours.some(([o, , oy]) => same(o, t) && Math.abs(oy - y) <= 1.5)), !missed.length, missed.every((w) => placed(w, FONT_ROOM)), miss.join(' | '));
+      else add(what, !miss.length, miss.join(' | '));
     }
   }
+}
+// The plain stand-ins' panels (standin-panels.js) against CAP-T12PANELS-A.json to -C.json: every label of each tab at
+// the read's place, from the tab row (the read's panel box sits 2px lower); then each in-scope row by a real press
+// keeps its value, is one undo step, and leaves the tile's rows alone (CAP-T12PRESS-D.json: none changed the rows).
+{
+  const { PANELS, qs, at, press, key, state, labels } = panelKit();
+  await panelLabels({ PANELS, qs, press, labels });
   // Presses, on the last block placed and then the others.
   const placeAndEdit = (name, span, rows) => qs(`const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.blocks = [{ id: 'one', type: 'shape', fill: '#d9d4ca', radius: '0', label: ${JSON.stringify(name)}, layout: { desktop: { area: [1, 2, ${1 + rows}, ${2 + span}], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, ${1 + rows}, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(next); await sleep(350); fe.select(${JSON.stringify(sid)}, 'one'); await sleep(200); document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(300); return 'true';`);
   const undoOnce = async () => { await press('#undo', 300); };
@@ -613,7 +655,8 @@ viewport(S, 1600, 1400);
   evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'map1', type: 'map', mapControls: true, mapZoom: 12, layout: { desktop: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
   goto(S, `${BASE}/page.html?saved`); await pause(1500);
   const mp = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const pm = document.querySelector('#block-map1 .page-map'), g = pm.querySelector('.fe-map > g'), R = pm.getBoundingClientRect(), c = [R.left + R.width / 2, R.top + R.height / 2], view = () => { const m = g.getScreenCTM(), i = m.inverse(), pin = pm.querySelector('.fe-map-pin').getBoundingClientRect(); return { a: m.a, e: m.e, f: m.f, at: [i.a * c[0] + i.c * c[1] + i.e, i.b * c[0] + i.d * c[1] + i.f], place: [m.a * 200 + m.e, m.d * 200 + m.f], pin: [pin.left + 12, pin.top + 32] }; }; ${body} })()`);
-  const c0 = mp(`pm.scrollIntoView({ block: 'center' }); await sleep(200); const r = pm.getBoundingClientRect(); return JSON.stringify({ c: [r.left + r.width / 2, r.top + r.height / 2], tab: pm.tabIndex });`);
+  // Instant: the published page scrolls smoothly (site.css), and a scroll still going moves the map under the drag.
+  const c0 = mp(`pm.scrollIntoView({ block: 'center', behavior: 'instant' }); await sleep(200); const r = pm.getBoundingClientRect(); return JSON.stringify({ c: [r.left + r.width / 2, r.top + r.height / 2], tab: pm.tabIndex });`);
   const v0 = mp(`return JSON.stringify(view());`);
   drag(S, c0.c, [c0.c[0] - 60, c0.c[1]], { steps: 12, holdMs: 60 }); await pause(200);
   const v1 = mp(`return JSON.stringify(view());`);
@@ -1426,6 +1469,6 @@ const asVisitor = (js) => JSON.parse(cdp(S, { op: 'eval', gesture: true, js }));
 await emptyAudioRows({ S, add });
 // A published 6-column Audio fits its block at 1440, 390 and 320 (scout 9, slice 3; scripts/lib/scout9-audio-rows.mjs).
 await audioFitRows({ S, evalJs, goto, viewport, pause, add, BASE });
-writeFileSync(new URL('../parity/standin-check.json', import.meta.url), `${JSON.stringify({ check: 'content that follows the width', pass, total, results }, null, 1)}\n`);
-console.log(`Stand-ins: ${pass} of ${total} checks match`);
-process.exit(total && pass === total ? 0 : 1);
+save('standin-check.json', 'content that follows the width');
+console.log(`Stand-ins: ${pass} of ${total} checks match${known.length ? `, ${known.length} named known miss (Linux font)` : ''}`);
+process.exit(total && pass + known.length === total ? 0 : 1);
