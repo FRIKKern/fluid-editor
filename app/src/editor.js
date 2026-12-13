@@ -3016,7 +3016,14 @@ let fxOpen = []; // its settings groups that are open: they all start closed
 const blockPanel = $('block-panel');
 holdPanelPaging(blockPanel);
 const dialogEl = $('block-dialog');
-dialogEl.addEventListener('scroll', () => dialogEl.style.setProperty('--dl-scroll', `${dialogEl.scrollTop}px`)); bindChartGridPaste(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)).data : null), (data) => setDialogValue('chartData', data)); // spreadsheet cells pasted into a Chart cell
+dialogEl.addEventListener('scroll', () => { dialogEl.style.setProperty('--dl-scroll', `${dialogEl.scrollTop}px`); dialogEl.style.setProperty('--dl-scroll-x', `${dialogEl.scrollLeft}px`); }); bindChartGridPaste(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)).data : null), (data) => setDialogValue('chartData', data)); // spreadsheet cells pasted into a Chart cell
+// A control the focus reaches half under the title and tabs or past the box's foot scrolls into view (scout 16, ours): Tab
+// left a Chart cell half under the foot of a 720 by 450 window's box. The scroll-padding keeps it clear of the band.
+dialogEl.addEventListener('focusin', (e) => {
+  const t = e.target, r = t.getBoundingClientRect(), b = dialogEl.getBoundingClientRect(), pad = parseFloat(getComputedStyle(dialogEl).scrollPaddingTop) || 0;
+  if (t.matches('.dl-tab') || t === dialogEl) return;
+  if (r.top < b.top + pad || r.bottom > b.top + dialogEl.clientHeight || r.left < b.left || r.right > b.left + dialogEl.clientWidth) t.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+});
 bindChartGridRemove(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)).data.map((row) => [...row]) : null), (data) => setDialogValue('chartData', data)); // a Chart row's or series' Remove
 bindChartGridSort(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)).data : null), (data) => setDialogValue('chartData', data)); // a Chart header's Sort
 bindChartTranspose(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)).data : null), (data) => setDialogValue('chartData', data)); // Chart Data's Swap Rows and Series
@@ -3136,20 +3143,35 @@ const DIALOG_FIRST = '.dl-row select:not([disabled]), .dl-row input[type="text"]
 function renderDialog(b) {
   const d = dialogOf(b), key = JSON.stringify([b, dlgTab]), opening = dialogEl.hidden;
   if (dialogEl.dataset.key !== key) {
-    const top = dialogEl.scrollTop, left = dialogEl.querySelector('.dl-grid')?.scrollLeft ?? 0, had = dialogEl.contains(document.activeElement) ? document.activeElement.dataset.dl : null;
+    const top = dialogEl.scrollTop, side = dialogEl.scrollLeft, left = dialogEl.querySelector('.dl-grid')?.scrollLeft ?? 0, had = dialogEl.contains(document.activeElement) ? document.activeElement.dataset.dl : null;
     dialogEl.innerHTML = dialogHtml(b, dlgTab, b.label === 'Page Link' ? dialogPages() : []);
-    if (dialogEl.dataset.bid === b.id) { dialogEl.scrollTop = top; const g = dialogEl.querySelector('.dl-grid'); if (g) g.scrollLeft = left; }
+    if (dialogEl.dataset.bid === b.id) { dialogEl.scrollTop = top; dialogEl.scrollLeft = side; const g = dialogEl.querySelector('.dl-grid'); if (g) g.scrollLeft = left; }
     dialogEl.dataset.key = key;
     dialogEl.dataset.bid = b.id;
     if (had) dialogEl.querySelector(`[data-dl="${had}"]`)?.focus({ preventScroll: true });
   }
-  const el = blockEl(b.id), f = frame.getBoundingClientRect(), st = stage.getBoundingClientRect();
-  dialogEl.style.width = `${d.w}px`;
-  dialogEl.style.height = `${d.h}px`;
-  dialogEl.style.left = `${f.left - st.left + el.getBoundingClientRect().right + d.dx}px`;
-  dialogEl.style.top = `${f.top - st.top + d.top}px`;
+  placeDialog(b);
   dialogEl.hidden = false;
   if (opening) dialogEl.querySelector(DIALOG_FIRST)?.focus({ preventScroll: true });
+}
+// The box is held inside the part of the stage the window shows (scout 16, ours, not read): 16 px in at the sides and under
+// the canvas's top (the Mobile View note sits over the stage above it), 8 at the foot, so Chart at 1440 by 900 keeps its read place (235 to 892). Past that it moves in, then shrinks, and
+// scrolls inside itself; narrower than its rows (Chart, SoundCloud, Bandsintown, Instagram and Flickr at 390) it also
+// scrolls sideways, the title and tabs held in place. Before, at 390 only 27 to 31 px of it showed at the right edge, and
+// at 720 by 450 (1440 at 200 %) Chart ran to 1113 by 966.
+function placeDialog(b) {
+  const d = dialogOf(b), el = blockEl(b.id);
+  if (!d || !el) return;
+  const f = frame.getBoundingClientRect(), st = stage.getBoundingClientRect();
+  const lo = Math.max(st.left, 0) + 16, hi = Math.min(st.right, innerWidth) - 16, up = Math.max(st.top, f.top, 0) + 16, foot = Math.min(st.bottom, innerHeight) - 8;
+  const w = Math.max(0, Math.min(d.w, hi - lo)), h = Math.max(0, Math.min(d.h, foot - up));
+  const x = Math.max(lo, Math.min(f.left + el.getBoundingClientRect().right + d.dx, hi - w)), y = Math.max(up, Math.min(f.top + d.top, foot - h));
+  dialogEl.style.width = `${w}px`;
+  dialogEl.style.height = `${h}px`;
+  dialogEl.style.left = `${x - st.left}px`;
+  dialogEl.style.top = `${y - st.top}px`;
+  dialogEl.classList.toggle('is-narrow', w < d.w);
+  dialogEl.style.setProperty('--dl-fit', `${Math.max(0, w - 66)}px`);
 }
 // A row's change is one undo step. A gallery row that changes the content's height refits the rows to it, as Flickr
 // read four times (CAP-ROWSFLICKR.json) and Instagram 13 times (CAP-T12INSTAASPECT-*.json).
@@ -12535,7 +12557,7 @@ function boot() {
   // Watch the canvas page itself: it reflows after the canvas element changes width. Not View Layouts: a pick reflows the
   // page too, and pickMovesLayouts has placed the panel for it already; the window's resize below places it.
   new frame.contentWindow.ResizeObserver(() => { placeToolbar(); placeChrome(); placeBlockPanel(); placePhoneLines(); placeThemeChips(); findBar.refresh(); pageMap?.draw(); followTextBar(); }).observe(frame.contentDocument.body);
-  window.addEventListener('resize', () => { placeToolbar(); placeChrome(); placeLayouts(); placeBlockPanel(); placeBarPopovers(); findBar.refresh(); followTextBar(); });
+  window.addEventListener('resize', () => { placeToolbar(); placeChrome(); placeLayouts(); placeBlockPanel(); placeBarPopovers(); findBar.refresh(); followTextBar(); if (!dialogEl.hidden && sel) placeDialog(B(sel.sid, sel.bid)); });
   frame.contentDocument.addEventListener('pointermove', onHover);
   frame.contentDocument.addEventListener('pointerover', onHoverSection);
   frame.contentDocument.documentElement.addEventListener('pointerleave', () => setHover(null));

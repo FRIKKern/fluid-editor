@@ -299,7 +299,8 @@ function rowHtml(r, cw, b, pages) {
     case 'heading': return `<div class="${cls}" ${at(r.y, 22)}>${esc(r.text)}</div>`;
     case 'select': {
       const cur = r.options.includes(v) ? v : r.options[0]; // a stored choice this list lacks (a Pie's Values Last) reads as its first
-      return `<div class="${cls}" ${at(r.y, 44)}><span class="dl-sel-text">${esc(cur)}</span>${CHEVRON}<select aria-label="${esc(cur)}"${data}${dis}>${r.options.map((o) => `<option${o === cur ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`;
+      // Named by its label row (Chart Type, Aspect Ratio), not by its choice, which it still reads as its value (scout 16, ours).
+      return `<div class="${cls}" ${at(r.y, 44)}><span class="dl-sel-text">${esc(cur)}</span>${CHEVRON}<select aria-label="${esc(r.name || cur)}"${data}${dis}>${r.options.map((o) => `<option${o === cur ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`;
     }
     // Closed it looks as a select does; a press, ArrowDown or ArrowUp opens paletteListHtml under it (bindChartPaletteList).
     case 'palette': return `<div class="dl-row dl-select dl-palette" ${at(r.y, 44)}><span class="dl-sel-text">${esc(v)}</span>${CHEVRON}<button type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="dl-pal-list" aria-label="Color Palette: ${esc(v)}" data-dl-pal="${esc(v)}"></button></div>`;
@@ -379,7 +380,8 @@ export function dialogHtml(b, tab, pages = []) {
   // titles' rows on any chart but a Pie; Show Values' Values rows only with it on.
   const rows = (d.tabs ? d.rows[tab] : d.rows).flatMap((r) => (r.k === 'axisrange' ? axisRangeRows(chartOf(b), goalOf(b)) : r.k === 'units' ? unitRows(chartOf(b), dialogValue(b, 'chartDonut')) : r.k === 'goal' ? goalRows(chartOf(b), dialogValue(b, 'chartDonut')) : [r])).filter((r) => (!r.pie || dialogValue(b, 'chartType') === 'Pie Chart') && (!r.donut || dialogValue(b, 'chartDonut')) && (!r.line || dialogValue(b, 'chartType') === 'Line Chart') && (!r.axes || dialogValue(b, 'chartType') !== 'Pie Chart') && (!r.values || dialogValue(b, 'chartValues')));
   // Show Values' Values rows (452 to 518) push the Design rows under them down 88 while they show.
-  const moved = rows.some((r) => r.values) ? rows.map((r) => (!r.values && r.y >= 452 ? { ...r, y: r.y + 88 } : r)) : rows;
+  const moved = (rows.some((r) => r.values) ? rows.map((r) => (!r.values && r.y >= 452 ? { ...r, y: r.y + 88 } : r)) : rows)
+    .map((r, i, all) => (r.k === 'select' && !r.name && all[i - 1]?.k === 'label' ? { ...r, name: all[i - 1].text } : r)); // a menu takes the name of the label row over it
   const tabs = d.tabs ? `<div class="dl-tabs" role="tablist">${d.tabs.map((t) => `<button type="button" role="tab" class="dl-tab${t === tab ? ' is-on' : ''}" aria-selected="${t === tab}" data-dl-tab="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : '<div class="dl-rule"></div>';
   // Under Chart's grid the panel runs on 79 more than the 34 every dialog ends with: the row + then scrolls it 42 to its end (CAP-T12CHARTCELLS2.json),
   // and before it the panel stops 2 short of scrolling. Nothing shows there; the 79 is inferred from the scroll.
