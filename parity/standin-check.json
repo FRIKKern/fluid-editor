@@ -1,7 +1,7 @@
 {
  "check": "content that follows the width",
- "pass": 264,
- "total": 266,
+ "pass": 265,
+ "total": 267,
  "results": [
   {
    "what": "Quote at span 6: the block",
@@ -1065,6 +1065,10 @@
   },
   {
    "what": "Audio, published, 6 columns at 320: the player fits its block, the title whole, no sideways scroll, with text spacing too",
+   "ok": true
+  },
+  {
+   "what": "Menu on a phone at 390 and 320: no item past the foot, no name broken inside a word",
    "ok": true
   }
  ]
