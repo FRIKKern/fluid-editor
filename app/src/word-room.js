@@ -1,21 +1,25 @@
-// A published phone layout (below 768 px) whose blocks share a row: a later block may start inside an earlier one's rows,
-// as About's 'Co-founder, Chief Strategy Officer' starts on row 24 inside 'Chase Nevins-Agaro''s rows 23 to 24. Phone
-// rows are minmax(24px, auto), so when the earlier block's words wrap (About at 320: the name takes two lines) its rows
-// grow, but the later block still starts on its stored row and its words lie on the earlier block's. The oracle's
-// published grid does the same: its CSS is the one render.js writes, and its editor only gives a block more rows at the
-// phone width it was edited at (parity/findings/NORMALPHONE.json, CAP-X6PHONEROWS.json). Ours, not read on the oracle:
-// such a later block gets a top margin as tall as the overlap, so its rows grow and the blocks under it move down.
+// A published page whose blocks share a row: a later block may start inside an earlier one's rows, as About's
+// 'Co-founder, Chief Strategy Officer' starts on row 24 inside 'Chase Nevins-Agaro''s rows 23 to 24 on a phone, and the
+// demo's 'The grid has 26 tracks.' starts inside the rows of its heading '24 columns and two gutter tracks' on a
+// computer. Rows are minmax(<row height>, auto), so when the earlier block's words wrap its rows grow, but the later block
+// still starts on its stored row and its words lie on the earlier block's: About at 320 (18 px), the demo's headings at
+// 768 to 1280 (28 to 61 px), About's names at 768 to 900 (1 to 3 px), and both pages at every width with a reader's
+// 200 % text (up to 64 px). The oracle's published grid does the same: its CSS is the one render.js writes, its editor
+// only gives a block more rows at the phone width it was edited at (parity/findings/NORMALPHONE.json,
+// CAP-X6PHONEROWS.json), and Gate B kept our boxes within 1 px of it at 768 and 1280.
+// Ours, a deliberate difference from the oracle (docs/decisions/0010-words-never-on-words.md): such a later block gets
+// a top margin as tall as the overlap, so its rows grow and the blocks under it move down. Gate B counts the blocks this
+// moves at 768 and 1280 as ours (parity/gate-b-ours.json), not as fails.
 // Only words count: a block whose words don't reach the next block's words keeps its stored place, so a layout as it
 // was edited (text over an image, a block laid over another on purpose) is not changed; the demo, About, Contact and
-// Services draw as before at 375 and up. Each pass first takes every margin back off. The editor's canvas and Preview
-// (frame #site-frame) keep the stored layout. page-a11y.js appends PHONE_ROOM_SCRIPT after the heading links, so a pass
-// runs after theirs and sees where each '#' went (at 200 % text one drops under its heading's words, adding a line).
-// The function imports nothing.
-export function bindPhoneRoom(doc) {
+// Services draw as before at 375, 390, 1440 and 1600. Each pass first takes every margin back off. The editor's canvas
+// and Preview (frame #site-frame) keep the stored layout. page-a11y.js appends WORD_ROOM_SCRIPT after the heading links,
+// so a pass runs after theirs and sees where each '#' went (at 200 % text one drops under its heading's words, adding a
+// line). The function imports nothing.
+export function bindWordRoom(doc) {
   const win = doc.defaultView;
-  if (win.__phoneRoom || win.frameElement?.id === 'site-frame') return;
-  win.__phoneRoom = true;
-  const phone = win.matchMedia('(max-width: 767px)');
+  if (win.__wordRoom || win.frameElement?.id === 'site-frame') return;
+  win.__wordRoom = true;
   // The boxes of a block's words: each line of each shown text node, and each heading '#'.
   const words = (blk) => {
     const out = [], walk = doc.createTreeWalker(blk, win.NodeFilter.SHOW_TEXT);
@@ -33,7 +37,6 @@ export function bindPhoneRoom(doc) {
   const hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
   const run = () => {
     for (const b of doc.querySelectorAll('.fe-room')) { b.classList.remove('fe-room'); b.style.marginTop = ''; }
-    if (!phone.matches) return;
     for (const grid of new Set([...doc.querySelectorAll('.fe-block')].map((b) => b.parentElement))) {
       if (!grid) continue;
       const blocks = [...grid.children].filter((b) => b.classList.contains('fe-block') && b.getClientRects().length).map((b) => {
@@ -70,6 +73,8 @@ export function bindPhoneRoom(doc) {
   // A redraw (page.html draws a newer Save in place) or a style added later (a reader's text spacing) moves the words.
   new win.MutationObserver(later).observe(doc.body, { childList: true, subtree: true });
   new win.MutationObserver(later).observe(doc.head, { childList: true, subtree: true, characterData: true });
+  // A reader's text size set on the root (as the checks set 200 %) changes no window size.
+  new win.MutationObserver(later).observe(doc.documentElement, { attributes: true, attributeFilter: ['style', 'class'] });
 }
 
-export const PHONE_ROOM_SCRIPT = `(${bindPhoneRoom})(document);`;
+export const WORD_ROOM_SCRIPT = `(${bindWordRoom})(document);`;
