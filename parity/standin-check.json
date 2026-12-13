@@ -1,6 +1,6 @@
 {
  "check": "content that follows the width",
- "pass": 264,
+ "pass": 263,
  "total": 266,
  "results": [
   {
@@ -641,7 +641,8 @@
   },
   {
    "what": "Search Field panel, Content: every label at its read place",
-   "ok": true
+   "ok": false,
+   "known": "Linux font"
   },
   {
    "what": "Search Field panel, Design: every label at its read place",
@@ -1067,5 +1068,8 @@
    "what": "Audio, published, 6 columns at 320: the player fits its block, the title whole, no sideways scroll, with text spacing too",
    "ok": true
   }
+ ],
+ "known": [
+  "Search Field panel, Content: every label at its read place"
  ]
 }
