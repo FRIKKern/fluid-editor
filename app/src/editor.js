@@ -124,7 +124,7 @@ import { bindFocusHover } from './focus-hover.js';
 import { hitKeys } from './addsec-search.js';
 import { bindLayersWalk } from './layers-walk.js';
 import { convert, convertTargets, convertMenuHtml } from './convert-block.js';
-import { addBlockMenuHtml, addTileNames, layersPanelHtml, contextMenuHtml, arrangeMenuHtml, copyPropsMenuHtml, pastePropsMenuHtml, buttonStyleMenuHtml, keepLayersFocus, NO_PROPERTIES } from './menus.js';
+import { addBlockMenuHtml, updateAddBlockSearch, addTileNames, layersPanelHtml, contextMenuHtml, arrangeMenuHtml, copyPropsMenuHtml, pastePropsMenuHtml, buttonStyleMenuHtml, keepLayersFocus, NO_PROPERTIES } from './menus.js';
 import { textBarHtml, textBarPosition } from './text-bar.js';
 import './text-bar-fit.js'; // a text bar wider than its stage keeps one row and a More button (ours)
 import { toggleStates, syncToggles } from './text-toggles.js';
@@ -8274,7 +8274,7 @@ function updateUi() {
   removedNote.check();
   // Layers and Add Block close when their section is removed or undone away, else a pick acts on a gone section.
   if (!layersPanel.hidden) { if (S(layersPanel.dataset.sid)) renderLayersPanel(); else layersPanel.hidden = true; }
-  if (!addMenu.hidden && !S(addMenu.dataset.sid)) addMenu.hidden = true;
+  if (!addMenu.hidden && !S(addMenu.dataset.sid)) closeAddMenu();
   const typing = !!editing && (!editing.atMark || editing.marks.length > 1); $('undo').disabled = !undoStack.length && !typing;
   nameSteps($('undo'), $('redo'), undoStack, redoStack, typing && `Edited text in ${editing.bid}`); // step-labels.js
   // Words typed but not yet in the model count too: else Save stays off while typing on a saved page.
@@ -9684,7 +9684,7 @@ function openEditSection(sid, { restore = false } = {}) {
     if (q && q.top > 0) win.scrollTo({ top: win.scrollY + q.top, behavior: 'instant' });
   }
   editSectionOpened.add(sid);
-  editSid = sid; segShown = null; panelFlat = s.flat ? sid : null; heightShown = heightNaN.has(sid) && heightNaN.get(sid) === s.customHeight ? [sid, '', ''] : null; panelPlace = null; sectionTab = 'Design'; customGap = false; secView = null; secMore = {}; filterOpen = tipOpen = false; addMenu.hidden = true; renderSectionPanel(); placeChrome(reopenFrame); sectionPanel.focus({ preventScroll: true });
+  editSid = sid; segShown = null; panelFlat = s.flat ? sid : null; heightShown = heightNaN.has(sid) && heightNaN.get(sid) === s.customHeight ? [sid, '', ''] : null; panelPlace = null; sectionTab = 'Design'; customGap = false; secView = null; secMore = {}; filterOpen = tipOpen = false; closeAddMenu(); renderSectionPanel(); placeChrome(reopenFrame); sectionPanel.focus({ preventScroll: true });
 }
 const newId = () => Math.random().toString(16).slice(2, 14).padEnd(12, '0') + Date.now().toString(16).slice(-12);
 chrome.addEventListener('mousedown', (e) => e.preventDefault());
@@ -9923,11 +9923,17 @@ bindSectionDrag({
 const pickTile = (type) => addPicked(type, addMenu.dataset.sid, addMenu.dataset.cell?.split(',').map(Number), addMenu.dataset.box?.split(',').map(Number));
 addBlockMenuKeys(addMenu, { named: (q) => addTileNames(ADD_TYPES).find((n) => n.toLowerCase() === q), add: pickTile });
 // The menu with this view's Phone only or Desktop only switch under Search (phone-only.js).
-function addMenuHtml(q = '') { return addBlockMenuHtml(ADD_TYPES, q, recentBlocks.list(), addOnly.html(bp), favBlocks(localStorage)); }
+function addMenuHtml() { return addBlockMenuHtml(ADD_TYPES, '', recentBlocks.list(), addOnly.html(bp), favBlocks(localStorage)); }
+function updateAddMenu() { updateAddBlockSearch(addMenu, ADD_TYPES, recentBlocks.list(), favBlocks(localStorage)); }
+function closeAddMenu() {
+  if (addMenu.hidden) return;
+  addMenu.hidden = true;
+  addMenu.querySelector('[role="status"]')?.replaceChildren();
+}
 // A tile's star, or F on it, stars its type (block-favs.js): the menu drawn again with the same Search, that type's tile in
 // its own group focused.
 bindFavStars(addMenu, localStorage, (name) => {
-  addMenu.innerHTML = addMenuHtml(addMenu.querySelector('[data-am="search"]')?.value || '');
+  updateAddMenu();
   [...addMenu.querySelectorAll('button[data-add]')].filter((b) => b.dataset.add === name).pop()?.focus({ preventScroll: true });
 });
 addMenu.addEventListener('click', (e) => {
@@ -9935,8 +9941,10 @@ addMenu.addEventListener('click', (e) => {
   if (only) { e.preventDefault(); only.setAttribute('aria-checked', String(addOnly.toggle(bp))); return; }
   if (e.target.closest('[data-am="clear"]')) {
     e.preventDefault();
-    addMenu.innerHTML = addMenuHtml();
-    addMenu.querySelector('input').focus();
+    const input = addMenu.querySelector('input');
+    input.value = '';
+    updateAddMenu();
+    input.focus();
     return;
   }
   const b = e.target.closest('button[data-add]');
@@ -9957,7 +9965,7 @@ function addPicked(type, sid, cell, box) {
   // Opened by a double-click on an empty spot, or dropped there: the block at that cell on desktop (dblclick-add.js).
   else if (cell && bp === 'desktop') { placeAtCell(B(sid, sel.bid), S(sid), cell); landedPast = false; }
   delete addMenu.dataset.cell; delete addMenu.dataset.box;
-  addMenu.hidden = true;
+  closeAddMenu();
   renderSectionDom(sid);
   const nb = B(sid, sel.bid);
   if (box && nb.type === 'text') { const a = lay(nb).area; a[2] = Math.max(a[2], a[0] + contentRows(nb, measure(feEl(sid)))); growRows(s); renderSectionDom(sid); }
@@ -11372,12 +11380,9 @@ addSectionPanel.addEventListener('keydown', (e) => {
   if (at < 0 || (e.shiftKey ? at === 0 : at === all.length - 1)) { e.preventDefault(); all[e.shiftKey ? all.length - 1 : 0].focus(); }
 });
 
-function closeFloating() { if (vAlignOpen) { vAlignOpen = null; placeToolbar(); } $('button-style-menu').hidden = true; $('pin-popover').hidden = true; addMenu.hidden = true; layersPanel.hidden = true; contextMenu.hidden = true; $('arrange-menu').hidden = true; if (linkPop.dataset.cleared) closeLinkPopover(); linkPop.hidden = true; markLinkBar(); closeLayouts(); }
+function closeFloating() { if (vAlignOpen) { vAlignOpen = null; placeToolbar(); } $('button-style-menu').hidden = true; $('pin-popover').hidden = true; closeAddMenu(); layersPanel.hidden = true; contextMenu.hidden = true; $('arrange-menu').hidden = true; if (linkPop.dataset.cleared) closeLinkPopover(); linkPop.hidden = true; markLinkBar(); closeLayouts(); }
 addMenu.addEventListener('input', (e) => {
-  if (!e.target.matches('[data-am="search"]')) return;
-  const q = e.target.value;
-  addMenu.innerHTML = addMenuHtml(q);
-  const input = addMenu.querySelector('input'); input.focus(); input.setSelectionRange(q.length, q.length);
+  if (e.target.matches('[data-am="search"]')) updateAddMenu();
 });
 // A text block is named by its text, cut by CSS (the oracle row label holds at least the
 // first 48 characters, gap review 2026-11-04).
