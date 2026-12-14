@@ -64,8 +64,9 @@ export default async function ({ S, evalJs, groupCases }) {
       if (b && b.join() !== want.join()) diffs.push(`run B reads ${b.join(' ')}, A ${want.join(' ')}`);
       // A named miss stays named only while ours misses it exactly as frozen; any other result fails.
       const miss = key !== 'dropped' && file === 'CAP-X8NARROW2' && KNOWN[v];
-      if (miss && JSON.stringify(diffs) !== JSON.stringify(miss.diffs)) diffs.push(`named miss ${miss.diffs.join('; ')} changed`);
-      groupCases.push({ name: `X8 narrowing refit 2 ${file === 'CAP-X8NARROW2' ? '' : `${file} `}${v} ${read}`, diffs, ...(miss && diffs.length === miss.diffs.length ? { known: miss.why } : {}) });
+      const exact = Boolean(miss && JSON.stringify(diffs) === JSON.stringify(miss.diffs));
+      if (miss && !exact) diffs.push(`named miss ${miss.diffs.join('; ')} changed`);
+      groupCases.push({ name: `X8 narrowing refit 2 ${file === 'CAP-X8NARROW2' ? '' : `${file} `}${v} ${read}`, diffs, ...(exact ? { known: miss.why } : {}) });
     }
   }
 }
