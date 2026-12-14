@@ -351,7 +351,7 @@ export function keepDraft(key, modelJson, savedJson, win = globalThis, baseline 
 }
 const clock = (at) => { const d = new Date(at); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 // restore(model) puts the draft on the canvas. If it fails, the offer stays so the draft can still be discarded.
-export async function offerDraft(key, savedJson, restore, win = globalThis, baseline = draftBaseline(win, key)) {
+export async function offerDraft(key, savedJson, restore, win = globalThis, baseline = draftBaseline(win, key), onDismiss = () => {}) {
   const slotKey = draftKey(key);
   const current = recoveryGuard(win, key, false, baseline);
   const base = baseOf(savedJson);
@@ -417,12 +417,14 @@ export async function offerDraft(key, savedJson, restore, win = globalThis, base
       restore(d.model);
       land();
       slot.remove();
+      onDismiss();
     } catch {
       text.textContent = 'Could not restore unsaved changes';
     }
   }), button('Discard', 'btn', () => {
     land();
     slot.remove();
+    onDismiss();
     clearDraft(key, savedJson, win, baseline);
   }));
   slot.append(bar);

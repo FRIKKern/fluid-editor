@@ -1061,13 +1061,7 @@ function placeGroupToolbar() {
   const size = gb.length ? sizeOfArea(boxOf(gb.map((o) => lay(o).area)), bp) : null; // the size chip reads the group's box (toolbar-size.js)
   const key = `group|${sel.bid}|${sel.more.join(',')}|${groupAlignOpen}|${z.shows}|${z.above}|${z.below}|${bp}|${size?.w}x${size?.h}`;
   if (toolbar.dataset.key !== key) { toolbar.innerHTML = groupToolbarHtml(groupAlignOpen, z, bp === 'mobile', sel.more.length + 1, size); toolbar.dataset.key = key; }
-  const phone = bp === 'mobile';
-  const p = toolbarPosition(frame.getBoundingClientRect(), stage.getBoundingClientRect(), g.getBoundingClientRect(), phone);
-  toolbar.style.left = `${p.left - (phone ? 1 : 7)}px`; // CAP-GROUPBAR.json
-  // Its first button stops at the same y as one block's, on desktop and a phone (CAP-GROUPBARTOP.json, CAP-PHONEBAR.json).
-  toolbar.style.top = `${Math.max(p.top - 7, frame.getBoundingClientRect().top - stage.getBoundingClientRect().top + 22)}px`;
-  toolbar.hidden = false;
-  avoidSectionButtons();
+  positionBlockToolbar(g.getBoundingClientRect(), true);
 }
 function placeToolbar() {
   if (marquee) { toolbar.hidden = true; return; }
@@ -1093,15 +1087,43 @@ function placeToolbar() {
     const sb = toolbar.querySelector('[data-tb="primary"]');
     if (sb && b.buttonStyle) { const n = b.buttonStyle[0].toUpperCase() + b.buttonStyle.slice(1); sb.setAttribute('aria-label', n); sb.querySelector('.tb-text').textContent = n; }
   }
-  // A phone's bar stands beside the phone when it fits there, its size chip too; in a narrow window it goes above the block.
+  positionBlockToolbar(el.getBoundingClientRect(), false);
+}
+function positionBlockToolbar(rect, group) {
   toolbar.hidden = false;
   const fr = frame.getBoundingClientRect(), st = stage.getBoundingClientRect(), tq = toolbar.getBoundingClientRect();
   const barWidth = Math.max(tq.right, toolbar.querySelector('.tb-size')?.getBoundingClientRect().right ?? 0) - tq.left;
-  const p = toolbarPosition(fr, st, el.getBoundingClientRect(), bp === 'mobile' && besidePhone(fr, st, barWidth));
-  toolbar.style.left = `${p.left}px`;
-  toolbar.style.top = `${p.top}px`;
-  toolbar.hidden = false;
+  // A phone's bar stands beside the phone when it fits there, its size chip too.
+  const phone = bp === 'mobile' && (group || besidePhone(fr, st, barWidth));
+  const inset = group ? (phone ? 1 : 7) : 0; // CAP-GROUPBAR.json
+  const anchor = toolbarPosition(fr, st, rect, phone);
+  const left = anchor.left - inset;
+  // Only a bar across the notice needs to move down. Count the size chip and the slide at the stage's right edge.
+  const x = toolbarLeft(left, barWidth, st);
+  const n = document.querySelector('.draft-bar')?.getBoundingClientRect();
+  const overlaps = n?.height && x < n.right - st.left && x + barWidth > n.left - st.left;
+  const p = overlaps ? toolbarPosition(fr, st, rect, phone, noticeClear(st, n) + (group ? 7 : 0)) : anchor;
+  toolbar.style.left = `${left}px`;
+  // The group's first button stops at the same y as one block's (CAP-GROUPBARTOP.json, CAP-PHONEBAR.json).
+  toolbar.style.top = `${group ? Math.max(p.top - 7, fr.top - st.top + 22) : p.top}px`;
   avoidSectionButtons();
+}
+// Ours (scout 18): an unsaved-draft notice still up floats over the canvas's top (draft-keep.js, z-index 70), and at 768
+// it lay over the first section's Add Block, Drag and Lock, and at 900 over Lock. Where it lies over the section's top
+// buttons, the left pair (Layers and Add Block) or the card with Drag and Lock beside it comes 8 px under it (noticeClear),
+// each group whole, so every button can be pressed. L holds the parts' places in the stage, as placeChrome set them; across,
+// a part reaches as far as its buttons do (Drag and Lock stand left of the card). With no notice nothing moves.
+function chromeClearOfNotice(L) {
+  const st = stage.getBoundingClientRect(), n = document.querySelector('.draft-bar')?.getBoundingClientRect();
+  if (!n?.height) return;
+  const clear = noticeClear(st), left = n.left - st.left, right = n.right - st.left;
+  for (const group of [['layers', 'add-block'], ['card']]) {
+    const parts = group.map((p) => [p, chrome.querySelector(`[data-sc-part="${p}"]`)]).filter(([p, node]) => L[p] && node?.offsetWidth);
+    const across = (node) => [node, ...node.querySelectorAll('button, [role="button"]')].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect());
+    if (!parts.some(([p, node]) => L[p].top < clear && across(node).some((q) => q.left - st.left < right && q.right - st.left > left))) continue;
+    const dy = clear - Math.min(...parts.map(([p]) => L[p].top));
+    for (const [p, node] of parts) { L[p].top += dy; node.style.top = `${L[p].top}px`; }
+  }
 }
 // Keep the measured anchors unless the bar covers Layers or Add Block. Then, in order: beside those buttons, just above
 // them, or under the selection box the user sees, each only inside the frame's visible part and off the selection and
@@ -1109,6 +1131,10 @@ function placeToolbar() {
 // stays inside the stage: the bar slides left for it, and on a stage too narrow for both it sits under the bar's end.
 // Every box is read against #stage (getBoundingClientRect), the bar's own coordinates.
 const BAR_GAP = 8, BAR_EDGE = 8;
+function toolbarLeft(left, width, st) {
+  const maxLeft = st.width - BAR_EDGE - width;
+  return left > maxLeft ? Math.max(maxLeft, BAR_EDGE) : left;
+}
 function avoidSectionButtons() {
   if (toolbar.hidden) return;
   toolbar.style.translate = '';
@@ -1122,9 +1148,8 @@ function avoidSectionButtons() {
   let box = span();
   if (size && box.right - box.left > st.width - 2 * BAR_EDGE) { toolbar.classList.add('is-chip-under'); box = span(); }
   const width = box.right - box.left, height = box.bottom - box.top;
-  const maxLeft = st.width - BAR_EDGE - width;
   const at = (left, top) => ({ left, top, right: left + width, bottom: top + height });
-  const home = at(box.left > maxLeft ? Math.max(maxLeft, BAR_EDGE) : box.left, box.top);
+  const home = at(toolbarLeft(box.left, width, st), box.top);
   const buttons = chrome.hidden ? [] : [...chrome.querySelectorAll('[data-sc-part="layers"], [data-sc-part="add-block"]')]
     .filter((o) => o.offsetWidth).map((o) => rel(o.getBoundingClientRect()));
   let place = home;
@@ -1138,10 +1163,12 @@ function avoidSectionButtons() {
       const q = rel(o.getBoundingClientRect(), fr.left, fr.top);
       return o === el ? { ...q, bottom: Math.max(q.bottom, q.top + o.scrollHeight) } : q;
     });
+    const n = document.querySelector('.draft-bar')?.getBoundingClientRect();
+    const noticeBox = n?.height ? { ...rel(n), bottom: noticeClear(st, n) } : null;
     const view = { top: Math.max(fr.top, st.top) - st.top, bottom: Math.min(fr.bottom, st.bottom) - st.top };
     const row = buttons.filter((b) => b.top < home.bottom && b.bottom > home.top);
     const fits = (p) => p.left >= 0 && p.right <= st.width - BAR_EDGE && p.top >= view.top && p.bottom <= view.bottom
-      && !buttons.some((b) => meet(p, b)) && !boxes.some((b) => meet(p, b));
+      && !(noticeBox && meet(p, noticeBox)) && !buttons.some((b) => meet(p, b)) && !boxes.some((b) => meet(p, b));
     const beside = at(Math.max(...row.map((b) => b.right)) + BAR_GAP, home.top);
     const above = at(home.left, Math.min(...row.map((b) => b.top)) - BAR_GAP - height);
     const below = at(home.left, Math.max(...row.map((b) => b.bottom), ...boxes.map((b) => b.bottom)) + BAR_GAP);
@@ -7494,10 +7521,14 @@ function renderTextBar() {
   placeTextBar();
   textBar.hidden = false;
 }
+// The highest top a bar may take in the stage (st, #stage's box): 8 px under an unsaved-draft notice still up
+// (draft-keep.js, z-index 70), so the notice covers none of its tools and the bar none of it; with no notice, none.
+function noticeClear(st, notice = document.querySelector('.draft-bar')?.getBoundingClientRect()) {
+  return notice?.height ? notice.bottom + 8 - st.top : -Infinity;
+}
 function placeTextBar() {
-  // The bar opens 8px under an unsaved-draft notice still up, so the notice covers none of its tools and the bar none of it.
-  const st = stage.getBoundingClientRect(), notice = document.querySelector('.draft-bar')?.getBoundingClientRect();
-  const p = textBarPosition(blockEl(editing.bid).getBoundingClientRect(), frame.getBoundingClientRect(), st, notice?.height ? notice.bottom + 8 - st.top : -Infinity);
+  const st = stage.getBoundingClientRect();
+  const p = textBarPosition(blockEl(editing.bid).getBoundingClientRect(), frame.getBoundingClientRect(), st, noticeClear(st));
   textBar.style.left = `${p.left}px`;
   textBar.style.top = `${p.top}px`;
 }
@@ -9376,6 +9407,7 @@ function placeChrome(reopenFrame = 0) {
     for (const [prop, v] of Object.entries(box)) node.style[prop] = `${v}px`;
   }
   chrome.hidden = false;
+  if (!phone) chromeClearOfNotice(L);
   avoidSectionButtons();
   if (editSid) {
     // 342px from the window's right edge; on phones 195px right of the canvas (SECTIONBAR.json).
@@ -9716,6 +9748,10 @@ chrome.addEventListener('click', (e) => {
     addMenu.innerHTML = addMenuHtml();
     addMenu.style.left = `${pill.left - st.left + 5}px`; addMenu.style.top = `${pill.top - st.top + 1}px`;
     addMenu.dataset.sid = sid; delete addMenu.dataset.cell; delete addMenu.dataset.box; addMenu.hidden = false;
+    // Under an unsaved-draft notice still up, the menu opens 8 px under it where it would lie under it (scout 18): at 1024
+    // the notice covered the right end of Search, which takes the focus.
+    { const n = document.querySelector('.draft-bar')?.getBoundingClientRect(), m = addMenu.getBoundingClientRect();
+      if (n?.height && m.left < n.right && m.right > n.left && m.top < n.bottom + 8) addMenu.style.top = `${noticeClear(st)}px`; }
     addMenu.querySelector('input')?.focus();
     markChromeOpen();
     return;
@@ -12806,7 +12842,7 @@ function boot() {
     keepSteps();
     note('Restored unsaved changes');
     updateUi();
-  }, window, savedBaseline);
+  }, window, savedBaseline, () => { placeToolbar(); placeChrome(); followTextBar(); });
   // Expose state for automated checks (cmux / Playwright).
   // Replay mode (?replay) always hides the inspector so the canvas width matches the oracle frame.
   if (new URLSearchParams(location.search).has('replay')) document.body.classList.add('is-replay');
