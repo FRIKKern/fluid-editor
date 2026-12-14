@@ -1275,7 +1275,7 @@ const frozenMisses = {
   '105 reopen': { kind: 'a', ours: 304, oracle: 295, diff: 9 },
   '120 reopen': { kind: 'a', ours: 343, oracle: 341, diff: 2 },
 };
-// Larger frame-1145 misses do NOT qualify under Decision 0008's smallness rule; they keep P3 partial
+// Larger frame-1145 misses do NOT qualify under Decision 0008's smallness rule; they keep U14 partial (0011)
 // while still requiring the reopened dialog and Custom Height field to stay unclipped in the viewport.
 const openPartialMisses = {
   '225 reopen at 1145': { ours: 122, oracle: 190, diff: -68 },
@@ -1341,7 +1341,7 @@ const panelRegressions = [];
     if (partialNamed) openPartial.push({ name, ...partial });
     panelReopen.push({ name, ok, oracle: tops, ...r });
     console.log(name.padEnd(20), ok ? 'match' : named ? `KNOWN MISS (${miss.diff > 0 ? '+' : ''}${miss.diff}px) dialog ${r.top} for ${tops.join('/')}`
-      : partialNamed ? `OPEN PARTIAL MISS (${partial.diff}px, keeps P3 partial) dialog ${r.top} for ${tops.join('/')}`
+      : partialNamed ? `OPEN PARTIAL MISS (${partial.diff}px, keeps U14 partial) dialog ${r.top} for ${tops.join('/')}`
       : `DIFF oracle dialog ${tops.join('/')} ours ${JSON.stringify(r)} (closed ${closed}, start ${start}, inView ${inView})`);
   }
 
