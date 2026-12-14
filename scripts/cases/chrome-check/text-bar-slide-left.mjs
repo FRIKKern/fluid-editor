@@ -51,7 +51,7 @@ const RECORD = `(() => { window.__txWalk = []; window.removeEventListener('focus
 const inside = (b, o) => !!b && !!o && b[0] >= o[0] && b[1] >= o[1] && b[2] <= o[2] && b[3] <= o[3];
 const meet = (a, b) => !!a && !!b && a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 
-export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, add }) => {
+export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, cleanStart, add }) => {
   const press = async (sel, wait = 400) => {
     const c = evalJs(S, `(() => { const e = ${sel}; if (!e || !e.getClientRects().length) return 'null'; const r = e.getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`);
     if (!c) return false;
@@ -59,7 +59,9 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, add })
     return true;
   };
   for (const [w, h] of [[390, 844], [1024, 800], [1440, 900]]) {
-    viewport(S, w, h);
+    // A clean editor first (cleanStart clears storage), whatever part ran before this one: after standin-edit-scout15, which
+    // opens each Add Block kind's panel or dialog, its 1024 rows found the bar's tools out of reach (run 49209517536, 5 shards).
+    viewport(S, w, h); cleanStart(S, BASE);
     goto(S, `${BASE}/index.html?replay`); waitFor(S, 'window.fe'); await pause(600);
     evalJs(S, `(() => { ${w >= 768 ? "fe.setBp('desktop');" : ''} fe.load(${JSON.stringify(PAGE)}); return 1; })()`); await pause(500);
     for (const [id] of BLOCKS) {
