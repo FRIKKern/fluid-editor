@@ -143,7 +143,7 @@ export function toolbarPosition(frameRect, stageRect, blockRect, phone = false, 
   const top = oy + Math.max(blockRect.top - 60, 23);
   if (top >= clear) return { left, top };
   const below = oy + blockRect.bottom + 18;
-  if (below >= clear && below + TOOLBAR_HEIGHT <= Math.min(oy + frameRect.height, stageRect.height) - 4) return { left, top: below };
+  if (Number.isFinite(below) && below >= clear && below + TOOLBAR_HEIGHT <= Math.min(oy + frameRect.height, stageRect.height) - 4) return { left, top: below };
   return { left, top: clear };
 }
 

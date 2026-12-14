@@ -5,8 +5,8 @@
 // Add Block's Search took the focus under it; at 1024 it lay over Search's right end. Here, with the notice up at each size,
 // a pointer presses every button of the left, middle and right heading's toolbar where it stands, and Restore and Discard;
 // at 768 and 1024 it presses each of the section's buttons, and Add Block opened by keys puts the focus in a Search box
-// clear of the notice. Each size starts clean
-// (cleanStart) and the case clears its page and draft after.
+// clear of the notice. At 768 Edit Section opens below the shifted controls. At 1280 Discard puts the bar back without
+// another selection. Each size starts clean (cleanStart) and the case clears its page and draft after.
 import { BASE } from '../../lib/base.mjs';
 
 const page = 'draft-notice-clearance';
@@ -14,7 +14,8 @@ const key = `fluid-editor:model:v2:${page}`;
 const lay = (area) => ({ area, z: 1, justify: 'flex-start', align: 'flex-start' });
 const BLOCKS = [['left', [2, 2, 4, 9], [2, 2, 4, 5]], ['middle', [2, 10, 4, 18], [6, 4, 8, 8]], ['right', [2, 19, 4, 26], [10, 7, 12, 10]]];
 const SIZES = [[768, 1024], [1024, 768], [1280, 800]];
-const model = (title) => ({ version: 1, title, header: null, sections: [{ id: 's', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 8, mobile: 14 },
+// Leave room for the 476 px section panel below the card, without moving the top headings.
+const model = (title) => ({ version: 1, title, header: null, sections: [{ id: 's', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 28, mobile: 24 },
   blocks: BLOCKS.map(([id, d, m]) => ({ id, type: 'text', html: '<h2>About us</h2>', layout: { desktop: lay(d), mobile: lay(m) } })) }] });
 
 // A box, and whether a pointer at b's centre, inside the window, reaches b.
@@ -44,6 +45,15 @@ const SEARCH = `(() => { ${HELP}
   const hit = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
   return JSON.stringify({ open: !m.hidden, search: a.matches('input') && m.contains(a), focus: box(a), notice: box(notice), under, reached: !!hit && m.contains(hit) && !notice?.contains(hit) }); })()`;
 
+// Compare the panel with the three controls as drawn, including the grip and lock outside the card.
+const PANEL = `(() => { ${HELP}
+  const panel = document.getElementById('section-panel'), card = document.querySelector('#section-chrome [data-sc-part="card"]');
+  const controls = ['[data-sc="edit"]', '[data-sc-grip]', '[data-sc="lock"]'].map((sel) => card?.querySelector(sel));
+  const frame = document.getElementById('site-frame');
+  return JSON.stringify({ open: !panel.hidden && whole(panel), panel: box(panel), controls: controls.map(box),
+    shifted: !!notice && card?.getBoundingClientRect().top > frame.getBoundingClientRect().top + 22,
+    clear: controls.every((b) => b && at(b) && b.getBoundingClientRect().bottom <= panel.getBoundingClientRect().top) }); })()`;
+
 export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browser, cleanStart, add, capture }) => {
   for (const [w, h] of SIZES) {
     viewport(S, w, h);
@@ -54,8 +64,21 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
     waitFor(S, '!!window.fe && !!document.querySelector(".draft-bar button")'); await pause(400);
     evalJs(S, `(() => { fe.setBp('desktop'); return 1; })()`); await pause(400);
     const bars = BLOCKS.map(([id]) => { const r = evalJs(S, BAR(id)); if (id === 'middle') capture?.(`${w}-toolbar-middle`); return r; });
+    let snap = null;
+    if (w === 1280) {
+      const before = evalJs(S, BAR('middle'));
+      browser(S, 'click', '.draft-bar button:nth-of-type(2)'); await pause(300);
+      // Read before selecting again. A fresh selection supplies the normal position without the notice.
+      const after = evalJs(S, `(() => { ${HELP}
+        const t = document.getElementById('block-toolbar');
+        return JSON.stringify({ gone: !notice, shown: !t.hidden, bar: box(t) }); })()`);
+      const normal = evalJs(S, BAR('middle'));
+      snap = { before: before.bar, after, normal: normal.bar, ok: before.shown && !!before.notice && after.gone && after.shown && normal.shown
+        && after.bar[1] < before.bar[1] && Math.abs(after.bar[1] - normal.bar[1]) <= 1 };
+    }
     add(`block toolbar under a draft notice ${w}: a pointer reaches every button of the left, middle and right heading's toolbar, and Restore and Discard`,
-      bars.every((r) => r.shown && !!r.notice && r.whole && r.buttons.length >= 6 && !r.missed.length && r.restore.length === 2 && r.restore.every(([, ok]) => ok)), JSON.stringify(bars));
+      bars.every((r) => r.shown && !!r.notice && r.whole && r.buttons.length >= 6 && !r.missed.length && r.restore.length === 2 && r.restore.every(([, ok]) => ok))
+        && (w !== 1280 || snap.ok), JSON.stringify({ bars, snap }));
     evalJs(S, `(() => { fe.select(null); return 1; })()`); await pause(300);
     if (w <= 1024) {
       // The pointer over the first section, 120 px under its top.
@@ -68,9 +91,16 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
       browser(S, 'press', 'Enter'); await pause(600);
       const s = evalJs(S, SEARCH);
       browser(S, 'press', 'Escape'); await pause(300);
+      let panel = null;
+      if (w === 768) {
+        browser(S, 'click', '#section-chrome [data-sc="edit"]'); await pause(500);
+        panel = evalJs(S, PANEL);
+        browser(S, 'press', 'Escape'); await pause(300);
+      }
       add(`section buttons under a draft notice ${w}: a pointer reaches Add Block, Drag, Lock and the section's other buttons, and Add Block's Search takes the focus clear of the notice`,
         !!c.notice && c.whole && ['Add Block', 'Lock Section'].every((n) => c.buttons.includes(n)) && c.buttons.some((n) => /^Drag/.test(n)) && !c.missed.length
-          && c.restore.length === 2 && c.restore.every(([, ok]) => ok) && s.open && s.search && !s.under && s.reached, JSON.stringify({ chrome: c, search: s }));
+          && c.restore.length === 2 && c.restore.every(([, ok]) => ok) && s.open && s.search && !s.under && s.reached
+          && (w !== 768 || (panel.open && panel.shifted && panel.clear)), JSON.stringify({ chrome: c, search: s, panel }));
     }
   }
   cleanStart(S, BASE);

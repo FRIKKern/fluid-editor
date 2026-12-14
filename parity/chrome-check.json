@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1809,
-  "total": 1809,
+  "pass": 1815,
+  "total": 1815,
   "results": [
     {
       "name": "text",
@@ -3407,6 +3407,26 @@
     },
     {
       "name": "scout18 Chart's Update at 390 by 844 and 320 by 640: Are You Sure? sits inside the window and the dialog, every word of it whole and above its buttons, Cancel and Confirm each whole in the window and pressed where they show, Confirm focused and a real Tab goes to Cancel and back to Confirm (before, it stayed 350 wide and ran 31 px past each side of the dialog at 320, Cancel cut off the window)",
+      "same": true
+    },
+    {
+      "name": "block toolbar under a draft notice 768: a pointer reaches every button of the left, middle and right heading's toolbar, and Restore and Discard",
+      "same": true
+    },
+    {
+      "name": "section buttons under a draft notice 768: a pointer reaches Add Block, Drag, Lock and the section's other buttons, and Add Block's Search takes the focus clear of the notice",
+      "same": true
+    },
+    {
+      "name": "block toolbar under a draft notice 1024: a pointer reaches every button of the left, middle and right heading's toolbar, and Restore and Discard",
+      "same": true
+    },
+    {
+      "name": "section buttons under a draft notice 1024: a pointer reaches Add Block, Drag, Lock and the section's other buttons, and Add Block's Search takes the focus clear of the notice",
+      "same": true
+    },
+    {
+      "name": "block toolbar under a draft notice 1280: a pointer reaches every button of the left, middle and right heading's toolbar, and Restore and Discard",
       "same": true
     },
     {
@@ -6919,6 +6939,10 @@
     },
     {
       "name": "word room at 320, 390, 768, 1024, 1280 and 1440, root 16 and 32: on the published demo, About, Contact and Services no block's words lie on another block's words, and the demo and About have blocks that start inside another's rows",
+      "same": true
+    },
+    {
+      "name": "header room scout 18 at 320 and 360, root 32 set with the page open: on the published demo, About and Home the site header's words, its title on two lines, don't meet the first heading's words",
       "same": true
     },
     {

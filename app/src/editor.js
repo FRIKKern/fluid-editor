@@ -1114,7 +1114,7 @@ function chromeClearOfNotice(L) {
     const across = (node) => [node, ...node.querySelectorAll('button, [role="button"]')].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect());
     if (!parts.some(([p, node]) => L[p].top < clear && across(node).some((q) => q.left - st.left < right && q.right - st.left > left))) continue;
     const dy = clear - Math.min(...parts.map(([p]) => L[p].top));
-    for (const [p, node] of parts) node.style.top = `${L[p].top + dy}px`;
+    for (const [p, node] of parts) { L[p].top += dy; node.style.top = `${L[p].top}px`; }
   }
 }
 // Keep the measured anchors unless the bar covers Layers or Add Block. Then, in order: beside those buttons, just above
@@ -12824,7 +12824,7 @@ function boot() {
     keepSteps();
     note('Restored unsaved changes');
     updateUi();
-  }, window, savedBaseline);
+  }, window, savedBaseline, () => { placeToolbar(); placeChrome(); followTextBar(); });
   // Expose state for automated checks (cmux / Playwright).
   // Replay mode (?replay) always hides the inspector so the canvas width matches the oracle frame.
   if (new URLSearchParams(location.search).has('replay')) document.body.classList.add('is-replay');

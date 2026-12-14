@@ -23,6 +23,10 @@
 // Word room (2026-12-14, main fa656f5d): the same on a computer, at every width (word-room.js, docs/decisions/0010). On
 // main the demo's headings lay on their paragraphs at 768 (44, 44, 28 px), 1024 (45, 52) and 1280 (34, 61), About's names
 // on their titles at 768 (3 px), and at root 32 both pages at 768, 1024, 1280 and 1440 (up to 64 px).
+// Header room (2026-12-14, scout 18 on main 551cd371, slice 1): a reader's text size set while the page is open fires no
+// resize. At 320 and 360 with root 32 the phone header's title wraps to two lines, but the first section kept the padding
+// of the one-line header (render.js HEADER_SCRIPT padded it on load, resize and fonts only), so the title's second line lay
+// on the first heading: About by 52 px, Home by 44 and the demo by 14 at 320. The padding now follows the header's height.
 import { BASE } from '../../lib/base.mjs';
 
 const PAGES = ['', 'about', 'contact', 'services'];
@@ -90,6 +94,19 @@ const ROOM = `(() => { const sy = scrollY, out = { W: document.documentElement.c
       const x = A.w.find((a) => B.w.some((b) => hit(a, b))); if (!x) continue; const y = B.w.find((b) => hit(x, b));
       out.on.push(A.b.textContent.trim().slice(0, 24) + ' on ' + B.b.textContent.trim().slice(0, 24) + ' ' + Math.round(x[3] - y[1])); } }
   return JSON.stringify(out); })()`;
+// The site header's words and the page's first heading's words, each as one box round its lines (no heading '#'), and
+// whether the two boxes meet (by more than 1 px, as ROOM's words).
+const HEAD = `(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
+  const words = (e) => { const r = [], tw = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); for (let n = tw.nextNode(); n; n = tw.nextNode()) { const p = n.parentElement;
+    if (!n.data.trim() || !p || p.closest('.fe-hlink, style, script')) continue; const g = document.createRange(); g.selectNodeContents(n);
+    for (const q of g.getClientRects()) if (q.width > 0.5 && q.height > 0.5) r.push(q); } return r; };
+  const box = (rs) => (rs.length ? [Math.min(...rs.map((q) => q.left)), Math.min(...rs.map((q) => q.top)), Math.max(...rs.map((q) => q.right)), Math.max(...rs.map((q) => q.bottom))] : null);
+  const hd = document.querySelector('.site-header'), h = [...document.querySelectorAll('main#page :is(h1, h2, h3, h4)')].find((e) => words(e).length);
+  const t = hd && hd.querySelector('.header-title'), a = hd && box(words(hd)), b = h && box(words(h));
+  done(JSON.stringify({ W: document.documentElement.clientWidth, root: getComputedStyle(document.documentElement).fontSize, title: t ? words(t).length : null,
+    header: a && a.map(Math.round), heading: b && b.map(Math.round), name: h ? h.textContent.trim().slice(0, 24) : null,
+    on: !!(a && b && a[0] < b[2] - 1 && b[0] < a[2] - 1 && a[1] < b[3] - 1 && b[1] < a[3] - 1) }));
+}, 400)))))()`;
 export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, add }) => {
   const forms = {};
   for (const [w, h] of [[320, 640], [390, 844]]) for (const spacing of [false, true]) {
@@ -185,6 +202,25 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, add })
   add("word room at 320, 390, 768, 1024, 1280 and 1440, root 16 and 32: on the published demo, About, Contact and Services no block's words lie on another block's words, and the demo and About have blocks that start inside another's rows",
     Object.keys(room).length === 48 && Object.values(room).every((r) => r.W && r.sw === r.W && r.on?.length === 0) && shared.every((k) => room[k]?.pairs > 0),
     JSON.stringify(room));
+
+  const head = {};
+  for (const [w, h] of [[320, 640], [360, 740]]) {
+    viewport(S, w, h);
+    for (const page of ['', 'about', 'home']) {
+      const key = `${w} root 32 ${page || 'demo'}`;
+      goto(S, `${BASE}/page.html${page ? `?page=${page}` : ''}`);
+      try { waitFor(S, `(() => !!document.querySelector('main#page .page-section') && !!document.querySelector('.site-header'))()`, 20); } catch {}
+      await pause(600);
+      // No resize: as a reader's text size changed while the page is open.
+      evalJs(S, `(() => { document.documentElement.style.fontSize = '32px'; return 1; })()`);
+      await pause(500);
+      try { head[key] = json(evalJs(S, HEAD)); } catch (e) { head[key] = { error: String(e.message || e).slice(0, 120) }; }
+    }
+  }
+  // Every page and width is read (6), each with the header's title wrapped to two lines or more and a first heading found,
+  // so the row can't pass empty.
+  add("header room scout 18 at 320 and 360, root 32 set with the page open: on the published demo, About and Home the site header's words, its title on two lines, don't meet the first heading's words",
+    Object.keys(head).length === 6 && Object.values(head).every((r) => r.W > 0 && r.root === '32px' && r.title >= 2 && r.header && r.heading && r.on === false), JSON.stringify(head));
 
   viewport(S, 320, 640);
   goto(S, `${BASE}/page.html?page=nope-page`);
