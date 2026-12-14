@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1809,
-  "total": 1809,
+  "pass": 1810,
+  "total": 1810,
   "results": [
     {
       "name": "text",
@@ -6919,6 +6919,10 @@
     },
     {
       "name": "word room at 320, 390, 768, 1024, 1280 and 1440, root 16 and 32: on the published demo, About, Contact and Services no block's words lie on another block's words, and the demo and About have blocks that start inside another's rows",
+      "same": true
+    },
+    {
+      "name": "header room scout 18 at 320 and 360, root 32 set with the page open: on the published demo, About and Home the site header's words, its title on two lines, don't meet the first heading's words",
       "same": true
     },
     {
