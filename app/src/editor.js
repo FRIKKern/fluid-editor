@@ -1100,6 +1100,23 @@ function placeToolbar() {
   toolbar.hidden = false;
   avoidSectionButtons();
 }
+// Ours (scout 18): an unsaved-draft notice still up floats over the canvas's top (draft-keep.js, z-index 70), and at 768
+// it lay over the first section's Add Block, Drag and Lock, and at 900 over Lock. Where it lies over the section's top
+// buttons, the left pair (Layers and Add Block) or the card with Drag and Lock beside it comes 8 px under it (noticeClear),
+// each group whole, so every button can be pressed. L holds the parts' places in the stage, as placeChrome set them; across,
+// a part reaches as far as its buttons do (Drag and Lock stand left of the card). With no notice nothing moves.
+function chromeClearOfNotice(L) {
+  const st = stage.getBoundingClientRect(), n = document.querySelector('.draft-bar')?.getBoundingClientRect();
+  if (!n?.height) return;
+  const clear = noticeClear(st), left = n.left - st.left, right = n.right - st.left;
+  for (const group of [['layers', 'add-block'], ['card']]) {
+    const parts = group.map((p) => [p, chrome.querySelector(`[data-sc-part="${p}"]`)]).filter(([p, node]) => L[p] && node?.offsetWidth);
+    const across = (node) => [node, ...node.querySelectorAll('button, [role="button"]')].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect());
+    if (!parts.some(([p, node]) => L[p].top < clear && across(node).some((q) => q.left - st.left < right && q.right - st.left > left))) continue;
+    const dy = clear - Math.min(...parts.map(([p]) => L[p].top));
+    for (const [p, node] of parts) node.style.top = `${L[p].top + dy}px`;
+  }
+}
 // Keep the measured anchors unless the bar covers Layers or Add Block. Then, in order: beside those buttons, just above
 // them, or under the selection box the user sees, each only inside the frame's visible part and off the selection and
 // the buttons; with none of these the bar keeps its anchor. The section buttons keep their own places. The size chip
@@ -9378,6 +9395,7 @@ function placeChrome(reopenFrame = 0) {
     for (const [prop, v] of Object.entries(box)) node.style[prop] = `${v}px`;
   }
   chrome.hidden = false;
+  if (!phone) chromeClearOfNotice(L);
   avoidSectionButtons();
   if (editSid) {
     // 342px from the window's right edge; on phones 195px right of the canvas (SECTIONBAR.json).
@@ -9718,6 +9736,10 @@ chrome.addEventListener('click', (e) => {
     addMenu.innerHTML = addMenuHtml();
     addMenu.style.left = `${pill.left - st.left + 5}px`; addMenu.style.top = `${pill.top - st.top + 1}px`;
     addMenu.dataset.sid = sid; delete addMenu.dataset.cell; delete addMenu.dataset.box; addMenu.hidden = false;
+    // Under an unsaved-draft notice still up, the menu opens 8 px under it where it would lie under it (scout 18): at 1024
+    // the notice covered the right end of Search, which takes the focus.
+    { const n = document.querySelector('.draft-bar')?.getBoundingClientRect(), m = addMenu.getBoundingClientRect();
+      if (n?.height && m.left < n.right && m.right > n.left && m.top < n.bottom + 8) addMenu.style.top = `${noticeClear(st)}px`; }
     addMenu.querySelector('input')?.focus();
     markChromeOpen();
     return;
