@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1806,
-  "total": 1806,
+  "pass": 1809,
+  "total": 1809,
   "results": [
     {
       "name": "text",
@@ -6487,6 +6487,18 @@
     },
     {
       "name": "Edit on each of the 37 Add Block kinds after another kind's last tab (Menu ▸ Formatting Help, then Search Field; Donation ▸ Design, then Scheduling): its panel (or its dialog) opens, no page error",
+      "same": true
+    },
+    {
+      "name": "text bar under a draft notice 1024, left heading: a pointer reaches every tool, and Restore and Discard",
+      "same": true
+    },
+    {
+      "name": "text bar under a draft notice 1024, middle heading: a pointer reaches every tool, and Restore and Discard",
+      "same": true
+    },
+    {
+      "name": "text bar under a draft notice 1024, right heading: a pointer reaches every tool, and Restore and Discard",
       "same": true
     },
     {
