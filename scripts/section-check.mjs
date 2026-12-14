@@ -29,7 +29,11 @@ const cases = [
 let bad = 0, n = 0;
 for (const [name, ch, style, reads] of cases) for (const o of reads) {
   viewport(S, o.w, o.h); goto(S, `${BASE}/page.html`); await pause(2200);
+  // Section 2's heading and paragraph share rows, and on our page the word room (word-room.js, docs/decisions/0010) gives the
+  // paragraph a top margin where the heading's words would reach it (768: 45 px; 1280: 19 px), which the oracle doesn't. These
+  // readings are about the section's own settings, so they read the stored layout with the word room's margins taken off.
   const r = evalJs(S, `(() => { const sec = document.querySelectorAll('.page-section')[2]; const ch = ${JSON.stringify(ch)};
+    const room = document.createElement('style'); room.textContent = '.fe-room { margin-top: 0 !important; }'; document.head.append(room);
     if (ch.height) sec.className = sec.className.replace(/section-height--\\w+/, 'section-height--' + ch.height);
     if (ch.valign) sec.className = sec.className.replace(/vertical-alignment--\\w+/, 'vertical-alignment--' + ch.valign);
     ${style ? `sec.setAttribute('style', ${JSON.stringify(style)});` : ''}
@@ -51,11 +55,11 @@ for (const [size, o] of divReads) {
   evalJs(S, `(() => { window.__div = null; Promise.all([import('./src/render.js'), import('./src/demo.js')]).then(([r, d]) => { const m = d.demoModel(); const s = m.sections[2]; s.divider = true;
     const old = document.querySelectorAll('.page-section')[2]; old.outerHTML = r.renderSection(s, m); window.__div = true; }); return 'true'; })()`);
   await pause(1200);
-  // Only section backgrounds take the hit test, so a fixed bar or button of the published page drawn over the band
+  // The word room's margins are taken off here too, as above (0010). Only section backgrounds take the hit test, so a fixed bar or button of the published page drawn over the band
   // (Back to top, Continue where you left off) is not read as the clip edge. pointer-events is inherited, so the backgrounds
   // set it back to auto, or they would take none from their section.
   const r = evalJs(S, `(() => { const sec = document.querySelectorAll('.page-section')[2]; const q = sec.getBoundingClientRect(); const bg = sec.querySelector('.section-background');
-    const st = document.createElement('style'); st.textContent = 'body *:not(.section-background) { pointer-events: none !important; } body .section-background { pointer-events: auto !important; }'; document.head.append(st);
+    const st = document.createElement('style'); st.textContent = 'body *:not(.section-background) { pointer-events: none !important; } body .section-background { pointer-events: auto !important; } .fe-room { margin-top: 0 !important; }'; document.head.append(st);
     scrollTo({ top: scrollY + q.bottom - innerHeight + 10, behavior: 'instant' }); const b = sec.getBoundingClientRect();
     const band = innerWidth * 0.06; const xs = [...Array(41).keys()].map((k) => Math.min(b.width - 1, Math.max(0.5, k / 40 * b.width)));
     const ys = xs.map((x) => { let lo = b.bottom - band - 2, hi = b.bottom + 0.5; if (document.elementFromPoint(x, lo) !== bg) return null; for (let n = 0; n < 20; n++) { const m = (lo + hi) / 2; if (document.elementFromPoint(x, m) === bg) lo = m; else hi = m; } return Math.round((lo - b.top) * 10) / 10; });

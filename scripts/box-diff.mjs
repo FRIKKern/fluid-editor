@@ -162,6 +162,15 @@ async function measureFrame(width) {
   return { boxes: evalJs(s, js), swapped: null };
 }
 
+// Named deviations, ours on purpose (parity/gate-b-ours.json): a block or section listed for our page (--ours, its
+// ?page=, or demo) at this width counts as named, not a fail, only when its x and width are within the tolerance: the
+// listed decisions move things up and down (a block's top margin grows its rows, the rows share their height out again,
+// a centred grid moves up in its section), never sideways. Every block not listed is still held to the tolerance on all
+// four numbers. Each deviation names the decision that made it. --swap reads the oracle's own pages, so nothing is named.
+const OURS = JSON.parse(readFileSync(new URL('../parity/gate-b-ours.json', import.meta.url), 'utf8'));
+const oursPage = ours ? new URL(ours).searchParams.get('page') || 'demo' : null;
+const oursAt = (w) => new Set(oursPage ? OURS.deviations.flatMap((d) => d.pages?.[oursPage]?.[w] ?? []) : []);
+const sameX = (a, b) => Math.abs(a[0] - b[0]) <= tol && Math.abs(a[2] - b[2]) <= tol;
 if (ensureVisible(surface)) console.log(`${surface} was hidden; moved it to its own pane`);
 const map = swap ? swapCss() : null;
 // With nothing to swap in, both measures read the oracle's own CSS and every block passes. Refuse it.
@@ -173,28 +182,29 @@ const report = { gate: 'B', engine: engine(surface), oracle: oracle || `editor p
 for (const w of widths) {
   const a = oracleFrame ? await measureFrame(w) : await measure(oracle, w);
   const b = await measure(ours || oracle, w, map);
-  const fails = [];
+  const fails = [], kept = [], listed = oursAt(w);
   let n = 0;
   for (const [key, ba] of Object.entries(a.boxes)) {
     n++;
     const bb = b.boxes[key];
     if (!bb) fails.push({ block: key, reason: 'missing on ours' });
-    else if (ba.some((v, i) => Math.abs(v - bb[i]) > tol)) fails.push({ block: key, oracle: ba, ours: bb });
+    else if (ba.some((v, i) => Math.abs(v - bb[i]) > tol)) (listed.has(key) && sameX(ba, bb) ? kept : fails).push({ block: key, oracle: ba, ours: bb });
   }
   // A block only ours draws is a miss too, and a width where the oracle measured nothing has nothing to pass.
   for (const key of Object.keys(b.boxes)) if (!(key in a.boxes)) { n++; fails.push({ block: key, reason: 'only on ours' }); }
   if (!Object.keys(a.boxes).length) { n++; fails.push({ block: '(none)', reason: 'no blocks measured on the oracle at this width' }); }
   // --swap with no section swapped measures the oracle against itself: a skip-pass, so a fail.
   if (map && !b.swapped) { n++; fails.push({ block: '(none)', reason: 'no section swapped' }); }
-  report.widths.push({ width: w, blocks: n, pass: n - fails.length, swappedSections: b.swapped, fails });
-  report.pass += n - fails.length;
+  report.widths.push({ width: w, blocks: n, pass: n - fails.length - kept.length, swappedSections: b.swapped, fails, ...(kept.length && { named: kept }) });
+  report.pass += n - fails.length - kept.length;
+  if (kept.length) report.named = (report.named ?? 0) + kept.length;
   report.total += n;
-  console.log(`${w}px: ${n - fails.length} of ${n} blocks within ${tol}px${b.swapped != null ? ` (${b.swapped} sections swapped)` : ''}`);
+  console.log(`${w}px: ${n - fails.length - kept.length} of ${n} blocks within ${tol}px${kept.length ? `, ${kept.length} named in gate-b-ours.json` : ''}${b.swapped != null ? ` (${b.swapped} sections swapped)` : ''}`);
   for (const f of fails.slice(0, 3)) console.log(`  ${f.block}: ${f.reason || `oracle ${f.oracle} ours ${f.ours}`}`);
 }
 resetViewport(surface);
 if (oracleFrame) viewport(oracleFrame, 1600, 1000);
-console.log(`Gate B, block boxes: ${report.pass} of ${report.total} block boxes match`);
+console.log(`Gate B, block boxes: ${report.pass} of ${report.total} block boxes match${report.named ? `, ${report.named} named as ours by a decision (gate-b-ours.json)` : ''}`);
 // --report <name> writes parity/<name>.json instead of gate-b.json (extra widths, experiments).
 // Put the oracle frame back: a resized frame stays resized, and the next probe or inventory
 // run would measure a 1920px canvas in a 1600px window (it did on 2026-11-04).
@@ -204,4 +214,4 @@ if (!fault) writeFileSync(new URL(`../parity/${reportName}.json`, import.meta.ur
 if (!report.total) {
   console.error('Gate B: no blocks measured');
   process.exitCode = 1;
-} else if (report.pass !== report.total) process.exitCode = 1;
+} else if (report.pass + (report.named ?? 0) !== report.total) process.exitCode = 1;

@@ -15,9 +15,11 @@ const WIDTHS = [375, 767, 768, 1280, 1920];
 
 // Read in the page: each shown section's grid size and height (the first's grid only), and each shown top-level block's
 // box relative to its grid.
+// The word room (word-room.js, docs/decisions/0010) is a scripts-on difference on purpose: a block whose words would lie on
+// another's gets a top margin. Its margins are taken off while the boxes are read, so both reads compare the stored layout.
 const MEASURE = `(async () => { try { await document.fonts.ready; } catch {}
   const st = document.createElement('style');
-  st.textContent = '.fe-block { transform: none !important; translate: none !important; scale: none !important; rotate: none !important; transition: none !important; animation: none !important; }';
+  st.textContent = '.fe-block { transform: none !important; translate: none !important; scale: none !important; rotate: none !important; transition: none !important; animation: none !important; } .fe-room { margin-top: 0 !important; }';
   document.head.append(st);
   const r1 = (v) => Math.round(v * 10) / 10, sections = {}, blocks = {};
   [...document.querySelectorAll('#page section[data-section-id]')].forEach((sec, i) => {

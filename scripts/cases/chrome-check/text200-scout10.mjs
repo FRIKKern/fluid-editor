@@ -19,7 +19,10 @@
 // Phone room (2026-12-13, main 548061ff): on a published phone page no block's words lie on another block's words. The
 // stored phone layouts let a block start inside the rows of the one above it; when the upper one's words wrap, its rows
 // grow but the lower one stays on its row. On main About's 'Chase Nevins-Agaro' lay 18 px into 'Co-founder, Chief
-// Strategy Officer' at 320, and at root 32 both names lay 14 to 21 px into their lines at 320 and 390 (phone-room.js).
+// Strategy Officer' at 320, and at root 32 both names lay 14 to 21 px into their lines at 320 and 390.
+// Word room (2026-12-14, main fa656f5d): the same on a computer, at every width (word-room.js, docs/decisions/0010). On
+// main the demo's headings lay on their paragraphs at 768 (44, 44, 28 px), 1024 (45, 52) and 1280 (34, 61), About's names
+// on their titles at 768 (3 px), and at root 32 both pages at 768, 1024, 1280 and 1440 (up to 64 px).
 import { BASE } from '../../lib/base.mjs';
 
 const PAGES = ['', 'about', 'contact', 'services'];
@@ -165,7 +168,7 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, add })
     JSON.stringify({ hl, presses }));
 
   const room = {};
-  for (const [w, h] of [[320, 640], [390, 844]]) for (const root of [16, 32]) {
+  for (const [w, h] of [[320, 640], [390, 844], [768, 1024], [1024, 768], [1280, 800], [1440, 900]]) for (const root of [16, 32]) {
     viewport(S, w, h);
     for (const page of PAGES) {
       const key = `${w}${root === 32 ? ' root 32' : ''} ${page || 'demo'}`;
@@ -176,8 +179,11 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, add })
       try { room[key] = json(evalJs(S, ROOM)); } catch (e) { room[key] = { error: String(e.message || e).slice(0, 120) }; }
     }
   }
-  add("phone room at 320 and 390, root 16 and 32: on the published demo, About, Contact and Services no block's words lie on another block's words, and About has blocks that start inside another's rows",
-    Object.keys(room).length === 16 && Object.values(room).every((r) => r.W && r.sw === r.W && r.on?.length === 0) && ['320 about', '390 about', '320 root 32 about', '390 root 32 about'].every((k) => room[k]?.pairs > 0),
+  // Every page and width is read (48), and the demo and About have blocks that start inside another's rows at each width
+  // they are checked at, so the row can't pass on an empty page.
+  const shared = ['320 about', '390 about', '320 root 32 about', '390 root 32 about', ...[768, 1024, 1280, 1440].flatMap((w) => ['', ' root 32'].flatMap((r) => [`${w}${r} demo`, `${w}${r} about`]))];
+  add("word room at 320, 390, 768, 1024, 1280 and 1440, root 16 and 32: on the published demo, About, Contact and Services no block's words lie on another block's words, and the demo and About have blocks that start inside another's rows",
+    Object.keys(room).length === 48 && Object.values(room).every((r) => r.W && r.sw === r.W && r.on?.length === 0) && shared.every((k) => room[k]?.pairs > 0),
     JSON.stringify(room));
 
   viewport(S, 320, 640);

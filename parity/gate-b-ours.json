@@ -1,0 +1,95 @@
+{
+  "deviations": [
+    {
+      "decision": "docs/decisions/0010-words-never-on-words.md",
+      "why": "lesbarhet: tekst over tekst; at 200 % text WCAG 1.4.4",
+      "what": "a block whose words would lie on the words of a block it starts inside gets a top margin (app/src/word-room.js)",
+      "pages": {
+        "demo": {
+          "768": [
+            "fe-6ae9c694d16597187edaa8bc section",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_1564",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_1792",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_2042",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_2308",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_2586",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_2876",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_3178",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_3492",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_3818",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_4156",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_4506",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_4868",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_5242",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_5628",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_6026",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_6436",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_6858",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_7292",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_7738",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_8196",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_8666",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_9148",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_9642",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_10336",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_11050",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_11784",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_12538",
+            "fe-6ae9c8ed003fad56b11dd976 section",
+            "fe-6ae9c8ed003fad56b11dd976 fe-block-yui_3_17_2_1_1793705593367_16145",
+            "fe-6ae9c8ed003fad56b11dd976 fe-block-yui_3_17_2_1_1793705593367_16395",
+            "fe-6ae9c9f0c9303326ad797009 section",
+            "fe-6ae9c9f0c9303326ad797009 fe-block-yui_3_17_2_1_1793705593367_20163",
+            "fe-6ae9c9f0c9303326ad797009 fe-block-yui_3_17_2_1_1793705593367_20391",
+            "fe-6ae9c9f0c9303326ad797009 fe-block-yui_3_17_2_1_1793705593367_20641",
+            "fe-6ae9c9f0c9303326ad797009 fe-block-yui_3_17_2_1_1793705593367_20907",
+            "fe-6ae9c9f0c9303326ad797009 fe-block-yui_3_17_2_1_1793705593367_21185"
+          ],
+          "1280": [
+            "fe-6ae9c694d16597187edaa8bc section",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_1564",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_1792",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_2042",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_2308",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_2586",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_2876",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_3178",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_3492",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_3818",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_4156",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_4506",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_4868",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_5242",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_5628",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_6026",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_6436",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_6858",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_7292",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_7738",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_8196",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_8666",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_9148",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_9642",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_10336",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_11050",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_11784",
+            "fe-6ae9c694d16597187edaa8bc fe-block-yui_3_17_2_1_1793705593367_12538",
+            "fe-6ae9c8ed003fad56b11dd976 section",
+            "fe-6ae9c8ed003fad56b11dd976 fe-block-yui_3_17_2_1_1793705593367_16145",
+            "fe-6ae9c8ed003fad56b11dd976 fe-block-yui_3_17_2_1_1793705593367_16395"
+          ]
+        },
+        "about": {
+          "768": [
+            "fe-6ae35c85908fad60b011d409 section",
+            "fe-6ae35c85908fad60b011d409 fe-block-bb2d61017c609ea79406",
+            "fe-6ae35c85908fad60b011d409 fe-block-5d01540cb64caaeadcc5",
+            "fe-6ae35c85908fad60b011d409 fe-block-2fefe4d5e2a4e047bba0",
+            "fe-6ae35c85908fad60b011d409 fe-block-90220cf0f439f7278c62"
+          ],
+          "1280": []
+        }
+      }
+    }
+  ]
+}
