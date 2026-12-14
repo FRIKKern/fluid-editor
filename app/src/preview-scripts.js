@@ -25,13 +25,14 @@ import { IMAGE_EFFECT_PAUSE_SCRIPT } from './image-effect-pause.js';
 import { VIDEO_POSTER_SCRIPT } from './video-poster.js';
 import { INLINE_LIGHTBOX_SCRIPT } from './lightbox-inline.js';
 import { backToTopHtml, BACK_TO_TOP_SCRIPT } from './back-to-top.js';
+import { bindHeadingLinks, headingSlug, anchorHeadings } from './heading-links.js';
 import { WORD_ROOM_SCRIPT } from './word-room.js';
 
 export const PREVIEW_SCRIPTS = [MENU_TABS_SCRIPT, SEARCH_FIND_SCRIPT, CHART_LEGEND_SCRIPT, CHART_KEYS_SCRIPT, CHART_MOTION_SCRIPT, BG_VIDEO_SCRIPT, BG_SLIDES_SCRIPT, BG_ZOOM_SCRIPT, CODE_COPY_SCRIPT, FORM_ERRORS_SCRIPT, FORM_POPUP_LINK_SCRIPT, SEARCH_PREVIEW_SCRIPT,
   ARCHIVE_PICKER_SCRIPT, VIDEO_SEEK_SCRIPT, IMAGE_EFFECT_PAUSE_SCRIPT, BACK_TO_TOP_SCRIPT, VIDEO_POSTER_SCRIPT, INLINE_LIGHTBOX_SCRIPT, WORD_ROOM_SCRIPT];
 
 // win: the canvas's window; live: true while the editor is previewing.
-export function bindPreviewScripts(win, live) {
+export function bindPreviewScripts(win, live, publishedHref) {
   const doc = win.document, wakes = [];
   let ran = false, inside = false, header = null, off = null;
   const guard = (fn) => (typeof fn === 'function' ? function (...a) { if (live()) return fn.apply(this, a); } : fn && typeof fn.handleEvent === 'function' ? function (e) { if (live()) return fn.handleEvent(e); } : fn);
@@ -41,7 +42,7 @@ export function bindPreviewScripts(win, live) {
     const proto = win.EventTarget.prototype, add = proto.addEventListener, MO = win.MutationObserver;
     proto.addEventListener = function (type, fn, o) { return add.call(this, type, guard(fn), o); };
     win.MutationObserver = class extends MO { constructor(cb) { super((r, o) => { if (live()) cb(r, o); }); wakes.push(() => cb([], this)); } };
-    try { new win.Function(...names, src)(...values); } finally { proto.addEventListener = add; win.MutationObserver = MO; }
+    try { if (typeof src === 'function') src(); else new win.Function(...names, src)(...values); } finally { proto.addEventListener = add; win.MutationObserver = MO; }
   };
   return {
     enter(styles) {
@@ -54,7 +55,13 @@ export function bindPreviewScripts(win, live) {
       }
       // A Drop down Archive's box is out of reach on the canvas; Preview's picks a group, as published.
       for (const sel of doc.querySelectorAll('.archive-layout-dropdown .archive-select[tabindex="-1"]')) { sel.removeAttribute('tabindex'); sel.style.pointerEvents = ''; }
-      if (ran) for (const w of wakes) w(); else { ran = true; for (const s of PREVIEW_SCRIPTS) run(s); }
+      if (ran) for (const w of wakes) w();
+      else {
+        ran = true;
+        // As on the published page, place each heading's # before word room measures it.
+        run(() => bindHeadingLinks(doc, headingSlug, anchorHeadings, publishedHref));
+        for (const s of PREVIEW_SCRIPTS) run(s);
+      }
       // The header's menu binds to the header it finds; a header drawn again since gets it anew, the old one's window
       // listeners let go (page.html's add).
       const h = doc.getElementById('header');

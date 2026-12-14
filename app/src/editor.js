@@ -751,7 +751,12 @@ function canvasKeys(root) {
   if (off) {
     for (const el of root.querySelectorAll(KEYLESS)) { el.tabIndex = -1; el.dataset.feKeyless = ''; }
     for (const f of root.querySelectorAll('.fe-block form')) { if (!f.noValidate) { f.noValidate = true; f.dataset.feKeyless = ''; } }
-  } else for (const el of root.querySelectorAll('[data-fe-keyless]')) { if (el.matches('form')) el.noValidate = false; else el.removeAttribute('tabindex'); delete el.dataset.feKeyless; }
+  } else {
+    // On entry and on every Preview redraw, leave the page's controls in Tab order without their editor wrappers.
+    // Leaving Preview redraws the blocks with decorate's Edit (or Edit Footer) tab stops.
+    for (const el of root.querySelectorAll('.fluid-engine.is-editing > .fe-block[tabindex]')) el.removeAttribute('tabindex');
+    for (const el of root.querySelectorAll('[data-fe-keyless]')) { if (el.matches('form')) el.noValidate = false; else el.removeAttribute('tabindex'); delete el.dataset.feKeyless; }
+  }
 }
 function decorate(sid) {
   markHiddenSection(sectionEl(sid), S(sid));
@@ -12143,7 +12148,8 @@ autoSave = bindAutoSave({ toggle: $('autosave'), saveButton: $('save'), save: ()
 // Exit discards the changes. Ours then opens the published page with the saved model.
 // A page pick in the Pages menu leaves for that page. A page file uses the same question and Save, then swaps the model.
 let leaveTo = null, openedBy = 'exit', openAfterChoice = null;
-const leave = () => { location.href = leaveTo ?? (page ? `page.html?page=${page}&saved` : 'page.html?saved'); };
+const publishedHref = page ? `page.html?page=${page}&saved` : 'page.html?saved';
+const leave = () => { location.href = leaveTo ?? publishedHref; };
 function showExitDialog(on) {
   const opening = !!openAfterChoice;
   $('exit-dialog').hidden = $('exit-overlay').hidden = !on;
@@ -12709,7 +12715,7 @@ function boot() {
   bindTextPaste(doc, { off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'), to: () => sel?.sid || hoverSid, section: S, came: () => { placeNext = !!pasteWait?.place; pasteWait = null; }, clip: (sid) => { const p = placeNext; placeNext = false; if (performance.now() - pasteFell < 500) { pasteFell = -Infinity; return; } pasteClipTo(sid, p); }, picture: pictureEd, add: (sid, fill, name = 'Text') => { const before = JSON.stringify(model); addBlock(sid, name); landedPast = false; fill(B(sid, sel.bid)); renderSectionDom(sid); commit(before, name === 'Text' ? 'Pasted text' : `Pasted a link as ${name === 'Image' ? 'an Image' : 'a Video'}`); } }); // text from another app (text-paste.js)
   new win.Function(IMAGE_EFFECT_SCRIPT)();
   new win.Function(MARQUEE_SCRIPT + ACCORDION_SCRIPT + MAP_SCRIPT)(); // the Scrolling block's moving text (marquee.js), Preview's accordion titles and map zoom
-  previewScripts = bindPreviewScripts(win, () => document.body.classList.contains('is-preview')); // the published page's other scripts, live in Preview only (preview-scripts.js)
+  previewScripts = bindPreviewScripts(win, () => document.body.classList.contains('is-preview'), new URL(publishedHref, location.href).href); // the published page's other scripts, live in Preview only (preview-scripts.js)
   watchShapeRects(doc, rectPath);
   bindTriggers(doc, rowsOfBlock, undefined, { get matches() { return lessMotion(); } });
   doc.addEventListener('pointerdown', onDown);
