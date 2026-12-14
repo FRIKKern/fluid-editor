@@ -12,14 +12,18 @@
 // moves at 768 and 1280 as ours (parity/gate-b-ours.json), not as fails.
 // Only words count: a block whose words don't reach the next block's words keeps its stored place, so a layout as it
 // was edited (text over an image, a block laid over another on purpose) is not changed; the demo, About, Contact and
-// Services draw as before at 375, 390, 1440 and 1600. Each pass first takes every margin back off. The editor's canvas
-// and Preview (frame #site-frame) keep the stored layout. page-a11y.js appends WORD_ROOM_SCRIPT after the heading links,
-// so a pass runs after theirs and sees where each '#' went (at 200 % text one drops under its heading's words, adding a
+// Services draw as before at 375, 390, 1440 and 1600. Each pass first takes every margin back off. Preview shows what
+// the reader sees, so it runs there too: preview-scripts.js runs WORD_ROOM_SCRIPT in the editor's frame (#site-frame),
+// where it moves blocks only while the frame is previewing (is-preview), and takes its margins off again on leaving.
+// Only the editor's canvas keeps the stored layout. page-a11y.js appends WORD_ROOM_SCRIPT after the heading links, so a
+// pass runs after theirs and sees where each '#' went (at 200 % text one drops under its heading's words, adding a
 // line). The function imports nothing.
 export function bindWordRoom(doc) {
   const win = doc.defaultView;
-  if (win.__wordRoom || win.frameElement?.id === 'site-frame') return;
+  if (win.__wordRoom) return;
   win.__wordRoom = true;
+  // In the editor's frame only while previewing; the canvas keeps the stored layout.
+  const live = () => win.frameElement?.id !== 'site-frame' || !!doc.body?.classList.contains('is-preview');
   // The boxes of a block's words: each line of each shown text node, and each heading '#'.
   const words = (blk) => {
     const out = [], walk = doc.createTreeWalker(blk, win.NodeFilter.SHOW_TEXT);
@@ -37,6 +41,7 @@ export function bindWordRoom(doc) {
   const hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
   const run = () => {
     for (const b of doc.querySelectorAll('.fe-room')) { b.classList.remove('fe-room'); b.style.marginTop = ''; }
+    if (!live()) return;
     for (const grid of new Set([...doc.querySelectorAll('.fe-block')].map((b) => b.parentElement))) {
       if (!grid) continue;
       const blocks = [...grid.children].filter((b) => b.classList.contains('fe-block') && b.getClientRects().length).map((b) => {

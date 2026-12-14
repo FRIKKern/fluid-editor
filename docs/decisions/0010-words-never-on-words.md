@@ -25,7 +25,7 @@ The oracle does the same. Its published CSS is the one `render.js` writes, and G
 
 - On a published page, at every width, a block whose words would lie on the words of a block it starts inside gets a top margin as tall as the overlap (`app/src/word-room.js`). Its rows grow, and the blocks under it move down.
 - Only words count. A layout made that way on purpose keeps its stored place: text over a picture, or a block laid over another.
-- The editor's canvas and Preview keep the stored layout. So does a page read with scripts off (Y5 measures the stored layout).
+- Preview shows what the reader sees, so the pass runs there too (`preview-scripts.js`); J13 holds Preview to the published page within 1 px, with the word room on both sides. Only the editor's canvas keeps the stored layout. A page read with scripts off keeps it too: the word room needs scripts, so a reader without them can still see the overlap (Y5 measures the stored layout).
 - **This is a deliberate deviation from the oracle.** Blocks moved at 100 % text, main against this change:
   - in the page, the demo moves 59 blocks at 768, 1024 and 1280, and About moves 12 at 768. Nothing moves at 375, 390, 1440 or 1600.
   - in Gate B's terms, each box relative to its section, the demo has 37 rows at 768 and 31 at 1280, and About has 5 at 768 and 0 at 1280.
