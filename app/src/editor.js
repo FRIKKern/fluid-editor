@@ -2122,7 +2122,7 @@ function onCancel(e) {
 let stored = null;
 // The narrowing lag, refit 2, the last (CAP-X8NARROW2.json, predictions pushed first in CAP-X8NARROW2-PREDICTED.json, runs A
 // and B alike): after a group narrowing the short Text itself grows its overflow rounded up, while the others take it rounded
-// (1.09 rows over: the Text grows 2 and its Shape across L 1, v2; 2.36: 3 and 2, v1; 1.27: 2, v5). Under half a row over
+// (1.09 rows over: the Text grows 2 and its Shape across L 1, v2; 2.36: 3 and 2, v1; 1.27: 2, v5; the press grew it so before). Under half a row over
 // nothing drifts, as before. A lone widening's stored rows keep the rounded growth (R1, CAP-98SPLIT; not read for a ceil).
 // Frozen misses (docs/KNOWN-MISSES.md): v3, a Shape across L grows 2 at 1.36 over where round gives 1 (u4 too), and v7, a
 // Shape across L stays when the next gesture pulls another block below L, where ours grows it d.

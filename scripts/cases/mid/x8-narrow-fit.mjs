@@ -79,6 +79,21 @@ export default async function ({ groupCases }) {
       groupCases.push({ name: `X8 narrowing refit 2 ${named ? 'misses as named' : 'fits'} ${key}`, diffs: named ? (JSON.stringify(diffs) === JSON.stringify(named) ? [] : [`named miss ${named}, got ${diffs.join('; ') || 'a fit'}`]) : diffs });
     }
   }
+  // The fresh round (CAP-X8NARROW2.json, predictions pushed first): 7 unseen setups, each read in runs A and B. Refit 2 holds
+  // 10 of 14 per run and misses v3 and v7 only (both frozen, docs/KNOWN-MISSES.md); refit 1 and ours 4 of 14.
+  for (const run of ['A', 'B']) {
+    const fresh = { refit2: 0, refit1: 0, ours: 0 }, misses = [];
+    for (const v of ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7']) {
+      const drop = R('CAP-X8NARROW2')[`${run} ${v} dropped`], areas = drop.areas.map((x) => x[0]), g = [[v === 'v7' ? 2 : 0, 'pull', 1]];
+      const out = { refit2: refit2(areas, 0, drop.contentH, g), refit1: refit(areas, 0, drop.contentH, g), ours: oursWritten(areas, 0, drop.contentH, g) };
+      for (const read of ['next', 'next let go']) {
+        const want = R('CAP-X8NARROW2')[`${run} ${v} ${read}`].areas.map((x) => x[0]);
+        for (const [r, got] of Object.entries(out)) if (want.every((w, k) => got[k] === w)) fresh[r]++; else if (r === 'refit2') misses.push(`${v} ${read}`);
+      }
+    }
+    const named = ['v3 next', 'v3 next let go', 'v7 next', 'v7 next let go'];
+    groupCases.push({ name: `X8 narrowing refit 2 fresh, CAP-X8NARROW2 run ${run}: refit 2 10 of 14 (misses v3, v7), refit 1 4, ours 4`, diffs: [fresh.refit2 !== 10 && `refit 2 holds ${fresh.refit2}`, fresh.refit1 !== 4 && `refit 1 holds ${fresh.refit1}`, fresh.ours !== 4 && `ours holds ${fresh.ours}`, misses.join() !== named.join() && `refit 2 misses ${misses.join(', ')}`].filter(Boolean) });
+  }
   const want = { refit2: 34, refit1: 32, ours: 16 };
   groupCases.push({ name: 'X8 narrowing refit 2: 36 seen reads, refit 2 34, refit 1 32, ours 16', diffs: [n !== 36 && `${n} reads, not 36`, ...Object.keys(want).map((r) => held[r] !== want[r] && `${r} holds ${held[r]}, not ${want[r]}`)].filter(Boolean) });
 }
