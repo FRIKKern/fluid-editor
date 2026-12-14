@@ -82,6 +82,19 @@ const NARROW = `(() => { const d = document.getElementById('block-dialog'); d.sc
   }
   return JSON.stringify({ box: [x(L), x(R)], lines, controls, past, over, side: d.scrollWidth > d.clientWidth + 1 }); })()`;
 
+// The open Are You Sure? against the window and the dialog; each line of its words inside it and above the buttons; each
+// button whole in the window (44 wide or more) and the thing a press at its middle lands on.
+const ASK = `(() => { const d = document.getElementById('block-dialog'), box = d.querySelector('.dl-confirm');
+  if (!box) return JSON.stringify(null);
+  const R = (q) => [q.left, q.top, q.right, q.bottom].map((v) => Math.round(v * 10) / 10), b = box.getBoundingClientRect(), D = d.getBoundingClientRect();
+  const btns = [...box.querySelectorAll('[data-dl-confirm]')], top = Math.min(...btns.map((e) => e.getBoundingClientRect().top));
+  const cut = [];
+  for (const e of box.querySelectorAll('.dl-confirm-title, .dl-confirm-text, button')) { const g = document.createRange(); g.selectNodeContents(e);
+    for (const q of g.getClientRects()) if (q.width >= 1 && (q.left < Math.max(b.left, 0) - 0.5 || q.right > Math.min(b.right, innerWidth) + 0.5 || (!e.matches('button') && q.bottom > top + 0.5))) cut.push(e.textContent.trim().slice(0, 20) + ' ' + R(q).join(',')); }
+  const hit = btns.map((e) => { const q = e.getBoundingClientRect(), on = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+    return { name: e.textContent.trim(), box: R(q), whole: q.left >= -0.5 && q.top >= -0.5 && q.right <= innerWidth + 0.5 && q.bottom <= innerHeight + 0.5 && q.width >= 44, hit: on === e || e.contains(on) }; });
+  return JSON.stringify({ view: [innerWidth, innerHeight], box: R(b), size: [b.width, b.height], dialog: R(D), focus: document.activeElement.dataset.dlConfirm ?? null, cut, hit }); })()`;
+
 export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, cleanStart, add, capture = () => {} }) => {
   const read = (js) => evalJs(S, js);
   const inWin = (b, v) => !!b && b[0] >= -0.5 && b[1] >= -0.5 && b[2] <= v[0] + 0.5 && b[3] <= v[1] + 0.5;
@@ -154,6 +167,25 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
   // Scout 17: the words wrap inside a narrow box.
   const cut = [], side = [], sideOk = [];
   let walked = 0, lines = 0, controls = 0;
+  // Scout 18: Chart's Update asks Are You Sure? in a box 350 wide by its read (CAP-T12CHARTCONFIRM.json). At 320 it ran 31 px
+  // past each side of the dialog, off the window, Cancel cut. Now it is the dialog less 8 a side when that is narrower. Its
+  // read 350 by 138 at desktop widths is dialog-check's (Chart Update: ... 111 in and 47 above it).
+  const ask = [], seenAsk = [];
+  const asks = async (w) => {
+    read(`(() => { document.querySelector('#block-dialog [data-dl-tab="Import / Export"]').click(); return 1; })()`); await pause(300);
+    read(`(() => { const d = document.getElementById('block-dialog'), t = d.querySelector('textarea[data-dl-area]'); t.value += '\\nEf,40'; t.dispatchEvent(new Event('input', { bubbles: true })); d.querySelector('[data-dl-action="csv"]').scrollIntoView({ block: 'center' }); return 1; })()`); await pause(300);
+    try { browser(S, 'click', '#block-dialog [data-dl-action="csv"]'); } catch { read(`(() => { document.querySelector('#block-dialog [data-dl-action="csv"]').click(); return 1; })()`); }
+    await pause(300);
+    const A = read(ASK);
+    if (!A) { ask.push(`${w}: no Are You Sure?`); return; }
+    const tabs = [];
+    for (let n = 0; n < 2; n++) { browser(S, 'press', 'Tab'); await pause(150); tabs.push(read(`document.activeElement.dataset.dlConfirm ?? document.activeElement.tagName`)); }
+    const inside = A.box[0] >= -0.5 && A.box[1] >= -0.5 && A.box[2] <= A.view[0] + 0.5 && A.box[3] <= A.view[1] + 0.5 && A.box[0] >= A.dialog[0] - 0.5 && A.box[2] <= A.dialog[2] + 0.5;
+    seenAsk.push(`${w}: box ${A.box.join(',')} ${A.size.join('x')} in dialog ${A.dialog[0]}..${A.dialog[2]}, tabs ${tabs.join('>')}`);
+    if (!(A.view[0] === w && inside && !A.cut.length && A.hit.length === 2 && A.hit.every((x) => x.whole && x.hit) && A.focus === 'ok' && tabs.join() === 'cancel,ok')) ask.push(`${w}: ${JSON.stringify({ ...A, tabs })}`);
+    capture(`dialog-Chart-confirm-${w}`);
+    read(`(() => { document.querySelector('#block-dialog [data-dl-confirm="cancel"]')?.click(); return 1; })()`); await pause(200);
+  };
   for (const [w, h] of [[390, 844], [320, 640]]) {
     const ids = await start(w, h);
     for (const k of KINDS) {
@@ -170,47 +202,13 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
         if (N.side) (k === 'Chart' && tab === 'Data' ? sideOk : side).push(at);
         if (['Chart', 'Page Link', 'SoundCloud', 'Instagram'].includes(k) && (!tab || tab === tabs[0])) capture(`dialog-narrow-${k.replace(/\W+/g, '')}-${w}`);
       }
+      if (k === 'Chart') await asks(w);
       await esc();
     }
   }
   add('scout17 the nine older block dialogs at 390 by 844 and 320 by 640, every tab: the words wrap inside the box (WCAG 1.4.10): no line of words and no control (Page Link\'s page rows too) ends past its inside, no line lies on another row, and only Chart\'s Data tab, for its grid, scrolls the box sideways (before, help lines, notices, the Flip X And Y Axes label and Page Link\'s rows ran up to 251 px past it)',
     walked === 26 && lines >= 150 && controls >= 40 && !cut.length && !side.length, `${walked} tabs, ${lines} lines, ${controls} controls; sideways: ${sideOk.join(', ') || 'none'}${side.length ? `; also sideways: ${side.join(', ')}` : ''}; ${cut.slice(0, 6).join(' | ').slice(0, 1800)}`);
-  // Chart's Update asks Are You Sure? in a box 350 wide by its read (CAP-T12CHARTCONFIRM.json). At 320 it ran 31 px past each
-  // side of the dialog, off the window, its words and buttons cut. Now it is the dialog less 8 a side when that is narrower.
-  const ask = [], seenAsk = [];
-  for (const [w, h] of [[390, 844], [320, 640], [1440, 900]]) {
-    const ids = await start(w, h), id = ids.Chart;
-    const O = id && await open(id);
-    if (!O?.open) { ask.push(`${w}: Chart not open`); continue; }
-    read(`(() => { const d = document.getElementById('block-dialog'); d.querySelector('[data-dl-tab="Import / Export"]').click(); return 1; })()`); await pause(300);
-    read(`(() => { const d = document.getElementById('block-dialog'), t = d.querySelector('textarea[data-dl-area]'); t.value += '\\nEf,40'; t.dispatchEvent(new Event('input', { bubbles: true })); d.querySelector('[data-dl-action="csv"]').scrollIntoView({ block: 'center' }); return 1; })()`); await pause(300);
-    try { browser(S, 'click', '#block-dialog [data-dl-action="csv"]'); } catch { read(`(() => { document.querySelector('#block-dialog [data-dl-action="csv"]').click(); return 1; })()`); }
-    await pause(300);
-    // The box against the window and the dialog; each line of its words inside it and above the buttons; each button whole in
-    // the window and the thing a press at its middle lands on; then two real Tabs, where the focus is after each.
-    const BOX = `(() => { const d = document.getElementById('block-dialog'), box = d.querySelector('.dl-confirm');
-      if (!box) return JSON.stringify(null);
-      const R = (q) => [q.left, q.top, q.right, q.bottom].map((v) => Math.round(v * 10) / 10), b = box.getBoundingClientRect(), D = d.getBoundingClientRect();
-      const btns = [...box.querySelectorAll('[data-dl-confirm]')], top = Math.min(...btns.map((e) => e.getBoundingClientRect().top));
-      const cut = [];
-      for (const e of box.querySelectorAll('.dl-confirm-title, .dl-confirm-text, button')) { const g = document.createRange(); g.selectNodeContents(e);
-        for (const q of g.getClientRects()) if (q.width >= 1 && (q.left < Math.max(b.left, 0) - 0.5 || q.right > Math.min(b.right, innerWidth) + 0.5 || (!e.matches('button') && q.bottom > top + 0.5))) cut.push(e.textContent.trim().slice(0, 20) + ' ' + R(q).join(',')); }
-      const hit = btns.map((e) => { const q = e.getBoundingClientRect(), on = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
-        return { name: e.textContent.trim(), box: R(q), whole: q.left >= -0.5 && q.top >= -0.5 && q.right <= innerWidth + 0.5 && q.bottom <= innerHeight + 0.5 && q.width >= 44, hit: on === e || e.contains(on) }; });
-      return JSON.stringify({ view: [innerWidth, innerHeight], box: R(b), size: [b.width, b.height], dialog: R(D), focus: document.activeElement.dataset.dlConfirm ?? null, cut, hit }); })()`;
-    const A = read(BOX);
-    if (!A) { ask.push(`${w}: no Are You Sure?`); continue; }
-    const tabs = [];
-    for (let n = 0; n < 2; n++) { browser(S, 'press', 'Tab'); await pause(150); tabs.push(read(`document.activeElement.dataset.dlConfirm ?? document.activeElement.tagName`)); }
-    const inside = A.box[0] >= -0.5 && A.box[1] >= -0.5 && A.box[2] <= A.view[0] + 0.5 && A.box[3] <= A.view[1] + 0.5 && A.box[0] >= A.dialog[0] - 0.5 && A.box[2] <= A.dialog[2] + 0.5;
-    const ok = inside && !A.cut.length && A.hit.length === 2 && A.hit.every((x) => x.whole && x.hit) && A.focus === 'ok' && tabs.join() === 'cancel,ok' && (w !== 1440 || A.size.join() === '350,138');
-    seenAsk.push(`${w}: box ${A.box.join(',')} ${A.size.join('x')} in dialog ${A.dialog[0]}..${A.dialog[2]}, tabs ${tabs.join('>')}`);
-    if (!ok) ask.push(`${w}: ${JSON.stringify({ ...A, tabs })}`);
-    capture(`dialog-Chart-confirm-${w}`);
-    read(`(() => { document.querySelector('#block-dialog [data-dl-confirm="cancel"]')?.click(); return 1; })()`); await pause(200);
-    await esc();
-  }
-  add('scout18 Chart\'s Update at 390 by 844 and 320 by 640: Are You Sure? sits inside the window and the dialog, every word of it whole and above its buttons, Cancel and Confirm each whole in the window and pressed where they show, Confirm focused and a real Tab goes to Cancel and back to Confirm; at 1440 by 900 it is still the read 350 by 138 (before, it stayed 350 wide and ran 31 px past each side of the dialog at 320, off the window)',
-    seenAsk.length === 3 && !ask.length, `${seenAsk.join(' | ')}; ${ask.slice(0, 3).join(' | ').slice(0, 1800)}`);
+  add('scout18 Chart\'s Update at 390 by 844 and 320 by 640: Are You Sure? sits inside the window and the dialog, every word of it whole and above its buttons, Cancel and Confirm each whole in the window and pressed where they show, Confirm focused and a real Tab goes to Cancel and back to Confirm (before, it stayed 350 wide and ran 31 px past each side of the dialog at 320, Cancel cut off the window)',
+    seenAsk.length === 2 && !ask.length, `${seenAsk.join(' | ')}; ${ask.slice(0, 2).join(' | ').slice(0, 1800)}`);
   viewport(S, 1600, 1000);
 };
