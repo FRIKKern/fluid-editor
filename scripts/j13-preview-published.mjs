@@ -1,7 +1,7 @@
 // J13 (ours): Save, reload and publish give the page Preview showed. Real keys edit the demo (an ArrowDown on one block,
 // Cmd+D on another, a word typed in a Text); Save and a reload keep all three. Then, at the desktop width and in the Mobile
 // view, Preview's block boxes (left, top, width, height, relative to their section) and every section's height are read
-// and compared with page.html?saved opened at the frame's own width and height: each within 1 px. One row per view, naming
+// and compared with page.html?saved opened at the frame's own width and height (without the word room's margins, 0010): each within 1 px. One row per view, naming
 // the blocks that differ. Only the page's sections are read: not the published header, not the editor's Preview bar.
 // Boxes are layout boxes (offsetLeft/Top/Width/Height), which no transform moves, and every running animation is finished
 // or stopped first, so an Appear animation cannot move a block during the read; a picture is waited for before it.
@@ -85,11 +85,16 @@ export async function run({ S, add }) {
     browser(S, 'click', '#preview'); await pause(300);
     viewport(S, shown.w, shown.h);
     goto(S, `${BASE}/page.html?saved`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(1500);
-    const page = obj(evalJs(S, `(async () => JSON.stringify({ w: innerWidth, boxes: await (${READ})(document, ${JSON.stringify(shown.ids)}) }))()`));
+    // Preview keeps the stored layout, and the published page adds the word room (word-room.js, docs/decisions/0010): a block
+    // whose words would lie on another's gets a top margin (the ArrowDown above makes one at 1600). The page is read with
+    // those margins taken off, so the row still holds every other box to Preview's; how many it moved is in the detail.
+    const page = obj(evalJs(S, `(async () => { const room = document.querySelectorAll('.fe-room').length, st = document.createElement('style');
+      st.textContent = '.fe-room { margin-top: 0 !important; }'; document.head.append(st);
+      return JSON.stringify({ w: innerWidth, room, boxes: await (${READ})(document, ${JSON.stringify(shown.ids)}) }); })()`));
     const { out, blocks } = differ(shown.ids, shown.boxes, page.boxes);
     const ok = shown.on && page.w === shown.w && blocks > 0 && !out.length;
     add(`J13 ${view}: every block box and section height in Preview equals page.html?saved's within 1 px`, ok,
-      `${shown.on ? '' : 'Preview did not open; '}width ${shown.w} in Preview, ${page.w} on the page; ${blocks} blocks compared; ${out.slice(0, 8).join('; ')}${out.length > 8 ? `; and ${out.length - 8} more` : ''}`);
+      `${shown.on ? '' : 'Preview did not open; '}width ${shown.w} in Preview, ${page.w} on the page; ${blocks} blocks compared; word room on ${page.room}; ${out.slice(0, 8).join('; ')}${out.length > 8 ? `; and ${out.length - 8} more` : ''}`);
   }
   viewport(S, 1600, 1000);
   evalJs(S, `(() => { localStorage.clear(); sessionStorage.clear(); return '1'; })()`); // the next case starts clean
