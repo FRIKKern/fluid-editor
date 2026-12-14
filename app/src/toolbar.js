@@ -131,13 +131,20 @@ export function toolbarHtml(items, z, align = {}) {
 // narrow for Desktop View (view-fit.js) there is no room there, and the bar takes Desktop View's anchor above the block.
 export const besidePhone = (frameRect, stageRect, width) => frameRect.right - stageRect.left + 23 + width + 8 <= stageRect.width;
 
-export function toolbarPosition(frameRect, stageRect, blockRect, phone = false) {
+// Ours: clear, when given, is the highest top the bar may take in the stage, under an unsaved-draft notice (draft-keep.js)
+// that floats over the canvas's top at z-index 70 and lay over a top block's bar (scout 18), as textBarPosition's clear.
+// When the bar's place above the block is under it, the bar opens 18 px under the block (the gap it keeps above), and
+// when that too is under the notice or past the frame, at clear.
+export const TOOLBAR_HEIGHT = 42;
+export function toolbarPosition(frameRect, stageRect, blockRect, phone = false, clear = -Infinity) {
   // On a phone the bar stands beside the phone, level with the block (CAP-PHONE.json, CAP-ACCPHONE.json).
   if (phone) return { left: frameRect.right - stageRect.left + 23, top: frameRect.top - stageRect.top + Math.max(blockRect.top + 4, 23) };
-  return {
-    left: frameRect.left - stageRect.left + blockRect.left + 4,
-    top: frameRect.top - stageRect.top + Math.max(blockRect.top - 60, 23),
-  };
+  const oy = frameRect.top - stageRect.top, left = frameRect.left - stageRect.left + blockRect.left + 4;
+  const top = oy + Math.max(blockRect.top - 60, 23);
+  if (top >= clear) return { left, top };
+  const below = oy + blockRect.bottom + 18;
+  if (below >= clear && below + TOOLBAR_HEIGHT <= Math.min(oy + frameRect.height, stageRect.height) - 4) return { left, top: below };
+  return { left, top: clear };
 }
 
 // The group toolbar (X8, parity/findings/GROUPRESIZE.json): Stack Blocks | Align Group (a menu of

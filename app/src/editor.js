@@ -1057,7 +1057,8 @@ function placeGroupToolbar() {
   const key = `group|${sel.bid}|${sel.more.join(',')}|${groupAlignOpen}|${z.shows}|${z.above}|${z.below}|${bp}|${size?.w}x${size?.h}`;
   if (toolbar.dataset.key !== key) { toolbar.innerHTML = groupToolbarHtml(groupAlignOpen, z, bp === 'mobile', sel.more.length + 1, size); toolbar.dataset.key = key; }
   const phone = bp === 'mobile';
-  const p = toolbarPosition(frame.getBoundingClientRect(), stage.getBoundingClientRect(), g.getBoundingClientRect(), phone);
+  const st = stage.getBoundingClientRect();
+  const p = toolbarPosition(frame.getBoundingClientRect(), st, g.getBoundingClientRect(), phone, noticeClear(st) + 7);
   toolbar.style.left = `${p.left - (phone ? 1 : 7)}px`; // CAP-GROUPBAR.json
   // Its first button stops at the same y as one block's, on desktop and a phone (CAP-GROUPBARTOP.json, CAP-PHONEBAR.json).
   toolbar.style.top = `${Math.max(p.top - 7, frame.getBoundingClientRect().top - stage.getBoundingClientRect().top + 22)}px`;
@@ -1092,7 +1093,8 @@ function placeToolbar() {
   toolbar.hidden = false;
   const fr = frame.getBoundingClientRect(), st = stage.getBoundingClientRect(), tq = toolbar.getBoundingClientRect();
   const barWidth = Math.max(tq.right, toolbar.querySelector('.tb-size')?.getBoundingClientRect().right ?? 0) - tq.left;
-  const p = toolbarPosition(fr, st, el.getBoundingClientRect(), bp === 'mobile' && besidePhone(fr, st, barWidth));
+  // Under an unsaved-draft notice still up the bar opens clear of it, so the notice covers none of its buttons (scout 18).
+  const p = toolbarPosition(fr, st, el.getBoundingClientRect(), bp === 'mobile' && besidePhone(fr, st, barWidth), noticeClear(st));
   toolbar.style.left = `${p.left}px`;
   toolbar.style.top = `${p.top}px`;
   toolbar.hidden = false;
@@ -1133,7 +1135,7 @@ function avoidSectionButtons() {
       const q = rel(o.getBoundingClientRect(), fr.left, fr.top);
       return o === el ? { ...q, bottom: Math.max(q.bottom, q.top + o.scrollHeight) } : q;
     });
-    const view = { top: Math.max(fr.top, st.top) - st.top, bottom: Math.min(fr.bottom, st.bottom) - st.top };
+    const view = { top: Math.max(Math.max(fr.top, st.top) - st.top, noticeClear(st)), bottom: Math.min(fr.bottom, st.bottom) - st.top };
     const row = buttons.filter((b) => b.top < home.bottom && b.bottom > home.top);
     const fits = (p) => p.left >= 0 && p.right <= st.width - BAR_EDGE && p.top >= view.top && p.bottom <= view.bottom
       && !buttons.some((b) => meet(p, b)) && !boxes.some((b) => meet(p, b));
@@ -7489,10 +7491,15 @@ function renderTextBar() {
   placeTextBar();
   textBar.hidden = false;
 }
+// The highest top a bar may take in the stage (st, #stage's box): 8 px under an unsaved-draft notice still up
+// (draft-keep.js, z-index 70), so the notice covers none of its tools and the bar none of it; with no notice, none.
+function noticeClear(st) {
+  const notice = document.querySelector('.draft-bar')?.getBoundingClientRect();
+  return notice?.height ? notice.bottom + 8 - st.top : -Infinity;
+}
 function placeTextBar() {
-  // The bar opens 8px under an unsaved-draft notice still up, so the notice covers none of its tools and the bar none of it.
-  const st = stage.getBoundingClientRect(), notice = document.querySelector('.draft-bar')?.getBoundingClientRect();
-  const p = textBarPosition(blockEl(editing.bid).getBoundingClientRect(), frame.getBoundingClientRect(), st, notice?.height ? notice.bottom + 8 - st.top : -Infinity);
+  const st = stage.getBoundingClientRect();
+  const p = textBarPosition(blockEl(editing.bid).getBoundingClientRect(), frame.getBoundingClientRect(), st, noticeClear(st));
   textBar.style.left = `${p.left}px`;
   textBar.style.top = `${p.top}px`;
 }
