@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1815,
-  "total": 1815,
+  "pass": 1816,
+  "total": 1816,
   "results": [
     {
       "name": "text",
@@ -5547,6 +5547,10 @@
     },
     {
       "name": "phone empty 720: Enter on it keeps Mobile View, the strip says how, the focus stays on the button",
+      "same": true
+    },
+    {
+      "name": "Preview Tab scout 18: the bar leads to named heading links with visible rings, skips editor blocks and gives Edit its keys back",
       "same": true
     },
     {

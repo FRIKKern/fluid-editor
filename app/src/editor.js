@@ -751,7 +751,12 @@ function canvasKeys(root) {
   if (off) {
     for (const el of root.querySelectorAll(KEYLESS)) { el.tabIndex = -1; el.dataset.feKeyless = ''; }
     for (const f of root.querySelectorAll('.fe-block form')) { if (!f.noValidate) { f.noValidate = true; f.dataset.feKeyless = ''; } }
-  } else for (const el of root.querySelectorAll('[data-fe-keyless]')) { if (el.matches('form')) el.noValidate = false; else el.removeAttribute('tabindex'); delete el.dataset.feKeyless; }
+  } else {
+    // On entry and on every Preview redraw, leave the page's controls in Tab order without their editor wrappers.
+    // Leaving Preview redraws the blocks with decorate's Edit (or Edit Footer) tab stops.
+    for (const el of root.querySelectorAll('.fluid-engine.is-editing > .fe-block[tabindex]')) el.removeAttribute('tabindex');
+    for (const el of root.querySelectorAll('[data-fe-keyless]')) { if (el.matches('form')) el.noValidate = false; else el.removeAttribute('tabindex'); delete el.dataset.feKeyless; }
+  }
 }
 function decorate(sid) {
   markHiddenSection(sectionEl(sid), S(sid));
@@ -1056,14 +1061,7 @@ function placeGroupToolbar() {
   const size = gb.length ? sizeOfArea(boxOf(gb.map((o) => lay(o).area)), bp) : null; // the size chip reads the group's box (toolbar-size.js)
   const key = `group|${sel.bid}|${sel.more.join(',')}|${groupAlignOpen}|${z.shows}|${z.above}|${z.below}|${bp}|${size?.w}x${size?.h}`;
   if (toolbar.dataset.key !== key) { toolbar.innerHTML = groupToolbarHtml(groupAlignOpen, z, bp === 'mobile', sel.more.length + 1, size); toolbar.dataset.key = key; }
-  const phone = bp === 'mobile';
-  const st = stage.getBoundingClientRect();
-  const p = toolbarPosition(frame.getBoundingClientRect(), st, g.getBoundingClientRect(), phone, noticeClear(st) + 7);
-  toolbar.style.left = `${p.left - (phone ? 1 : 7)}px`; // CAP-GROUPBAR.json
-  // Its first button stops at the same y as one block's, on desktop and a phone (CAP-GROUPBARTOP.json, CAP-PHONEBAR.json).
-  toolbar.style.top = `${Math.max(p.top - 7, frame.getBoundingClientRect().top - stage.getBoundingClientRect().top + 22)}px`;
-  toolbar.hidden = false;
-  avoidSectionButtons();
+  positionBlockToolbar(g.getBoundingClientRect(), true);
 }
 function placeToolbar() {
   if (marquee) { toolbar.hidden = true; return; }
@@ -1089,15 +1087,25 @@ function placeToolbar() {
     const sb = toolbar.querySelector('[data-tb="primary"]');
     if (sb && b.buttonStyle) { const n = b.buttonStyle[0].toUpperCase() + b.buttonStyle.slice(1); sb.setAttribute('aria-label', n); sb.querySelector('.tb-text').textContent = n; }
   }
-  // A phone's bar stands beside the phone when it fits there, its size chip too; in a narrow window it goes above the block.
+  positionBlockToolbar(el.getBoundingClientRect(), false);
+}
+function positionBlockToolbar(rect, group) {
   toolbar.hidden = false;
   const fr = frame.getBoundingClientRect(), st = stage.getBoundingClientRect(), tq = toolbar.getBoundingClientRect();
   const barWidth = Math.max(tq.right, toolbar.querySelector('.tb-size')?.getBoundingClientRect().right ?? 0) - tq.left;
-  // Under an unsaved-draft notice still up the bar opens clear of it, so the notice covers none of its buttons (scout 18).
-  const p = toolbarPosition(fr, st, el.getBoundingClientRect(), bp === 'mobile' && besidePhone(fr, st, barWidth), noticeClear(st));
-  toolbar.style.left = `${p.left}px`;
-  toolbar.style.top = `${p.top}px`;
-  toolbar.hidden = false;
+  // A phone's bar stands beside the phone when it fits there, its size chip too.
+  const phone = bp === 'mobile' && (group || besidePhone(fr, st, barWidth));
+  const inset = group ? (phone ? 1 : 7) : 0; // CAP-GROUPBAR.json
+  const anchor = toolbarPosition(fr, st, rect, phone);
+  const left = anchor.left - inset;
+  // Only a bar across the notice needs to move down. Count the size chip and the slide at the stage's right edge.
+  const x = toolbarLeft(left, barWidth, st);
+  const n = document.querySelector('.draft-bar')?.getBoundingClientRect();
+  const overlaps = n?.height && x < n.right - st.left && x + barWidth > n.left - st.left;
+  const p = overlaps ? toolbarPosition(fr, st, rect, phone, noticeClear(st, n) + (group ? 7 : 0)) : anchor;
+  toolbar.style.left = `${left}px`;
+  // The group's first button stops at the same y as one block's (CAP-GROUPBARTOP.json, CAP-PHONEBAR.json).
+  toolbar.style.top = `${group ? Math.max(p.top - 7, fr.top - st.top + 22) : p.top}px`;
   avoidSectionButtons();
 }
 // Ours (scout 18): an unsaved-draft notice still up floats over the canvas's top (draft-keep.js, z-index 70), and at 768
@@ -1123,6 +1131,10 @@ function chromeClearOfNotice(L) {
 // stays inside the stage: the bar slides left for it, and on a stage too narrow for both it sits under the bar's end.
 // Every box is read against #stage (getBoundingClientRect), the bar's own coordinates.
 const BAR_GAP = 8, BAR_EDGE = 8;
+function toolbarLeft(left, width, st) {
+  const maxLeft = st.width - BAR_EDGE - width;
+  return left > maxLeft ? Math.max(maxLeft, BAR_EDGE) : left;
+}
 function avoidSectionButtons() {
   if (toolbar.hidden) return;
   toolbar.style.translate = '';
@@ -1136,9 +1148,8 @@ function avoidSectionButtons() {
   let box = span();
   if (size && box.right - box.left > st.width - 2 * BAR_EDGE) { toolbar.classList.add('is-chip-under'); box = span(); }
   const width = box.right - box.left, height = box.bottom - box.top;
-  const maxLeft = st.width - BAR_EDGE - width;
   const at = (left, top) => ({ left, top, right: left + width, bottom: top + height });
-  const home = at(box.left > maxLeft ? Math.max(maxLeft, BAR_EDGE) : box.left, box.top);
+  const home = at(toolbarLeft(box.left, width, st), box.top);
   const buttons = chrome.hidden ? [] : [...chrome.querySelectorAll('[data-sc-part="layers"], [data-sc-part="add-block"]')]
     .filter((o) => o.offsetWidth).map((o) => rel(o.getBoundingClientRect()));
   let place = home;
@@ -1152,10 +1163,12 @@ function avoidSectionButtons() {
       const q = rel(o.getBoundingClientRect(), fr.left, fr.top);
       return o === el ? { ...q, bottom: Math.max(q.bottom, q.top + o.scrollHeight) } : q;
     });
-    const view = { top: Math.max(Math.max(fr.top, st.top) - st.top, noticeClear(st)), bottom: Math.min(fr.bottom, st.bottom) - st.top };
+    const n = document.querySelector('.draft-bar')?.getBoundingClientRect();
+    const noticeBox = n?.height ? { ...rel(n), bottom: noticeClear(st, n) } : null;
+    const view = { top: Math.max(fr.top, st.top) - st.top, bottom: Math.min(fr.bottom, st.bottom) - st.top };
     const row = buttons.filter((b) => b.top < home.bottom && b.bottom > home.top);
     const fits = (p) => p.left >= 0 && p.right <= st.width - BAR_EDGE && p.top >= view.top && p.bottom <= view.bottom
-      && !buttons.some((b) => meet(p, b)) && !boxes.some((b) => meet(p, b));
+      && !(noticeBox && meet(p, noticeBox)) && !buttons.some((b) => meet(p, b)) && !boxes.some((b) => meet(p, b));
     const beside = at(Math.max(...row.map((b) => b.right)) + BAR_GAP, home.top);
     const above = at(home.left, Math.min(...row.map((b) => b.top)) - BAR_GAP - height);
     const below = at(home.left, Math.max(...row.map((b) => b.bottom), ...boxes.map((b) => b.bottom)) + BAR_GAP);
@@ -7510,8 +7523,7 @@ function renderTextBar() {
 }
 // The highest top a bar may take in the stage (st, #stage's box): 8 px under an unsaved-draft notice still up
 // (draft-keep.js, z-index 70), so the notice covers none of its tools and the bar none of it; with no notice, none.
-function noticeClear(st) {
-  const notice = document.querySelector('.draft-bar')?.getBoundingClientRect();
+function noticeClear(st, notice = document.querySelector('.draft-bar')?.getBoundingClientRect()) {
   return notice?.height ? notice.bottom + 8 - st.top : -Infinity;
 }
 function placeTextBar() {
@@ -12172,7 +12184,8 @@ autoSave = bindAutoSave({ toggle: $('autosave'), saveButton: $('save'), save: ()
 // Exit discards the changes. Ours then opens the published page with the saved model.
 // A page pick in the Pages menu leaves for that page. A page file uses the same question and Save, then swaps the model.
 let leaveTo = null, openedBy = 'exit', openAfterChoice = null;
-const leave = () => { location.href = leaveTo ?? (page ? `page.html?page=${page}&saved` : 'page.html?saved'); };
+const publishedHref = page ? `page.html?page=${page}&saved` : 'page.html?saved';
+const leave = () => { location.href = leaveTo ?? publishedHref; };
 function showExitDialog(on) {
   const opening = !!openAfterChoice;
   $('exit-dialog').hidden = $('exit-overlay').hidden = !on;
@@ -12738,7 +12751,7 @@ function boot() {
   bindTextPaste(doc, { off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'), to: () => sel?.sid || hoverSid, section: S, came: () => { placeNext = !!pasteWait?.place; pasteWait = null; }, clip: (sid) => { const p = placeNext; placeNext = false; if (performance.now() - pasteFell < 500) { pasteFell = -Infinity; return; } pasteClipTo(sid, p); }, picture: pictureEd, add: (sid, fill, name = 'Text') => { const before = JSON.stringify(model); addBlock(sid, name); landedPast = false; fill(B(sid, sel.bid)); renderSectionDom(sid); commit(before, name === 'Text' ? 'Pasted text' : `Pasted a link as ${name === 'Image' ? 'an Image' : 'a Video'}`); } }); // text from another app (text-paste.js)
   new win.Function(IMAGE_EFFECT_SCRIPT)();
   new win.Function(MARQUEE_SCRIPT + ACCORDION_SCRIPT + MAP_SCRIPT)(); // the Scrolling block's moving text (marquee.js), Preview's accordion titles and map zoom
-  previewScripts = bindPreviewScripts(win, () => document.body.classList.contains('is-preview')); // the published page's other scripts, live in Preview only (preview-scripts.js)
+  previewScripts = bindPreviewScripts(win, () => document.body.classList.contains('is-preview'), new URL(publishedHref, location.href).href); // the published page's other scripts, live in Preview only (preview-scripts.js)
   watchShapeRects(doc, rectPath);
   bindTriggers(doc, rowsOfBlock, undefined, { get matches() { return lessMotion(); } });
   doc.addEventListener('pointerdown', onDown);
