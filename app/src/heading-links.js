@@ -1,8 +1,8 @@
-// Published Text and Markdown headings (page.html, Export HTML) get fragment IDs in page order. H1 to H4 also get a
+// Text and Markdown headings (page.html, Export HTML, Preview) get fragment IDs in page order. H1 to H4 also get a
 // small '#' button after their words, quiet until the heading is pointed at or the button has the keyboard (Tab always
 // reaches it), named 'Copy link to <heading>'. A press copies this page's address ending #our-team and says 'Link copied'
 // for 2 s; the address bar stays as it was. Opened with such an address, the page scrolls to the heading below a fixed
-// header. The site header, footer, accordion titles, the canvas and Preview get no button; print leaves it out.
+// header. The site header, footer, accordion titles, and the editing canvas get no button; print leaves it out.
 // The button is absolutely placed where it would sit after the words, so it never wraps a heading onto a new line. One that
 // would end past the window's right edge (a phone) hangs at 0.45 size left of the heading's first line instead
 // (fe-hlink-in), still absolutely placed, so no heading moves. With no room there either (200 % text on a phone, scout 10:
@@ -53,10 +53,10 @@ export function anchorHeadings(doc, slugOf) {
   return { heads, copyable };
 }
 
-export function bindHeadingLinks(doc, headingSlug, anchorHeadings) {
+export function bindHeadingLinks(doc, headingSlug, anchorHeadings, previewHref) {
   const win = doc.defaultView;
-  // The editor's canvas and its Preview run in the frame #site-frame: their headings stay as drawn.
-  if (win.__headingLinks || win.frameElement?.id === 'site-frame') return;
+  // Only Preview supplies the page's address. A copied link must never point at the canvas (site.html).
+  if (win.__headingLinks || (win.frameElement?.id === 'site-frame' && !previewHref)) return;
   win.__headingLinks = true;
   const style = doc.createElement('style');
   // A '#' is 24 by 24 or more (WCAG 2.5.8) and absolutely placed, so no heading grows; shown, it is whole, as clear as its
@@ -101,6 +101,7 @@ export function bindHeadingLinks(doc, headingSlug, anchorHeadings) {
   };
   let jumped = false;
   const run = () => {
+    if (previewHref && !doc.body.classList.contains('is-preview')) return; // a queued frame can outlive Preview
     margin();
     const { heads, copyable } = anchorHeadings(doc, headingSlug);
     for (const h of heads) if (!h.classList.contains('fe-hlink-h')) h.classList.add('fe-hlink-h');
@@ -113,7 +114,7 @@ export function bindHeadingLinks(doc, headingSlug, anchorHeadings) {
       // The '#' is drawn by CSS, so the heading's own text (read by regions, Listen, live Save) stays its words.
       b.setAttribute('aria-label', `Copy link to ${words || 'this heading'}`);
       b.addEventListener('click', () => {
-        put(`${win.location.href.replace(/#.*$/, '')}#${encodeURIComponent(h.id)}`).then(() => say('Link copied'), () => {});
+        put(`${previewHref || win.location.href.replace(/#.*$/, '')}#${encodeURIComponent(h.id)}`).then(() => say('Link copied'), () => {});
       });
       h.append(b);
     }
