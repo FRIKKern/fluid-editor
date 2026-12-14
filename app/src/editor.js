@@ -3242,9 +3242,11 @@ dialogEl.addEventListener('click', (e) => {
     veil.className = 'dl-veil'; veil.style.height = `${dialogEl.scrollHeight}px`;
     box.className = 'dl-confirm'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
     box.setAttribute('aria-labelledby', 'dl-confirm-title'); box.setAttribute('aria-describedby', 'dl-confirm-text');
-    box.style.top = `${row.offsetTop + row.offsetHeight / 2 - 69}px`; box.style.left = `${(dialogEl.clientWidth - 350) / 2}px`;
     box.innerHTML = '<div class="dl-confirm-title" id="dl-confirm-title">Are You Sure?</div><div class="dl-confirm-text" id="dl-confirm-text">This will overwrite the current chart data.</div><button type="button" data-dl-confirm="cancel">Cancel</button><button type="button" data-dl-confirm="ok">Confirm</button>';
-    dialogEl.append(veil, box); box.querySelector('[data-dl-confirm="ok"]').focus({ preventScroll: true });
+    dialogEl.append(veil, box);
+    // Placed by its drawn size: 350 by 138 as read; narrower than the dialog in a 390 or 320 window, taller when its words wrap.
+    box.style.top = `${row.offsetTop + (row.offsetHeight - box.offsetHeight) / 2}px`; box.style.left = `${(dialogEl.clientWidth - box.offsetWidth) / 2}px`;
+    box.querySelector('[data-dl-confirm="ok"]').focus({ preventScroll: true });
     return;
   }
   const answer = e.target.closest('[data-dl-confirm]');
