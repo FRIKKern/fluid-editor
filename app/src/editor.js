@@ -7490,7 +7490,9 @@ function renderTextBar() {
   textBar.hidden = false;
 }
 function placeTextBar() {
-  const p = textBarPosition(blockEl(editing.bid).getBoundingClientRect(), frame.getBoundingClientRect(), stage.getBoundingClientRect());
+  // The bar opens 8px under an unsaved-draft notice still up, so the notice covers none of its tools and the bar none of it.
+  const st = stage.getBoundingClientRect(), notice = document.querySelector('.draft-bar')?.getBoundingClientRect();
+  const p = textBarPosition(blockEl(editing.bid).getBoundingClientRect(), frame.getBoundingClientRect(), st, notice?.height ? notice.bottom + 8 - st.top : -Infinity);
   textBar.style.left = `${p.left}px`;
   textBar.style.top = `${p.top}px`;
 }

@@ -110,12 +110,13 @@ export function textBarHtml(style, open, color = null, custom = null, checked = 
 // it, the oracle's gap between bar and block, when the bar's 44px fit there inside the frame and the stage. Pinned to the
 // frame's top it sat under the phone's width chip (phone-width.js), which hid Text Style and Bold. Only with no room either
 // side does it keep the old place, 4px under the frame's top. Across, text-bar-fit.js slides a bar that would cross the
-// stage's right edge back inside it.
-export function textBarPosition(block, frame, stage) {
-  const ox = frame.left - stage.left, oy = frame.top - stage.top, left = Math.max(4, ox + block.left + 1);
+// stage's right edge back inside it. Ours too: clear, when given, is the highest top the bar may take in the stage, under
+// an unsaved-draft notice (draft-keep.js) that floats over the canvas's top at z-index 70 and hid the bar's middle tools.
+export function textBarPosition(block, frame, stage, clear = -Infinity) {
+  const ox = frame.left - stage.left, oy = frame.top - stage.top, left = Math.max(4, ox + block.left + 1), top = Math.max(oy + 4, clear);
   const above = oy + block.top - 58;
-  if (above >= oy + 4) return { left, top: above };
+  if (above >= top) return { left, top: above };
   const below = oy + block.bottom + 14;
-  if (Number.isFinite(below) && below + 44 <= Math.min(oy + frame.height, stage.height) - 4) return { left, top: below };
-  return { left, top: oy + 4 };
+  if (Number.isFinite(below) && below >= top && below + 44 <= Math.min(oy + frame.height, stage.height) - 4) return { left, top: below };
+  return { left, top };
 }
