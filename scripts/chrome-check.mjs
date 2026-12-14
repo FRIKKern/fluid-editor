@@ -26,9 +26,15 @@ let pass = 0, total = 0;
 const results = [];
 // Parts, for --shard k-of-N (CI runs this check as N jobs, scripts/ci-checks.mjs): a part starts where the check starts
 // over anyway (viewport, cleanStart, goto: the toolbar part at the top, then each block that opens that way, then each case
-// file), and runs on to the next part. The toolbar part alone takes about a shard's share (528 of 1874 s of rows, run
-// 48780885178), so shard 1 runs it and nothing else, and the parts after it go round-robin over shards 2 to N (the part
-// placed i-th, counted from 0, runs in shard (i-1) mod (N-1) + 2); the rest are skipped. With N = 1 shard 1 runs them all. A full run (no flag) runs every part, as before. Each part's seconds (secs) and rows
+// file), and runs on to the next part. The shards are filled by time, not by count: round-robin put 1193 s of rows in
+// shards 2 and 4 of 4 and 707 in shard 3 (run 49203433939), as a few parts take most of the time. So the parts in SLOW (its
+// seconds: each part over 30 s of rows in that run) are placed first, longest first, each on the shard with the fewest
+// seconds so far (the lowest k on a tie); then every other part, in the order it comes, goes to the shard with the fewest
+// seconds so far and counts FAST s (most take 4 to 20). Each shard works this out the same way, so each part runs in exactly
+// one; the rest are skipped. With N = 1 shard 1 runs them all. At 1806 rows that gives 751, 733, 714, 710 and 696 s of rows
+// over 5 shards (from that run's part seconds). A part in SLOW that is renamed or gone still counts its seconds, and a new
+// slow part counts FAST s until it is added: when a shard runs long, update SLOW from the shards job's table (ci-shards.mjs
+// lists each part's seconds). A full run (no flag) runs every part, as before. Each part's seconds (secs) and rows
 // (rows: entries in results) go in the shard's result for scripts/ci-shards.mjs and scripts/stitch-shards.mjs, which put
 // the shards back together as parity/chrome-check.json. A block that does not start over joins the part before it
 // (if (on)), as it may lean on what that part left; a row added in a skipped part stops the check.
@@ -36,6 +42,19 @@ const shardAt = process.argv.indexOf('--shard'), shardArg = shardAt < 0 ? null :
 if (shardAt >= 0 && !(shardArg && Number(shardArg[1]) >= 1 && Number(shardArg[1]) <= Number(shardArg[2]))) throw new Error('--shard takes k-of-N, 1 <= k <= N');
 const shard = shardArg && { k: Number(shardArg[1]), n: Number(shardArg[2]) };
 const PARTS = [], ran = [], secs = {}, rows = {};
+const SLOW = {
+  toolbar: 511, 'reload-place': 52, 'page-rename': 90, 'cases/addsec-narrow': 40, 'cases/contact-menu-scout8': 49,
+  'cases/dialogs-scout16': 313, 'cases/even-columns': 68, 'cases/export-made-pages': 31, 'cases/fit-scout7': 93,
+  'cases/focus-scout5': 48, 'cases/highlight-spacing': 344, 'cases/keys-scout17': 46, 'cases/keys-scout6': 40,
+  'cases/menus-scout7': 64, 'cases/panel-focus-scout7': 61, 'cases/panels-scout5': 41, 'cases/phone-empty-narrow': 41,
+  'cases/scout11-contrast-targets': 53, 'cases/scout11-focus': 138, 'cases/scout9-check-page-media': 40,
+  'cases/section-chrome-phone': 79, 'cases/site-styles-phone': 54, 'cases/standin-edit-scout15': 59,
+  'cases/text-bar-phone': 68, 'cases/text-bar-slide-left': 39, 'cases/text200-scout10': 150, 'cases/topbar-fit': 31,
+};
+const FAST = 10;
+const load = Array(shard?.n ?? 1).fill(0), placed = {};
+const least = () => load.indexOf(Math.min(...load)) + 1;
+for (const [p, s] of Object.entries(SLOW).sort((a, b) => b[1] - a[1])) { placed[p] = least(); load[placed[p] - 1] += s; }
 let on = true, since = 0, from = 0, rowsAt = 0;
 const lap = () => {
   if (on && ran.length) { secs[ran.at(-1)] = Math.round((Date.now() - since) / 1000); rows[ran.at(-1)] = results.length - from; }
@@ -44,8 +63,9 @@ const lap = () => {
 const part = (name) => {
   if (PARTS.includes(name)) throw new Error(`part ${name} is asked twice`);
   lap();
-  const i = PARTS.length;
-  on = !shard || (i === 0 || shard.n === 1 ? 1 : ((i - 1) % (shard.n - 1)) + 2) === shard.k;
+  let k = placed[name];
+  if (!k) { k = least(); load[k - 1] += FAST; }
+  on = !shard || k === shard.k;
   PARTS.push(name);
   if (on) { ran.push(name); since = Date.now(); from = results.length; }
   rowsAt = total;
