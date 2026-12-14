@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1805,
-  "total": 1805,
+  "pass": 1806,
+  "total": 1806,
   "results": [
     {
       "name": "text",
@@ -3403,6 +3403,10 @@
     },
     {
       "name": "scout17 the nine older block dialogs at 390 by 844 and 320 by 640, every tab: the words wrap inside the box (WCAG 1.4.10): no line of words and no control (Page Link's page rows too) ends past its inside, no line lies on another row, and only Chart's Data tab, for its grid, scrolls the box sideways (before, help lines, notices, the Flip X And Y Axes label and Page Link's rows ran up to 251 px past it)",
+      "same": true
+    },
+    {
+      "name": "scout18 Chart's Update at 390 by 844 and 320 by 640: Are You Sure? sits inside the window and the dialog, every word of it whole and above its buttons, Cancel and Confirm each whole in the window and pressed where they show, Confirm focused and a real Tab goes to Cancel and back to Confirm (before, it stayed 350 wide and ran 31 px past each side of the dialog at 320, Cancel cut off the window)",
       "same": true
     },
     {
