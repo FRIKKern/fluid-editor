@@ -1198,6 +1198,18 @@ export const HEADER_SCRIPT = `(() => {
   fit();
   addEventListener('resize', fit);
   document.fonts && document.fonts.ready.then(fit);
+  // The header's height can change with no resize: a reader's text size or text spacing set while the page is open. At
+  // 320 with 200 % text the phone title then wrapped to two lines and its second lay on the first heading (scout 18: About
+  // by 52 px, Home by 44). So the first section's padding follows the header's own height, as it is at load. Not while the
+  // phone menu is open over the whole window. The canvas runs this after every render: an observer whose header is gone stops.
+  if (window.ResizeObserver) {
+    const ro = new window.ResizeObserver(() => {
+      if (!header.isConnected) { ro.disconnect(); return; }
+      const first = document.querySelector('main#page .page-section');
+      if (first && !header.classList.contains('is-menu-open')) first.style.paddingTop = header.getBoundingClientRect().height + 'px';
+    });
+    ro.observe(header);
+  }
 })();
 ${HEADER_FIT_SCRIPT}`;
 
