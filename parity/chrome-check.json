@@ -6902,7 +6902,7 @@
       "same": true
     },
     {
-      "name": "phone room at 320 and 390, root 16 and 32: on the published demo, About, Contact and Services no block's words lie on another block's words, and About has blocks that start inside another's rows",
+      "name": "word room at 320, 390, 768, 1024, 1280 and 1440, root 16 and 32: on the published demo, About, Contact and Services no block's words lie on another block's words, and the demo and About have blocks that start inside another's rows",
       "same": true
     },
     {
