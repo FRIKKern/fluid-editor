@@ -1,8 +1,7 @@
 // A block or a group held in a desktop drag over the line between two sections, or the line under the last one (from
 // another section: under its own last section a drag down grows it), shows a
 // 'New section' slot there; let go, a blank section takes that place holding the held blocks at their own columns from
-// row 1, with the old section's background and colours, in one undo step. An Alt drag adds the copies and keeps the
-// originals. Ours, not read on the oracle. The Mobile view keeps today's rule.
+// row 1, with the old section's background and colours, in one undo step. Ours, not read on the oracle. The Mobile view keeps today's rule.
 import { clearAcross } from './drag-across.js';
 
 const SECTION = 'section.page-section[data-section-id]';
