@@ -1420,7 +1420,9 @@ function contentRows(b, m, normalizing = false, widthPull = false, exact = false
 // it runs at the start of a drag or keyboard move.
 // Like the oracle (trace T0001): normalization is not an undo step, and it does
 // not mark a saved page as changed. Callers take their undo snapshot after it.
-function normalize(sid) {
+// keep: blocks that keep their rows though their content needs a little more (a Text under half a row over after a group
+// narrowing, storedRows).
+function normalize(sid, keep = null) {
   const wasClean = JSON.stringify(model) === savedJson;
   const fe = feEl(sid);
   const m = measure(fe);
@@ -1437,7 +1439,7 @@ function normalize(sid) {
     const r0 = Math.max(1, Math.round((br.top - top) / m.pitch) + 1);
     // A block keeps its rows and grows only if its content needs more (CAP-NORMALIZE.json): a heading
     // or a shape in stretched rows does not take their height.
-    const n = Math.max(a[2] - a[0], contentRows(b, m, true));
+    const n = keep?.has(b.id) ? a[2] - a[0] : Math.max(a[2] - a[0], contentRows(b, m, true));
     return [r0, a[1], r0 + n, a[3]];
   });
   s.blocks.forEach((b, i) => {
@@ -2099,7 +2101,7 @@ function onCancel(e) {
 // (CAP-X8NEXT.json, CAP-X8LAG.json): d is the overflow in rows, rounded, and L the short block's bottom line.
 // The short block grows d, a block across L grows d, and so does one ending on L that starts on or above the
 // short block's top; any other block that ends on or below L moves d, and blocks above L stay, in the whole
-// section (CAP-X8LAG2.json). A press, a select, typing and undo don't do it. Candidate, refit 2.
+// section (CAP-X8LAG2.json). A press, a select, typing and undo don't do it. Built, refit 2 (below storedRows' note).
 // A short Quote (CAP-X8QUOTEBELOW.json, r1 and r2; q1, q2, m5; CAP-X8QUOTEMORE.json s1 to s4, predictions pushed first, each
 // case read twice): the Quote itself grows the rows its content needs, rounded up (0.42 short: 1, 1.08: 2, 2.57: 3). The other
 // blocks take d as for a Text, the overflow rounded (0, 1, 3), except that a block across L grows at least 1. So at 0.42 a
@@ -2118,20 +2120,30 @@ function onCancel(e) {
 // the Quote runs over most grows its own 1 and keeps its top (q1), and at 2.57 a block ending on L below the top moves 3 (q2).
 // Not read: a Quote's own shortness numbers (ours).
 let stored = null;
-function storedRows(g) {
+// The narrowing lag, refit 2, the last (CAP-X8NARROW2.json, predictions pushed first in CAP-X8NARROW2-PREDICTED.json, runs A
+// and B alike): after a group narrowing the short Text itself grows its overflow rounded up, while the others take it rounded
+// (1.09 rows over: the Text grows 2 and its Shape across L 1, v2; 2.36: 3 and 2, v1; 1.27: 2, v5; the press grew it so before). Under half a row over
+// nothing drifts, as before. A lone widening's stored rows keep the rounded growth (R1, CAP-98SPLIT; not read for a ceil).
+// Frozen misses (docs/KNOWN-MISSES.md): v3, a Shape across L grows 2 at 1.36 over where round gives 1 (u4 too), and v7, a
+// Shape across L stays when the next gesture pulls another block below L, where ours grows it d.
+function storedRows(g, lone = false) {
   const m = measure(feEl(g.sid)), s = S(g.sid), own = new Map();
   let d = 0, L = 0, t0 = 0, tid = null, r = 0, quote = false;
+  const keep = new Set();
   for (const id of g.kept.keys()) {
     const b = B(g.sid, id), a = lay(b).area, x = contentRows(b, m, false, false, true), q = b.standin === 'quote';
     const over = q ? Math.ceil(x - 0.02) - (a[2] - a[0]) : Math.round(x - (a[2] - a[0]));
     if (over > 0) own.set(id, over);
+    else if (!q && x - (a[2] - a[0]) > 0.02) keep.add(id);
     if (over > d) { d = over; L = a[2]; t0 = a[0]; tid = id; quote = q; r = x - (a[2] - a[0]); }
   }
-  if (d <= 0) return null;
+  // A Text under half a row over is not short: nothing drifts, and the next gesture takes it from its kept rows, so its press
+  // does not grow it to its content (CAP-X8LAG2.json m3 at 0.09 over, CAP-X8NARROW.json u3 at 0.27: pulled 1 row, 1 row taller).
+  if (d <= 0) return keep.size && !lone ? { sid: g.sid, bp, areas: new Map(), d: 0, tid: null, own, keep } : null;
   const rest = Math.round(r), areas = new Map(), grow = quote ? Math.max(1, rest) : d, move = quote ? rest : d;
   for (const b of s.blocks) {
     const a = [...lay(b).area];
-    if (b.id === tid) a[2] += d;
+    if (b.id === tid) a[2] += quote || lone ? d : Math.ceil(r - 0.02);
     else if (own.has(b.id) || (g.kept.has(b.id) && b.standin === 'quote')) a[2] += own.get(b.id) || 0;
     else if ((a[0] < L && a[2] > L) || (a[2] === L && a[0] <= t0)) a[2] += grow;
     else if (a[2] >= L) { a[0] += move; a[2] += move; }
@@ -2149,7 +2161,7 @@ function showStored(held = null) {
   const shift = new Map();
   stored = null;
   const lone = !!t.lone;
-  if (t.lone) t = t.bp === bp && S(t.sid) && B(t.sid, t.lone) ? storedRows({ sid: t.sid, kept: new Map([[t.lone, true]]) }) : null;
+  if (t.lone) t = t.bp === bp && S(t.sid) && B(t.sid, t.lone) ? storedRows({ sid: t.sid, kept: new Map([[t.lone, true]]) }, true) : null;
   if (!t) return shift;
   const s = t.bp === bp ? S(t.sid) : null;
   if (!s) return shift;
@@ -2167,6 +2179,7 @@ function prepare(e, type, extra = {}) {
   if (unsettled) settleTextRows();
   // Where the pressed block stood on screen before the stored rows land: rows a short Text stretched may already show it lower.
   const top0 = stored && gesture?.type === 'pending' ? blockEl(gesture.bid)?.getBoundingClientRect().top : null;
+  const keep = stored?.keep && stored.bp === bp && stored.sid === (gesture?.type === 'pending' ? gesture : sel)?.sid ? stored.keep : null;
   const shift = stored ? showStored(type === 'resize' && gesture?.type === 'pending' && /s/.test(gesture.resizeDir || '') ? gesture.bid : null) : null;
   const g = gesture?.type === 'pending' ? gesture : { sid: sel.sid, bid: sel.bid, pointerId: e.pointerId, before: JSON.stringify(model) };
   Object.assign(g, { type }, extra);
@@ -2174,7 +2187,7 @@ function prepare(e, type, extra = {}) {
   try {
     doc.documentElement.setPointerCapture(e.pointerId);
   } catch {}
-  normalize(g.sid);
+  normalize(g.sid, keep);
   g.before = JSON.stringify(model);
   const s = S(g.sid);
   const b = B(g.sid, g.bid);
