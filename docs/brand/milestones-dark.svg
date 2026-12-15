@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="830" height="124" viewBox="0 0 830 124" role="img" aria-labelledby="bp-title bp-desc">
   <title id="bp-title">Fluid Editor · Milestones</title>
-  <desc id="bp-desc">5 of 7 milestones complete. M0 Harness (done), M1 Oracle page (done), M2 Renderer (done), M3 Unknowns (done), M4 Editor core (in motion), M5 Chrome and blocks (upcoming), M6 Save and polish (done).</desc>
+  <desc id="bp-desc">6 of 7 milestones complete. M0 Harness (done), M1 Oracle page (done), M2 Renderer (done), M3 Unknowns (done), M4 Editor core (done), M5 Chrome and blocks (in motion), M6 Save and polish (done).</desc>
   <style>
 text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
 .bp-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
@@ -56,10 +56,10 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Ar
 </style>
   <rect width="830" height="124" rx="6" fill="#1c1917"/>
   <text x="22" y="29" font-weight="600" font-size="15" fill="#f3eee4">Milestones</text>
-  <text x="808" y="29" text-anchor="end" font-size="14" class="bp-mono" fill="#cec6bf">5 of 7 complete</text>
-  <path d="M67 56H415" stroke="#f3eee4" stroke-width="2"/>
-  <path d="M415 56H763" stroke="#89817c" stroke-width="2" stroke-dasharray="4 6"/>
-  <g data-emblem="" shape-rendering="crispEdges" aria-hidden="true" transform="translate(511 3) scale(2)">
+  <text x="808" y="29" text-anchor="end" font-size="14" class="bp-mono" fill="#cec6bf">6 of 7 complete</text>
+  <path d="M67 56H531" stroke="#f3eee4" stroke-width="2"/>
+  <path d="M531 56H763" stroke="#89817c" stroke-width="2" stroke-dasharray="4 6"/>
+  <g data-emblem="" shape-rendering="crispEdges" aria-hidden="true" transform="translate(627 3) scale(2)">
     <g class="frames" aria-hidden="true">
       <g class="f0" data-frame="" data-rest="">
         <path fill="#80704b" d="M6 3h6v1h-6zM4 5h1v6h-1zM13 5h1v4h-1zM6 12h5v1h-5z" />
@@ -166,16 +166,17 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Ar
     <text y="33" font-size="14" font-weight="600">Unknowns</text>
     <text y="53" font-size="12" class="bp-mono" fill="#cec6bf">done</text>
   </g>
-  <g data-milestone="M4" transform="translate(531 56)" text-anchor="middle" fill="#ff96ad">
+  <g data-milestone="M4" transform="translate(531 56)" text-anchor="middle" fill="#f3eee4">
+    <rect x="-8" y="-8" width="16" height="16" fill="#f3eee4" stroke="#f3eee4" stroke-width="2"/>
+    <path d="M-5 0h2v2h2v-2h2v-2h2v-2h2v4H3v2H1v2h-4V2h-2z" fill="#1c1917"/>
+    <text y="33" font-size="14" font-weight="600">Editor core</text>
+    <text y="53" font-size="12" class="bp-mono" fill="#cec6bf">done</text>
+  </g>
+  <g data-milestone="M5" transform="translate(647 56)" text-anchor="middle" fill="#ff96ad">
     <rect x="-8" y="-8" width="16" height="16" fill="#1c1917" stroke="#ff96ad" stroke-width="2"/>
     <rect x="-4" y="-4" width="8" height="8" fill="#e5577a"/>
-    <text y="33" font-size="14" font-weight="600">Editor core</text>
-    <text y="53" font-size="12" class="bp-mono" fill="#ff96ad">in progress</text>
-  </g>
-  <g data-milestone="M5" transform="translate(647 56)" text-anchor="middle" fill="#cec6bf">
-    <rect x="-8" y="-8" width="16" height="16" fill="#1c1917" stroke="#cec6bf" stroke-width="2"/>
     <text y="33" font-size="14" font-weight="600">Blocks</text>
-    <text y="53" font-size="12" class="bp-mono" fill="#cec6bf">next</text>
+    <text y="53" font-size="12" class="bp-mono" fill="#ff96ad">in progress</text>
   </g>
   <g data-milestone="M6" transform="translate(763 56)" text-anchor="middle" fill="#f3eee4">
     <rect x="-8" y="-8" width="16" height="16" fill="#f3eee4" stroke="#f3eee4" stroke-width="2"/>
