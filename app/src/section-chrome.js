@@ -187,9 +187,23 @@ export const sectionPanelGone = ({ secTop, secBottom }) => Math.max(secTop, pane
 // closes once high is above -421 in the window. Refit 1 (CAP-U9BAND-PREDICT.json): seen 2110 of 2110 steps within 1 px
 // (CAP-U9SCROLL2, -SCROLL3, -CLOSE, -TALL2); fresh 529 of 540 (CAP-U9BAND.json), the misses three 40 px jumps on one walk.
 export const PANEL_BAND_CLOSES_AT = PANEL_CLOSES_AT;
-export function sectionPanelScrolled({ prev, H, low, high }) {
+export function sectionPanelScrolled({ prev, H, low, high, heightStep = null, scrolled = false }) {
   let p = Math.max(prev, low);
   if (Math.round(p) > H - 476 && low > prev) p = prev;
+  // U14. Some height changes move the dialog twice by the same rounded
+  // distance (also seen on scroll in CAP-U9PLUS24). Infer the second push
+  // from the band before the edit, never from the requested height.
+  if (heightStep && Math.round(p) > prev) {
+    const { first, compact, overflows, spans, top } = heightStep;
+    const next = 2 * Math.round(p) - prev;
+    // A single fill leaving the minimum height or an overflowing wrapper
+    // (CAP-P3SETTLE), or a replacement rebounding past the previous edit
+    // after its short first digits (CAP-P3STILL2). In the scrolled walks
+    // the extra push lands on the window edge (CAP-P3EDGE, CAP-P3FRAME E).
+    const push = scrolled ? first && spans && next >= H - 476
+      : first ? compact || overflows : spans && prev < top && p > top;
+    if (push) p = Math.min(next, H - 476);
+  }
   return Math.round(Math.max(Math.min(p, high), 0));
 }
 // Below the first section View Layouts opens in the content band. Its

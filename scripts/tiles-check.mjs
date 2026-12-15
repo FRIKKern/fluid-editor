@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, mouse, drag, cdp, browser } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
-const CASES = 82; // the rows tiles-check runs: scripts/lib/cases-count.mjs
+const CASES = 90; // the rows tiles-check runs: scripts/lib/cases-count.mjs
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const read = (f) => JSON.parse(readFileSync(new URL(`../parity/findings/${f}.json`, import.meta.url)));
@@ -136,7 +136,7 @@ for (const [key, r] of Object.entries(read('CAP-T12SUMMARYSKEL').reads).filter((
 const summary = () => qs(`const d = document.getElementById('site-frame').contentDocument, b = d.getElementById('block-one'), r = b.getBoundingClientRect();
   const a = fe.model.sections[1].blocks[0].layout.desktop.area, cards = [...b.querySelectorAll('.summary-item')];
   const boxes = cards.map(e => { const q = e.getBoundingClientRect(); return [q.left-r.left, q.top-r.top, q.width, q.bottom-r.top].map(Math.round); });
-  return JSON.stringify({ boxes, rows: a[2]-a[0], phone: fe.model.sections[1].blocks[0].layout.mobile.area,
+  return JSON.stringify({ boxes, area: a.join('/'), rows: a[2]-a[0], phone: fe.model.sections[1].blocks[0].layout.mobile.area,
     visible: cards.length > 0 && boxes.every(([x,y,w,end]) => w > 0 && end > y && y >= 0 && end <= r.height + 1),
     align: cards.length && d.defaultView.getComputedStyle(cards[0]).textAlign,
     counts: ['.summary-title','.summary-thumbnail-image','.summary-excerpt'].map(s => b.querySelectorAll(s).length),
@@ -154,18 +154,80 @@ await press('[data-sp-set="smAlign"][data-v="center"]');
 const center = summary();
 add('Summary: Center aligns the cards and fits the desktop rows, leaving the phone alone',
   center.visible && center.align === 'center' && center.rows > initial.rows && center.phone.join() === initial.phone.join(), JSON.stringify(center));
+await press('[data-sp-set="smAlign"][data-v="right"]'); const right = summary();
+await press('[data-sp-set="smAlign"][data-v="left"]'); const left = summary();
+const switches = [];
 for (const [i, key] of ['smTitle', 'smImage', 'smExcerpt'].entries()) {
   await press('input[data-sp-set="' + key + '"]'); const off = summary();
   await press('input[data-sp-set="' + key + '"]'); const on = summary();
+  switches.push(off, on);
   add(`Summary: ${key} off and on changes the cards and fits their rows`,
     off.counts.join() === [0,1,2].map(n => n === i ? 0 : 5).join() && on.counts.join() === '5,5,5'
     && off.visible && on.visible && off.rows < on.rows && on.rows === center.rows, JSON.stringify({off,on}));
 }
+const trace = read('CAP-T12PRESS-B').blocks.Summary;
+pick('smMeta', 'Above Title');
+const beforeRail = summary();
 pick('smLayout', 'Carousel');
-const rail = summary(), railRead = read('CAP-T12PRESS-B').blocks.Summary.steps.at(-1).after.leaves.map(leaf).filter(by('summary-thumbnail-image'));
+const rail = summary(), end = trace.steps.at(-1).after, railRead = end.leaves.map(leaf).filter(by('summary-thumbnail-image'));
 add('Summary Carousel: five cards on a scrollable rail, first three across at the read width and spacing',
   railRead.length === 5 && rail.boxes.length === 5 && rail.scroll > 1700 && rail.visible && railRead.every(({box}, i) =>
     [0,1,2].every(k => Math.abs(rail.boxes[i][k] - box[k]) < 1.5)), JSON.stringify(rail));
+
+// Compare stored grid areas separately from the block's box. Five rows stretch to nearly 397px.
+// Use this particular run's samples for the row comparison, not as a rule for new collections.
+const presses = [five, center, right, left, ...switches, beforeRail, rail];
+add('Summary: all 12 press areas, Wall 20 rows to Carousel 5, phone unchanged',
+  presses.length === 12 && trace.steps.length === 12 && right.align === 'right' && left.align === 'left'
+  && beforeRail.rows === 20 && rail.rows === 5 && presses.every((r, i) =>
+    r.area === trace.steps[i].after.area.replaceAll(' ', '') && r.phone.join() === initial.phone.join()),
+  JSON.stringify(presses.map(r => [r.area, r.phone, r.align])));
+const geometry = ours(['#block-one', '.summary-thumbnail-image', '.summary-title', '.summary-excerpt']);
+const block = geometry['#block-one'][0], fit = tileFit();
+const misses = compare([
+  [by('summary-thumbnail-image'), '.summary-thumbnail-image', ['x','y','w','h']],
+  [by('summary-title-link'), '.summary-title', ['x','cy']],
+  [by('', 'P'), '.summary-excerpt', ['x','y','w']],
+], end.leaves, geometry);
+add('Summary Carousel: stretched block, five full thumbnails, title centres and excerpt starts',
+  fit.fits && block && end.size.every((n,i) => Math.abs(n - block[i+2]) <= 1.5) && !misses.length
+  && rail.counts.join() === '5,5,5', JSON.stringify({ fit, block, misses }));
+
+const panel = qs(`const q = s => p.querySelector(s), top = q('[data-sp-range="smItems"]').getBoundingClientRect().top;
+  const fields = ['[data-sp-range="smAcross"]', '[data-sp-set="smAspect"]', ...['S','M','L','XL'].map(v => '[data-sp-set="smSize"][data-v="'+v+'"]'),
+    '[data-sp-field="smHeader"]'];
+  return JSON.stringify({ spacing: !!q('[data-sp-view="Size and Spacing"]'), fields: fields.map(s => {
+    const e = q(s); if (!e) return null;
+    // The read locates the header's text line inside the field.
+    const inset = e.tagName === 'TEXTAREA' ? parseFloat(getComputedStyle(e).paddingTop) : 0;
+    return [e.value || e.textContent, e.getBoundingClientRect().top - top + inset];
+  }) });`);
+const panelY = row => Number(row.split('|').at(-1).split(',')[1]);
+const countY = panelY(trace.panelAtEnd.c.find(r => r.startsWith('INPUT|range|Number of Items|')));
+const panelRows = trace.panelAtEnd.c.filter(r => /^(INPUT\|range\|Items per Row|DIV\|.*3:2 Standard|BUTTON\|submit\|\||TEXTAREA\|textarea\|Header Text)/.test(r));
+add('Summary Carousel: Design shows Items per Row, Aspect Ratio, four text sizes and Header Text at the read offsets',
+  !panel.spacing && panelRows.length === 7 && panel.fields.length === 7 && panel.fields.every((f,i) =>
+    f && f[0] === ['3','3:2 Standard','S','M','L','XL',''][i] && Math.abs(f[1] + countY - panelY(panelRows[i])) <= 1.5),
+  JSON.stringify(panel));
+
+qs('fe.undo(); await sleep(300); return "1";'); const restoredWall = summary();
+qs('document.getElementById("redo").click(); await sleep(300); return "1";'); const restoredRail = summary();
+add('Summary Carousel: one Undo restores the packed Wall, Redo restores the rail and both areas',
+  restoredWall.scroll === 0 && restoredRail.scroll > 1700 && JSON.stringify(restoredWall) === JSON.stringify(beforeRail)
+  && JSON.stringify(restoredRail) === JSON.stringify(rail), JSON.stringify({ restoredWall, restoredRail }));
+
+// Local controls beyond the captured defaults. A header is plain text, including angle brackets.
+field('smAcross', 2); pick('smAspect', '1:1 Square'); await press('[data-sp-set="smSize"][data-v="L"]');
+const changed = qs(`const t = p.querySelector('[data-sp-field="smHeader"]');
+  t.value = '<b>News & views</b>'; t.dispatchEvent(new Event('change', {bubbles:true})); await sleep(250);
+  const d = document.getElementById('site-frame').contentDocument, b = d.getElementById('block-one'), h = b.querySelector('.summary-header');
+  const images = [...b.querySelectorAll('.summary-thumbnail-image')].map(e => e.getBoundingClientRect());
+  return JSON.stringify({ text: h.textContent, plain: !h.childElementCount, size: d.defaultView.getComputedStyle(b.querySelector('.summary-title')).fontSize,
+    square: images.length === 5 && images.every(r => r.width > 0 && Math.abs(r.width - r.height) < 1),
+    across: images[1].right - b.getBoundingClientRect().right, top: images[0].top - h.getBoundingClientRect().bottom });`);
+add('Summary Carousel: two square cards across, larger titles and a plain text header above the rail',
+  changed.text === '<b>News & views</b>' && changed.plain && changed.size === '24px' && changed.square
+  && Math.abs(changed.across) < 1 && changed.top >= 14 && tileFit().fits, JSON.stringify(changed));
 pick('smLayout', 'List'); const list = summary();
 pick('smLayout', 'Grid'); const grid = summary();
 add('Summary List stacks all five, Grid starts a new row under the first card',
@@ -360,17 +422,27 @@ qs(`const model = JSON.parse(JSON.stringify(fe.model)), section = model.sections
   const sample = (id, label, end, sp, theme) => ({ ...section, id, theme, rows: { desktop: 1, mobile: 1 },
     blocks: [{ id, type: 'shape', label, sp, layout: { desktop: at(end), mobile: at(10) } }] });
   model.sections = ['theme-white','theme-black'].flatMap((t,i) => [
-    sample('ar'+i,'Archive',10,{},t), sample('mn'+i,'Menu',14,{},t), sample('sm'+i,'Summary',20,{smItems:5},t)]);
+    sample('ar'+i,'Archive',10,{},t), sample('mn'+i,'Menu',14,{},t), sample('sm'+i,'Summary',20,{smItems:5},t),
+    sample('rail'+i,'Summary',20,{smItems:5,smLayout:'Carousel'},t)]);
   model.sections.push(sample('empty','Summary',20,{smTitle:false,smImage:false,smExcerpt:false},'theme-white'),
     sample('bad','Summary',20,{smItems:'bad',smColumn:-1,smGutter:0,smLayout:'missing'},'theme-white'));
   for (const [i, theme] of ['theme-white', 'theme-black'].entries()) {
     model.sections.push(sample('picker'+i, 'Archive', 10, { arLayout: 'Drop down', arGroup: 'Author' }, theme),
       sample('format'+i, 'Menu', 14, { mnText: ${JSON.stringify(menuText + '\n\nDINNER\n======\n\nWine\n----\n\nHOUSE RED\nGlass or bottle\n$9 glass / $32 bottle\n\nFISH\nCatch of the day\nMarket price')}, mnCurrency: '€ Euro' }, theme));
   }
+  model.sections.push(sample('emptyrail','Summary',20,{smLayout:'Carousel',smTitle:false,smImage:false,smExcerpt:false},'theme-black'),
+    sample('badrail','Summary',20,{smLayout:'Carousel',smAcross:'bad',smAspect:'bad',smSize:'bad',smHeader:42},'theme-white'));
   model.sections.push(sample('blankmenu', 'Menu', 14, { mnText: '' }, 'theme-white'),
     sample('badarchive', 'Archive', 10, { arGroup: 'constructor', arLayout: 'bad' }, 'theme-black'));
   localStorage.setItem('fluid-editor:model:v2', JSON.stringify(model)); return '1';`);
 goto(S, `${BASE}/page.html?saved`); await pause(1500);
+add('Published Summary Carousel: empty elements remove the rail, invalid settings give three 3:2 thumbnails and no header text',
+  evalJs(S, `(() => { const empty = document.getElementById('block-emptyrail'), bad = document.getElementById('block-badrail');
+    const rail = bad.querySelector('.summary-carousel'), images = [...bad.querySelectorAll('.summary-thumbnail-image')];
+    return JSON.stringify(!!empty && !empty.querySelector('.summary-slider') && bad.querySelector('.summary-header')?.textContent === ''
+      && images.length === 3 && images.every(e => { const r = e.getBoundingClientRect();
+        return r.width > 0 && Math.abs(r.width - rail.clientWidth * .32) < 1 && Math.abs(r.width - r.height * 1.5) < 1; })
+      && getComputedStyle(bad.querySelector('.summary-title')).fontSize === '20px'); })()`));
 add('Published: an empty Menu has no items or tabs, invalid Archive settings fall back to Month Index',
   evalJs(S, `(() => { const b = document.querySelector('#block-badarchive .archive-layout-index');
     return JSON.stringify(!!document.getElementById('block-blankmenu') && !document.querySelector('#block-blankmenu :is(.menu-item, .menu-selects)')
@@ -413,6 +485,26 @@ for (const width of [1600, 390]) {
   add(`Published Archive, Menu and Summary at ${width}px: one-row areas hold their content on white and black; empty and invalid Summary`,
     drawn.width === width && drawn.page <= width && drawn.tiles.length === 6 && drawn.tiles.every(t => t.fits && (!t.id.startsWith('sm') || t.columns === (width === 390 ? 1 : 3)))
     && drawn.empty && drawn.fallback === 3, JSON.stringify(drawn));
+  const rails = [];
+  for (const [i, ink] of ['rgb(0, 0, 0)', 'rgb(255, 255, 255)'].entries()) {
+    const selector = '#block-rail' + i + ' .summary-carousel';
+    const start = evalJs(S, `(() => { const rail = document.querySelector('${selector}');
+      rail.scrollTo({ left: 0, behavior: 'instant' }); rail.focus(); return JSON.stringify(rail.scrollLeft); })()`);
+    browser(S, 'press', 'ArrowRight'); await pause(500);
+    rails.push(evalJs(S, `(() => {
+      const rail = document.querySelector('${selector}'), b = rail.closest('.sqs-block'), r = b.getBoundingClientRect();
+      const cards = [...rail.children], q = rail.getBoundingClientRect();
+      const boxes = cards.map(c => c.getBoundingClientRect());
+      return JSON.stringify({ count: cards.length, focus: rail === document.activeElement, moved: ${start} === 0 && rail.scrollLeft > 0,
+        across: boxes.filter(c => c.left >= q.left - 1 && c.right <= q.right + 1).length,
+        fits: q.left >= r.left - 1 && q.right <= r.right + 1 && q.bottom <= r.bottom + 1 && rail.scrollHeight <= rail.clientHeight + 1
+          && cards.every(c => { const t = c.querySelector('.summary-excerpt');
+            return t && getComputedStyle(t).color === '${ink}' && t.getBoundingClientRect().bottom <= q.bottom + 1; }) });
+    })()`));
+  }
+  add(`Published Summary Carousel at ${width}px: light and dark, ArrowRight scrolls, focus stays and excerpts fit`,
+    rails.length === 2 && rails.every(r => r.count === 5 && r.focus && r.moved && r.across === (width === 390 ? 1 : 3) && r.fits),
+    JSON.stringify(rails));
   // The sample posts after a pick, the tab underline and the place of long prices are local behavior.
   const checks = [];
   for (const [i, ink] of ['rgb(0, 0, 0)', 'rgb(255, 255, 255)'].entries()) {

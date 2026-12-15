@@ -10,7 +10,7 @@ We replay edits recorded on a real Squarespace Fluid Engine site to check for a 
 <p align="center"><a href="docs/ROADMAP.md"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/brand/milestones-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/brand/milestones-light.svg">
-  <img src="docs/brand/milestones-light.svg" width="830" alt="Five of seven milestones complete, including M6 (Save and polish). Work on the core editor is underway.">
+  <img src="docs/brand/milestones-light.svg" width="830" alt="Six of seven milestones complete. M4 (Editor core) is done. Only M5 (Chrome and blocks) remains.">
 </picture></a></p>
 
 **Three things matter most**
@@ -32,6 +32,8 @@ The panel illustrates the [checks](QUALITY.md#the-gates) for one matching exampl
 From a checkout with Node.js 22 or newer, run `npm run dev` and open [the editor](http://127.0.0.1:5178). Drag a block, pull a corner, then switch to **Phone**.
 
 ## Where we are
+
+We’ve delivered six of seven milestones. All 45 items in M4 (Editor core) are done. The three remaining items are in M5 (Chrome and blocks).
 
 | What we check | What matches |
 |---|---|

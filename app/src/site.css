@@ -1279,15 +1279,24 @@ button.fe-share { padding: 0; border: 0; background: none; font: inherit; color:
 .summary-list .summary-thumbnail-image { flex: 0 0 min(40%, var(--card-width)); }
 .summary-list .summary-thumbnail-image:only-child { flex-basis: 100%; }
 .summary-list .summary-body { flex: 1; margin: 0; }
-/* Carousel: three visible cards, each 32% across, gaps 2%. Native scrolling remains available without buttons. */
+/* CAP-T12PRESS-B: a 16.6px pager, 15px to the rail, 2% between cards. The block ends
+   34px below the last excerpt line, including the excerpt's own 10px. */
+.summary-slider { position: relative; padding-bottom: 24px; }
+.summary-header { min-height: 16.6px; margin-bottom: 15px; padding-right: 52px; white-space: pre-wrap; }
 .summary-carousel { display: flex; gap: 2%; overflow-x: auto; scroll-snap-type: x mandatory; }
-.summary-carousel .summary-item { flex: none; width: 32%; scroll-snap-align: start; }
+.summary-carousel .summary-item { flex: none; width: calc(102% / var(--across) - 2%); scroll-snap-align: start; }
+.summary-carousel .summary-thumbnail-image { aspect-ratio: var(--aspect); }
+.summary-carousel[data-size="S"] { --scale-text: .85; }
+.summary-carousel[data-size="L"] { --scale-text: 1.2; }
+.summary-carousel[data-size="XL"] { --scale-text: 1.4; }
+.summary-carousel .summary-title { font-size: calc(20px * var(--scale-text, 1)); line-height: 1.2; }
+.summary-carousel .summary-excerpt { font-size: calc(14px * var(--scale-text, 1)); line-height: 1.4; }
 @media (max-width: 767px) { .summary-carousel .summary-item { width: 100%; } }
 @supports selector(::scroll-button(right)) {
-  .summary-carousel { margin-top: 31.6px; scrollbar-width: none; }
+  .summary-carousel { scrollbar-width: none; }
   .summary-carousel::scroll-button(*) {
-    position: absolute; top: 0; width: 24px; height: 24px; padding: 0; border: none;
-    color: inherit; background: none; font: 20px/1 sans-serif; cursor: pointer;
+    position: absolute; top: 0; width: 16px; height: 16.6px; padding: 0; border: none;
+    color: inherit; background: none; font: 16px/16px sans-serif; cursor: pointer;
   }
   .summary-carousel::scroll-button(left) { content: "‹" / "Previous posts"; right: 26px; }
   .summary-carousel::scroll-button(right) { content: "›" / "Next posts"; right: 0; }
@@ -1595,6 +1604,8 @@ mark.fe-find.is-current { background: rgb(255, 170, 60); }
   /* Let cards flow at the paper width, ignoring inline placement measured on screen. */
   .summary-wall.is-packed { grid-auto-rows: auto; gap: var(--gutter); }
   .summary-wall.is-packed > .summary-item { grid-area: auto !important; }
+  .summary-slider { padding-bottom: 0; }
+  .summary-header:empty { display: none; }
   .summary-carousel { display: grid; grid-template-columns: repeat(3, 1fr); row-gap: 20px; overflow: visible; margin-top: 0; }
   .summary-carousel::scroll-button(*) { display: none; }
   .summary-carousel .summary-item { width: auto; }

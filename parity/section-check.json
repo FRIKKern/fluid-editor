@@ -1,8 +1,8 @@
 {
   "check": "section settings",
   "tolerance": 1,
-  "pass": 131,
-  "total": 131,
+  "pass": 156,
+  "total": 156,
   "settings": {
     "pass": 35,
     "total": 35
@@ -1780,9 +1780,9 @@
       "hidden": false,
       "sectionH": 4252.5,
       "scrollY": 934,
-      "top": 439,
+      "top": 524,
       "oracleTop": 524,
-      "delta": -85
+      "delta": 0
     },
     {
       "name": "reopened 500",
@@ -1793,9 +1793,9 @@
       "hidden": false,
       "sectionH": 4725,
       "scrollY": 934,
-      "top": 439,
+      "top": 524,
       "oracleTop": 524,
-      "delta": -85
+      "delta": 0
     },
     {
       "name": "reopened 520",
@@ -1806,9 +1806,9 @@
       "hidden": false,
       "sectionH": 4914,
       "scrollY": 934,
-      "top": 439,
+      "top": 524,
       "oracleTop": 524,
-      "delta": -85
+      "delta": 0
     },
     {
       "name": "reopened 540",
@@ -1819,9 +1819,9 @@
       "hidden": false,
       "sectionH": 5103,
       "scrollY": 934,
-      "top": 439,
+      "top": 524,
       "oracleTop": 524,
-      "delta": -85
+      "delta": 0
     },
     {
       "name": "reopened 560",
@@ -1832,9 +1832,9 @@
       "hidden": false,
       "sectionH": 5292,
       "scrollY": 934,
-      "top": 439,
+      "top": 524,
       "oracleTop": 524,
-      "delta": -85
+      "delta": 0
     },
     {
       "name": "reopened 580",
@@ -1845,9 +1845,9 @@
       "hidden": false,
       "sectionH": 5481,
       "scrollY": 934,
-      "top": 439,
+      "top": 524,
       "oracleTop": 524,
-      "delta": -85
+      "delta": 0
     },
     {
       "name": "reopened 600",
@@ -1858,9 +1858,9 @@
       "hidden": false,
       "sectionH": 5670,
       "scrollY": 934,
-      "top": 439,
+      "top": 524,
       "oracleTop": 524,
-      "delta": -85
+      "delta": 0
     },
     {
       "name": "reopened 650",
@@ -1952,6 +1952,459 @@
       "top": null,
       "oracleTop": null,
       "delta": null
+    }
+  ],
+  "panelStill": [
+    {
+      "height": 50,
+      "ok": true,
+      "oracle": [
+        195,
+        195
+      ],
+      "steps": 1,
+      "active": "INPUT",
+      "top": 195,
+      "bottom": 671,
+      "field": "50",
+      "fieldTop": 522,
+      "fieldBottom": 544,
+      "sectionH": 616.4,
+      "frameH": 945,
+      "scrollY": 0,
+      "scrolled": false
+    },
+    {
+      "height": 75,
+      "ok": true,
+      "oracle": [
+        201,
+        201
+      ],
+      "steps": 1,
+      "active": "INPUT",
+      "top": 201,
+      "bottom": 677,
+      "field": "75",
+      "fieldTop": 528,
+      "fieldBottom": 550,
+      "sectionH": 708.8,
+      "frameH": 945,
+      "scrollY": 0,
+      "scrolled": false
+    },
+    {
+      "height": 100,
+      "ok": true,
+      "oracle": [
+        279,
+        279
+      ],
+      "steps": 1,
+      "active": "INPUT",
+      "top": 279,
+      "bottom": 755,
+      "field": "100",
+      "fieldTop": 606,
+      "fieldBottom": 628,
+      "sectionH": 945,
+      "frameH": 945,
+      "scrollY": 0,
+      "scrolled": false
+    },
+    {
+      "height": 110,
+      "ok": true,
+      "oracle": [
+        425,
+        425
+      ],
+      "steps": 1,
+      "active": "INPUT",
+      "top": 425,
+      "bottom": 901,
+      "field": "110",
+      "fieldTop": 752,
+      "fieldBottom": 774,
+      "sectionH": 1039.5,
+      "frameH": 945,
+      "scrollY": 0,
+      "scrolled": false
+    },
+    {
+      "height": 125,
+      "ok": true,
+      "oracle": [
+        524,
+        357
+      ],
+      "steps": 1,
+      "active": "INPUT",
+      "top": 357,
+      "bottom": 833,
+      "field": "125",
+      "fieldTop": 684,
+      "fieldBottom": 706,
+      "sectionH": 1181.3,
+      "frameH": 945,
+      "scrollY": 0,
+      "scrolled": false
+    },
+    {
+      "height": 150,
+      "ok": true,
+      "oracle": [
+        524,
+        524
+      ],
+      "steps": 1,
+      "active": "INPUT",
+      "top": 524,
+      "bottom": 1000,
+      "field": "150",
+      "fieldTop": 851,
+      "fieldBottom": 873,
+      "sectionH": 1417.5,
+      "frameH": 945,
+      "scrollY": 0,
+      "scrolled": false
+    },
+    {
+      "height": 200,
+      "ok": true,
+      "oracle": [
+        195,
+        195
+      ],
+      "steps": 1,
+      "active": "INPUT",
+      "top": 195,
+      "bottom": 671,
+      "field": "200",
+      "fieldTop": 522,
+      "fieldBottom": 544,
+      "sectionH": 1890,
+      "frameH": 945,
+      "scrollY": 0,
+      "scrolled": false
+    },
+    {
+      "height": 300,
+      "ok": true,
+      "oracle": [
+        195,
+        195
+      ],
+      "steps": 1,
+      "active": "INPUT",
+      "top": 195,
+      "bottom": 671,
+      "field": "300",
+      "fieldTop": 522,
+      "fieldBottom": 544,
+      "sectionH": 2835,
+      "frameH": 945,
+      "scrollY": 0,
+      "scrolled": false
+    },
+    {
+      "height": 400,
+      "ok": true,
+      "oracle": [
+        null,
+        null
+      ],
+      "steps": 1,
+      "active": "BUTTON",
+      "top": null,
+      "bottom": null,
+      "field": null,
+      "fieldTop": 0,
+      "fieldBottom": 0,
+      "sectionH": 3780,
+      "frameH": 945,
+      "scrollY": 0,
+      "scrolled": false
+    }
+  ],
+  "panelFill": [
+    {
+      "height": 50,
+      "ok": true,
+      "oracle": [
+        195,
+        195
+      ],
+      "steps": 1,
+      "active": "INPUT",
+      "top": 195,
+      "bottom": 671,
+      "field": "50",
+      "fieldTop": 522,
+      "fieldBottom": 544,
+      "sectionH": 616.4,
+      "frameH": 945,
+      "scrollY": 0,
+      "scrolled": false
+    },
+    {
+      "height": 75,
+      "ok": true,
+      "oracle": [
+        207,
+        207
+      ],
+      "steps": 1,
+      "active": "INPUT",
+      "top": 207,
+      "bottom": 683,
+      "field": "75",
+      "fieldTop": 534,
+      "fieldBottom": 556,
+      "sectionH": 708.8,
+      "frameH": 945,
+      "scrollY": 0,
+      "scrolled": false
+    },
+    {
+      "height": 100,
+      "ok": true,
+      "oracle": [
+        279,
+        279
+      ],
+      "steps": 1,
+      "active": "INPUT",
+      "top": 279,
+      "bottom": 755,
+      "field": "100",
+      "fieldTop": 606,
+      "fieldBottom": 628,
+      "sectionH": 945,
+      "frameH": 945,
+      "scrollY": 0,
+      "scrolled": false
+    },
+    {
+      "height": 110,
+      "ok": true,
+      "oracle": [
+        310,
+        310
+      ],
+      "steps": 1,
+      "active": "INPUT",
+      "top": 310,
+      "bottom": 786,
+      "field": "110",
+      "fieldTop": 637,
+      "fieldBottom": 659,
+      "sectionH": 1039.5,
+      "frameH": 945,
+      "scrollY": 0,
+      "scrolled": false
+    },
+    {
+      "height": 125,
+      "ok": true,
+      "oracle": [
+        357,
+        357
+      ],
+      "steps": 1,
+      "active": "INPUT",
+      "top": 357,
+      "bottom": 833,
+      "field": "125",
+      "fieldTop": 684,
+      "fieldBottom": 706,
+      "sectionH": 1181.3,
+      "frameH": 945,
+      "scrollY": 0,
+      "scrolled": false
+    },
+    {
+      "height": 150,
+      "ok": true,
+      "oracle": [
+        513,
+        513
+      ],
+      "steps": 1,
+      "active": "INPUT",
+      "top": 513,
+      "bottom": 989,
+      "field": "150",
+      "fieldTop": 840,
+      "fieldBottom": 862,
+      "sectionH": 1417.5,
+      "frameH": 945,
+      "scrollY": 0,
+      "scrolled": false
+    },
+    {
+      "height": 200,
+      "ok": true,
+      "oracle": [
+        513,
+        513
+      ],
+      "steps": 1,
+      "active": "INPUT",
+      "top": 513,
+      "bottom": 989,
+      "field": "200",
+      "fieldTop": 840,
+      "fieldBottom": 862,
+      "sectionH": 1890,
+      "frameH": 945,
+      "scrollY": 0,
+      "scrolled": false
+    },
+    {
+      "height": 300,
+      "ok": true,
+      "oracle": [
+        513,
+        513
+      ],
+      "steps": 1,
+      "active": "INPUT",
+      "top": 513,
+      "bottom": 989,
+      "field": "300",
+      "fieldTop": 840,
+      "fieldBottom": 862,
+      "sectionH": 2835,
+      "frameH": 945,
+      "scrollY": 0,
+      "scrolled": false
+    },
+    {
+      "height": 400,
+      "ok": true,
+      "oracle": [
+        null,
+        null
+      ],
+      "steps": 1,
+      "active": "BUTTON",
+      "top": null,
+      "bottom": null,
+      "field": null,
+      "fieldTop": 0,
+      "fieldBottom": 0,
+      "sectionH": 3780,
+      "frameH": 945,
+      "scrollY": 0,
+      "scrolled": false
+    }
+  ],
+  "panelFrame": [
+    {
+      "height": 300,
+      "ok": true,
+      "oracleTop": 122,
+      "steps": 1,
+      "top": 122,
+      "bottom": 598,
+      "field": "300",
+      "fieldTop": 449,
+      "fieldBottom": 471,
+      "sectionH": 3435,
+      "frameH": 1145,
+      "scrollY": 1134,
+      "scrolled": true
+    },
+    {
+      "height": 350,
+      "ok": true,
+      "oracleTop": 276,
+      "steps": 1,
+      "top": 276,
+      "bottom": 752,
+      "field": "350",
+      "fieldTop": 603,
+      "fieldBottom": 625,
+      "sectionH": 4007.5,
+      "frameH": 1145,
+      "scrollY": 1134,
+      "scrolled": true
+    },
+    {
+      "height": 400,
+      "ok": true,
+      "oracleTop": 482,
+      "steps": 1,
+      "top": 482,
+      "bottom": 958,
+      "field": "400",
+      "fieldTop": 809,
+      "fieldBottom": 831,
+      "sectionH": 4580,
+      "frameH": 1145,
+      "scrollY": 1134,
+      "scrolled": true
+    },
+    {
+      "height": 450,
+      "ok": true,
+      "oracleTop": 724,
+      "steps": 1,
+      "top": 724,
+      "bottom": 1200,
+      "field": "450",
+      "fieldTop": 1051,
+      "fieldBottom": 1073,
+      "sectionH": 5152.5,
+      "frameH": 1145,
+      "scrollY": 1134,
+      "scrolled": true
+    },
+    {
+      "height": 500,
+      "ok": true,
+      "oracleTop": 724,
+      "steps": 1,
+      "top": 724,
+      "bottom": 1200,
+      "field": "500",
+      "fieldTop": 1051,
+      "fieldBottom": 1073,
+      "sectionH": 5725,
+      "frameH": 1145,
+      "scrollY": 1134,
+      "scrolled": true
+    },
+    {
+      "height": 570,
+      "ok": true,
+      "oracleTop": 724,
+      "steps": 1,
+      "top": 724,
+      "bottom": 1200,
+      "field": "570",
+      "fieldTop": 1051,
+      "fieldBottom": 1073,
+      "sectionH": 6526.5,
+      "frameH": 1145,
+      "scrollY": 1134,
+      "scrolled": true
+    },
+    {
+      "height": 580,
+      "ok": true,
+      "oracleTop": 724,
+      "steps": 1,
+      "top": 724,
+      "bottom": 1200,
+      "field": "580",
+      "fieldTop": 1051,
+      "fieldBottom": 1073,
+      "sectionH": 6641,
+      "frameH": 1145,
+      "scrollY": 1134,
+      "scrolled": true
     }
   ]
 }
