@@ -9109,7 +9109,9 @@ function sectionChange(input) {
     followHeight(input);
     // CAP-P3EDGE: on committing a height, the wrapper's top in frame
     // coordinates passes the outer window height. Reopening scrolls it back.
-    if (heightScroll !== null && sectionEl(s.id).querySelector(':scope > .content-wrapper').getBoundingClientRect().top > window.innerHeight) {
+    const wrapperTop = heightScroll === null ? undefined
+      : sectionEl(s.id)?.querySelector(':scope > .content-wrapper')?.getBoundingClientRect().top;
+    if (Number.isFinite(wrapperTop) && wrapperTop > window.innerHeight) {
       hoverSid = s.id;
       closeSectionPanel(input.value);
       chrome.querySelector('[data-sc="edit"]')?.focus({ preventScroll: true });
@@ -9227,6 +9229,10 @@ tabArrows(sectionPanel, '[data-sact="tab"]');
 choiceArrows(sectionPanel); // Background type, Gradient type and Pattern: one Tab stop each, moved by the arrows (stroke-keys.js)
 watchSectionEscape(sectionPanel, () => editSid);
 sectionPanel.addEventListener('change', onSectionChange);
+// Retyping the original height fires input for each digit but no change on blur.
+sectionPanel.addEventListener('focusout', (e) => {
+  if (heightBefore !== null && e.target.matches('.sp-custom-height input[type="text"]')) settleHeight(e.target.value);
+});
 // A number box (Row Count) reads a typed comma by the browser's language, and its value can't say which: "1,5" is 15 in an
 // English Chrome and 1.5 in a Norwegian one. So a comma typed since the box took the focus refuses the value, in words.
 sectionPanel.addEventListener('beforeinput', (e) => { if (e.target.matches?.('input[type="number"][data-act]') && e.data?.includes(',')) e.target.dataset.comma = '1'; }, true);

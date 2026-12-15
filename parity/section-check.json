@@ -1,8 +1,12 @@
 {
   "check": "section settings",
   "tolerance": 1,
-  "pass": 35,
-  "total": 35,
+  "pass": 131,
+  "total": 131,
+  "settings": {
+    "pass": 35,
+    "total": 35
+  },
   "dividers": [
     {
       "size": "1600x945",
@@ -1498,6 +1502,20 @@
     }
   ],
   "panelRegressions": [
+    {
+      "name": "190 retype, Tab, scroll",
+      "ok": true,
+      "firstDigit": 1,
+      "field": "190",
+      "blurred": true,
+      "changed": false,
+      "openAfterTab": true,
+      "height": 190,
+      "steps": 0,
+      "scrollBefore": 0,
+      "scrollY": 1796,
+      "closedAfterScroll": true
+    },
     {
       "name": "1280x800 190 reopen",
       "ok": true,

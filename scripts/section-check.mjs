@@ -9,7 +9,7 @@ import { STUB_JS } from './lib/clip-guard.mjs';
 import { demoModel } from '../app/src/demo.js';
 import { blankSection } from '../app/src/add-section.js';
 import draftOverDialog from './lib/draft-over-dialog.mjs';
-const CASES = 35; // the rows section-check runs: scripts/lib/cases-count.mjs
+const CASES = 131; // the rows section-check runs: scripts/lib/cases-count.mjs
 const FIND = (n) => JSON.parse(readFileSync(new URL('../parity/findings/' + n + '.json', import.meta.url)));
 
 const design = FIND('SETTINGS').results;
@@ -1398,6 +1398,37 @@ requireSameEngine(S, 'section-check', edge);
     }
   }
 
+  // Retyping the same value changes the height between digits, but Tab fires no change.
+  // The next section leaves room to scroll the edited section fully out of view.
+  viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2000);
+  evalJs(S, `fe.load(${JSON.stringify({ version: 1, title: 'Retype height', sections: [
+    { ...blankSection('probe'), height: 'custom', customHeight: 190 }, { ...blankSection('next'), height: 'large' },
+  ] })})`);
+  alignSection(); await open();
+  const beforeTab = evalJs(S, `(() => {
+    const input = document.querySelector('${field}');
+    input.focus({ preventScroll: true }); input.select();
+    input.addEventListener('change', () => { input.dataset.changed = 'yes'; });
+    return { field: input.value, depth: fe.undoDepth };
+  })()`);
+  browser(S, 'press', '1');
+  const firstDigit = evalJs(S, 'fe.model.sections[0].customHeight');
+  cdp(S, { op: 'presses', keys: ['9', '0', 'Tab'] }); await pause(250);
+  const afterTab = evalJs(S, `(() => {
+    const input = document.querySelector('${field}'), w = document.getElementById('site-frame').contentWindow;
+    const state = { field: input.value, blurred: document.activeElement !== input, changed: !!input.dataset.changed,
+      openAfterTab: !document.getElementById('section-panel').hidden, height: fe.model.sections[0].customHeight,
+      steps: fe.undoDepth - ${beforeTab.depth}, scrollBefore: w.scrollY };
+    w.document.querySelector('[data-section-id="next"]').scrollIntoView({ block: 'start', behavior: 'instant' });
+    return state;
+  })()`);
+  await pause(250);
+  const afterScroll = readPanel();
+  const okTab = beforeTab.field === '190' && firstDigit === 1 && afterTab.field === '190' && afterTab.height === 190 && afterTab.steps === 0
+    && afterTab.blurred && !afterTab.changed && afterTab.openAfterTab && afterScroll.scrollY > afterTab.scrollBefore && afterScroll.top === null;
+  panelRegressions.push({ name: '190 retype, Tab, scroll', ok: okTab, firstDigit, ...afterTab, scrollY: afterScroll.scrollY, closedAfterScroll: afterScroll.top === null });
+  console.log('190 retype Tab scroll', okTab ? 'match' : `DIFF ${JSON.stringify(panelRegressions.at(-1))}`);
+
   // Regression (P2 #1): 1280x800, Custom Height 190, Escape, align top, reopen -> panel unclipped and field visible.
   viewport(S, 1280, 800); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2000);
   evalJs(S, `fe.load(${JSON.stringify({ version: 1, title: 'Reopen 1280x800', sections: [blankSection('probe')] })})`);
@@ -1444,10 +1475,8 @@ for (const r of await draftOverDialog({ S, evalJs, goto, viewport, pause, browse
   draftOver.push({ name: r.name, ok: r.ok, ...r.detail });
   console.log(r.name.slice(0, 40).padEnd(40), r.ok ? 'match' : `DIFF ${JSON.stringify(r.detail)}`);
 }
-const reopenPass = panelReopen.filter((r) => r.ok).length;
-const reopenBad = panelReopen.length - reopenPass;
-const extra = [...panelRegressions, ...panelTyped, ...panelClosure];
-const regBad = extra.filter((r) => !r.ok).length;
-console.log(`Section settings and editor: ${n - bad + reopenPass + extra.length - regBad} of ${n + panelReopen.length + extra.length} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, ...settings, dividers, strokes, themes, editor, moves, styleCopy, rowFit, redBox, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, sectionNames, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, patternBg, bgSlides, bgZoom, sectionClip, savedReplace, sectionPick, draftOver, panelReopen, panelRegressions, panelTyped, panelClosure }, null, 2) + '\n');
-process.exit(n && panelReopen.length === 7 && panelRegressions.length === 2 && panelTyped.length === 7 && panelClosure.length === 22 && !bad && !reopenBad && !regBad ? 0 : 1);
+const panelRows = [...panelReopen, ...panelRegressions, ...panelTyped, ...panelClosure];
+const total = n + panelRows.length, pass = n - bad + panelRows.filter((r) => r.ok).length;
+console.log(`Section settings and editor: ${pass} of ${total} readings match`);
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass, total, settings, dividers, strokes, themes, editor, moves, styleCopy, rowFit, redBox, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, sectionNames, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, patternBg, bgSlides, bgZoom, sectionClip, savedReplace, sectionPick, draftOver, panelReopen, panelRegressions, panelTyped, panelClosure }, null, 2) + '\n');
+process.exit(total === CASES && pass === total && panelReopen.length === 7 && panelRegressions.length === 3 && panelTyped.length === 7 && panelClosure.length === 22 ? 0 : 1);
