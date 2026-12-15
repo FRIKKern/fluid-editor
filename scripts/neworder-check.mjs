@@ -7,21 +7,11 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, mouse, drag, browser, cdp } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { STUB_JS } from './lib/clip-guard.mjs';
+import { compareRead, KNOWN, STOP_MOVES, U5 } from './lib/neworder-compare.mjs';
 const CASES = 1035; // the rows neworder-check runs: scripts/lib/cases-count.mjs
 const TEXTPUSH_CASES = 207; // the rows textpush-check runs (--text): scripts/lib/cases-count.mjs
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
-// A section's first phone edit keeps the page order (CAP-A2PHONEEDIT), which a sort by phone row can't see.
-// A same-z pair over each other on desktop: the page order shows which one paints on top (CAP-A2SAMEZ).
-const STOP_MOVES = ['CAP-STOPMOVE', 'CAP-STOPMOVE2', 'CAP-STOPMOVE3', 'CAP-A2STOPMOVE4', 'CAP-A2STOPMOVE5'];
-const DOM_ORDER = new Set(['CAP-A2PHONEEDIT', 'CAP-A2SECONDEDIT', 'CAP-A2RESIZEAHEAD', 'CAP-A2SAMEZ', 'CAP-A2SHRINKWHY', 'CAP-A2SHRINKWHY2', ...STOP_MOVES]);
-const KNOWN = new Set(JSON.parse(readFileSync(new URL('../parity/neworder-known.json', import.meta.url))));
-// Z8: require the captured order and areas, once per run, even if the known list changes.
-const U5 = ['A', 'B'].map((run) => `CAP-A2STOPMOVE5 ${run} u5 4 button moved 4 right`);
-const u5Pair = [['1/2/3/10', '1/2/7/10', 1], ['4/2/10/8', '3/2/9/10', 2]];
-const u5Oracle = [...u5Pair, ['1/10/2/14', '9/2/10/10', 3], ['1/6/3/12', '10/2/12/10', 4]];
-// Only accept the two unsteady reads when the entire result matches the second capture.
-const w2Repeat = JSON.parse(readFileSync(new URL('../parity/findings/CAP-A2SHRINKWHY2.json', import.meta.url))).reads;
 // npm run textpush-check: the reads of text that grows or shrinks (R2), about 13 min, kept apart for its typing.
 const TEXT = process.argv[2] === '--text', FULL = process.argv[2] === '--full';
 // The sample: file and the sections in it, by their place. New blocks, moves, turns, copies, deletes, typing,
@@ -123,28 +113,12 @@ for (const file of FILES) {
       const r = F.reads[step[1]];
       if (!r.stack && !r.areas) continue;
       const z = !!r.stack?.[0]?.z;
-      // Most reads compare blocks by phone row; DOM_ORDER files compare the page order itself.
-      const keep = DOM_ORDER.has(file), byRow = (x) => (keep ? x : x.sort((a, b) => parseInt(a[1]) - parseInt(b[1])));
-      const rows = byRow(r.stack ? r.stack.map((b) => [b.desktop, b.phone, ...(z ? [Number(b.z[0])] : [])]) : r.areas);
       // A text in edit keeps its area out of the model until the edit ends: read that one from the page.
-      const ours = byRow(evalJs(S, `(() => { const live = (b, on) => { const e = on && document.getElementById('site-frame').contentDocument.querySelector('.fe-block.is-text-editing[data-block-id="' + b.id + '"]'); return e ? e.style.gridArea.split(' / ').join('/') : ''; }; return JSON.stringify(fe.model.sections[0].blocks.map((b) => [live(b, ${view === 'desktop'}) || b.layout.desktop.area.join('/'), live(b, ${view === 'mobile'}) || b.layout.mobile.area.join('/'), ...(${z} ? [b.layout.desktop.z] : [])])); })()`));
-      const sectionRows = r.section?.rows, ourRows = evalJs(S, `fe.model.sections[0].rows.${view}`);
-      const same = JSON.stringify(ours) === JSON.stringify(rows) && (sectionRows === undefined || sectionRows === ourRows);
+      const ours = evalJs(S, `(() => { const live = (b, on) => { const e = on && document.getElementById('site-frame').contentDocument.querySelector('.fe-block.is-text-editing[data-block-id="' + b.id + '"]'); return e ? e.style.gridArea.split(' / ').join('/') : ''; }; return JSON.stringify(fe.model.sections[0].blocks.map((b) => [live(b, ${view === 'desktop'}) || b.layout.desktop.area.join('/'), live(b, ${view === 'mobile'}) || b.layout.mobile.area.join('/'), ...(${z} ? [b.layout.desktop.z] : [])])); })()`);
+      const ourRows = evalJs(S, `fe.model.sections[0].rows.${view}`);
       // What the phone draws, not only what the model says: stale CSS put a drag 2 rows off (task-62dadddadb37e31f).
       const drawn = evalJs(S, `!!document.getElementById('site-frame').contentDocument.querySelector('.is-text-editing')`) ? [] : evalJs(S, `(async () => { const bp = fe.bp; fe.setBp('mobile'); await new Promise((r) => setTimeout(r, 60)); const d = document.getElementById('site-frame').contentDocument, out = fe.model.sections[0].blocks.filter((b) => { const c = d.defaultView.getComputedStyle(d.querySelector('.fe-block[data-block-id="' + b.id + '"]')); return parseInt(c.gridRowStart) !== b.layout.mobile.area[0]; }).map((b) => b.id); fe.setBp(bp); await new Promise((r) => setTimeout(r, 60)); return JSON.stringify(out); })()`);
-      const ok = same && !drawn.length, name = `${file} ${step[1]}`;
-      const diff = `oracle ${JSON.stringify(rows)} rows ${sectionRows}, ours ${JSON.stringify(ours)} rows ${ourRows}, phone draws other rows for ${JSON.stringify(drawn)}`;
-      if (U5.includes(name)) {
-        const exact = ok && sectionRows === undefined && JSON.stringify(rows) === JSON.stringify(u5Oracle);
-        cases.push({ name, same: exact, known: false, diffs: exact ? [] : [diff] });
-      } else if (file === 'CAP-A2SHRINKWHY' && step[1].startsWith('w2 ')) {
-        const repeat = w2Repeat[step[1]];
-        const other = byRow(repeat.stack.map((b) => [b.desktop, b.phone, Number(b.z[0])]));
-        const exact = !drawn.length && ourRows === repeat.section.rows && JSON.stringify(ours) === JSON.stringify(other);
-        cases.push({ name, same: ok, known: !ok && exact && KNOWN.has(name), diffs: ok ? [] : [diff] });
-      } else {
-        cases.push({ name, same: ok, known: !ok && KNOWN.has(name), diffs: ok ? [] : [diff] });
-      }
+      cases.push(compareRead(file, step[1], r, ours, ourRows, drawn));
     }
   }
 }

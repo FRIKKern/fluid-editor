@@ -80,6 +80,7 @@ The rest of `npm run check`, each a `node scripts/check-*.mjs` in plain Node:
 - `check-fresh`: a finding that scores a fresh round names predictions committed before the capture, and two agreeing reads per case.
 - `check-stored-cases`: on a pull request, a check whose file, only-imported module or case files change also updates its stored result (even if missing on the base), or a line `Stored <check>: <reason>` (in a commit or the PR description) says why; every stored-result add, edit, delete, or rename says why too.
 - `check-sample`: the behaviour sample's score can't pass what differs.
+- `check-neworder` rejects reversed DOM order in both SHRINKWHY captures. Only the recorded order of the repeat qualifies for either named w2 miss.
 - `check-search`: Add Block's search shows the oracle's tiles, in menu order, for every query read.
 - `check-cases-total`: a check that counts its own cases stores that many rows.
 - `check-anim`: every ease gives a number at each frame with Bounce 0 and 1, a 0s Duration runs 0 ms and an empty one 400 ms, and each Animation editor field has a name, Opacity and Scale X among them.
