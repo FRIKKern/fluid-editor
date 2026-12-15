@@ -94,7 +94,7 @@ import { pageRoutes } from './page-list.js';
 import { onLinkMenuKey } from './link-menu-keys.js';
 import { lockStart } from './position-shape.js';
 import { eventFormHref } from './calendar-link.js';
-import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop } from './phone-order.js';
+import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, stoppedMove, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop } from './phone-order.js';
 import { codeLines, gutterWidth } from './code-find.js'; // code-look.js, with the find bar's marks
 import { tabArrows } from './tab-keys.js';
 import { buttonStyleKeys } from './button-style-keys.js';
@@ -456,6 +456,9 @@ function phoneFollowsMove(s, was, foot = false, lag = false) {
       if (moved || phoneOverlaps(s)) { s.phoneFollows = false; s.phoneStop = moved ? 'move' : 'overlap'; }
     }
     return gone.length > 0;
+  }
+  if (s.phoneFollows === false && s.phoneStop === 'overlap' && !gone.length && same.length === s.blocks.length && phoneOverlaps(s)) {
+    return stoppedMove(s, same);
   }
   // Typing in a text counts as an edit even when no size changes, so the order turns (CAP-A2TYPED3 y5).
   const typed = same.some(([b, o]) => b.html !== o.html);
