@@ -13,6 +13,7 @@ import { embedPlayer } from './embed-players.js';
 import { imageShapeById } from './image-shapes.js';
 import { renewIds, copySectionIds } from './block-ids.js';
 import { bindMeasureGaps } from './measure-gaps.js'; import { heldGap, clearGap, newSectionAreas, dressLike, NEW_SECTION_LABEL } from './drop-new-section.js';
+import { holdsTextOpen, liftWithText } from './text-shrink.js';
 import { dragAxis } from './drag-axis.js';
 import { showSpacing, clearSpacing } from './drag-spacing.js';
 import { duplicateGroup } from './group-dup.js';
@@ -2017,6 +2018,7 @@ function fitTextRows(s, b, g) {
   // lowest block rises (CAP-R2WIDEFALL.json: 1 row under, 4 under, pushed by the typing, lower to the right; alone, 12 go
   // to 8 in CAP-TEXTWIDTH.json). Not built: on the saved demo section the blocks below stay (CAP-TEXTWIDTH2.json).
   const fall = lost > 0 && !narrowing;
+  if (fall && b.type === 'text' && holdsTextOpen(g.orig, a, lost, s.blocks.filter((o) => o !== b).map((o) => lay(o).area))) return;
   // Rule S (CAP-R2SUBPIXEL-PREDICTED.json, predictions first, 13 of 14 fresh): a one-line Text widened by its east side keeps
   // its rows at the drop when x of its new right grid line has a fractional part under 0.5 px, and falls to the rows it needs
   // when let go (CAP-R2WIDEDROP.json, CAP-R2ENDLINE-A/B/C.json, CAP-R2SUBPIXEL.json). Miss: written on column 3 and widened
@@ -2026,10 +2028,10 @@ function fitTextRows(s, b, g) {
   // two-line Text widened 2 or 4 phone columns in one drag falls at lines 8 and 10 (CAP-R2SANYPHONE.json, 2 of 2 each), though
   // widened one column at a time to line 8 it keeps (CAP-R2PHONE.json wider 2, the named miss).
   if (fall && b.type === 'text' && g.dir === 'e' && (bp === 'desktop' || oneLine(b)) && lineX(m, g.target[3]) % 1 < 0.5) {
-    unsettled = { sid: s.id, bid: b.id, bp, lost };
+    unsettled = { sid: s.id, bid: b.id, bp, lost, before: g.orig };
     return;
   }
-  if (fall && b.type === 'text') moveWithText(s, b, a, -lost, true);
+  if (fall && b.type === 'text') moveWithText(s, b, a, -lost, g.orig);
   const lowest = () => Math.max(...s.blocks.map((o) => o.layout[bp].area[2])), before = lowest();
   a[2] -= lost;
   if (fall && b.type !== 'text') s.rows[bp] -= before - lowest();
@@ -2051,7 +2053,7 @@ function settleTextRows() {
   if (!b) return;
   if (u.lost) {
     const a = lay(b).area;
-    moveWithText(s, b, a, -u.lost, true);
+    moveWithText(s, b, a, -u.lost, u.before);
     a[2] -= u.lost;
     renderSectionDom(s.id);
     return;
@@ -8088,15 +8090,10 @@ function orderBlocksDom(ed) {
 // Text that grows or shrinks moves other blocks, in this view only (CAP-TEXTPUSH.json to CAP-TEXTPUSH7.json).
 // Growing: blocks in shared columns whose bottom reaches the old end, and any block whose top is past
 // it, all by the growth, no chains.
-// Shrinking, from the old end to the new, among blocks starting at the new end or lower: those starting
-// above the old end rise to the new end, stacking only on blocks in shared columns. Those at the old
-// end or lower rise by one amount: the rows from the new end to the old end, both counted, with no such
-// block in them, at most the fall.
-// A Text that fell on widening (fell) lifts a block starting in its old rows with no shared column by the fall, and leaves it out
-// of the stacking: 5/18/11/24 goes to 3/18/9/24 and 12/2/18/8, under the old end, to 10/2/16/8 (CAP-R2OLDROWS.json, R1 and R2
-// agree, predictions first). Typing shrinks still stack such blocks (CAP-TEXTPUSH7.json w1, w5).
+// Shrinking: only blocks starting below the new end move. Use the original
+// columns for typing, undo and widening, including a deferred fall (rule S).
 // The section takes the change of its lowest block.
-function moveWithText(s, b, a, d, fell = false) {
+function moveWithText(s, b, a, d, before = a) {
   const others = s.blocks.filter((o) => o.id !== b.id), lows = others.map((o) => o.layout[bp].area);
   const lowest = (own) => Math.max(own, ...lows.map((q) => q[2]));
   const low = lowest(a[2]);
@@ -8107,20 +8104,7 @@ function moveWithText(s, b, a, d, fell = false) {
     // from a row above it (CAP-R2ONTOP.json b, s, u); other types are inferred to move too. One going past the old end moves
     // (CAP-TEXTPUSH4.json s3, CAP-TEXTPUSH5.json t1).
     lows.forEach((q, k) => { if (q[0] > a[2] || (q[1] < a[3] && q[3] > a[1] && q[2] >= a[2])) { if (q[0] > a[0] || q[2] > a[2] || others[k].type !== 'text') q[0] += d; q[2] += d; } });
-  } else {
-    const end = a[2], top = end + d, beside = (q) => fell && q[0] < end && !(q[1] < a[3] && q[3] > a[1]);
-    const lift = lows.filter((q) => q[0] >= top && beside(q)), under = lows.filter((q) => q[0] >= top && !beside(q));
-    let free = 0;
-    for (let row = top; row <= end; row++) if (!under.some((q) => q[0] <= row && row < q[2])) free++;
-    const by = Math.min(-d, free), placed = [];
-    for (const q of [...under].sort((p, r) => p[0] - r[0])) {
-      const at = q[0] >= end ? q[0] - by : Math.max(top, ...placed.filter((o) => o[1] < q[3] && o[3] > q[1]).map((o) => o[2]));
-      q[2] += at - q[0];
-      q[0] = at;
-      if (at < end) placed.push(q);
-    }
-    for (const q of lift) { const up = Math.max(d, 1 - q[0]); q[0] += up; q[2] += up; }
-  }
+  } else if (d < 0) liftWithText(before, -d, lows);
   s.rows[bp] += lowest(a[2] + d) - low;
   return others.filter((o, k) => !same(o.layout[bp].area, was[k]));
 }

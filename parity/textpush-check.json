@@ -1,13 +1,7 @@
 {
   "check": "phone order of a section built here",
-  "pass": 202,
+  "pass": 207,
   "total": 207,
-  "known": [
-    "CAP-TEXTPUSH7 w1 emptied",
-    "CAP-TEXTPUSH7 w2 emptied",
-    "CAP-TEXTPUSH7 w4 emptied",
-    "CAP-TEXTPUSH7 w5 emptied",
-    "CAP-TEXTPUSH7 w14 emptied"
-  ],
+  "known": [],
   "fails": []
 }
