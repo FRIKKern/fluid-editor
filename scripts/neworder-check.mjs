@@ -143,7 +143,9 @@ for (const file of FILES) {
     }
   }
 }
-const fails = cases.filter((c) => !c.same && !c.known), known = cases.filter((c) => c.known);
+const needU5 = FILES.includes('CAP-A2STOPMOVE5') ? (!ONLY && !FULL ? [U5[0]] : U5) : [];
+const u5Missing = needU5.flatMap((key) => { const n = cases.filter((c) => c.name === key).length; return n === 1 ? [] : [{ name: key, same: false, known: false, diffs: [`expected 1 frozen u5 read, ran ${n}`] }]; });
+const fails = [...cases.filter((c) => !c.same && !c.known), ...u5Missing], known = cases.filter((c) => c.known);
 for (const c of [...fails, ...known]) console.log(c.known ? 'known' : 'DIFF', c.name, c.diffs[0]);
 if (!FULL && !TEXT && !ONLY) {
   const unrun = [...KNOWN].filter((n) => !cases.some((c) => c.name === n));
