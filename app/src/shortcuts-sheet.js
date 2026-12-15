@@ -31,7 +31,6 @@ export const SHORTCUTS = [
   ['Blocks', 'Copy Transforms', 'Mod+Alt+C'],
   ['Blocks', 'Paste Transforms', 'Mod+Alt+V'],
   ['Blocks', 'Lock or unlock', 'Mod+Shift+L'],
-  ['Blocks', 'Copy while dragging', 'Alt+drag', 'hold'],
   ['Blocks', 'Keep a drag on one line', 'Shift+drag', 'hold'],
   ['Blocks', 'Add to the selection', 'Shift+click', 'hold'],
   ['Blocks', 'Add the focused block to the selection', 'Shift+Enter'],

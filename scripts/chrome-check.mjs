@@ -2973,7 +2973,7 @@ if (part('handle-fit')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, 
 // Alt with a block selected measures the gap to the block pointed at (measure-gaps.js, ours): Shapes a on 2/2/4/6 and b on
 // 2/9/6/14, a selected; a real pointer move over b with Alt held draws one label, '3 col', and no '0 rows' (their tops line
 // up); over empty space it measures to the section's edges ('1 col', '1 row') and draws the middle line; a move without Alt
-// leaves no lines. A real Alt drag of a still leaves a copy, a staying on 2/2/4/6.
+// leaves no lines. A real Alt drag of a moves it with no copy, as on the oracle (T0024): two blocks, a off 2/2/4/6.
 if (part('measure-gaps')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const p = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
     const shape = (id, area) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area, z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'center', align: 'center' } } });
@@ -2988,15 +2988,15 @@ if (part('measure-gaps')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S
   mouse(S, 'move', p.empty[0], p.empty[1], { mods: ['Alt'] }); await pause(200); const overEmpty = marks();
   mouse(S, 'move', p.b[0], p.b[1]); await pause(200); const letGo = marks();
   drag(S, p.a, [p.a[0], p.a[1] + 200], { mods: ['Alt'] }); await pause(500);
-  const copied = evalJs(S, `JSON.stringify(fe.model.sections[0].blocks.map((b) => b.id + ' ' + b.layout.desktop.area.join('/')))`);
+  const afterDrag = evalJs(S, `JSON.stringify(fe.model.sections[0].blocks.map((b) => b.id + ' ' + b.layout.desktop.area.join('/')))`);
   evalJs(S, `(() => { fe.select(null); localStorage.clear(); return '1'; })()`);
   const steps = [
     ["Alt over b: one label, '3 col', and no '0 rows'", JSON.stringify(overB.gaps) === JSON.stringify(['3 col'])],
     ["Alt over empty space: '1 col' and '1 row' to the section's edges, and the middle line", overEmpty.gaps.includes('1 col') && overEmpty.gaps.includes('1 row') && overEmpty.middle],
     ['Alt let go: no measure lines', letGo.lines === 0],
-    ['a real Alt drag of a leaves a copy, a still on 2/2/4/6', copied.length === 3 && copied.includes('a 2/2/4/6') && copied.includes('b 2/9/6/14')],
+    ['a real Alt drag of a moves it, no copy (T0024)', afterDrag.length === 2 && !afterDrag.includes('a 2/2/4/6') && afterDrag.some((x) => x.startsWith('a ')) && afterDrag.includes('b 2/9/6/14')],
   ];
-  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF alt measure: ${name}: ${JSON.stringify({ p, overB, overEmpty, letGo, copied })}`); results.push({ name: `alt measure: ${name}`, same: !!ok }); }
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF alt measure: ${name}: ${JSON.stringify({ p, overB, overEmpty, letGo, afterDrag })}`); results.push({ name: `alt measure: ${name}`, same: !!ok }); }
 }
 // Changes (changes-view.js, ours): after Save, a block m moved by ArrowRight, a Shape added with fe.addBlock and a Text's words
 // changed; the Changes switch rings m as moved, the Shape as added and the Text as edited, and the section chrome says

@@ -1373,12 +1373,12 @@
       "ok": true
     },
     {
-      "kind": "Alt-drag copy",
+      "kind": "Alt drag moves the block, no copy",
       "leg": "drop",
       "ok": true
     },
     {
-      "kind": "Alt side pull resizes about the centre",
+      "kind": "Alt side pull moves one edge, as plain",
       "leg": "drop",
       "ok": true
     },
@@ -1388,7 +1388,7 @@
       "ok": true
     },
     {
-      "kind": "Shift corner pull keeps the shape",
+      "kind": "Shift corner pull keeps the rows, as plain",
       "leg": "drop",
       "ok": true
     },
@@ -1398,12 +1398,12 @@
       "ok": true
     },
     {
-      "kind": "Shift group corner pull keeps the shape",
+      "kind": "Shift group corner pull, as plain",
       "leg": "drop",
       "ok": true
     },
     {
-      "kind": "Alt group corner pull sizes about the centre",
+      "kind": "Alt group corner pull, as plain",
       "leg": "drop",
       "ok": true
     },

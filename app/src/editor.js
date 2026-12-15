@@ -12,14 +12,11 @@ import { escapeHtml, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artDefaults, bindVideoPlay
 import { embedPlayer } from './embed-players.js';
 import { imageShapeById } from './image-shapes.js';
 import { renewIds, copySectionIds } from './block-ids.js';
-import { dropCopies, DRAG_COPY_LABEL } from './drag-copy.js'; import { bindMeasureGaps } from './measure-gaps.js'; import { heldGap, clearGap, newSectionAreas, dressLike, NEW_SECTION_LABEL } from './drop-new-section.js';
+import { bindMeasureGaps } from './measure-gaps.js'; import { heldGap, clearGap, newSectionAreas, dressLike, NEW_SECTION_LABEL } from './drop-new-section.js';
 import { dragAxis } from './drag-axis.js';
 import { showSpacing, clearSpacing } from './drag-spacing.js';
 import { duplicateGroup } from './group-dup.js';
 import { isBesideKey, besideArea, boxOf } from './duplicate-beside.js'; import { bindTidy, tidy } from './tidy-section.js';
-import { keepsShape, ratioOf, shapeRows } from './resize-ratio.js';
-import { mirrorsPull, mirrorArea, mirrorSpan } from './resize-mirror.js';
-import { shapeGroupBox } from './group-ratio.js';
 import { showSizeBadge, clearSizeBadge, flashSizeBadge, keyPlaceRegion } from './gesture-badge.js';
 import { markClipboard, readClip, writeClip } from './block-clip.js';
 import { clipHistory, earlierMenuHtml, hasEarlier } from './clip-history.js';
@@ -1801,7 +1798,7 @@ function onDown(e) {
     select({ sid, bid: to });
     if (to === bid && !anyLocked([B(sid, bid)])) {
       const r = (blockEl(bid) || blk).getBoundingClientRect();
-      gesture = { type: 'pending', sid, bid, pointerId: e.pointerId, t0: e.timeStamp, wasSelected: false, pick: null, alt: false, shiftFree: true, x0: e.clientX, y0: e.clientY, grabX: e.clientX - r.left, grabY: e.clientY - r.top, before: JSON.stringify(model) };
+      gesture = { type: 'pending', sid, bid, pointerId: e.pointerId, t0: e.timeStamp, wasSelected: false, pick: null, shiftFree: true, x0: e.clientX, y0: e.clientY, grabX: e.clientX - r.left, grabY: e.clientY - r.top, before: JSON.stringify(model) };
     }
     return;
   }
@@ -1817,7 +1814,6 @@ function onDown(e) {
   const r = (blockEl(bid) || blk).getBoundingClientRect(); // After one Escape the press redrew the section: blk is gone (CAP-X2UNREAD under)
   gesture = {
     type: 'pending', sid, bid: blk.dataset.blockId, pointerId: e.pointerId, t0: e.timeStamp, wasSelected, pick,
-    alt: e.altKey, // Alt held at the press drags out a copy (drag-copy.js)
     shiftFree: !e.shiftKey, // Shift held at the press is no axis lock until it has been let go (drag-axis.js)
     onWords: wasSelected && B(sid, bid)?.type === 'text' && onWords(blk, e.clientX, e.clientY),
     // After one Escape a drag from the text opens the editor again and moves nothing; a click there opens nothing
@@ -1891,7 +1887,6 @@ function onUp(e) {
   const s = S(g.sid);
   const b = B(g.sid, g.bid);
   if (g.type === 'move' && g.gap && dropNewSection(g)) return; // on the line between sections: a new one holding it (drop-new-section.js)
-  if (g.type === 'move' && g.alt) { dropDragCopies(g); return; }
   if (g.type === 'move' && g.across && S(g.across.sid)?.locked) { endGesture(); renderSectionDom(g.sid); sayHeld(); return; } // no drop into a locked section (section-lock.js)
   if (g.type === 'move' && g.across && landAcross(g, s, S(g.across.sid))) { dropAcross(g); return; }
   if (g.type === 'move' && g.into) { joinStack(g); return; } // let go over a stack: it joins at the line (stack-drag.js)
@@ -1950,19 +1945,17 @@ function dropAcross(g) {
   select({ sid: to, bid: g.bid, ...(g.more.length ? { more: g.more.map((o) => o.id) } : {}) });
   commit(g.before, `Moved ${g.bid} to another section`, true);
 }
-// Let go on the line between two sections: a blank section there, dressed as the one dragged from, holds the blocks (or an
-// Alt drag's copies) at their own columns from row 1, selected there, one undo step. False when a block is a stack's child.
+// Let go on the line between two sections: a blank section there, dressed as the one dragged from, holds the blocks at
+// their own columns from row 1, selected there, one undo step. False when a block is a stack's child.
 function dropNewSection(g) {
   const from = S(g.sid), ids = [g.bid, ...g.more.map((o) => o.id)], areas = newSectionAreas(ids, from);
   if (!areas) return false;
   const to = dressLike(blankSection(newId()), from);
-  const pick = g.alt ? dropCopies(g.sid, ids.map((id) => ({ id, target: null })), { copy: (id, suffix) => { duplicateBlock(g.sid, id, suffix); return sel.bid; } }) : null;
-  const moved = pick ? [pick.bid, ...(pick.more || [])] : ids;
-  moveAcross(moved, new Map(moved.map((id, k) => [id, areas.get(ids[k])])), from, to);
+  moveAcross(ids, areas, from, to);
   model.sections.splice(model.sections.findIndex((s) => s.id === g.gap.after) + 1, 0, to);
   endGesture();
   renderAll();
-  select({ sid: to.id, bid: moved[0], ...(moved.length > 1 ? { more: moved.slice(1) } : {}) });
+  select({ sid: to.id, bid: ids[0], ...(ids.length > 1 ? { more: ids.slice(1) } : {}) });
   commit(g.before, NEW_SECTION_LABEL, true);
   return true;
 }
@@ -1995,20 +1988,6 @@ function keyAcross(dir) {
   select({ sid: to.id, bid: ids[0], ...(ids.length > 1 ? { more: ids.slice(1) } : {}) });
   sectionEl(to.id)?.scrollIntoView({ block: 'start' });
   commit(before, 'Moved a block to another section', true);
-}
-// An Alt drag let go: the blocks stay where they were and their copies land where the drag left them (drag-copy.js).
-function dropDragCopies(g) {
-  const fits = (t) => t && t[0] >= 1 && t[1] >= 1 && t[3] <= LAST_LINE[bp];
-  const moves = [{ id: g.bid, target: g.target }, ...(g.more || []).map((o) => ({ id: o.id, target: fits(o.target) ? o.target : null }))];
-  const pick = dropCopies(g.sid, moves, {
-    copy: (id, suffix) => { duplicateBlock(g.sid, id, suffix); return sel.bid; },
-    place: (id, area) => { const s = S(g.sid), c = lay(B(g.sid, id)); c.area = [...area]; c.z = Math.max(...s.blocks.map((o) => lay(o).z || 0)) + 1; },
-  });
-  growRows(S(g.sid));
-  endGesture();
-  renderSectionDom(g.sid);
-  select(pick);
-  commit(g.before, DRAG_COPY_LABEL, true);
 }
 const LET_GO_BELOW = 32; // between the two reads: 30 stays selected, 35 does not
 const LET_GO_BELOW_PHONE = 0; // a drag let go 20 below does not stay, 30 above does (CAP-X2PHONE-A/C.json); 0 is inferred
@@ -2247,7 +2226,7 @@ function beginMove(e) {
 function updateMove(e) {
   const g = gesture;
   if (!heldGap(doc, g, e, bp, (sid) => sectionEditable(model, sid))) heldAcross(doc, g, e, bp, measure); // on the line between two sections: a new one (drop-new-section.js); over another section's grid: its outline and ring, for a let go there (drag-across.js)
-  g.into = bp === 'desktop' && !g.alt && !g.gap && !g.across && !g.more.length && B(g.sid, g.bid).type !== 'stack' ? heldStack(doc, S(g.sid).blocks.filter((o) => o.type === 'stack' && !anyLocked([o])), g.bid, e.clientX, e.clientY, rectOf) : clearSlot(doc); // over a stack: the line where it would join (stack-drag.js)
+  g.into = bp === 'desktop' && !g.gap && !g.across && !g.more.length && B(g.sid, g.bid).type !== 'stack' ? heldStack(doc, S(g.sid).blocks.filter((o) => o.type === 'stack' && !anyLocked([o])), g.bid, e.clientX, e.clientY, rectOf) : clearSlot(doc); // over a stack: the line where it would join (stack-drag.js)
   const fe = feEl(g.sid);
   const m = g.m;
   const top = fe.getBoundingClientRect().top;
@@ -2399,7 +2378,6 @@ function startResize(e, dir) {
   gesture.fits = (held.type === 'text' || held.standin === 'instagram') && [contentRows(held, gesture.m), 2].includes(span) && span >= contentRows(held, gesture.m);
   if (gesture.fits) { gesture.need0 = contentRows(held, gesture.m); gesture.height0 = textHeight(held); }
   const q0 = blockEl(held.id).getBoundingClientRect();
-  gesture.ratio0 = ratioOf(q0); // Shift on a corner keeps this shape (resize-ratio.js)
   gesture.bottom0 = q0.bottom;
   gesture.top0 = q0.top;
   // A Summary Wall in flow can stretch every row in its section. Count its desktop height
@@ -2489,7 +2467,6 @@ function updateGroupResize(e) {
   if (g.dir.includes('w')) c0 = snapColumn(m, c0, dx, 1, c1 - 1);
   if (g.dir.includes('s')) r1 = Math.max(r0 + 1, snapRow(m, r1, dy));
   if (g.dir.includes('n')) r0 = Math.min(r1 - 1, Math.max(1, snapRow(m, r0, dy)));
-  [r0, c0, r1, c1] = shapeGroupBox(e, g.box0, [r0, c0, r1, c1], g.dir, LAST_LINE[bp]); // Shift keeps its shape, Alt its centre (group-ratio.js)
   const place = (id, a) => placeMember(g.sid, m, g.kept, g.box0, [r0, c0, r1, c1], g.dir.includes('w'), g.dir.includes('n'), id, a);
   const moved = [g.orig, ...g.more.map((o) => o.orig)].map((a, k) => place(k ? g.more[k - 1].id : g.bid, a));
   g.target = moved[0];
@@ -2526,9 +2503,6 @@ function updateResize(e) {
   const leastPx = m.colEnd[leastCols] - m.colStart[1];
   if (g.dir.includes('e')) R = clamp(R + dx, L + leastPx, q.right);
   if (g.dir.includes('w')) L = clamp(L + dx, q.left, R - leastPx);
-  // Alt held: the opposite side moves as far the other way (resize-mirror.js).
-  const mirror = mirrorsPull(e, false), R0 = m.colEnd[c1 - 2];
-  if (mirror && /[ew]/.test(g.dir)) [L, R] = mirrorSpan(left0, R0, g.dir.includes('e') ? R - R0 : left0 - L, leastPx, q.left, q.right, false);
   const el = blockEl(g.bid);
   // Out of the flow, so its height does not push the grid's rows. Its area is still its place.
   Object.assign(el.style, { position: 'absolute', left: '0', top: '0', width: `${R - L}px` });
@@ -2547,9 +2521,6 @@ function updateResize(e) {
   if (g.dir.includes('w')) c0 = snapColumn(m, c0, dx, 1, Math.max(1, c1 - leastCols));
   if (g.dir.includes('s')) r1 = g.free ? r0 + g.free.need + Math.sign(dy) * Math.max(0, Math.round((Math.abs(dy) - g.free.rg / 2) / g.free.pitch)) : Math.max(r0 + 1, snapRow(m, r1, dy));
   if (g.dir.includes('n')) r0 = Math.min(r1 - 1, Math.max(1, snapRow(m, r0, dy)));
-  const shape = keepsShape(e, g.dir) && g.ratio0;
-  if (shape) [r0, c0, r1, c1] = shapeRows(m, g.ratio0, [r0, c0, r1, c1], g.dir);
-  if (mirror) [r0, c0, r1, c1] = mirrorArea(g.dir, g.orig, [r0, c0, r1, c1], leastCols, LAST_LINE[bp]);
   // Guard: a target cannot be shorter than the content at the width the block has now.
   // A stand-in on a phone takes at least the rows of the height it drew at the press, on a side pull too, and keeps them as it
   // narrows; one whose content grows as it narrows, like a Quote, takes that (CAP-X6PHONEFLOORS.json).
@@ -2607,12 +2578,9 @@ function updateResize(e) {
   const [or0, , or1] = g.orig;
   const top0 = (or0 - 1) * m.pitch, least = need * m.pitch - m.rg;
   let T = top0, Bt = (or1 - 1) * m.pitch - m.rg;
-  // With Shift the corner follows the pointer along the block's diagonal: its height goes by its width.
-  const keptH = shape ? (R - L) / g.ratio0 : null;
-  if (g.dir.includes('s')) Bt = clamp(shape ? T + keptH : Bt + dy, T + least, fe.getBoundingClientRect().height);
-  if (g.dir.includes('n')) T = clamp(shape ? Bt - keptH : T + dy, 0, Bt - least);
-  const Bt0 = (or1 - 1) * m.pitch - m.rg;
-  if (mirror && /[ns]/.test(g.dir)) [T, Bt] = mirrorSpan(top0, Bt0, g.dir.includes('s') ? Bt - Bt0 : top0 - T, least, 0, fe.getBoundingClientRect().height, false);
+  // Shift and Alt change nothing on a resize: the pull is the plain one (T0008, T0009; CAP-ALT.json, CAP-IMAGEMODS.json).
+  if (g.dir.includes('s')) Bt = clamp(Bt + dy, T + least, fe.getBoundingClientRect().height);
+  if (g.dir.includes('n')) T = clamp(T + dy, 0, Bt - least);
   el.style.height = `${Bt - T}px`;
   el.style.transform = `translate(${L - left0}px, ${T - top0}px)`;
 }
@@ -12850,7 +12818,7 @@ function boot() {
   doc.addEventListener('pointerdown', onDown);
   doc.addEventListener('pointermove', onMove);
   // Shift pressed or let go with the pointer still takes or frees the axis at once (drag-axis.js).
-  const shiftLock = (e) => { if (e.key === 'Shift' && gesture?.type === 'move' && !gesture.alt && gesture.lastEvent) { if (e.type === 'keyup') gesture.shiftFree = true; updateMove({ ...gesture.lastEvent, shiftKey: e.type === 'keydown' }); } };
+  const shiftLock = (e) => { if (e.key === 'Shift' && gesture?.type === 'move' && gesture.lastEvent) { if (e.type === 'keyup') gesture.shiftFree = true; updateMove({ ...gesture.lastEvent, shiftKey: e.type === 'keydown' }); } };
   doc.addEventListener('keydown', shiftLock);
   doc.addEventListener('keyup', shiftLock);
   // Cmd or Ctrl pressed or let go with the pointer still takes or frees the center snap at once (drag-free.js).

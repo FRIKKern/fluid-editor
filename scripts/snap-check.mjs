@@ -195,23 +195,23 @@ for (const [file, name, fx, [gx, gy], mx, my, width = 1600] of GRABS) {
     results.push({ kind: `${file} ${name}`, leg, ok });
   }
 }
-// Ours, not read on the oracle (drag-copy.js): a real mouse drag with Alt held moves a copy of a Text 4 columns right and leaves
-// the Text where it was; one undo takes the copy away.
+// X7 (T0024): on the oracle a drag with Alt held is a plain move, and no copy appears. A real mouse drag with Alt held moves a
+// Text 4 columns right, 2/3/5/9 to 2/7/5/13, and adds no block; one undo puts it back.
 viewport(S, 1600, 1000); await pause(300);
 { const spot = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); fe.setBp('desktop');
     fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'medium', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, phoneFollows: false, blocks: [{ id: 't', type: 'text', html: '<p>x</p>', layout: { desktop: { area: [2, 3, 5, 9], z: 1 }, mobile: { area: [1, 2, 4, 10], z: 1 } } }] }] });
     await sleep(400); fe.select(null); const f = document.getElementById('site-frame'), o = f.getBoundingClientRect(), q = f.contentDocument.querySelector('.fe-block[data-block-id="t"]').getBoundingClientRect(), m = fe.measure('s');
     return JSON.stringify({ x: o.left + q.left + q.width / 2, y: o.top + q.top + q.height - 4, col: m.colStart[2] - m.colStart[1], count: fe.model.sections[0].blocks.length }); })()`);
   drag(S, [spot.x, spot.y], [spot.x + 4 * spot.col, spot.y], { mods: ['Alt'] }); await pause(400);
-  const got = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const bs = fe.model.sections[0].blocks, orig = bs.find((b) => b.id === 't'), copy = bs.find((b) => b.id !== 't');
-    const out = { count: bs.length, orig: orig.layout.desktop.area.join('/'), copy: copy?.layout.desktop.area.join('/') ?? null };
-    fe.undo(); await sleep(200); out.undone = fe.model.sections[0].blocks.length; return JSON.stringify(out); })()`);
-  const diffs = [got.count !== spot.count + 1 && `blocks ${got.count}, want ${spot.count + 1}`, got.orig !== '2/3/5/9' && `original moved to ${got.orig}`, got.copy?.split('/')[1] !== '7' && `copy at ${got.copy}, want column 7`, got.undone !== spot.count && `one undo leaves ${got.undone} blocks`].filter(Boolean);
-  total++; if (!diffs.length) pass++; else console.log(`DIFF Alt-drag copy: ${diffs.join('; ')}`);
-  results.push({ kind: 'Alt-drag copy', leg: 'drop', ok: !diffs.length });
+  const got = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const bs = fe.model.sections[0].blocks, t = bs.find((b) => b.id === 't');
+    const out = { count: bs.length, area: t?.layout.desktop.area.join('/') ?? null };
+    fe.undo(); await sleep(200); out.undone = fe.model.sections[0].blocks.find((b) => b.id === 't')?.layout.desktop.area.join('/') ?? null; return JSON.stringify(out); })()`);
+  const diffs = [got.count !== spot.count && `blocks ${got.count}, want ${spot.count} (no copy)`, got.area !== '2/7/5/13' && `moved to ${got.area}, want 2/7/5/13`, got.undone !== '2/3/5/9' && `one undo gives ${got.undone}, want 2/3/5/9`].filter(Boolean);
+  total++; if (!diffs.length) pass++; else console.log(`DIFF Alt drag: ${diffs.join('; ')}`);
+  results.push({ kind: 'Alt drag moves the block, no copy', leg: 'drop', ok: !diffs.length });
 }
-// Ours, not read on the oracle (resize-mirror.js): a real mouse pull of a Shape's east handle 2 columns right with Alt held
-// widens it 2 columns on each side, 3/10/6/16 to 3/8/6/18; without Alt only the east edge moves. One undo puts it back.
+// X7 (CAP-ALT.json): on the oracle Alt on a resize is the same as no Alt. A real mouse pull of a Shape's east handle 2 columns
+// right ends on 3/10/6/18 with Alt held and without: only the east edge moves. One undo puts it back.
 for (const alt of [true, false]) {
   const spot = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); fe.setBp('desktop');
     fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'medium', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, phoneFollows: false, blocks: [{ id: 'a', type: 'shape', layout: { desktop: { area: [3, 10, 6, 16], z: 1 }, mobile: { area: [1, 2, 5, 10], z: 1 } }, content: {} }] }] });
@@ -221,51 +221,55 @@ for (const alt of [true, false]) {
   drag(S, [spot.x, spot.y], [spot.x + 2 * spot.col, spot.y], alt ? { mods: ['Alt'] } : {}); await pause(400);
   const got = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const at = () => fe.model.sections[0].blocks[0].layout.desktop.area.join('/');
     const out = { area: at() }; fe.undo(); await sleep(200); out.undone = at(); return JSON.stringify(out); })()`);
-  const want = alt ? '3/8/6/18' : '3/10/6/18';
-  const diffs = [got.area !== want && `area ${got.area}, want ${want}`, got.undone !== '3/10/6/16' && `one undo gives ${got.undone}, want 3/10/6/16`].filter(Boolean);
+  const diffs = [got.area !== '3/10/6/18' && `area ${got.area}, want 3/10/6/18`, got.undone !== '3/10/6/16' && `one undo gives ${got.undone}, want 3/10/6/16`].filter(Boolean);
   total++; if (!diffs.length) pass++; else console.log(`DIFF ${alt ? 'Alt' : 'plain'} east pull: ${diffs.join('; ')}`);
-  results.push({ kind: alt ? 'Alt side pull resizes about the centre' : 'plain side pull moves one edge', leg: 'drop', ok: !diffs.length });
+  results.push({ kind: alt ? 'Alt side pull moves one edge, as plain' : 'plain side pull moves one edge', leg: 'drop', ok: !diffs.length });
 }
-// Ours, not read on the oracle (resize-ratio.js): a real mouse pull of a Shape's south-east handle 8 columns right with Shift
-// held ends on line 19 with more than 4 rows and keeps its drawn width over height within 10%; without Shift it keeps 4 rows.
+// X7 (T0008, T0009, CAP-IMAGEMODS.json): on the oracle Shift on a corner resize is the same as no Shift. A real mouse pull of
+// a Shape's south-east handle 8 columns right ends on 3/3/7/19 with Shift held and without: the rows stay 4.
 for (const shift of [true, false]) {
   const spot = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); fe.setBp('desktop');
     fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'medium', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 20, mobile: 20 }, phoneFollows: false, blocks: [{ id: 'a', type: 'shape', layout: { desktop: { area: [3, 3, 7, 11], z: 1 }, mobile: { area: [1, 2, 5, 10], z: 1 } }, content: {} }] }] });
     await sleep(400); fe.select('s', 'a'); await sleep(150); const f = document.getElementById('site-frame'), d = f.contentDocument, o = f.getBoundingClientRect(), m = fe.measure('s');
-    const h = d.querySelector('.fe-handle[data-dir="se"]').getBoundingClientRect(), q = d.querySelector('.fe-block[data-block-id="a"]').getBoundingClientRect();
-    return JSON.stringify({ x: o.left + h.left + h.width / 2, y: o.top + h.top + h.height / 2, col: m.colStart[2] - m.colStart[1], ratio: q.width / q.height }); })()`);
+    const h = d.querySelector('.fe-handle[data-dir="se"]').getBoundingClientRect();
+    return JSON.stringify({ x: o.left + h.left + h.width / 2, y: o.top + h.top + h.height / 2, col: m.colStart[2] - m.colStart[1] }); })()`);
   drag(S, [spot.x, spot.y], [spot.x + 8 * spot.col, spot.y], shift ? { mods: ['Shift'] } : {}); await pause(400);
   const got = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); await sleep(100);
-    const q = document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="a"]').getBoundingClientRect();
-    return JSON.stringify({ area: fe.model.sections[0].blocks[0].layout.desktop.area.join('/'), ratio: q.width / q.height }); })()`);
-  const [r0, , r1, c1] = String(got.area).split('/').map(Number), off = Math.abs(got.ratio / spot.ratio - 1);
-  const diffs = shift
-    ? [c1 !== 19 && `ends on line ${c1}, want 19`, r1 - r0 <= 4 && `${r1 - r0} rows, want more than 4`, off > 0.1 && `width over height ${got.ratio.toFixed(2)}, was ${spot.ratio.toFixed(2)}`].filter(Boolean)
-    : [got.area !== '3/3/7/19' && `area ${got.area}, want 3/3/7/19`].filter(Boolean);
+    return JSON.stringify({ area: fe.model.sections[0].blocks[0].layout.desktop.area.join('/') }); })()`);
+  const diffs = [got.area !== '3/3/7/19' && `area ${got.area}, want 3/3/7/19`].filter(Boolean);
   total++; if (!diffs.length) pass++; else console.log(`DIFF ${shift ? 'Shift' : 'plain'} corner pull: ${diffs.join('; ')}`);
-  results.push({ kind: shift ? 'Shift corner pull keeps the shape' : 'plain corner pull keeps the rows', leg: 'drop', ok: !diffs.length });
+  results.push({ kind: shift ? 'Shift corner pull keeps the rows, as plain' : 'plain corner pull keeps the rows', leg: 'drop', ok: !diffs.length });
 }
-// Ours, not read on the oracle (group-ratio.js): a real mouse pull of a two-Shape group's south-east handle with Shift held,
-// box 2/2/4/12 (10 by 2) pulled 10 columns right, ends on line 22 with its rows doubled, 2/2/6/22 within one row; with Alt
-// held, box 2/8/4/18 pulled 5 columns right grows 5 on each side to 2/3/4/23. One undo puts each pull back.
-for (const [key, a, b, cols, want] of [['Shift', [2, 2, 4, 6], [2, 8, 4, 12], 10, [2, 2, 6, 22]], ['Alt', [2, 8, 4, 12], [2, 14, 4, 18], 5, [2, 3, 4, 23]]]) {
+// X7 on a group (CAP-ALT.json, CAP-IMAGEMODS.json for one block; a group's keys not read on the oracle): a real mouse pull of a
+// two-Shape group's south-east handle with Shift held, box 2/2/4/12 pulled 10 columns right, and with Alt held, box 2/8/4/18
+// pulled 5 columns right, each ends on the box the same pull with no key gives, on line 22 and 23. One undo puts each back.
+for (const [key, a, b, cols, end] of [['Shift', [2, 2, 4, 6], [2, 8, 4, 12], 10, 22], ['Alt', [2, 8, 4, 12], [2, 14, 4, 18], 5, 23]]) {
   const shape = (id, area) => ({ id, type: 'shape', layout: { desktop: { area, z: 1 }, mobile: { area: [1, 2, 3, 10], z: 1 } }, content: {} });
-  const spot = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); fe.setBp('desktop');
-    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'medium', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 20, mobile: 20 }, phoneFollows: false, blocks: ${JSON.stringify([shape('a', a), shape('b', b)])} }] });
-    await sleep(400); fe.select('s', 'a'); await sleep(150); const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow, o = f.getBoundingClientRect(), m = fe.measure('s');
-    const p = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0 }, r = d.querySelector('.fe-block[data-block-id="b"]').getBoundingClientRect(), c = { ...p, shiftKey: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
-    d.querySelector('.fe-block[data-block-id="b"]').dispatchEvent(new W.PointerEvent('pointerdown', { ...c, buttons: 1 })); d.dispatchEvent(new W.PointerEvent('pointerup', { ...c, buttons: 0 })); await sleep(150);
-    const h = d.querySelector('.fe-indicator.is-group .fe-handle[data-dir="se"]')?.getBoundingClientRect();
-    return JSON.stringify(h ? { x: o.left + h.left + h.width / 2, y: o.top + h.top + h.height / 2, col: m.colStart[2] - m.colStart[1] } : { none: true }); })()`);
-  if (!spot.none) { drag(S, [spot.x, spot.y], [spot.x + cols * spot.col, spot.y], { mods: [key] }); await pause(400); }
-  const got = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const box = () => { const as = fe.model.sections[0].blocks.map((x) => x.layout.desktop.area);
-      return [Math.min(...as.map((q) => q[0])), Math.min(...as.map((q) => q[1])), Math.max(...as.map((q) => q[2])), Math.max(...as.map((q) => q[3]))]; };
-    const at = () => fe.model.sections[0].blocks.map((x) => x.layout.desktop.area.join('/')).join(' ');
-    const out = { box: box() }; fe.undo(); await sleep(200); out.undone = at(); return JSON.stringify(out); })()`);
-  const [r0, c0, r1, c1] = got.box || [], was = `${a.join('/')} ${b.join('/')}`;
-  const diffs = [spot.none && 'no group handle', (r0 !== want[0] || c0 !== want[1] || c1 !== want[3]) && `box ${got.box?.join('/')}, want ${want.join('/')}`, Math.abs(r1 - want[2]) > (key === 'Shift' ? 1 : 0) && `box ends on row ${r1}, want ${want[2]}`, got.undone !== was && `one undo gives ${got.undone}, want ${was}`].filter(Boolean);
+  const pull = async (mods) => {
+    const spot = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); fe.setBp('desktop');
+      fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'medium', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 20, mobile: 20 }, phoneFollows: false, blocks: ${JSON.stringify([shape('a', a), shape('b', b)])} }] });
+      await sleep(400); fe.select('s', 'a'); await sleep(150); const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow, o = f.getBoundingClientRect(), m = fe.measure('s');
+      const p = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0 }, r = d.querySelector('.fe-block[data-block-id="b"]').getBoundingClientRect(), c = { ...p, shiftKey: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+      d.querySelector('.fe-block[data-block-id="b"]').dispatchEvent(new W.PointerEvent('pointerdown', { ...c, buttons: 1 })); d.dispatchEvent(new W.PointerEvent('pointerup', { ...c, buttons: 0 })); await sleep(150);
+      const h = d.querySelector('.fe-indicator.is-group .fe-handle[data-dir="se"]')?.getBoundingClientRect();
+      return JSON.stringify(h ? { x: o.left + h.left + h.width / 2, y: o.top + h.top + h.height / 2, col: m.colStart[2] - m.colStart[1] } : { none: true }); })()`);
+    if (spot.none) return null;
+    drag(S, [spot.x, spot.y], [spot.x + cols * spot.col, spot.y], mods); await pause(400);
+    return evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); await sleep(100); const at = () => fe.model.sections[0].blocks.map((x) => x.layout.desktop.area.join('/')).join(' ');
+    const out = { areas: at() }; fe.undo(); await sleep(200); out.undone = at(); return JSON.stringify(out); })()`);
+  };
+  const plain = await pull({}), got = await pull({ mods: [key] });
+  const was = `${a.join('/')} ${b.join('/')}`;
+  const diffs = [];
+  if (!plain || !got) diffs.push('no group handle');
+  else {
+    const line = Math.max(...got.areas.split(' ').map((x) => Number(x.split('/')[3])));
+    if (line !== end) diffs.push(`box ends on line ${line}, want ${end}`);
+    if (got.areas !== plain.areas) diffs.push(`${got.areas}, the plain pull ${plain.areas}`);
+    if (plain.undone !== was || got.undone !== was) diffs.push(`one undo gives plain ${plain.undone}, ${key} ${got.undone}, want ${was}`);
+  }
   total++; if (!diffs.length) pass++; else console.log(`DIFF ${key} group corner pull: ${diffs.join('; ')}`);
-  results.push({ kind: key === 'Shift' ? 'Shift group corner pull keeps the shape' : 'Alt group corner pull sizes about the centre', leg: 'drop', ok: !diffs.length });
+  results.push({ kind: `${key} group corner pull, as plain`, leg: 'drop', ok: !diffs.length });
 }
 // Ours, not read on the oracle (drag-across.js): a real mouse drag of a Text from its middle to the point that puts its top
 // left on section b's cell at row 3, line 11, let go there, moves it into b on 3/11/6/17; one undo puts it back in a.

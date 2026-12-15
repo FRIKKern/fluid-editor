@@ -1,7 +1,7 @@
 // Alt (Option) held with a block or group selected: red measure lines from the selection to the block under the pointer,
 // between their nearest edges, with the gap in columns or rows and pixels. Over empty space in the same section: to the
 // section's edges, and to the canvas's middle line in pixels. The lines go when Alt is let go, a press starts a drag or
-// the pointer leaves the section. A drag with Alt still copies (drag-copy.js). The shown view's grid is the one measured.
+// the pointer leaves the section. A drag with Alt held is a plain move (T0024). The shown view's grid is the one measured.
 // Ours, not read on the oracle.
 
 // a, b: areas [rowStart, colStart, rowEnd, colEnd] on grid lines. The columns and rows empty between them: { n, from, to }
