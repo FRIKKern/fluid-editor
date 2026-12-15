@@ -53,8 +53,10 @@ export function bindPreviewScripts(win, live, publishedHref) {
         i.removeAttribute('readonly'); i.removeAttribute('tabindex');
         if (!i.nextElementSibling?.matches('.search-status')) i.insertAdjacentHTML('afterend', '<div class="search-status" role="status" aria-live="polite"></div>');
       }
-      // A Drop down Archive's box is out of reach on the canvas; Preview's picks a group, as published.
-      for (const sel of doc.querySelectorAll('.archive-layout-dropdown .archive-select[tabindex="-1"]')) { sel.removeAttribute('tabindex'); sel.style.pointerEvents = ''; }
+      for (const archive of doc.querySelectorAll('.archive-layout-dropdown')) {
+        archive.querySelector('summary').removeAttribute('tabindex');
+        for (const button of archive.querySelectorAll('button.archive-group-name-link')) button.disabled = false;
+      }
       if (ran) for (const w of wakes) w();
       else {
         ran = true;

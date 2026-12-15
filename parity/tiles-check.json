@@ -1,7 +1,7 @@
 {
  "check": "what the plain stand-in tiles draw",
- "pass": 70,
- "total": 70,
+ "pass": 82,
+ "total": 82,
  "results": [
   {
    "what": "Product at 6 columns: as added",
@@ -248,6 +248,34 @@
    "ok": true
   },
   {
+   "what": "Menu: page and section descriptions stay out of the item count",
+   "ok": true
+  },
+  {
+   "what": "Menu: two + options under the first item, separate from the description and price",
+   "ok": true
+  },
+  {
+   "what": "Menu: Centered keeps both options below the price and uses the selected currency",
+   "ok": true
+  },
+  {
+   "what": "Archive by Author: group order, all seven titles, dates, opacity and boxes",
+   "ok": true
+  },
+  {
+   "what": "Archive by Category: group order, all seven titles, dates, opacity and boxes",
+   "ok": true
+  },
+  {
+   "what": "Archive by Tag: group order, all seven titles, dates, opacity and boxes",
+   "ok": true
+  },
+  {
+   "what": "Archive Drop down: closed Archive disclosure, icon and five month rows without posts",
+   "ok": true
+  },
+  {
    "what": "Archive by Year in List: a name centred in its column; Columns off, one column",
    "ok": true
   },
@@ -272,6 +300,10 @@
    "ok": true
   },
   {
+   "what": "Published: an empty Menu has no items or tabs, invalid Archive settings fall back to Month Index",
+   "ok": true
+  },
+  {
    "what": "Published Summary Wall: print ignores packed areas and uses automatic rows with both gutters",
    "ok": true
   },
@@ -280,7 +312,23 @@
    "ok": true
   },
   {
+   "what": "Archive at 1600px on white and black: Enter opens, Tab reaches the group, picking restores focus",
+   "ok": true
+  },
+  {
+   "what": "Menu at 1600px on white and black: ArrowRight shows Dinner, both amounts fit, Market price stays text",
+   "ok": true
+  },
+  {
    "what": "Published Archive, Menu and Summary at 390px: one-row areas hold their content on white and black; empty and invalid Summary",
+   "ok": true
+  },
+  {
+   "what": "Archive at 390px on white and black: Enter opens, Tab reaches the group, picking restores focus",
+   "ok": true
+  },
+  {
+   "what": "Menu at 390px on white and black: ArrowRight shows Dinner, both amounts fit, Market price stays text",
    "ok": true
   }
  ]

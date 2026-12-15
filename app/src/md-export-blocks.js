@@ -22,9 +22,10 @@ export function chartMarkdown(b) {
 // A Menu tile: each menu's title a heading, each section's a sub-heading, each item 'Name — $14' with its description under it.
 export function menuMarkdown(b) {
   const v = b.sp || {}, sign = CURRENCY[v.mnCurrency] || '$';
-  return menuParse(v.mnText ?? MENU_TEXT).map((m) => [m.title && `## ${esc(m.title)}`, ...m.sections.map((s) => [
-    s.title && `### ${esc(s.title)}`,
-    s.items.map((it) => `- ${esc(it.title)}${it.price != null ? ` — ${sign}${esc(it.price)}` : ''}${it.desc.map((d) => `\\\n  ${esc(d)}`).join('')}`).join('\n'),
+  const money = text => esc(text.replace(/\$(?=\s*\d)/g, () => sign));
+  return menuParse(v.mnText ?? MENU_TEXT).map((m) => [m.title && `## ${esc(m.title)}`, m.description && esc(m.description), ...m.sections.map((s) => [
+    s.title && `### ${esc(s.title)}`, s.description && esc(s.description),
+    s.items.map((it) => `- ${esc(it.title)}${it.price != null ? ` — ${sign}${money(it.price)}` : ''}${[...it.desc, ...it.options].map((d) => `\\\n  ${money(d)}`).join('')}`).join('\n'),
   ].filter(Boolean).join('\n\n'))].filter(Boolean).join('\n\n')).join('\n\n');
 }
 

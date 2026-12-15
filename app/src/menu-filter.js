@@ -26,7 +26,7 @@ export function bindMenuFilter(doc, marksOf, names) {
   win.__menuFilter = true;
   const picks = new Map(); // a block's id: its picked marks, kept across a redraw of the page
   const keyOf = (block) => block.closest('.sqs-block')?.id || '';
-  const itemMarks = (it) => marksOf([...it.querySelectorAll('.menu-item-title, .menu-item-description')].map((e) => e.textContent).join(' '));
+  const itemMarks = (it) => marksOf([...it.querySelectorAll('.menu-item-title, .menu-item-description, .menu-item-option')].map((e) => e.textContent).join(' '));
   const apply = (block) => {
     const row = block.querySelector(':scope > .menu-filter');
     const on = row ? [...row.querySelectorAll('.menu-filter-chip[aria-pressed="true"]')].map((b) => b.dataset.mark) : [];

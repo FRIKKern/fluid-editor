@@ -2,6 +2,7 @@
 // tips. With the caret on an item's lines (its name, description or price) a press adds the mark in brackets at the end
 // of the item's name line ('Margherita (V)', two as '(V, GF)'), or takes it off when the item has it. These are the marks
 // the published Menu's filter chips read (menu-filter.js). On a heading or a blank line the row is off and its tip says why.
+import { menuHeadingDescription } from './standin-tiles.js';
 import { MARK_NAMES } from './menu-filter.js';
 
 // [mark, the button's label]; the tip is the mark's name in MARK_NAMES.
@@ -18,7 +19,7 @@ export function itemLineAt(text, caret) {
   for (const l of lines) { starts.push(at); at += l.length + 1; }
   let row = 0;
   while (row + 1 < lines.length && starts[row + 1] <= caret) row++;
-  if (!lines[row].trim()) return null;
+  if (!lines[row].trim() || menuHeadingDescription(lines, row)) return null;
   let i = row, name = -1;
   while (i > 0 && lines[i - 1].trim()) i--;
   for (; i <= row; i++) {

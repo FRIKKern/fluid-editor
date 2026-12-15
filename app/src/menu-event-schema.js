@@ -13,8 +13,9 @@ const unmark = (t) => String(t ?? '').replace(/\(([A-Za-z]{1,3}(?:\s*,\s*[A-Za-z
 const flat = (blocks) => (blocks || []).flatMap((b) => [b, ...flat(b?.children)]);
 
 function menuItem(it, currency) {
-  const marks = marksOf([it.title, ...it.desc].join(' ')), diets = [...new Set(marks.map((k) => DIETS[k]).filter(Boolean))];
-  const description = unmark(it.desc.join(' '));
+  const lines = [...it.desc, ...it.options];
+  const marks = marksOf([it.title, ...lines].join(' ')), diets = [...new Set(marks.map((k) => DIETS[k]).filter(Boolean))];
+  const description = unmark(lines.join(' '));
   return {
     '@type': 'MenuItem', name: unmark(it.title) || String(it.title),
     ...(description && { description }),
