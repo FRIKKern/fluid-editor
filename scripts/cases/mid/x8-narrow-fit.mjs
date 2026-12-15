@@ -80,7 +80,7 @@ export default async function ({ groupCases }) {
     }
   }
   // The fresh round (CAP-X8NARROW2.json, predictions pushed first): 7 unseen setups, each read in runs A and B. Refit 2 holds
-  // 10 of 14 per run and misses v3 and v7 only (both frozen, docs/KNOWN-MISSES.md); refit 1 and ours 4 of 14.
+  // 10 of 14 per run and misses v3 and v7 only (historical predictions, independent of editor replay); refit 1 and ours 4 of 14.
   for (const run of ['A', 'B']) {
     const fresh = { refit2: 0, refit1: 0, ours: 0 }, misses = [];
     for (const v of ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7']) {

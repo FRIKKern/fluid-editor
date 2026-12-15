@@ -37,7 +37,7 @@ From a checkout with Node.js 22 or newer, run `npm run dev` and open [the editor
 |---|---|
 | [Published layouts](parity/gate-b.json) | 375 of 375 demo boxes land within 1 px across five screen widths. |
 | [Recorded gestures](parity/gate-c.json) | 23 of 23 match, including Shift-resize and Alt-drag. All 23 undo in one step. |
-| [All items](docs/PARITY.md) | 114 of 119 done, including [4 with known misses](docs/KNOWN-MISSES.md). 5 are partial. |
+| [All items](docs/PARITY.md) | 115 of 119 done, including [4 with known misses](docs/KNOWN-MISSES.md). 4 are partial. |
 
 ## How we build it
 
