@@ -1906,31 +1906,66 @@ async function fontPackRows({ start, go, boxes, near, R }) {
       add(`View Layouts, ${name} alone: 6 tiles, every read pick as read, Scrolling at 0 and 1, fitted to its words at 2 to 5`, errs.length === 0, errs.slice(0, 3).join(' | '));
     }
   }
-  // The fit pad (CAP-U10PADPREDICT.json, -PADREFIT1.json): Texts alone near a row boundary, the read area and rows. A
-  // heading Text's first pick at layout 2 ends short (H3, HL3: 6 rows; H6: 1 row), H4's 2 after 5 fits. Left out: the
-  // two-heading Text the oracle splits in two. The lists' Heading 1 items take half their size above and below (CAP-U10LISTGAP-*.json).
+  // The fit pad, including the two-heading split (CAP-U10PAD-H4L). Read the paste and the pick
+  // order from each capture. The phone areas, alignment and both boxes of the split matter too.
   {
     const errs = [];
-    for (const [file, key, html, picks] of [["CAP-U10PAD-H3","H3","<h2>Heading words for a probe</h2><h2>Second heading</h2><h2>Third heading</h2>",[2,4]],["CAP-U10PAD-Q2","Q2","<blockquote><p>Quote words for a probe</p><p>Second line</p></blockquote>",[2,4]],["CAP-U10PAD-HL3","HL3","<h2>Heading words for a probe that runs on longer here</h2><h2>Second heading</h2><h2>Third heading</h2>",[2,4]],["CAP-U10PAD-QL2","QL2","<blockquote><p>Quote words for a probe that runs on much longer here</p><p>Second line</p></blockquote>",[2,4]],["CAP-U10PAD-Q3L","Q3L","<blockquote><p>Quote words for a probe that runs on much longer here and keeps on going into a third line of words</p><p>Second line</p><p>Third line</p><p>Fourth line</p></blockquote>",[2,4]],["CAP-U10PADR1-QW","QW","<blockquote><p>Quote words for a probe that runs on much longer here and keeps on going into a third line of words</p></blockquote>",[4,2]],["CAP-U10PADR1-Q5","Q5","<blockquote><p>Quote one</p><p>Quote two</p><p>Quote three</p><p>Quote four</p><p>Quote five</p></blockquote>",[3,5]],["CAP-U10PADR1-H4","H4","<h2>Heading one</h2><h2>Heading two</h2><h2>Heading three</h2><h2>Heading four</h2>",[5,2]],["CAP-U10PADR1-H6","H6","<h2>Heading words for a probe that runs on longer here and then keeps going past the end of the second line into a third and a fourth and then a fifth line of heading words</h2>",[2,3]],["CAP-U10PADR1-UL5","UL5","<ul><li><p>Item one</p></li><li><p>Item two</p></li><li><p>Item three</p></li><li><p>Item four</p></li><li><p>Item five</p></li></ul>",[4,2]],["CAP-U10LISTGAP-UL2","UL2","<ul><li><p>Item one</p></li><li><p>Item two</p></li></ul>",[4]],["CAP-U10LISTGAP-UL5","UL5","<ul><li><p>Item one</p></li><li><p>Item two</p></li><li><p>Item three</p></li><li><p>Item four</p></li><li><p>Item five</p></li></ul>",[4]]]) {
-      const R = JSON.parse(readFileSync(new URL(`../parity/findings/${file}.json`, import.meta.url))).reads;
+    let scored = 0;
+    for (const file of ['PAD-H3', 'PAD-Q2', 'PAD-HL3', 'PAD-QL2', 'PAD-Q3L', 'PAD-H4L', 'PADR1-QW', 'PADR1-Q5', 'PADR1-H4', 'PADR1-H6', 'PADR1-UL5', 'LISTGAP-UL2', 'LISTGAP-UL5']) {
+      const { reads, steps } = JSON.parse(readFileSync(new URL(`../parity/findings/CAP-U10${file}.json`, import.meta.url)));
+      const html = steps.find(([op]) => op === 'pasteHere')[3];
       await start();
       evalJs(S, `(() => { const s = fe.model.sections[0]; fe.addBlock(s.id, 'Text'); const t = JSON.parse(JSON.stringify(fe.model.sections[0].blocks.find((b) => b.type === 'text'))); const m = JSON.parse(JSON.stringify(fe.model)); m.sections[0].blocks = [{ ...t, html: ${JSON.stringify(html)}, id: 'h0aaaaaaaaaaaaaaaaaaaaaa' }]; fe.load(m); return 'true'; })()`);
       await pause(400);
       const b = await chromeBtn();
-      if (!b || b.off) { errs.push(`${key} button`); continue; }
+      if (!b || b.off) { errs.push(`${file} button`); continue; }
       await realClick(b.x, b.y);
-      for (const n of picks) {
-        const r = R[`${key} layout ${n}`];
-        const g = evalJs(S, `(() => { document.querySelector('[data-layout="${n}"]').click(); const s = fe.model.sections[0]; return JSON.stringify([s.rows.desktop, s.blocks[0].layout.desktop.area.join('/')]); })()`);
-        if (g[0] !== r.look.rows || g[1] !== r.areas[0][0]) errs.push(`${key} ${n} ${g} read ${r.look.rows} ${r.areas[0][0]}`);
+      const split = file === 'PAD-H4L';
+      const state = () => evalJs(S, 'JSON.stringify(fe.model.sections[0].blocks)');
+      const before = split && state();
+      if (split) {
+        const tops = reads['H4L open'].tiles.tiles.map((x) => x[1]);
+        const tiles = evalJs(S, `JSON.stringify([...document.querySelectorAll('[data-layout]')].map((t) => t.getBoundingClientRect().top))`);
+        if (!near(tiles.map((v) => v - tiles[0]), tops.map((v) => v - tops[0]), 1)) errs.push(`H4L tiles ${tiles}`);
+        evalJs(S, `document.querySelector('[data-layout="2"]').focus()`);
+        if (before.length !== 1 || JSON.stringify(state()) !== JSON.stringify(before)) errs.push('H4L preview changed source');
+      }
+      const history = [];
+      for (const [key, r] of Object.entries(reads).filter(([k]) => / layout \d$/.test(k))) {
+        const n = key.split(' ').pop();
+        const g = evalJs(S, `(() => {
+          document.querySelector('[data-layout="${n}"]').click();
+          const s = fe.model.sections[0], d = document.getElementById('site-frame').contentDocument;
+          const boxes = s.blocks.map((x) => d.querySelector('.fe-block[data-block-id="' + x.id + '"] .sqs-block-content'));
+          const areas = s.blocks.map((x) => [x.layout.desktop.area.join('/'), x.layout.mobile.area.join('/')]);
+          const aligns = boxes.map((box, i) => [areas[i][0], [...box.querySelectorAll('h1,h2,h3,h4')].map((e) =>
+            [e.tagName, e.parentElement.tagName, e.style.textAlign, getComputedStyle(e).textAlign])]);
+          const height = (e) => e.getBoundingClientRect().height;
+          return JSON.stringify({ rows: s.rows.desktop, areas, aligns, h: height(boxes[0].closest('.page-section')),
+            content: height(boxes[0]), text: height(boxes[0].querySelector('.sqs-html-content')), words: boxes.map((box) => box.textContent.trim()) });
+        })()`);
+        scored++;
+        if (g.rows !== r.look.rows || g.areas.map(([d]) => d).join() !== r.areas.map(([d]) => d).join() ||
+            !near([g.content, g.text], [r.contentH, r.textH], 0.5)) errs.push(`${key} ${JSON.stringify(g)}`);
+        if (!split) continue;
+        const ids = state().map((x) => x.id);
+        if (JSON.stringify(g.areas) !== JSON.stringify(r.areas) || JSON.stringify(g.aligns) !== JSON.stringify(r.aligns) ||
+            Math.abs(g.h - r.look.h) > 2 || g.words.join('') !== html.replace(/<[^>]+>/g, '') ||
+            new Set(ids).size !== 2 || ids[0] !== before[0].id || (history.length && ids[1] !== history[0][1].id)) errs.push(`${key} split ${JSON.stringify(g)}`);
+        history.push(state());
+      }
+      if (split) {
+        for (const [action, want] of [['undo', history[0]], ['undo', before], ['redo', history[0]], ['redo', history[1]]]) {
+          evalJs(S, `document.getElementById('${action}').click()`);
+          if (JSON.stringify(state()) !== JSON.stringify(want)) errs.push(`H4L ${action}`);
+        }
       }
       browser(S, 'press', 'Escape'); await pause(150);
     }
-    add('View Layouts, the fit pad: 21 reads near a row boundary as read, a heading Text\'s first pick at layout 2 short', errs.length === 0, errs.slice(0, 3).join(' | '));
+    add(`View Layouts, the fit pad: ${scored} reads, including both two-heading picks`, scored === 24 && !errs.length, errs.slice(0, 3).join(' | '));
   }
   // Code becomes a paragraph (CAP-U10TEXTMIX-C.json): code alone through the 16 read picks, its rows, both areas, and its
-  // tags and alignment; a Text of paragraph, list, quote and code, its tags and alignment only (its rows follow its
-  // height in a way not yet read as a rule).
+  // tags and alignment. The same for a Text of paragraph, list, quote and code.
   {
     const C = JSON.parse(readFileSync(new URL('../parity/findings/CAP-U10TEXTMIX-C.json', import.meta.url))), errs = [];
     const html = C.steps.filter((x) => x[0] === 'pasteHere').map((x) => x[3]);
@@ -1948,7 +1983,7 @@ async function fontPackRows({ start, go, boxes, near, R }) {
         const g = evalJs(S, `(() => { document.querySelector('[data-layout="${k.split(' ').pop()}"]').click(); const s = fe.model.sections[0], x = s.blocks[0], c = document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="' + x.id + '"] .sqs-block-content'); return JSON.stringify([s.rows.desktop, x.layout.desktop.area.join('/'), x.layout.mobile.area.join('/'), JSON.stringify([...c.querySelectorAll('p,h1,h2,h3,h4,ul,ol,li,blockquote,pre')].map((e) => [e.tagName, e.parentElement.tagName === 'DIV' ? 'DIV' : e.parentElement.tagName, e.style.textAlign || '', getComputedStyle(e).textAlign]))]); })()`);
         const want = [r.look.rows, r.areas[0][0], r.areas[0][1], JSON.stringify(r.aligns[0][1])];
         const said = pre !== 'L' || evalJs(S, `(() => JSON.stringify(fe.model.sections[0].blocks[0].html.replace(/<[^>]+>/g, '')))()`) === r.html.replace(/<[^>]+>/g, '');
-        if (g[3] !== want[3] || !said || (pre === 'C' && g.slice(0, 3).join() !== want.slice(0, 3).join())) errs.push(`${k} ${g.slice(0, 3)} ${g[3].slice(0, 60)}`);
+        if (g[3] !== want[3] || !said || (pre !== 'L' && g.slice(0, 3).join() !== want.slice(0, 3).join())) errs.push(`${k} ${g.slice(0, 3)} ${g[3].slice(0, 60)}`);
       }
       browser(S, 'press', 'Escape'); await pause(150);
     }
@@ -1989,18 +2024,29 @@ async function fontPackRows({ start, go, boxes, near, R }) {
   // lists with a step built, each pick's change from that layout's first visit, as read (the set places come from
   // CAP-VIEWLAYOUTS.json's words, so only the change compares), h1p1i1b1's too (W5). CAP-U10BTN-WLA.json and
   // WBA (each read twice alike) walk h1p2b1's 2 and 3 with a longer second paragraph and with the button added first.
-  // h1p2's 3 after 0: the rows left out only, as ours' paragraphs there end a row lower than these words' (the set places).
+  // At 2 and 3 compare the actual paragraph spans, button and rows, also for CAP-U10PARASPANS.
   {
     const errs = [], H = '<h2>Heading words for a probe</h2>', P = '<p>Paragraph words for a probe</p>', P2 = '<p>Second paragraph words</p>';
     const PL = '<p>Second paragraph words that run on for a good while, longer than the first one, so that in a narrow column this paragraph takes several lines</p>';
     const WALKS = { W1: [H, P, 'Button'], W2: [H, P, P2, 'Button'], W3: [H, P, P2], W4: [H], W5: [H, P, 'Image', 'Button'], WL: [H, P, PL, 'Button'], WB: ['Button', H, P, P2] };
+    const spans = JSON.parse(readFileSync(new URL('../parity/findings/CAP-U10PARASPANS.json', import.meta.url)));
+    const cases = {};
+    let parts = [];
+    for (const [op, label, type, html] of spans.steps) {
+      if (op === 'pasteHere') parts.push(html);
+      if (op === 'add' && type === 'Button') parts.push(type);
+      if (op === 'read' && label.endsWith(' start')) {
+        if (label.startsWith('A ')) cases[label.split(' ')[1]] = parts;
+        parts = [];
+      }
+    }
     // WL and WB read h1p2b1's 1 after 3 with a 3-row heading (2, 3, 1), W2 with a 1-row one (1, 3, 1): the step there
     // depends on more than the last layout. Ours keeps W2's; left out here, named in U10's evidence.
     const skip = { WL: [1], WB: [1] };
-    let n = 0;
+    let n = 0, fitted = 0;
     const A = (v) => v.split('/').map(Number), order = (as) => as.map(A).sort((x, y) => x[1] - y[1] || x[0] - y[0]);
-    for (const [w, parts] of Object.entries(WALKS)) {
-      const R = JSON.parse(readFileSync(new URL(`../parity/findings/CAP-U10${w[1] === 'L' || w[1] === 'B' ? 'BTN' : 'WALK'}-${w}A.json`, import.meta.url))).reads;
+    for (const [w, parts] of Object.entries({ ...WALKS, ...cases })) {
+      const R = cases[w] ? Object.fromEntries(Object.entries(spans.reads).filter(([k]) => k.startsWith(`A ${w} `))) : JSON.parse(readFileSync(new URL(`../parity/findings/CAP-U10${w[1] === 'L' || w[1] === 'B' ? 'BTN' : 'WALK'}-${w}A.json`, import.meta.url))).reads;
       await start();
       evalJs(S, `(() => { const s = fe.model.sections[0], made = {}; for (const t of ['Text', 'Button', 'Image']) { fe.addBlock(s.id, t); made[t] = JSON.parse(JSON.stringify(fe.model.sections[0].blocks.find((b) => b.type === t.toLowerCase()))); } const m = JSON.parse(JSON.stringify(fe.model)); m.sections[0].blocks = ${JSON.stringify(parts)}.map((p, i) => ({ ...JSON.parse(JSON.stringify(made[p.startsWith('<') ? 'Text' : p])), ...(p.startsWith('<') && { html: p }), id: 'w' + i + 'aaaaaaaaaaaaaaaaaaaaaa' })); fe.load(m); return 'true'; })()`);
       await pause(400);
@@ -2011,6 +2057,14 @@ async function fontPackRows({ start, go, boxes, near, R }) {
       for (const [label, r] of Object.entries(R).filter(([k]) => / layout \d$/.test(k))) {
         const pk = +label.split(' ').pop();
         const g = evalJs(S, `(() => { document.querySelector('[data-layout="${pk}"]').click(); const s = fe.model.sections[0]; return JSON.stringify([s.rows.desktop, s.blocks.map((x) => x.layout.desktop.area.join('/')), s.blocks.some((x) => x.type === 'scrolling')]); })()`);
+        if ((cases[w] || ['W2', 'W3', 'WL', 'WB'].includes(w)) && (pk === 2 || pk === 3)) {
+          const other = cases[w] && spans.reads[label.replace(/^A /, 'B ')];
+          for (const want of cases[w] ? [r, other] : [r]) {
+            fitted++;
+            if (g[0] !== want.look.rows || g[1].slice().sort().join() !== want.areas.map(([d]) => d).sort().join()) errs.push(`${label} ${g} read ${want.look.rows} ${want.areas.map(([d]) => d)}`);
+          }
+        }
+        if (cases[w]) continue;
         n++;
         const turns = r.aligns.some((x) => /marquee/.test(JSON.stringify(x[2]?.kinds || '')));
         if (g[2] !== turns) errs.push(`${w} ${label} turns ours ${g[2]} read ${turns}`);
@@ -2018,19 +2072,19 @@ async function fontPackRows({ start, go, boxes, near, R }) {
         if (w === 'W4') { if (JSON.stringify([g[0], order(g[1])]) !== JSON.stringify([read[0], order(read[1])])) errs.push(`${w} ${label} ours ${JSON.stringify(g.slice(0, 2))} read ${JSON.stringify(read)}`); continue; }
         if (skip[w]?.includes(pk)) continue;
         if (!first[pk]) { first[pk] = [g, read]; continue; }
-        const d = (now, was) => [w === 'W3' && pk === 3 ? 'rows' : now[0] - was[0], ...order(now[1]).flatMap((a, i) => [a[0] - order(was[1])[i][0], a[2] - order(was[1])[i][2]])].join();
+        const d = (now, was) => [now[0] - was[0], ...order(now[1]).flatMap((a, i) => [a[0] - order(was[1])[i][0], a[2] - order(was[1])[i][2]])].join();
         const ours = d(g, first[pk][0]), theirs = d(read, first[pk][1]);
         if (ours !== theirs) errs.push(`${w} ${label} change ours ${ours} read ${theirs}`);
       }
       browser(S, 'press', 'Escape'); await pause(150);
     }
-    add(`View Layouts, seven walks: turns, the heading alone and the built steps as read (${n} picks)`, errs.length === 0 && n === 279, errs.slice(0, 4).join(' | '));
+    add(`View Layouts, seven walks: turns, the heading alone and the built steps (${n} picks), fitted paragraphs (${fitted} reads)`, errs.length === 0 && n === 279 && fitted === 100, errs.slice(0, 4).join(' | '));
   }
   // Rule E (CAP-U10ENDSPREDICT.json): a list- or quote-first Text with one other Text in the heading list, every pick
-  // in the order read, both blocks' desktop areas and the rows (CAP-U10LF-*A.json seen, CAP-U10ENDS-*A.json predicted;
-  // their B reads agree). Left out, named misses: the quote as heading at layouts 2 and 5 in QP and EPQ.
+  // in the order read, both blocks' desktop areas and the rows. Includes the short quote headings
+  // at 2 and 5 in QP and EPQ (CAP-U10LF-*A.json and CAP-U10ENDS-*A.json, B agrees).
   {
-    const errs = [], skip = new Set(['QP 2', 'QP 5', 'EPQ 2', 'EPQ 5']);
+    const errs = [];
     let n = 0;
     for (const f of ['LF-LHA', 'LF-LPA', 'LF-QHA', 'LF-QPA', 'ENDS-EHLA', 'ENDS-EHQA', 'ENDS-EPQA', 'ENDS-EPSA', 'ENDS-EPLA']) {
       const F = JSON.parse(readFileSync(new URL(`../parity/findings/CAP-U10${f}.json`, import.meta.url)));
@@ -2045,7 +2099,6 @@ async function fontPackRows({ start, go, boxes, near, R }) {
         const [pre, , , pick] = label.split(' ');
         evalJs(S, `(() => { document.querySelector('[data-layout="${pick}"]').click(); return 'true'; })()`);
         await pause(250);
-        if (skip.has(`${pre} ${pick}`)) continue;
         n++;
         const g = evalJs(S, `(() => { const s = fe.model.sections[0]; return JSON.stringify([s.rows.desktop, s.blocks.map((x) => x.layout.desktop.area.join('/')).sort()]); })()`);
         const want = [r.look.rows, r.areas.map((x) => x[0]).sort()];
@@ -2053,24 +2106,22 @@ async function fontPackRows({ start, go, boxes, near, R }) {
       }
       browser(S, 'press', 'Escape'); await pause(150);
     }
-    add(`View Layouts, a growing list- or quote-first Text with one other Text: areas and rows as read, rule E (${n} picks)`, errs.length === 0 && n === 50, errs.slice(0, 3).join(' | '));
+    add(`View Layouts, a growing list- or quote-first Text with one other Text: areas and rows as read, including short quotes (${n} picks)`, errs.length === 0 && n === 54, errs.slice(0, 3).join(' | '));
   }
   // The first pick onto the paragraph list's layout 0 (fitted on seen reads, unscored): low with a one-block Text of more
   // than one line at the start, high with one line or several blocks. Three lines of code through every read pick
   // (CAP-U10ENDS-ECDA.json, -ECDB alike; CAP-U10CD1.json), and the first pick of each CAP-U10WORDS.json run and of one
   // line with inline code (CAP-U10CD2.json): rows and desktop areas as read. Each Text starts at its run's start read.
-  // The mixed Texts (CAP-U10TEXTMIX-C.json's M, CAP-U10ENDS-EMXA.json and -EMXB) keep layout 0's high span, 5/7/7/21 in
-  // 10 rows; they read taller (rule E's named misses), so this holds ours from the low span, not at the read.
+  // The mixed Texts use the captured first pick and both EMX runs through every subsequent pick.
   {
     const errs = [], FJ = (n) => JSON.parse(readFileSync(new URL(`../parity/findings/${n}.json`, import.meta.url)));
     const paste = (F, k = 0) => F.steps.filter((x) => x[0] === 'pasteHere')[k][3];
     const W = FJ('CAP-U10WORDS'), C = FJ('CAP-U10TEXTMIX-C'), D2 = FJ('CAP-U10CD2'), runs = [];
-    const HIGH = { look: { rows: 10 }, areas: [['5/7/7/21']] };
     for (const f of ['CAP-U10ENDS-ECDA', 'CAP-U10ENDS-ECDB', 'CAP-U10CD1']) { const F = FJ(f), st = Object.entries(F.reads).find(([k]) => / start/.test(k))[1]; runs.push([f, paste(F), st, Object.entries(F.reads).filter(([k]) => / layout \d/.test(k))]); }
     for (const [k, w] of [[0, 'W1'], [1, 'W2'], [2, 'W4']]) runs.push([w, paste(W, k), W.reads[`${w} 00 start`], [[`${w} 01 layout 0`, W.reads[`${w} 01 layout 0`]]]]);
     runs.push(['inline code', paste(D2), D2.reads['I1 start'], [['I1 01 layout 0', D2.reads['I1 01 layout 0']]]]);
-    runs.push(['mixed M', paste(C, 1), C.reads['M 00 start'], [['M 01 layout 0', HIGH]]]);
-    for (const f of ['CAP-U10ENDS-EMXA', 'CAP-U10ENDS-EMXB']) { const F = FJ(f); runs.push([f, paste(F), F.reads['EMX start b0'], [['EMX 01 layout 0', HIGH]]]); }
+    runs.push(['mixed M', paste(C, 1), C.reads['M 00 start'], [['M 01 layout 0', C.reads['M 01 layout 0']]]]);
+    for (const f of ['CAP-U10ENDS-EMXA', 'CAP-U10ENDS-EMXB']) { const F = FJ(f); runs.push([f, paste(F), F.reads['EMX start b0'], Object.entries(F.reads).filter(([k]) => / layout \d b0$/.test(k))]); }
     let n = 0;
     for (const [f, html, st, picks] of runs) {
       await start();
@@ -2088,7 +2139,7 @@ async function fontPackRows({ start, go, boxes, near, R }) {
       }
       browser(S, 'press', 'Escape'); await pause(150);
     }
-    add(`View Layouts p1: the first pick by the start's lines and blocks, and three lines of code through every read pick (${n} picks)`, errs.length === 0 && n === 22, errs.slice(0, 3).join(' | '));
+    add(`View Layouts p1: the first pick by the start's lines and blocks, code and mixed Text through every read pick (${n} picks)`, errs.length === 0 && n === 32, errs.slice(0, 3).join(' | '));
   }
   // The full-width heading of the heading list's 3 and the two-paragraph list's 4 becomes a Scrolling block, size 8's
   // half (4), no wave, and the next pick makes it the Text again with the read tag (CAP-U10TEXTMIX-A.json, -A2, CAP-U10SC2.json):

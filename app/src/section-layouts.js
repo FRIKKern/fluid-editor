@@ -1,5 +1,6 @@
 // View Layouts (parity/findings/CAP-VIEWLAYOUTS.json): the Layouts panel lists a section's own blocks
 // re-laid out, from the list its mix of blocks has. Mixes not read on the oracle have no list here.
+import { renewIds } from './block-ids.js';
 import { LAYOUTS } from './section-layouts-data.js';
 import { TYPE_LAYOUTS, TYPE_TILES, MIX_LAYOUTS, MIX_TILES, MIX_TILES_MEAN, MIX_PICKS } from './section-layouts-types.js';
 import { dividerEdge } from './render.js';
@@ -71,6 +72,21 @@ const readOn = (key, kept) => (MIX_TILES[key] && kept.every((b) => kindOf(b) || 
 // Those mixes' tiles as built, for npm run check (the Text test needs a page).
 export const mixTiles = (key) => readOn(key, []);
 
+// CAP-U10PAD-H4L: two headings in one Text take the heading + supporting text places.
+// The first five tile heights are the distances between their tops less the 16px gap.
+// The last height and picks other than 2 and 4 are inferred from the same list.
+const PAIR_TILES = [110.4, 137.8, 135.2, 79.7, 202.7];
+const PAIR_LAYOUTS = LAYOUTS.h1p1.map((l, n) => ({ ...l, tile: PAIR_TILES[n] ?? l.tile }));
+function headingPair(b) {
+  if (typeof document === 'undefined' || b.type !== 'text' || headings(b) !== 2) return null;
+  const t = document.createElement('template');
+  t.innerHTML = b.html;
+  const nodes = [...t.content.childNodes].filter((x) => x.nodeType !== 3 || x.data.trim());
+  if (nodes.length !== 2 || !nodes.every((x) => /^H[1-4]$/.test(x.nodeName) && x.textContent.trim())) return null;
+  // Opening and drawing tiles leave the source alone. Only the pick gives the second block an id.
+  return nodes.map((x) => ({ ...b, html: x.outerHTML }));
+}
+
 // The blocks by role in section order, and the mix's key: 'h1p1i1b1'. No key for an empty section or
 // a block type outside the mixes.
 export function sectionMix(s) {
@@ -99,6 +115,16 @@ export function sectionMix(s) {
     if (!r) return null;
     by[r].push(b);
   }
+  if (kept.length === 1 && by.h.length) {
+    const pair = headingPair(by.h[0]);
+    if (pair) return { key: 'h1p1', by: { h: [pair[0]], p: [pair[1]] }, list: PAIR_LAYOUTS, grows: true, pair: true, split: true };
+  }
+  // After a pick the blocks can be in phone order. The H4 keeps the supporting role on
+  // another pick, after Undo/Redo and on reopening, even when the title is Scrolling.
+  if (kept.length === 2 && by.h.length === 2 && by.h.every((b) => headings(asText(b)) === 1)) {
+    const support = by.h.find((b) => /^\s*<h4\b/i.test(b.html || ''));
+    if (support) return { key: 'h1p1', by: { h: by.h.filter((b) => b !== support), p: [support] }, list: PAIR_LAYOUTS, grows: true, pair: true };
+  }
   // A Text that starts with a list or a quote, alone, is laid out as a heading alone (CAP-U10TEXTMIX-B.json, the same
   // start lines and columns as -D pick for pick). With one paragraph and nothing else it takes the heading's place
   // and tag, the heading list's 6 tiles (CAP-U10LF-LPA.json, LPB, QPA, QPB, read twice alike). With a heading it is
@@ -106,6 +132,10 @@ export function sectionMix(s) {
   if (by.p.length === 1 && kept.length === 1 && listFirst(by.p[0])) [by.h, by.p] = [by.p, []];
   if (by.p.length === 2 && kept.length === 2 && listFirst(by.p[0]) !== listFirst(by.p[1])) by.h = by.p.splice(by.p.findIndex(listFirst), 1);
   const key = ['h', 'p', 'i', 'b'].map((r) => (by[r].length ? r + by[r].length : '')).join('');
+  // A paragraph followed by a list and quote grows as a single Text, including the card's padding.
+  if (key === 'p1' && /^\s*<p\b/.test(by.p[0].html) && /<(?:ul|ol)\b/.test(by.p[0].html) && /<blockquote\b/.test(by.p[0].html)) {
+    return { key, by, list: LAYOUTS[key], grows: true, mixed: true };
+  }
   // The heading list with a list- or quote-first Text: every Text's end line grows with its height (rule E, growLayout).
   const grows = key === 'h1p1' && [...by.h, ...by.p].some(listFirst);
   return LAYOUTS[key] ? { key, by, list: LAYOUTS[key], ...(grows && { grows }) } : null;
@@ -169,8 +199,7 @@ const others = (step) => [...new Set([].concat(step).flatMap((st) => (st.grow ? 
 // PRE) with more than one line at the start takes the paragraph list's layout 0 at its low span, as after layout 1, and
 // one line its high span. Low: CAP-U10WORDS.json's W2 (2 lines, 1/2/3/10) and W4 (5 lines, 1/2/4/10), three lines of
 // code (CAP-U10CD1.json, CAP-U10ENDS-ECDA.json with -ECDB alike, which a pick makes one line). High: W1 and one line
-// with inline code (CAP-U10CD2.json). A Text of several blocks keeps the high span (CAP-U10TEXTMIX-C.json's M and
-// CAP-U10ENDS-EMXA.json with -EMXB read taller still, rule E's named misses). Other first picks: not read.
+// with inline code (CAP-U10CD2.json). A mixed Text takes its own measured span below (fitMixedText).
 // lines(b) is the block's line count as drawn before the pick.
 const oneBlock = (b) => {
   if (typeof document === 'undefined') return false;
@@ -199,10 +228,22 @@ const byWords = (L, k) => (k && L.words?.[k] ? { ...L, ...L.words[k] } : L);
 const forms = (L) => [L, ...Object.keys(L.words || {}).map((k) => byWords(L, k))];
 
 // One pick: every block's areas, the rows, the heading's tag; dropped blocks go. One undo step is the caller's.
-export function applyLayout(s, mix, n, base, lines, words) {
+export function applyLayout(s, mix, n, base, lines, words, newId) {
   if (mix.list[n].unbuilt) return;
-  const L = variant(byWords(mix.list[n], wordsKey(mix, words)), layoutShown(s, mix, null) ?? firstPrev(mix, n, lines));
-  s.blocks = s.blocks.filter((b) => !dropped(b));
+  const previous = layoutShown(s, mix, null);
+  const L = variant(byWords(mix.list[n], wordsKey(mix, words)), previous ?? firstPrev(mix, n, lines));
+  // Keep the old span for the two observed transitions to a wider quote, before placing it.
+  const fit = mix.grows || L.fit || fitsParagraphs(mix, n) ? { previous } : null;
+  const wider = (previous === 1 && n === 2) || (previous === 4 && n === 5);
+  if (wider && mix.key === 'h1p1' && /^\s*<blockquote\b/.test(mix.by.h[0].html)) {
+    const [r0, , r1] = mix.by.h[0].layout.desktop.area;
+    fit.quoteRows = r1 - r0;
+  }
+  if (mix.split) {
+    const support = renewIds(structuredClone(mix.by.p[0]), `text-${newId()}`);
+    mix.by.p[0] = support;
+    s.blocks = [mix.by.h[0], support];
+  } else s.blocks = s.blocks.filter((b) => !dropped(b));
   for (const r of Object.keys(mix.by)) {
     mix.by[r].forEach((b, k) => {
       const [desk, phone] = L.places[r + k];
@@ -226,6 +267,7 @@ export function applyLayout(s, mix, n, base, lines, words) {
       // A list or a quote as the heading list's paragraph: its P become H4 at every pick (CAP-U10LF-LHA.json, LHB, QHA,
       // QHB, read twice alike, and CAP-U10SC3.json). Read with one heading only.
       if (r === 'p' && mix.key === 'h1p1' && listFirst(b)) b.html = b.html.replace(/<(\/?)p(?=[\s>])/g, '<$1h4');
+      if (mix.pair && r === 'p') b.html = b.html.replace(/<(\/?)h[1-4]\b/g, '<$1h4');
       if (r === 'h' || r === 'p') alignText(b, centred(desk));
       // A pick gives a Quote 3% padding where a new one has 6% (CAP-U10QUOTEH.json, picks 0 to 4, runs A and B alike: 24.4 at
       // 811.9 wide, 17.3 at 576.8, 13.8 at 459.3; new, 20.5 at 341.7). Its content then fits the layout's span and the section
@@ -239,6 +281,7 @@ export function applyLayout(s, mix, n, base, lines, words) {
   // A divider a layout sets has no stroke (CAP-U10UNDO.json, the section's context reads style none).
   // Its flips go off too, and a layout with no divider of its own puts the start's back (CAP-U10FLIP.json: Flip X; Flip Y inferred).
   Object.assign(s, base, L.style?.theme && { theme: layoutTheme(base.theme) }, L.style?.height && { height: L.style.height }, L.style?.divider && { divider: true, dividerShape: L.style.divider, dividerStroke: 'none', dividerFlip: undefined, dividerFlipY: undefined });
+  return fit;
 }
 
 // The paragraph list's layout 1 makes the Text a card (CAP-U10PAD1.json, runs A and B alike): Background on, Corner 22,
@@ -269,7 +312,7 @@ function cardText(b, card) {
 export function restep(s, mix, prev, words) {
   const n = layoutShown(s, mix, null);
   // A mix whose Texts grow (rule E): Undo onto it is not read, the state Undo gives is kept.
-  if (mix.grows) return;
+  if (mix.grows || fitsParagraphs(mix, n)) return;
   // An Undo that stays on the same layout (a text edit in it, say) keeps the state as it was: not read.
   if (n === prev) return;
   if (n == null) return startStep(s, mix, prev);
@@ -295,6 +338,8 @@ function startStep(s, mix, prev) {
   s.rows = { ...s.rows, desktop: s.rows.desktop - st.by };
 }
 
+const fitsParagraphs = (mix, n) => (mix.key === 'h1p2' || mix.key === 'h1p2b1') && (n === 2 || n === 3);
+
 // A heading alone at layouts 2 to 5 (CAP-U10TEXTMIX-D.json; a list and a quote in -B take the same places): the block's
 // end line follows its words, the fewest rows whose height (rows x pitch - gap) holds its content and 33.5px more.
 // 30 was fitted on the -B and -D reads (25.1 to 36.3 fit them: seen, not scored). Round 1 near row boundaries
@@ -310,8 +355,20 @@ const FIT_PAD = 33.5;
 const FIRST_AT_2 = { 1: 1, 3: 6 };
 const headings = (b) => (b.type === 'text' && !/<(p|ul|ol|blockquote|pre)\b/i.test(b.html || '') ? (b.html || '').match(/<h[1-6]\b/gi)?.length : 0) || 0;
 export function fitLayout(s, mix, n, contentH, m, first = false) {
-  const span = (x) => Math.max(1, Math.ceil((contentH(x) + FIT_PAD + m.rg) / m.pitch));
-  if (mix.grows) return growLayout(s, mix, n, span);
+  const span = (x, extraLine = false) => Math.max(1, Math.ceil((contentH(x, extraLine) + FIT_PAD + m.rg) / m.pitch));
+  const phoneSpan = (rows) => Math.max(1, Math.ceil((rows * m.pitch - m.rg) / (24 + m.rg)));
+  if (fitsParagraphs(mix, n)) return fitParagraphs(s, mix, n, span, m.previous);
+  if (mix.mixed) return fitMixedText(s, mix, n, span, phoneSpan);
+  if (mix.pair) {
+    // Stack the two full fits on the phone, even when the first desktop pick ends short.
+    const [title, support] = [mix.by.h[0], mix.by.p[0]];
+    const a = title.layout.mobile.area, b = support.layout.mobile.area, gap = b[0] - a[2];
+    if (title.type === 'text') a[2] = a[0] + phoneSpan(span(title));
+    b[0] = a[2] + gap;
+    b[2] = b[0] + phoneSpan(span(support));
+    s.rows.mobile = b[2] - 1;
+  }
+  if (mix.grows) return growLayout(s, mix, n, span, m.quoteRows);
   const f = mix.list[n]?.fit, b = f && mix.by[f.block[0]]?.[+f.block.slice(1)];
   if (!b) return;
   const [r0, c0, , c1] = b.layout.desktop.area, rows = (first && n === 2 && FIRST_AT_2[headings(b)]) || span(b);
@@ -319,13 +376,51 @@ export function fitLayout(s, mix, n, contentH, m, first = false) {
   s.rows = { ...s.rows, desktop: r0 + rows + f.past };
 }
 
+// CAP-U10PARASPANS: fit the paragraphs at their new widths. At 2 they stack,
+// at 3 the button follows the first column. Keep the button's step from variant.
+// At 2 after 0, spare room for another body line absorbs the gap in these reads
+// (C2, C4, C6 and F4 versus CAP-U10BTN-WL/WB). Other starts are unconfirmed.
+function fitParagraphs(s, mix, n, span, previous) {
+  const [p, q] = mix.by.p, button = mix.by.b[0];
+  const a = p.layout.desktop.area, b = q.layout.desktop.area, c = button?.layout.desktop.area;
+  const above = n === 2 ? b : a;
+  const gap = c && c[0] - above[2];
+  a[2] = a[0] + span(p);
+  if (n === 2) b[0] = a[2];
+  b[2] = b[0] + span(q);
+  if (c) {
+    const height = c[2] - c[0];
+    const spare = n === 2 && previous === 0 && mix.by.p.some((x) => span(x, true) === span(x));
+    c[0] = above[2] + (spare ? 0 : gap);
+    c[2] = c[0] + height;
+  }
+  s.rows.desktop = Math.max(...s.blocks.map((x) => x.layout.desktop.area[2])) - 1;
+}
+
+// CAP-U10TEXTMIX-C (M) and CAP-U10ENDS-EMXA/B. The card takes the normal step.
+// On leaving it the four-row Text fits again. The six-row Text takes one row, two
+// with a divider. Those short spans are read facts only for that size.
+function fitMixedText(s, mix, n, span, phoneSpan) {
+  const b = mix.by.p[0], desk = b.layout.desktop.area, phone = b.layout.mobile.area;
+  const [r0, , r1] = area(mix.list[n].places.p0[0]);
+  const fit = span(b), step = desk[2] - desk[0] - (r1 - r0);
+  let rows = b.layoutCard ? fit + step : fit;
+  if (!b.layoutCard && step < 0 && fit === 6) rows = mix.list[n].style?.divider ? 2 : 1;
+  s.rows.desktop += desk[0] + rows - desk[2];
+  desk[2] = desk[0] + rows;
+  // The phone keeps its full span. A card has less padding there (8 and 9 rows
+  // for desktop fits of 10 and 11). Layout 0 keeps one extra row below the Text.
+  const mobile = b.layoutCard ? Math.max(1, fit - 2) : phoneSpan(fit);
+  phone[2] = phone[0] + mobile;
+  s.rows.mobile = phone[2] - (n === 0 ? 0 : 1);
+}
+
 // Rule E (CAP-U10ENDSPREDICT.json, predicted before the reads; round 1 on fresh reads, each read twice alike: 104 of
 // 114 lines on the oracle's heights, 100 of 114 on ours'; frozen there, no refit): every Text ends at its start line
 // plus the fit span above, and a layout's step (rule P) comes off or onto it. A heading Text at layout 0 keeps its set
 // span. A block below another, with columns in common, moves down by that block's change, keeping its gap; the section
-// rows follow the lowest end line. Misses, named: a quote as heading at layouts 2 and 5 ends short in 2 of 3 quotes
-// (CAP-U10ENDS-EPQA.json 4 rows where 8, CAP-U10LF-QPA.json 3 and 2 where 5), not the one-word quote (EPS); no rule found.
-function growLayout(s, mix, n, span) {
+// rows follow the lowest end line. The original prediction score stays frozen.
+function growLayout(s, mix, n, span, quoteRows) {
   const L = mix.list[n], blocks = Object.keys(mix.by).flatMap((r) => mix.by[r].map((b, k) => [r + k, b]));
   const was = new Map(blocks.map(([, b]) => [b, [...b.layout.desktop.area]])), moved = new Map();
   const lowWas = Math.max(...[...was.values()].map((a) => a[2]));
@@ -335,7 +430,14 @@ function growLayout(s, mix, n, span) {
     let shift = 0;
     for (const [, o] of blocks) { const a = was.get(o); if (o !== b && a[2] <= r0 && a[1] < c1 && c0 < a[3]) shift += moved.get(o) || 0; }
     const keep = b.type !== 'text' || (n === 0 && slot === 'h0' && !listFirst(b));
-    const len = keep ? r1 - r0 : span(b) + (r1 - r0) - (q1 - q0);
+    let len = keep ? r1 - r0 : span(b) + (r1 - r0) - (q1 - q0);
+    if (slot === 'h0') {
+      if (mix.split && n === 2) len = FIRST_AT_2[headings(b)] || len;
+      // A quote that shrinks into the wide heading slot loses the shrink plus one row.
+      // Fitted on QP (6 to 5 gives 3, 7 to 5 gives 2), EPQ (11 to 8 gives 4) and
+      // EPS (5 to 5 stays 5), CAP-U10LF-QPA and CAP-U10ENDS-EPQA/EPSA.
+      if (quoteRows > len) len = Math.max(1, len - (quoteRows - len) - 1);
+    }
     b.layout.desktop.area = [r0 + shift, c0, r0 + shift + len, c1];
     moved.set(b, r0 + shift + len - r1);
   }
@@ -346,8 +448,9 @@ function growLayout(s, mix, n, span) {
 // A fitted block matches by its start line and columns, and the rows by its end line.
 // A mix whose Texts grow matches by columns alone (each layout's are its own).
 function fitsAt(s, mix, L) {
-  const at = (r, k, a) => { const w = L.places[r + k][0]; if (mix.grows) { const [, c0, , c1] = area(w); return a[1] === c0 && a[3] === c1; } if (L.fit?.block !== r + k) return a.join('/') === w; const [r0, c0, , c1] = area(w); return a[0] === r0 && a[1] === c0 && a[3] === c1 && s.rows?.desktop === a[2] + L.fit.past; };
-  return (!!L.fit || !!mix.grows || s.rows?.desktop === L.rows) && Object.keys(mix.by).every((r) => mix.by[r].every((b, k) => at(r, k, b.layout.desktop.area)));
+  const grows = mix.grows || fitsParagraphs(mix, mix.list.indexOf(L));
+  const at = (r, k, a) => { const w = L.places[r + k][0]; if (grows) { const [, c0, , c1] = area(w); return a[1] === c0 && a[3] === c1; } if (L.fit?.block !== r + k) return a.join('/') === w; const [r0, c0, , c1] = area(w); return a[0] === r0 && a[1] === c0 && a[3] === c1 && s.rows?.desktop === a[2] + L.fit.past; };
+  return (!!L.fit || grows || s.rows?.desktop === L.rows) && Object.keys(mix.by).every((r) => mix.by[r].every((b, k) => at(r, k, b.layout.desktop.area)));
 }
 // Any of a step's spans.
 const formFits = (s, mix, F) => fitsAt(s, mix, F) || (!!F.step && others(F.step).some((p) => fitsAt(s, mix, variant(F, p))));

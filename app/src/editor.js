@@ -9705,6 +9705,18 @@ function wordsAt(sid) {
     return n;
   };
 }
+// A preview and a committed pick measure the same content at its new width. When
+// testing for spare space, use the paragraph's own line height, including site styles.
+function fitDrawnLayout(s, mix, n, fit) {
+  const fe = feEl(s.id), { rg } = measure(fe);
+  const contentH = (b, extraLine) => {
+    const box = blockEl(b.id)?.querySelector('.sqs-block-content');
+    if (!box) return 0;
+    const line = extraLine && box.querySelector('p');
+    return box.getBoundingClientRect().height + (line ? parseFloat(win.getComputedStyle(line).lineHeight) || 0 : 0);
+  };
+  fitLayout(s, mix, n, contentH, { ...fit, rg, pitch: rowFloor(fe) + rg }, !layoutsPicks);
+}
 layoutsPanel.addEventListener('click', (e) => {
   const t = e.target.closest('[data-layout]');
   const mix = t && S(layoutsSid) && openedMix();
@@ -9716,12 +9728,11 @@ layoutsPanel.addEventListener('click', (e) => {
   // As drawn before the pick, and at ten columns (countLines, wordsAt).
   const lines = (b) => { const el = textOf(b); return el ? countLines(el) : 1; };
   const words = wordsAt(layoutsSid);
-  applyLayout(S(layoutsSid), mix, layoutsPicked, layoutsBase, lines, words);
+  const fit = applyLayout(S(layoutsSid), mix, layoutsPicked, layoutsBase, lines, words, newId);
   // A fitted pick: draw it at its new place, then fit its end line to the content (fitLayout), in the same step.
-  if (mix.list[layoutsPicked].fit || mix.grows) {
+  if (fit) {
     renderSectionDom(layoutsSid);
-    const fe = feEl(layoutsSid), m = measure(fe);
-    fitLayout(S(layoutsSid), mix, layoutsPicked, (b) => blockEl(b.id)?.querySelector('.sqs-block-content')?.getBoundingClientRect().height ?? 0, { rg: m.rg, pitch: rowFloor(fe) + m.rg }, !layoutsPicks);
+    fitDrawnLayout(S(layoutsSid), mix, layoutsPicked, fit);
   }
   layoutsPicks++;
   if (sel?.sid === layoutsSid) select(null);
@@ -9749,16 +9760,15 @@ function previewLayout(n) {
   const lines = (b) => { const el = textOf(b); return el ? countLines(el) : 1; };
   const words = wordsAt(layoutsSid);
   const copy = structuredClone(s), k = model.sections.indexOf(s), cmix = openedMix(copy);
-  applyLayout(copy, cmix, n, layoutsBase, lines, words);
+  const fit = applyLayout(copy, cmix, n, layoutsBase, lines, words, newId);
   // Drawn in the copy's place for a moment, the stored section put back in the model before anything else runs. No
   // selection is drawn: a block the layout drops may be the selected one.
   const draw = () => { const tmp = doc.createElement('div'); tmp.innerHTML = renderSection(copy, model); releaseRaw(tmp); sectionEl(copy.id).replaceWith(tmp.firstElementChild); decorate(copy.id); };
   model.sections[k] = copy;
   try {
     draw();
-    if (cmix.list[n].fit || cmix.grows) {
-      const fe = feEl(copy.id), m = measure(fe);
-      fitLayout(copy, cmix, n, (b) => blockEl(b.id)?.querySelector('.sqs-block-content')?.getBoundingClientRect().height ?? 0, { rg: m.rg, pitch: rowFloor(fe) + m.rg }, !layoutsPicks);
+    if (fit) {
+      fitDrawnLayout(copy, cmix, n, fit);
       draw();
     }
   } finally { model.sections[k] = s; }
