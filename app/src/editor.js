@@ -2402,6 +2402,11 @@ function startResize(e, dir) {
   gesture.ratio0 = ratioOf(q0); // Shift on a corner keeps this shape (resize-ratio.js)
   gesture.bottom0 = q0.bottom;
   gesture.top0 = q0.top;
+  // A Summary Wall in flow can stretch every row in its section. Count its desktop height
+  // against the unstretched grid, keeping the measured pitch for pointer geometry.
+  if (bp === 'desktop' && held.label === 'Summary' && /^[ew]$/.test(dir)) {
+    gesture.summaryPitch = rowFloor(feEl(gesture.sid)) + gesture.m.rg;
+  }
   // On a phone a stand-in's content stretches its rows. A south pull counts from the rows that content needs on the plain
   // pitch, the phone's 24px row (render.js) and its gap, and steps on that pitch: one row down gives ceil((height + gap) / pitch) + 1 (CAP-68PULL.json).
   if (bp === 'mobile' && (held.standin || held.phoneHeight)) {
@@ -2568,7 +2573,7 @@ function updateResize(e) {
     const [, o0, , o1] = g.orig;
     const past = held.label === 'Summary' && (g.dir === 'e' ? snapColumn(m, o1, dx, o0 + 1, LAST_LINE[bp]) < o0 + leastCols : snapColumn(m, o0, dx, 1, o1 - 1) > o1 - leastCols);
     const cols = held.label === 'Summary' && !past ? o1 - o0 : c1 - c0;
-    need = Math.max(need, Math.ceil((deskNeed(held, cols) + m.rg) / m.pitch - 0.02));
+    need = Math.max(need, Math.ceil((deskNeed(held, cols) + m.rg) / (g.summaryPitch ?? m.pitch) - 0.02));
   }
   else if (side && bp === 'mobile' && held.phoneHeight) {
     // A pointer past the floor, where it would snap under it, takes the rows with no give: Menu 31.09 rows high is 31 at
