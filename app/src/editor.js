@@ -1995,16 +1995,51 @@ const LET_GO_BELOW_PHONE = 0; // a drag let go 20 below does not stay, 30 above 
 // CAP-X2TOPLINE-PREDICTED.json scored 3 of 6).
 const LET_GO_ABOVE = 1;
 
+// Count the pixels covered up to the exclusive right edge. Use the same
+// 1/64 px layout units as lineX, including for the penultimate mouse move.
+const layoutPx = (x) => Math.round(x * 64) / 64;
+const crossedPixels = (start, end) => Math.ceil(layoutPx(end)) - Math.ceil(layoutPx(start));
+
+// Inferred from CAP-R2LEFTEDGE, CAP-R2SUM and CAP-R2PHONE. When the whole-pixel
+// drag preview and the width at release agree, the Text keeps its rows until
+// deselection. Count crossed pixels from the press, including its fractional
+// position. Two drags to the same grid line can cross a different last pixel.
+function keepsTextRows(g) {
+  const { m, orig, x0, lastX } = g;
+  const width = lineX(m, orig[3]) - lineX(m, orig[1]) - m.cg;
+  const preview = Math.floor(width) + crossedPixels(x0, lastX);
+  // Project the unsnapped pull from the measured tracks onto their whole-pixel
+  // extent. Include the trailing gap in the pitch. At 1600 the inner tracks
+  // span 1410.75 px. A 470 px pull and 470.24 px round to different widths
+  // even though both land on line 18 (CAP-R2OLDROWS and CAP-R2ENDLINE-A).
+  const grid = lineX(m, m.cols.length) - lineX(m, 2), whole = Math.round(grid);
+  const travel = layoutPx(lastX - x0);
+  const release = (width + travel + m.cg) * whole / grid - m.cg;
+  // At an exact half pixel take the width leaving an even number of pixels
+  // across the grid. This tie break is a fit to CAP-R2NARROW1280, not a new read.
+  const pixels = Math.round(release);
+  return preview === (pixels - release === 0.5 && (whole - pixels) % 2 ? pixels - 1 : pixels);
+}
+
 // Widening or narrowing a text block that fits its text keeps it fitted: its rows follow the text
 // (CAP-TEXTWIDTH.json, CAP-TEXTWIDTH2.json). One made taller by hand keeps its rows (HANDLEUP.json).
 function fitTextRows(s, b, g) {
   const a = lay(b).area, narrowing = g.target[3] - g.target[1] < g.orig[3] - g.orig[1];
-  // Narrowing, the oracle takes the text's height at the width one pointer step before the end: 4.9px
-  // for a column over 12 steps, 19.6 for four (CAP-TEXTWIDTH4.json). Text that then runs over
-  // stretches the rows until the block is let go.
+  // Narrowing uses the preceding pointer sample (CAP-TEXTWIDTH4). On the east
+  // side count to that mouse pixel, keeping the subpixel width of the drop.
+  // In CAP-R2NARROW1280 narrower 19 this is one line break earlier. Use the
+  // pitch at the press before overflowing content can stretch every row.
   const c = narrowing ? blockEl(b.id)?.querySelector('.sqs-block-content') : null;
-  if (c) c.style.width = `${c.getBoundingClientRect().width + Math.abs(g.stepX || 0)}px`;
-  const m = measure(feEl(s.id)), need = contentRows(b, m), span = a[2] - a[0];
+  if (c) {
+    let offset = Math.abs(g.stepX || 0);
+    if (b.type === 'text' && g.dir === 'e' && g.stepX < 0) {
+      const previous = crossedPixels(g.x0, g.lastX - g.stepX);
+      const snapped = lineX(g.m, a[3]) - lineX(g.m, g.orig[3]);
+      offset = previous - snapped;
+    }
+    c.style.width = `${c.getBoundingClientRect().width + offset}px`;
+  }
+  const m = narrowing && b.type === 'text' ? g.m : measure(feEl(s.id)), need = contentRows(b, m), span = a[2] - a[0];
   if (c) c.style.width = '';
   // Narrowing only adds rows. Widening takes rows off only if the need for them fell, and then by the
   // height lost: a line of text keeps two rows, and 268.9 to 224.1 goes from 7 rows to 5, though 224.1
@@ -2017,15 +2052,7 @@ function fitTextRows(s, b, g) {
   // to 8 in CAP-TEXTWIDTH.json). Not built: on the saved demo section the blocks below stay (CAP-TEXTWIDTH2.json).
   const fall = lost > 0 && !narrowing;
   if (fall && b.type === 'text' && holdsTextOpen(g.orig, a, lost, s.blocks.filter((o) => o !== b).map((o) => lay(o).area))) return;
-  // Rule S (CAP-R2SUBPIXEL-PREDICTED.json, predictions first, 13 of 14 fresh): a one-line Text widened by its east side keeps
-  // its rows at the drop when x of its new right grid line has a fractional part under 0.5 px, and falls to the rows it needs
-  // when let go (CAP-R2WIDEDROP.json, CAP-R2ENDLINE-A/B/C.json, CAP-R2SUBPIXEL.json). Miss: written on column 3 and widened
-  // to line 15 (x .28) it falls at the drop, twice in two sessions (and 4 of 4 on the new trial, CAP-R2RULESAGAIN.json).
-  // On desktop any number of lines, not one line only (CAP-R2SANY-PREDICTED.json, predictions first: the long Text widened in one
-  // drag to lines 14 to 20 at 1600, 12 of 12 fresh, ours before 8), as R2 wider 5 reads. On a phone still one line only: a
-  // two-line Text widened 2 or 4 phone columns in one drag falls at lines 8 and 10 (CAP-R2SANYPHONE.json, 2 of 2 each), though
-  // widened one column at a time to line 8 it keeps (CAP-R2PHONE.json wider 2, the named miss).
-  if (fall && b.type === 'text' && g.dir === 'e' && (bp === 'desktop' || oneLine(b)) && lineX(m, g.target[3]) % 1 < 0.5) {
+  if (fall && b.type === 'text' && g.dir === 'e' && keepsTextRows(g)) {
     unsettled = { sid: s.id, bid: b.id, bp, lost, before: g.orig };
     return;
   }
@@ -2929,15 +2956,9 @@ function fitByHandle(sid, bid, dir) {
 }
 
 const textHeight = (b) => blockEl(b.id)?.querySelector('.sqs-block-content')?.offsetHeight ?? 0;
-// A Text whose content is under one and a half of its first line's height (rule S).
-const oneLine = (b) => {
-  const c = blockEl(b.id)?.querySelector('.sqs-block-content'), p = c?.querySelector('p, h1, h2, h3, h4, pre');
-  const lh = p ? parseFloat(win.getComputedStyle(p).lineHeight) : NaN;
-  return lh > 0 && c.offsetHeight < 1.5 * lh;
-};
 // x of grid line k (1 is the left edge of the first column), on the browser's 1/64 px layout steps: the computed track
 // widths are rounded to 4 places, which adds up to 805.4994 for line 14 at 1600, where the box is at 805.5.
-const lineX = (m, k) => Math.round((k - 1 < m.colStart.length ? m.colStart[k - 1] : m.colEnd[m.colEnd.length - 1]) * 64) / 64;
+const lineX = (m, k) => layoutPx(k - 1 < m.colStart.length ? m.colStart[k - 1] : m.colEnd[m.colEnd.length - 1]);
 const selectionLeft = new Map(); // block id: the html it was left with and where its selection was
 const previewed = new Map(); // the text of each block when Preview last forgot its selection
 const pathFrom = (root, node) => { const path = []; for (let n = node; n !== root; n = n.parentNode) path.unshift([...n.parentNode.childNodes].indexOf(n)); return path; };

@@ -13,7 +13,7 @@ import { PIN_READS, pinBar } from './lib/x8-phone-pin.mjs';
 import { T3, PHONE_PITCH, PHONE_STEPS, CORNER_STEPS, loadText, pull, readText, watchErrors, underPress } from './lib/r2-width-replay.mjs';
 import { PHONE_LETGO, phoneLetGo } from './lib/phone-letgo.mjs';
 import { runCaseFiles } from './lib/case-files.mjs';
-const CASES = 1615; // the rows mid-check runs: scripts/lib/cases-count.mjs
+const CASES = 1727; // the rows mid-check runs: scripts/lib/cases-count.mjs
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const dir = new URL('../traces/', import.meta.url);
@@ -962,11 +962,7 @@ for (const [what, area0, plain, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15
     watchErrors(S);
     for (const [name, part, dx] of PHONE_STEPS) {
       const got = await pull(S, part, dx);
-      // Named miss: widened back to 7 columns the oracle keeps the third row at the drop and lets it go with the block, as
-      // desktop's wider 5, but rule S for any Text is desktop only: widened 2 or 4 phone columns in one drag the oracle falls at lines 8
-      // and 10 (CAP-R2SANYPHONE.json). Read again on the new trial, unchanged (CAP-R2PHONEAGAIN.json).
-      const known = name === 'wider 2' ? { held: 'the oracle keeps 3 rows at the drop, 2 when let go; ours takes 2 at the drop (rule S on a phone is for one line only)' } : {};
-      for (const [when, r] of [['held', got.held], ['let go', got.letGo]]) { const w = R[`R1 ${name} ${when}`].stack[0].phone; groupCases.push({ name: `R2 phone ${name}, ${when === 'held' ? 'at the drop' : 'let go'}`, diffs: r.phone === w ? [] : [`phone area: oracle ${w}, ours ${r.phone}`, `pressed on ${got.under}`], ...(known[when] ? { known: known[when] } : {}) }); }
+      for (const [when, r] of [['held', got.held], ['let go', got.letGo]]) { const w = R[`R1 ${name} ${when}`].stack[0].phone; groupCases.push({ name: `R2 phone ${name}, ${when === 'held' ? 'at the drop' : 'let go'}`, diffs: r.phone === w ? [] : [`phone area: oracle ${w}, ours ${r.phone}`, `pressed on ${got.under}`] }); }
     }
     evalJs(S, `fe.setBp('desktop')`); await pause(100);
   }
@@ -996,10 +992,8 @@ for (const [what, area0, plain, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15
 }
 // Case files: scripts/cases/mid/<feature>.mjs, each pushing its groupCases.
 await runCaseFiles('mid', { S, evalJs, pause, mouse, viewport, browser, groupCases });
-// R2, rule S: a Text widened by its east side (any number of lines on desktop, one line on a phone; these reads are one-line) keeps
-// its rows at the drop when x of its new right grid line has a fraction under 0.5 px, and falls when let go. Two agreeing reads each: CAP-R2SUBPIXEL.json and CAP-R2ENDLINE-A/B/C.json R1 (R2 agrees),
-// CAP-R2WIDEDROP.json a1, a4, a6 (CAP-TEXTWIDTH7.json f4, f3, f7 agree). Named miss: column 3 to line 15 falls at the drop.
-// Read again on the new trial (CAP-R2RULESAGAIN.json): it falls 4 of 4, moved before and after writing; c3 L16 and c4 L15 keep.
+// R2: the same snapped edge can fall or hold on different starting columns.
+// CAP-R2RULESAGAIN confirms c3 L15 falls, while c3 L16 and c4 L15 keep.
 { const t3 = 'Short note about the mill road and the birch trees above it.', reads = (f) => JSON.parse(readFileSync(new URL(`../parity/findings/${f}.json`, import.meta.url))).reads;
   const sub = ['w1280 L13', 'w1280 L14', 'w1280 L17', 'w1280 L18', 'w1920 L15', 'c3 L15', 'c3 L17'].map((k) => ['CAP-R2SUBPIXEL', `R1 ${k}`, `R1 ${k} written`]);
   const end = [...['L18', 'L19', 'L20', 'L21'].map((k) => ['CAP-R2ENDLINE-A', `R1 ${k}`]), ...['L22', 'L23', 'L24', 'L25'].map((k) => ['CAP-R2ENDLINE-B', `R1 ${k}`]), ...['c3 L15', 'c3 L16', 'c4 L15', 'c4 L16'].map((k) => ['CAP-R2ENDLINE-C', `R1 ${k}`, `R1 ${k} after move`])];
@@ -1017,15 +1011,15 @@ await runCaseFiles('mid', { S, evalJs, pause, mouse, viewport, browser, groupCas
     mouse(S, 'up', p[0] + dx, p[1]); await pause(80);
     for (const [when, o] of [['at the drop', held], ['let go', gone]]) {
       if (o === gone) { browser(S, 'press', 'Escape'); await pause(150); }
-      const r = read(), miss = o === held && /c3 L15/.test(key);
-      groupCases.push({ name: `R2 rule S, ${f} ${key} ${when}`, diffs: [r.a !== o.stack[0].desktop && `area: oracle ${o.stack[0].desktop}, ours ${r.a}`, r.rows !== o.section.rows && `rows: oracle ${o.section.rows}, ours ${r.rows}`].filter(Boolean), ...(miss ? { known: 'rule S misses it: written on column 3 and widened to line 15 (x .28) the oracle falls at the drop, twice in two sessions' } : {}) });
+      const r = read();
+      groupCases.push({ name: `R2 rule S, ${f} ${key} ${when}`, diffs: [r.a !== o.stack[0].desktop && `area: oracle ${o.stack[0].desktop}, ours ${r.a}`, r.rows !== o.section.rows && `rows: oracle ${o.section.rows}, ours ${r.rows}`].filter(Boolean) });
     }
   }
   viewport(S, 1600, 1000); await pause(120);
 }
 // R2, rule S's split (#730): the long Text widened in one drag by its east side to lines 14 to 20 at 1600 keeps its rows at the drop
 // where the rule says and falls when let go (CAP-R2SANY.json R1, R2 agrees, 12 of 12); on a phone the two-line Text from 1/2/4/6
-// widened 2, 3 or 4 phone columns in one drag falls at the drop (CAP-R2SANYPHONE.json R1, R2 agrees), so rule S there is one line only.
+// widened 2, 3 or 4 phone columns in one drag falls at the drop (CAP-R2SANYPHONE.json R1, R2 agrees), unlike reaching line 8 in single-column steps.
 { const F = JSON.parse(readFileSync(new URL('../parity/findings/CAP-TEXTWIDTH.json', import.meta.url))), para = F.steps.find((x) => x[0] === 'pasteMid')[3].replace(/<\/?p>/g, '');
   const D = JSON.parse(readFileSync(new URL('../parity/findings/CAP-R2SANY.json', import.meta.url))).reads, P = JSON.parse(readFileSync(new URL('../parity/findings/CAP-R2SANYPHONE.json', import.meta.url))).reads;
   viewport(S, 1600, 945); await pause(150);
