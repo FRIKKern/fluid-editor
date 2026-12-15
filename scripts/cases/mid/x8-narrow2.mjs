@@ -1,23 +1,15 @@
-// X8: the narrowing lag, refit 2, built (CAP-X8NARROW2.json, predictions pushed first in CAP-X8NARROW2-PREDICTED.json; runs A
-// and B read the same). Each of the 7 setups replayed in our editor from its start read: a written Text and its Shapes, the
-// Text selected and the Shapes shift-pressed (v6: both), the group pulled 470 px narrower by its south-east corner (v5: 353),
-// then the next layout gesture, the Text's south side 41 down (v7: the outside Shape below the line). Compared with the
-// oracle's dropped, next and next let go reads, run A, each also checked against run B. The short Text grows its overflow
-// rounded up and the other blocks take it rounded. Two named misses, frozen (docs/KNOWN-MISSES.md, 0008 (a)): v3's Shape
-// across L grows 2 at 1.36 over where ours grows 1, and v7's Shape across L stays where ours grows it 2.
-// And refit 2's Text under half a row over, which is not short: nothing drifts and its next gesture takes it from its kept
-// rows (CAP-X8LAG2.json m3, 0.09 over; CAP-X8NARROW.json A u3, 0.27 over; u2, under its rows, for contrast); ours grew it to
-// its content at the press, 1 row more.
+// X8: replay both narrowing captures from each start through drop, next gesture and deselection.
+// CAP-X8NARROW u4 and CAP-X8NARROW2 v3 have the same stretched tracks and different Shape heights.
+// u6 and v7 have the same drop but pull different blocks. In v7 the lower Shape moves before the
+// pull and the crossing Shape keeps its height. The historical predictions are scored in x8-narrow-fit.
+// m3 and u3 keep their rows at the press with under half a row of overflow. u2 fits already.
 import { readFileSync } from 'node:fs';
 
-const KNOWN = {
-  v3: { why: 'frozen (0008 a): the oracle grows the Shape across the Text\'s line 2 rows at 1.36 over, refit 2 rounds to 1 (as u4)', diffs: ['block 2: oracle 2/9/11/12, ours 2/9/10/12'] },
-  v7: { why: 'frozen (0008 a): the oracle leaves the Shape across the Text\'s line when the next gesture pulls another block; refit 2 grows it 2', diffs: ['block 2: oracle 2/9/8/12, ours 2/9/10/12'] },
-};
 // [finding, read prefix, group members besides the Text, group pull in px, block the next gesture pulls]
 const SETUPS = [
   ...[['v1', [1], -470, 0], ['v2', [1], -470, 0], ['v3', [1], -470, 0], ['v4', [1], -470, 0], ['v5', [1], -353, 0], ['v6', [1, 2], -470, 0], ['v7', [1], -470, 2]].map(([v, ...x]) => ['CAP-X8NARROW2', v, ...x]),
   ['CAP-X8LAG2', 'm3', [1], -235, 0], ['CAP-X8NARROW', 'u2', [1], -470, 0], ['CAP-X8NARROW', 'u3', [1], -353, 0],
+  ['CAP-X8NARROW', 'u4', [1], -470, 0], ['CAP-X8NARROW', 'u6', [1], -470, 0],
 ];
 // The keys typed last before a setup's start read: its Text.
 const textOf = (F, start) => { let t = null; for (const s of F.steps) { if (s[0] === 'keysFast') t = s[1]; if (s[0] === 'read' && s[1] === start) return t; } return null; };
@@ -26,7 +18,7 @@ export default async function ({ S, evalJs, groupCases }) {
   for (const [file, v, members, dx, k] of SETUPS) {
     const F = JSON.parse(readFileSync(new URL(`../../../parity/findings/${file}.json`, import.meta.url)));
     // CAP-X8NARROW2 and CAP-X8NARROW read each setup in runs A and B; CAP-X8LAG2 once.
-    const A = file === 'CAP-X8LAG2' ? v : `A ${v}`, B = file === 'CAP-X8NARROW2' ? `B ${v}` : null, text = textOf(F, `${A} start`);
+    const A = file === 'CAP-X8LAG2' ? v : `A ${v}`, B = file === 'CAP-X8LAG2' ? null : `B ${v}`, text = textOf(F, `${A} start`);
     const start = F.reads[`${A} start`].areas.map((a) => a[0]);
     const got = evalJs(S, `(async () => {
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -62,11 +54,7 @@ export default async function ({ S, evalJs, groupCases }) {
       const want = F.reads[`${A} ${read}`].areas.map((a) => a[0]), b = B && F.reads[`${B} ${read}`].areas.map((a) => a[0]);
       const diffs = got.error || !text ? [got.error || 'no text typed before the start read'] : want.map((w, i) => got[key][i] !== w && `block ${i + 1}: oracle ${w}, ours ${got[key][i]}`).filter(Boolean);
       if (b && b.join() !== want.join()) diffs.push(`run B reads ${b.join(' ')}, A ${want.join(' ')}`);
-      // A named miss stays named only while ours misses it exactly as frozen; any other result fails.
-      const miss = key !== 'dropped' && file === 'CAP-X8NARROW2' && KNOWN[v];
-      const exact = Boolean(miss && JSON.stringify(diffs) === JSON.stringify(miss.diffs));
-      if (miss && !exact) diffs.push(`named miss ${miss.diffs.join('; ')} changed`);
-      groupCases.push({ name: `X8 narrowing refit 2 ${file === 'CAP-X8NARROW2' ? '' : `${file} `}${v} ${read}`, diffs, ...(exact ? { known: miss.why } : {}) });
+      groupCases.push({ name: `X8 narrowing refit 2 ${file === 'CAP-X8NARROW2' ? '' : `${file} `}${v} ${read}`, diffs });
     }
   }
 }

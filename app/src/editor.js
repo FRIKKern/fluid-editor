@@ -2083,12 +2083,11 @@ function onCancel(e) {
 
 // After a group resize leaves a Text or Quote short of its content, the next layout gesture moves rows in
 // (CAP-X8NEXT.json, CAP-X8LAG.json): d is the overflow in rows, rounded, and L the short block's bottom line.
-// The short block grows d, a block across L grows d, and so does one ending on L that starts on or above the
-// short block's top; any other block that ends on or below L moves d, and blocks above L stay, in the whole
-// section (CAP-X8LAG2.json). A press, a select, typing and undo don't do it. Built, refit 2 (below storedRows' note).
+// A block starting at or below L moves d, as does one ending on L from below the short block's top. A block
+// spanning L can grow instead. A press, a select, typing and undo don't do it (CAP-X8LAG2.json).
 // A short Quote (CAP-X8QUOTEBELOW.json, r1 and r2; q1, q2, m5; CAP-X8QUOTEMORE.json s1 to s4, predictions pushed first, each
 // case read twice): the Quote itself grows the rows its content needs, rounded up (0.42 short: 1, 1.08: 2, 2.57: 3). The other
-// blocks take d as for a Text, the overflow rounded (0, 1, 3), except that a block across L grows at least 1. So at 0.42 a
+// blocks take the overflow rounded (0, 1, 3), except that a block across L grows at least 1. So at 0.42 a
 // block that starts on L, ends on L below the top or starts below it stays, and at 1.08 a Shape across L grows 1 and one below moves 1.
 // (The shortness is ours: 0.42, 1.08 and 2.57 rows for s1, s3 and s4; the oracle's Quote content reads 218.8, 252.9, 321.3 px.)
 // Blocks on L (CAP-X8QUOTEON.json t1 to t3; CAP-X8QUOTEON2.json u1, u2, predictions pushed first; each case read twice): one
@@ -2104,12 +2103,16 @@ function onCancel(e) {
 // the Quote runs over most grows its own 1 and keeps its top (q1), and at 2.57 a block ending on L below the top moves 3 (q2).
 // Not read: a Quote's own shortness numbers (ours).
 let stored = null;
-// The narrowing lag, refit 2, the last (CAP-X8NARROW2.json, predictions pushed first in CAP-X8NARROW2-PREDICTED.json, runs A
-// and B alike): after a group narrowing the short Text itself grows its overflow rounded up, while the others take it rounded
-// (1.09 rows over: the Text grows 2 and its Shape across L 1, v2; 2.36: 3 and 2, v1; 1.27: 2, v5; the press grew it so before). Under half a row over
-// nothing drifts, as before. A lone widening's stored rows keep the rounded growth (R1, CAP-98SPLIT; not read for a ceil).
-// Frozen misses (docs/KNOWN-MISSES.md): v3, a Shape across L grows 2 at 1.36 over where round gives 1 (u4 too), and v7, a
-// Shape across L stays when the next gesture pulls another block below L, where ours grows it d.
+// A narrowed group's Text takes its full content height. For a block across L, fit only the stretch of the
+// rows it shares with the Text, with the same give as contentRows. Rounding the whole overflow (refit 2)
+// lost a row in CAP-X8NARROW u4 and CAP-X8NARROW2 v3: five of six rows stretch by 1.13 pitches in total.
+// In v1 four of five stretch by 1.88, in v2 two of three by 0.72. Rounding up the whole overflow misses both.
+function sharedStretch(m, top, bottom) {
+  let extra = 0;
+  for (let line = top; line < bottom; line++) extra += m.rows[line - 1] - m.rowMin;
+  return Math.ceil(extra / m.pitch - 0.02);
+}
+
 function storedRows(g, lone = false) {
   const m = measure(feEl(g.sid)), s = S(g.sid), own = new Map();
   let d = 0, L = 0, t0 = 0, tid = null, r = 0, quote = false;
@@ -2123,23 +2126,25 @@ function storedRows(g, lone = false) {
   }
   // A Text under half a row over is not short: nothing drifts, and the next gesture takes it from its kept rows, so its press
   // does not grow it to its content (CAP-X8LAG2.json m3 at 0.09 over, CAP-X8NARROW.json u3 at 0.27: pulled 1 row, 1 row taller).
-  if (d <= 0) return keep.size && !lone ? { sid: g.sid, bp, areas: new Map(), d: 0, tid: null, own, keep } : null;
-  const rest = Math.round(r), areas = new Map(), grow = quote ? Math.max(1, rest) : d, move = quote ? rest : d;
+  if (d <= 0) return keep.size && !lone ? { sid: g.sid, bp, areas: new Map(), d: 0, own, keep } : null;
+  const areas = new Map(), move = quote ? Math.round(r) : d;
+  const groupText = !quote && !lone;
   for (const b of s.blocks) {
     const a = [...lay(b).area];
     if (b.id === tid) a[2] += quote || lone ? d : Math.ceil(r - 0.02);
     else if (own.has(b.id) || (g.kept.has(b.id) && b.standin === 'quote')) a[2] += own.get(b.id) || 0;
-    else if ((a[0] < L && a[2] > L) || (a[2] === L && a[0] <= t0)) a[2] += grow;
-    else if (a[2] >= L) { a[0] += move; a[2] += move; }
+    else if ((a[0] < L && a[2] > L) || (a[2] === L && a[0] <= t0)) {
+      a[2] += groupText ? sharedStretch(m, Math.max(a[0], t0), L) : Math.max(1, move);
+    } else if (a[2] >= L) { a[0] += move; a[2] += move; }
     else if (quote && a[0] > t0) { const k = Math.round(r * ((a[0] + a[2]) / 2 - t0) / (L - t0)); a[0] += k; a[2] += k; }
     areas.set(b.id, a);
   }
-  return { sid: g.sid, bp, areas, d, tid, own };
+  return { sid: g.sid, bp, areas, d, own, groupText };
 }
-// held: the block a lone resize pulls by a south side or corner. The oracle does not grow it by the stored rows unless it is a
-// short block itself: a Shape or an Image across L pulled 1 row ends 1 row taller, not d + 1 (CAP-SHORTPULL.json shape and
-// image, 2/10/9/14 to 2/10/10/14), while a short Text pulled takes them (a to c). Not read: a held block the rows would move
-// down (it moves), other sides (as before).
+// A south pull on another block keeps the heights of blocks spanning the Text's line, including the
+// one pulled (CAP-SHORTPULL shape, image). The Text still fits and lower blocks still shift. Same drop
+// in CAP-X8NARROW u6 and CAP-X8NARROW2 v7: pulling the Text grows the crossing Shape, pulling the lower
+// Shape leaves the crossing one alone and moves the lower one two rows before the pull.
 function showStored(held = null) {
   let t = stored;
   const shift = new Map();
@@ -2149,7 +2154,8 @@ function showStored(held = null) {
   if (!t) return shift;
   const s = t.bp === bp ? S(t.sid) : null;
   if (!s) return shift;
-  const spare = (b) => b.id === held && b.id !== t.tid && !t.own.has(b.id) && t.areas.get(b.id)[0] === lay(b).area[0];
+  const pullOther = t.groupText && t.areas.has(held) && !t.own.has(held);
+  const spare = (b) => (pullOther || b.id === held) && !t.own.has(b.id) && t.areas.get(b.id)[0] === lay(b).area[0];
   for (const b of s.blocks) if (t.areas.has(b.id) && !spare(b)) { shift.set(b.id, t.areas.get(b.id)[0] - lay(b).area[0]); lay(b).area = t.areas.get(b.id); }
   // X8 R1, refit 1 under test (CAP-98SECTION-A-PREDICTED.json, CAP-98SECTION-B-PREDICTED.json): a lone widening's stored rows give the section d rows
   // too, then it grows to its blocks as before (CAP-98.json 10 to 11 rows; CAP-98SPLIT.json 12 + 1, its blocks need 14).

@@ -1,16 +1,12 @@
 {
   "check": "mid-gesture flags, guides, center snap and group resize",
-  "pass": 1602,
+  "pass": 1612,
   "known": [
     "R2 phone wider 2, at the drop",
-    "X8 narrowing refit 2 v3 next",
-    "X8 narrowing refit 2 v3 next let go",
-    "X8 narrowing refit 2 v7 next",
-    "X8 narrowing refit 2 v7 next let go",
     "R2 rule S, CAP-R2SUBPIXEL R1 c3 L15 at the drop",
     "R2 rule S, CAP-R2ENDLINE-C R1 c3 L15 at the drop"
   ],
-  "total": 1609,
+  "total": 1615,
   "results": [
     {
       "trace": "T0004-snap-03",
@@ -5155,17 +5151,11 @@
     },
     {
       "name": "X8 narrowing refit 2 v3 next",
-      "diffs": [
-        "block 2: oracle 2/9/11/12, ours 2/9/10/12"
-      ],
-      "known": "frozen (0008 a): the oracle grows the Shape across the Text's line 2 rows at 1.36 over, refit 2 rounds to 1 (as u4)"
+      "diffs": []
     },
     {
       "name": "X8 narrowing refit 2 v3 next let go",
-      "diffs": [
-        "block 2: oracle 2/9/11/12, ours 2/9/10/12"
-      ],
-      "known": "frozen (0008 a): the oracle grows the Shape across the Text's line 2 rows at 1.36 over, refit 2 rounds to 1 (as u4)"
+      "diffs": []
     },
     {
       "name": "X8 narrowing refit 2 v4 dropped",
@@ -5209,17 +5199,11 @@
     },
     {
       "name": "X8 narrowing refit 2 v7 next",
-      "diffs": [
-        "block 2: oracle 2/9/8/12, ours 2/9/10/12"
-      ],
-      "known": "frozen (0008 a): the oracle leaves the Shape across the Text's line when the next gesture pulls another block; refit 2 grows it 2"
+      "diffs": []
     },
     {
       "name": "X8 narrowing refit 2 v7 next let go",
-      "diffs": [
-        "block 2: oracle 2/9/8/12, ours 2/9/10/12"
-      ],
-      "known": "frozen (0008 a): the oracle leaves the Shape across the Text's line when the next gesture pulls another block; refit 2 grows it 2"
+      "diffs": []
     },
     {
       "name": "X8 narrowing refit 2 CAP-X8LAG2 m3 dropped",
@@ -5255,6 +5239,30 @@
     },
     {
       "name": "X8 narrowing refit 2 CAP-X8NARROW u3 next let go",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 CAP-X8NARROW u4 dropped",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 CAP-X8NARROW u4 next",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 CAP-X8NARROW u4 next let go",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 CAP-X8NARROW u6 dropped",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 CAP-X8NARROW u6 next",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 CAP-X8NARROW u6 next let go",
       "diffs": []
     },
     {
