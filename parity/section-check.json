@@ -1379,34 +1379,36 @@
   "panelReopen": [
     {
       "name": "105 reopen",
-      "ok": false,
+      "ok": true,
       "oracle": [
         295,
         295
       ],
-      "top": 304,
-      "bottom": 780,
+      "top": 295,
+      "bottom": 771,
       "field": "105",
-      "fieldTop": 631,
-      "fieldBottom": 653,
+      "fieldTop": 622,
+      "fieldBottom": 644,
       "sectionH": 992.3,
       "frameH": 945,
+      "scrollY": 0,
       "scrolled": false
     },
     {
       "name": "120 reopen",
-      "ok": false,
+      "ok": true,
       "oracle": [
         341,
         341
       ],
-      "top": 343,
-      "bottom": 819,
+      "top": 341,
+      "bottom": 817,
       "field": "120",
-      "fieldTop": 670,
-      "fieldBottom": 692,
+      "fieldTop": 668,
+      "fieldBottom": 690,
       "sectionH": 1134,
       "frameH": 945,
+      "scrollY": 0,
       "scrolled": false
     },
     {
@@ -1423,6 +1425,7 @@
       "fieldBottom": 815,
       "sectionH": 1512,
       "frameH": 945,
+      "scrollY": 0,
       "scrolled": false
     },
     {
@@ -1439,6 +1442,7 @@
       "fieldBottom": 873,
       "sectionH": 1795.5,
       "frameH": 945,
+      "scrollY": 0,
       "scrolled": false
     },
     {
@@ -1455,69 +1459,42 @@
       "fieldBottom": 471,
       "sectionH": 2126.3,
       "frameH": 945,
+      "scrollY": 580,
       "scrolled": true
     },
     {
       "name": "225 reopen at 1145",
-      "ok": false,
+      "ok": true,
       "oracle": [
         190,
         190
       ],
-      "top": 122,
-      "bottom": 598,
+      "top": 190,
+      "bottom": 666,
       "field": "225",
-      "fieldTop": 449,
-      "fieldBottom": 471,
+      "fieldTop": 517,
+      "fieldBottom": 539,
       "sectionH": 2576.3,
       "frameH": 1145,
+      "scrollY": 705,
       "scrolled": true
     },
     {
       "name": "130 reopen at 1145",
-      "ok": false,
+      "ok": true,
       "oracle": [
         503,
         503
       ],
-      "top": 455,
-      "bottom": 931,
+      "top": 503,
+      "bottom": 979,
       "field": "130",
-      "fieldTop": 782,
-      "fieldBottom": 804,
+      "fieldTop": 830,
+      "fieldBottom": 852,
       "sectionH": 1488.5,
       "frameH": 1145,
+      "scrollY": 0,
       "scrolled": false
-    }
-  ],
-  "known": [
-    {
-      "name": "105 reopen",
-      "kind": "a",
-      "ours": 304,
-      "oracle": 295,
-      "diff": 9
-    },
-    {
-      "name": "120 reopen",
-      "kind": "a",
-      "ours": 343,
-      "oracle": 341,
-      "diff": 2
-    }
-  ],
-  "openPartial": [
-    {
-      "name": "225 reopen at 1145",
-      "ours": 122,
-      "oracle": 190,
-      "diff": -68
-    },
-    {
-      "name": "130 reopen at 1145",
-      "ours": 455,
-      "oracle": 503,
-      "diff": -48
     }
   ],
   "panelRegressions": [
