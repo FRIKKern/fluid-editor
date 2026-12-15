@@ -6,6 +6,8 @@
 // Note texts are copied from the read's screenshots.
 import { escapeHtml as esc, richHtml, PLAN_PARTS, planHeight } from './render.js';
 import { IMAGE_SHAPE_TABS, imageShapesOf } from './image-shapes.js';
+import { CAROUSEL_MAX, CAROUSEL_SIZES } from './summary-tile.js';
+import { ASPECTS } from './dialogs.js';
 import { MENU_TEXT } from './standin-tiles.js';
 import { checkoutOf } from './product-buy.js';
 import { AUDIO_ACCEPT } from './audio-block.js';
@@ -27,7 +29,7 @@ const rule = () => () => '<div class="bp-sp-rule"></div>';
 const toggle = (key, label, def = false) => (v) => `<div class="sp-row bp-sp-row"><span class="sp-label">${label}</span><label class="sp-switch"><input type="checkbox" aria-label="${label}" data-sp-set="${key}"${(v[key] ?? def) ? ' checked' : ''}><span aria-hidden="true"></span></label></div>`;
 const seg = (key, label, opts, def) => (v) => `<div class="bp-sp-seg"><span class="sp-label">${label}</span><div class="bp-sp-segs" role="radiogroup" aria-label="${label}">${opts.map(([val, l]) => `<button type="button" role="radio" class="bp-sp-opt${(v[key] ?? def) === val ? ' is-on' : ''}" aria-checked="${(v[key] ?? def) === val}" aria-label="${l}" data-sp-set="${key}" data-v="${val}">${l}</button>`).join('')}</div></div>`;
 const field = (key, label, def, out = false) => (v) => `<label class="bp-sp-cap" for="bp-sp-${key}">${label}</label><input id="bp-sp-${key}" class="bp-sp-in" type="text" aria-label="${label}" ${out ? `placeholder="${esc(def)}" ${OUT}` : `data-sp-field="${key}" value="${esc(v[key] ?? def)}"`} autocomplete="off" spellcheck="false">`;
-const range = (key, label, def, min, max) => (v) => `<div class="bp-sp-range"><div class="bp-sp-rhead"><span class="sp-label">${label}</span><input type="text" aria-label="${label}" data-sp-field="${key}" data-min="${min}" data-max="${max}" value="${v[key] ?? def}"></div><input type="range" aria-label="${label}" data-sp-range="${key}" min="${min}" max="${max}" step="1" value="${v[key] ?? def}" style="--p:${(((v[key] ?? def) - min) / (max - min)) * 100}%"></div>`;
+const range = (key, label, def, min, max) => (v) => `<div class="bp-sp-range"><div class="bp-sp-rhead"><span class="sp-label">${label}</span><input type="text" aria-label="${label}" data-sp-field="${key}" data-min="${min}" data-max="${max}" value="${esc(v[key] ?? def)}"></div><input type="range" aria-label="${label}" data-sp-range="${key}" min="${min}" max="${max}" step="1" value="${esc(v[key] ?? def)}" style="--p:${(((v[key] ?? def) - min) / (max - min)) * 100}%"></div>`;
 const navOut = (label, sub) => () => `<button type="button" class="bp-sp-nav" aria-label="Navigate to ${label}" ${OUT}><span><span class="sp-label">${label}</span><em>${sub}</em></span>${CHEV}</button>`;
 const card = (title, text) => () => `<button type="button" class="bp-sp-card" ${OUT}><span><b>${title}</b><em>${text}</em></span>${pi('<path d="M5 12h14M13 6l6 6-6 6"/>')}</button>`;
 const box = (text) => () => `<div class="bp-sp-box">${text}</div>`;
@@ -82,6 +84,12 @@ const boxsel = (key, label, opts, def) => (v) => `<label class="bp-sp-boxsel"><s
 const segi = (key, label, opts, def) => (v) => `<div class="bp-sp-seg"><span class="sp-label">${label}</span><div class="bp-sp-segs" role="radiogroup" aria-label="${label}">${opts.map(([val, l, d]) => `<button type="button" role="radio" class="bp-sp-opt${(v[key] ?? def) === val ? ' is-on' : ''}" aria-checked="${(v[key] ?? def) === val}" aria-label="${l}" data-sp-set="${key}" data-v="${val}">${pi(d)}</button>`).join('')}</div></div>`;
 const toggleOff = (label) => () => `<div class="sp-row bp-sp-erow is-off"><span class="sp-label">${label}</span><label class="sp-switch"><input type="checkbox" aria-label="${label}" disabled><span aria-hidden="true"></span></label></div>`;
 const TEXT_ALIGN = [['left', 'Left Aligned', '<path d="M5 7h14M5 11h9M5 15h14M5 19h9"/>'], ['center', 'Center Aligned', '<path d="M5 7h14M7.5 11h9M5 15h14M7.5 19h9"/>'], ['right', 'Right Aligned', '<path d="M5 7h14M10 11h9M5 15h14M10 19h9"/>']];
+// CAP-T12PRESS-B, Summary panel after the Layout pick.
+const isCarousel = (v) => v.smLayout === 'Carousel';
+const carouselSizes = (v) => `<div class="bp-sp-icons" role="radiogroup" aria-label="Text size">${CAROUSEL_SIZES.map((size) => {
+  const on = (v.smSize ?? 'M') === size;
+  return `<button type="button" role="radio" class="bp-sp-opt${on ? ' is-on' : ''}" aria-checked="${on}" data-sp-set="smSize" data-v="${size}">${size}</button>`;
+}).join('')}</div>`;
 const WALL_ICON = '<path d="M6 5h12v14H6zM12 5v14M12 12h6"/>', INDEX_ICON = '<path d="M6 6h12v5H6zM6 13h12v5H6z"/>';
 // OpenTable, Scheduling and Tock: every row needs an outside account (0005), drawn and faded. Their pictures are plain grey
 // boxes of our own at the read's place (inferred from the read's screenshots).
@@ -151,7 +159,18 @@ export const STANDIN_PANELS = {
     tabs: ['Content', 'Design'],
     // Its collection menus need a collection (0005): faded. Size and Spacing opens a view of its own (VIEWS below).
     content: [note(`Display content from other pages on your site,<br>such as blog posts, products, events, or videos.<br>${link('Learn More')}`, ' bp-sp-mnote'), dsel('There are no Collection Pages'), cap('Primary Metadata'), dsel('No metadata found'), cap('Secondary Metadata'), dsel('No metadata found')],
-    design: [layout('smLayout', ['Wall', 'Carousel', 'List', 'Grid'], 'Wall', WALL_ICON), range('smItems', 'Number of Items', 3, 1, 30), cap('Text'), icons('smAlign', 'Text', TEXT_ALIGN, 'left'), cap('Elements'), erow('smTitle', 'Title', true), erow('smImage', 'Featured Image', true), erow('smExcerpt', 'Excerpt', true), cap('Metadata Position'), vsel('smMeta', { label: 'Metadata Position', list: ['Above Title', 'Below Title', 'Below Content'] }, 'Below Content'), view('Size and Spacing')], look: true,
+    design: [
+      layout('smLayout', ['Wall', 'Carousel', 'List', 'Grid'], 'Wall', WALL_ICON), range('smItems', 'Number of Items', 3, 1, 30),
+      when(isCarousel, range('smAcross', 'Items per Row', 3, 1, CAROUSEL_MAX)),
+      when(isCarousel, cap('Aspect Ratio')),
+      when(isCarousel, vsel('smAspect', { label: 'Aspect Ratio', list: ASPECTS.map(([name]) => name) }, '3:2 Standard')),
+      cap('Text'), when(isCarousel, carouselSizes), icons('smAlign', 'Text', TEXT_ALIGN, 'left'),
+      when(isCarousel, cap('Header Text')),
+      when(isCarousel, (v) => `<textarea class="bp-sp-in bp-sp-header" aria-label="Header Text" data-sp-field="smHeader">${esc(v.smHeader ?? '')}</textarea>`),
+      cap('Elements'), erow('smTitle', 'Title', true), erow('smImage', 'Featured Image', true), erow('smExcerpt', 'Excerpt', true),
+      cap('Metadata Position'), vsel('smMeta', { label: 'Metadata Position', list: ['Above Title', 'Below Title', 'Below Content'] }, 'Below Content'),
+      when((v) => !isCarousel(v), view('Size and Spacing')),
+    ], look: true,
   },
   Archive: {
     // Collection needs a collection (0005). Dates ascending is disabled as read.

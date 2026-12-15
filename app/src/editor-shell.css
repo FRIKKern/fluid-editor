@@ -3229,6 +3229,11 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .bp-sp-mnote + .bp-sp-dsel { margin-top: -1px; }
 .bp-sp-layout + .bp-sp-range { margin-top: 38px; }
 .bp-sp-range + .bp-sp-cap { margin-top: 21.5px; }
+.bp-sp-icons:has([data-sp-set="smSize"]) + .bp-sp-icons { margin-top: 8px; }
+.bp-sp-icons + .bp-sp-cap:has(+ .bp-sp-header) { margin-top: 37px; }
+.bp-sp-header { padding-block: 11px; resize: vertical; }
+.bp-sp-header:focus-visible { outline: 2px solid currentColor; }
+.bp-sp-header + .bp-sp-cap { margin-top: 22px; }
 .bp-sp-erow + .bp-sp-cap:has(+ .bp-sp-vsel) { margin-top: 22.5px; }
 .bp-sp-design:has(> .bp-sp-view:last-child) + .bp-look-rows { margin-top: 10.5px; }
 .bp-sp-vsel + .bp-sp-view { margin-top: 32.5px; }

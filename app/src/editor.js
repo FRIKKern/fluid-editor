@@ -4475,7 +4475,7 @@ blockPanel.addEventListener('change', (e) => {
 // gap below the items (48px inferred from the typed menu, 7 rows; Centered fits the items, 10).
 // Summary's count changes the wall immediately but leaves its area until the next press. Fit our
 // own samples then. On a fall the nearest pitch to the content height fits the three Wall
-// switches in this run. Carousel differs, and the oracle's sample posts vary between adds.
+// switches in this run. The oracle's sample posts vary between adds.
 function tileRows(b, key, previous) {
   const content = blockEl(b.id).querySelector('.sqs-block-content');
   const height = content.offsetHeight;
@@ -4486,6 +4486,13 @@ function tileRows(b, key, previous) {
   let need = Math.ceil(rows - 0.02);
   if (height < previous && b.label === 'Archive') need = Math.floor(rows + 0.02);
   if (height < previous && b.label === 'Summary') need = Math.round(height / pitch);
+  // CAP-T12PRESS-B ends at five rows even though the Carousel stretches them to 396.7px.
+  // Fit the pager and text before the uniform thumbnails contribute their height to the grid.
+  // Inferred from that one desktop switch. An image-only rail still needs its full height.
+  if (bp === 'desktop' && b.label === 'Summary' && b.sp.smLayout === 'Carousel') {
+    const image = content.querySelector('.summary-thumbnail-image:has(+ .summary-body)');
+    if (image) need = Math.ceil((height - image.offsetHeight + rg) / pitch - 0.02);
+  }
   setFormRows(b, S(sel.sid), Math.max(1, need));
 }
 
