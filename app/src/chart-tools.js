@@ -13,6 +13,7 @@
 import { trendOf, trendLabel, drawTrend } from './chart-trend.js';
 import { aheadValues, nextLabels, drawAhead } from './chart-ahead.js';
 import { subnormalUnits, roundedValue } from './chart-float.js';
+import { barSlot } from './chart-labels.js';
 import { withUnit } from './chart-units.js';
 
 export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead, labelsAhead, drawAheads) {
@@ -21,7 +22,7 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
   win.__chartTools = true;
   const NS = 'http://www.w3.org/2000/svg';
   const r3 = (v) => +v.toFixed(3), state = new WeakMap(), home = new WeakMap(), slotOf = new WeakMap();
-  const labelsOf = (svg) => [...svg.querySelectorAll('text.fe-chart-text[text-anchor="middle"]')];
+  const labelsOf = (svg) => [...svg.querySelectorAll('text.fe-chart-category')];
   const centresOf = (svg) => {
     const cs = labelsOf(svg).filter((t) => t.getAttribute('display') !== 'none').map((t) => +t.getAttribute('x'));
     if (cs.some((x, i) => i > 0 && x < cs[i - 1])) cs.sort((a, b) => a - b);
@@ -83,7 +84,7 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
     const table = st.bar && !st.order && !st.tableGroups && tableOf(plot);
     if (table) {
       const flipped = tableFlipped(table);
-      const parts = tableParts(table), part = matchingPart(parts, labels.map((t) => t.textContent), flipped);
+      const parts = tableParts(table), part = matchingPart(parts, labels.map((t) => t.dataset.fullLabel ?? t.textContent), flipped);
       if (part) rememberTable(st, parts[part], labels.map((t) => st.written.get(t)));
     }
     return st;
@@ -149,6 +150,51 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
     const next = els.map((el, i) => [el, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([el]) => el);
     const marks = els.map((el) => { const c = doc.createComment(''); el.before(c); return c; });
     next.forEach((el, i) => marks[i].replaceWith(el));
+  };
+  // The value axis and grid are HTML rules behind the SVG. As in chartHtml,
+  // the baseline and axis come first, then row/tick pairs, then band/tick pairs.
+  const resizeGrid = (plot, svg, left, right, count, band) => {
+    const u = (x) => `calc(${x} * 100cqw / 459)`;
+    const rules = plot.querySelectorAll(':scope > i.fe-chart-rule');
+    // Keep the literal calc() expressions that chart-zoom reads from the style.
+    const place = (rule, x, width) => {
+      let style = rule.getAttribute('style').replace(/left:[^;]+/, 'left:' + u(x));
+      if (width !== undefined) style = style.replace(/width:[^;]+/, 'width:' + u(width));
+      rule.setAttribute('style', style);
+    };
+    const firstEdge = rules.length - 2 * count;
+    for (let i = 0; i + 1 < rules.length; i += 2) {
+      if (i < firstEdge) {
+        const start = i === 0 ? left - 5 : left;
+        place(rules[i], start, Math.round(right) - start);
+        place(rules[i + 1], i === 0 ? left : left - 5);
+      } else {
+        const x = Math.round(left + band * (1 + (i - firstEdge) / 2));
+        place(rules[i], x);
+        place(rules[i + 1], x);
+      }
+    }
+    for (const t of svg.querySelectorAll('text[class="fe-chart-text"]')) t.setAttribute('x', left - 10);
+    svg.querySelector('text[data-axis="x"]')?.setAttribute('x', (left + right) / 2);
+    const goal = svg.querySelector('path.fe-chart-goal');
+    if (goal) goal.setAttribute('d', goal.getAttribute('d').replace(/^M[-\d.]+/, 'M' + left));
+  };
+  const resizeMark = (el, slot, left, band, per) => {
+    const tag = el.tagName.toLowerCase();
+    let target = left + band * (slot + 0.5);
+    if (el.dataset.series !== undefined) {
+      const [x, w] = barSlot(left, band, per, slot, +el.dataset.series);
+      if (tag === 'path') {
+        const d = el.getAttribute('d');
+        el.setAttribute('d', d.replace(/^M[-\d.]+/, 'M' + x).replace(/H[-\d.]+$/, 'H' + (x + w)));
+        return x - parseFloat(d.slice(1));
+      }
+      if (tag === 'rect') el.setAttribute('width', w);
+      target = tag === 'rect' ? x : x + w / 2;
+    }
+    const dx = target - +el.getAttribute('x');
+    el.setAttribute('x', target);
+    return dx;
   };
   const sort = (plot, st) => {
     plot.dispatchEvent(new win.CustomEvent('fe-chart-reorder', { bubbles: true })); // chart-zoom.js undoes a zoom and forgets it
@@ -224,16 +270,25 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
     for (const m of firstBars) by.set(home.get(m), valueOf(m));
     if (st.sorted && first !== undefined) order.sort((a, b) => (by.get(b) ?? 0) - (by.get(a) ?? 0) || a - b);
     const was = new Map(st.order.map((g, s) => [g, s])), now = new Map(order.map((g, s) => [g, s]));
+    // Render supplies each tilted label's margin at the chart's original angle.
+    // Refit the bands only for a complete set of columns with a new margin.
+    const [count, per, right] = svg.dataset.barLayout?.split(' ').map(Number) ?? [];
+    const left = +labels[was.get(order[0])].dataset.firstLeft;
+    const resize = count === labels.length && Number.isFinite(left) && left !== +labels[0].dataset.firstLeft;
+    const band = resize ? (right - left) / count : 0;
+    if (resize) resizeGrid(plot, svg, left, right, count, band);
     const still = win.matchMedia('(prefers-reduced-motion: reduce)').matches;
     for (const el of [...labels, ...marks]) {
       const g = home.get(el);
       if (g === undefined) continue;
       const toSlot = now.get(g), fromSlot = slotOf.get(el) ?? was.get(g);
-      const dx = cs[toSlot] - cs[fromSlot];
       slotOf.set(el, toSlot);
+      const dx = resize ? resizeMark(el, toSlot, left, band, per) : cs[toSlot] - cs[fromSlot];
       if (!dx) continue;
-      if (el.tagName.toLowerCase() === 'path') el.setAttribute('d', (el.getAttribute('d') || '').replace(/([MH])\s*([-\d.]+)/g, (_, c, v) => c + r3(+v + dx)));
-      else el.setAttribute('x', r3(+el.getAttribute('x') + dx));
+      if (!resize) {
+        if (el.tagName.toLowerCase() === 'path') el.setAttribute('d', (el.getAttribute('d') || '').replace(/([MH])\s*([-\d.]+)/g, (_, c, v) => c + r3(+v + dx)));
+        else el.setAttribute('x', r3(+el.getAttribute('x') + dx));
+      }
       if (!still && el.animate) el.animate([{ transform: `translateX(${-dx}px)` }, { transform: 'translateX(0)' }], { duration: 450, easing: 'cubic-bezier(.2, .7, .3, 1)' });
     }
     const rank = (el) => now.get(home.get(el)) ?? -1;
@@ -247,7 +302,7 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
       const flipped = tableFlipped(table);
       let { part, positions } = trackedPositions(parts, st.tableGroups, now, flipped) ?? {};
       if (!part) {
-        const names = labels.map((t) => t.textContent);
+        const names = labels.map((t) => t.dataset.fullLabel ?? t.textContent);
         // A new table starts in written order, even when repeated labels also match the displayed order.
         let previous = order.slice().sort((a, b) => a - b);
         part = matchingPart(parts, previous.map((g) => names[was.get(g)]), flipped);
@@ -269,6 +324,7 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
         }
       }
     }
+    if (resize && st.avg) drawAverage(st);
     st.order = order;
     speak(plot, st);
   };
@@ -340,6 +396,6 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
   // A redraw of the page (page.html draws a newer Save in place) brings new charts.
   new win.MutationObserver(upgrade).observe(doc.body, { childList: true, subtree: true });
 }
-export const CHART_TOOLS_SCRIPT = `((subnormalUnits, roundedValue, withUnit) => {
+export const CHART_TOOLS_SCRIPT = `((subnormalUnits, roundedValue, withUnit, barSlot) => {
   (${bindChartTools})(document, ${trendOf}, ${trendLabel}, ${drawTrend}, ${aheadValues}, ${nextLabels}, ${drawAhead});
-})(${subnormalUnits}, ${roundedValue}, ${withUnit});`;
+})(${subnormalUnits}, ${roundedValue}, ${withUnit}, ${barSlot});`;

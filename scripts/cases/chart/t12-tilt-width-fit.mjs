@@ -2,7 +2,7 @@
 // fitted on the 8 label sets read in CAP-T12TILT.json, CAP-T12TILT2.json and CAP-T12TILT3.json (angles and bands in
 // CAP-T12TILT-SCORE.json). Each label's width in the chart's font is held against the band it gets when flat; the overflow
 // past that, summed over the labels, sets one angle for all. The candidate gives every seen flat-or-tilted call and every
-// seen angle within 3 degrees; ours (render.js: always flat, centred) is the rival. Predictions only: nothing under app/ uses it.
+// seen angle within 3 degrees; the original flat renderer is the rival. This preserves the historical prediction, not the current layout.
 import { readFileSync } from 'node:fs';
 
 // Letter widths in thousandths of an em for a Helvetica-like sans (the public standard metrics), and the px per em that fits

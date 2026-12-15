@@ -7,18 +7,15 @@ import { evalJs, goto, viewport, pause, ensureVisible, mouse, browser, drag, cdp
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 import { pngPixels } from './lib/png-pixels.mjs';
-import { classifyBarAxis } from './lib/bar-axis-known.mjs';
+import { matchesBarAxis } from './lib/bar-axis.mjs';
 const CASES = 245; // the rows dialog-check runs: scripts/lib/cases-count.mjs
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const read = (f) => JSON.parse(readFileSync(new URL(`../parity/findings/${f}`, import.meta.url)));
 const D = read('CAP-DIALOGS.json');
 let pass = 0, total = 0;
-const results = [], known = [];
+const results = [];
 const add = (what, ok, detail = '') => { total++; if (ok) pass++; results.push({ what, ok: !!ok }); console.log(`${what.padEnd(58)} ${ok ? 'match' : `DIFF ${detail}`}`); };
-// Named known misses (docs/decisions/0008): printed every run, never counted as pass, not a failed run. Each carries what, size, kind and read.
-const knownMiss = (what, entry, detail = '') => { total++; known.push({ ...entry, row: what }); results.push({ what, ok: false, known: entry }); console.log(`${what.padEnd(58)} KNOWN MISS (${entry.kind}, ${entry.size}) ${detail}`); };
-
 // Each tile's reads and the tab each was taken on. The oracle's block was 8 columns wide, its right edge at 559.4
 // (Calendar 12 wide, 794.5); its frame starts 55 below the window's top.
 const FRAME_TOP = 55;
@@ -463,11 +460,8 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
   }
 }
 {
-  // A Bar Chart's value axis (frozen refit, CAP-T12BARAXIS2-PREDICTED.json): every read claimed by the fit — CAP-T12YSCALE.json
-  // (A to I, bar and flip), CAP-T12BARAXIS.json (J to Q readByEye, bar and flip), CAP-T12BARAXIS2.json (R to Y readByEye,
-  // bar and flip), and CAP-T12CHARTSERIES.json (3-series bar3 and flip3, recorded in CAP-T12YSCALE-PREDICTED.json). Flip X And Y Axes
-  // keeps the value axis upright, as read. Known misses (R bar, R flip, V bar, bar3; kind a) are checked by classifyBarAxis against
-  // their exact frozen-rule ticks and upright flag so any unexpected failure fails as DIFF.
+  // Compare every Bar axis to the paired captures, including R, V and the three-series chart.
+  // Flip X And Y Axes swaps rows and series but keeps the value axis upright.
   const { id } = await fresh('Chart');
   const readEye = (finding, pred) => {
     const eye = read(finding).readByEye;
@@ -486,31 +480,28 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
     ...readEye('CAP-T12BARAXIS.json', 'CAP-T12BARAXIS-PREDICTED.json'),
     ...readEye('CAP-T12BARAXIS2.json', 'CAP-T12BARAXIS2-PREDICTED.json'),
   ];
-  const readTicks = () => q(`const els = [...d.querySelectorAll('.fe-block[data-block-id="${id}"] svg .fe-chart-text[text-anchor="end"]')];
+  const readTicks = () => q(`const els = [...d.querySelectorAll('.fe-block[data-block-id="${id}"] svg .fe-chart-text[text-anchor="end"]:not(.fe-chart-category)')];
     const ticks = els.map((e) => +(parseFloat(e.textContent) * ({ K: 1e3, M: 1e6, B: 1e9 }[e.textContent.slice(-1)] ?? 1)).toPrecision(12));
     const upright = els.length >= 2 && els.every((e) => e.getAttribute('x') === els[0].getAttribute('x')) && Number(els[0].getAttribute('y')) > Number(els.at(-1).getAttribute('y'));
     return JSON.stringify({ ticks, upright });`);
-  const score = (key, label, got, want) => {
-    const res = classifyBarAxis(key, got, want);
-    if (res.status === 'known') knownMiss(label, res.entry, JSON.stringify(got));
-    else add(label, res.status === 'pass', JSON.stringify(got));
-  };
+  if (sets.length !== 25) throw new Error('Expected all 25 paired Bar axis reads');
+  const score = (label, got, want) => add(label, matchesBarAxis(got, want), JSON.stringify(got));
   for (const [k, vals, barWant, flipWant] of sets) {
     q(`for (const [n, v] of ${JSON.stringify(vals)}.entries()) { const c = dl.querySelector('[data-dl-cell="' + (n + 1) + ',1"]'); c.value = String(v); c.dispatchEvent(new Event('change', { bubbles: true })); await sleep(100); } return 'true';`);
     const up = readTicks();
-    score(`${k} bar`, `Chart Bar ${k} bar (${vals.join(', ')}): ticks ${barWant.from} to ${barWant.to} by ${barWant.step}`, up, barWant);
+    score(`Chart Bar ${k} bar (${vals.join(', ')}): ticks ${barWant.from} to ${barWant.to} by ${barWant.step}`, up, barWant);
     pick('button[data-dl="chartFlip"]');
     const fl = readTicks();
-    score(`${k} flip`, `Chart Bar ${k} flip (${vals.join(', ')}): ticks ${flipWant.from} to ${flipWant.to} by ${flipWant.step}`, fl, flipWant);
+    score(`Chart Bar ${k} flip (${vals.join(', ')}): ticks ${flipWant.from} to ${flipWant.to} by ${flipWant.step}`, fl, flipWant);
     pick('button[data-dl="chartFlip"]');
   }
   const seen3 = read('CAP-T12YSCALE-PREDICTED.json').seen;
   const series3 = [['150', '200', '50'], ['250', '100', '120'], ['150', '300', '220']];
   q(`for (let k = 0; k < 2; k++) { dl.querySelector('[data-dl-add="series"]')?.click(); await sleep(150); }
     for (const [r, row] of ${JSON.stringify(series3)}.entries()) for (const [c, v] of row.entries()) { const el = dl.querySelector('[data-dl-cell="' + (r + 1) + ',' + (c + 1) + '"]'); el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); await sleep(60); } return 'true';`);
-  score('bar3', `Chart Bar bar3 (3 series): ticks ${seen3.bar3.from} to ${seen3.bar3.to} by ${seen3.bar3.step}`, readTicks(), seen3.bar3);
+  score(`Chart Bar bar3 (3 series): ticks ${seen3.bar3.from} to ${seen3.bar3.to} by ${seen3.bar3.step}`, readTicks(), seen3.bar3);
   pick('button[data-dl="chartFlip"]');
-  score('flip3', `Chart Bar flip3 (3 series): ticks ${seen3.flip3.from} to ${seen3.flip3.to} by ${seen3.flip3.step}`, readTicks(), seen3.flip3);
+  score(`Chart Bar flip3 (3 series): ticks ${seen3.flip3.from} to ${seen3.flip3.to} by ${seen3.flip3.step}`, readTicks(), seen3.flip3);
   pick('button[data-dl="chartFlip"]');
 }
 {
@@ -810,6 +801,6 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
   viewport(S, 1600, 1000);
   add('Shortcuts sheet: every word reaches 4.5:1, open and empty, light and dark, 1600 and 390', out.length === 8 && out.every((x) => x.open && x.n >= (x.state === 'open' ? 20 : 5) && x.low.length === 0) && out.filter((x) => x.state === 'empty').every((x) => x.empty), JSON.stringify(out.map((x) => [x.w, x.scheme, x.state, x.n, x.empty, x.low.slice(0, 4)])));
 }
-writeFileSync(new URL('../parity/dialog-check.json', import.meta.url), `${JSON.stringify({ pass, total, ...(known.length && { known }), results }, null, 1)}\n`);
-console.log(`\n${pass} of ${total}${known.length ? `, ${known.length} named known miss${known.length === 1 ? '' : 'es'}` : ''}`);
-process.exit(total && pass + known.length === total ? 0 : 1);
+writeFileSync(new URL('../parity/dialog-check.json', import.meta.url), `${JSON.stringify({ pass, total, results }, null, 1)}\n`);
+console.log(`\n${pass} of ${total}`);
+process.exit(total === CASES && pass === total ? 0 : 1);

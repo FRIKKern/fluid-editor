@@ -76,7 +76,7 @@ export const DIALOG_DEFAULTS = { galAspect: '1:1 Square', galCrop: true, galTitl
 export const dialogValue = (b, k) => b?.[k] ?? DIALOG_DEFAULTS[k];
 // Update with the Import/Export box emptied stores parseCsv('') = []; with no rows the grid and the tile read one empty cell.
 // An emptied box was not read on the oracle; one empty cell is our guess.
-const chartRows = (data) => (data.length ? data : [['']]);
+const chartRows = (data) => (Array.isArray(data) && data.length && data.every(Array.isArray) ? data : [['']]);
 // A Pie Chart drawn as a donut (ours, not on the oracle): its hole as a part of the disc, 0.3 to 0.8; 0 is the whole disc.
 const holeOf = (b) => (dialogValue(b, 'chartType') === 'Pie Chart' && dialogValue(b, 'chartDonut') ? Math.min(80, Math.max(30, Number(dialogValue(b, 'chartHole')) || 50)) / 100 : 0);
 export const chartOf = (b) => ({ type: dialogValue(b, 'chartType'), flip: dialogValue(b, 'chartFlip'), title: dialogValue(b, 'chartTitle'), caption: dialogValue(b, 'chartCaption'), xTitle: dialogValue(b, 'chartXTitle'), yTitle: dialogValue(b, 'chartYTitle'), yStart: dialogValue(b, 'chartAxisStart'), yEnd: dialogValue(b, 'chartAxisEnd'), legend: dialogValue(b, 'chartLegend'), values: dialogValue(b, 'chartValues'), which: valuePickOf(dialogValue(b, 'chartValuesWhich'), dialogValue(b, 'chartType')), palette: dialogValue(b, 'chartPalette'), colors: dialogValue(b, 'chartColors'), line: dialogValue(b, 'chartLine'), points: dialogValue(b, 'chartPoints'), fill: dialogValue(b, 'chartFill'), hole: holeOf(b), prefix: unitOf(dialogValue(b, 'chartPrefix')), suffix: unitOf(dialogValue(b, 'chartSuffix')), data: chartRows(dialogValue(b, 'chartData')) });
