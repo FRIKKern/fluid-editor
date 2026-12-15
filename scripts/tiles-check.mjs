@@ -2,9 +2,9 @@
 // again by real presses on the tile's panel, and the tile's boxes are compared with the leaf boxes read after each press
 // (parity/findings/CAP-T12PRESS-A.json to -E.json). Writes parity/tiles-check.json. FLUID_SURFACE=cdp:<port> npm run tiles-check.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, ensureVisible, mouse, drag } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, ensureVisible, mouse, drag, cdp } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
-const CASES = 56; // the rows tiles-check runs: scripts/lib/cases-count.mjs
+const CASES = 70; // the rows tiles-check runs: scripts/lib/cases-count.mjs
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const read = (f) => JSON.parse(readFileSync(new URL(`../parity/findings/${f}.json`, import.meta.url)));
@@ -98,18 +98,27 @@ const act = async (block, step, tab) => {
   throw new Error(`no press for ${JSON.stringify(step)}`);
 };
 
+// Include the area and the full painted content. The old absolute box reported the right leaf
+// positions while cutting the last items off.
+const tileFit = () => qs(`const b = document.getElementById('site-frame').contentDocument.getElementById('block-one'), c = b.querySelector('.sqs-block-content');
+  const r = b.getBoundingClientRect(), q = c.firstElementChild.getBoundingClientRect();
+  return JSON.stringify({ area: fe.model.sections[1].blocks[0].layout.desktop.area.join('/'), height: q.height,
+    fits: q.height > 0 && q.top >= r.top - 1 && q.bottom <= r.bottom + 1 && c.scrollHeight <= c.clientHeight + 1 });`);
 for (const run of RUNS) {
   const R = read(run.file).blocks[run.block], sels = run.map.map(([, s]) => s);
   placeAndEdit(run.block, run.span, run.rows);
-  const tab = { now: 'Content' };
+  const tab = { now: 'Content' }, fits = [];
   let miss = compare(run.map, R.start.leaves, ours(sels));
   add(`${run.name}: as added`, !miss.length, miss.join(' | '));
   for (const [i, s] of R.steps.entries()) {
     await act(run.block, { ...s.step, pick: s.note?.pick }, tab);
     miss = compare(run.map, s.after.leaves, ours(sels));
+    if (run.block !== 'Product') fits.push({ ...tileFit(), want: s.after.area.replaceAll(' ', '') });
     const what = s.step.sw ? `${s.step.sw} ${s.note.now ? 'on' : 'off'}` : s.step.type ? `${s.step.type} typed` : s.step.radio ? `${s.step.radio} ${s.step.value}` : `${s.step.menu} ${s.note.pick}`;
     add(`${run.name}, step ${i + 1}: ${what}`, !miss.length, miss.join(' | '));
   }
+  if (run.block !== 'Product') add(`${run.name}: area after every press, no clipped content`,
+    fits.length === (run.block === 'Menu' ? 3 : 13) && fits.every(f => f.area === f.want && f.fits), JSON.stringify(fits));
 }
 
 // Summary (CAP-T12SUMMARYSKEL.json, four new blocks at 18 columns): its Wall skeleton, 3 image boxes 309 wide, each left from
@@ -121,6 +130,79 @@ for (const [key, r] of Object.entries(read('CAP-T12SUMMARYSKEL').reads).filter((
     : want.flatMap((w, i) => [['left', w[0] - want[0][0], cards[i][0] - cards[0][0]], ['top', w[1] - want[0][1], cards[i][1] - cards[0][1]], ['width', w[2], cards[i][2]]].filter(([, a, b]) => Math.abs(a - b) > 1.5).map(([k, a, b]) => `${i} ${k} ${b.toFixed(1)} read ${a.toFixed(1)}`));
   add(`Summary skeleton (${key}): count, left, top, width`, !miss.length, miss.join(' | '));
 }
+
+// Summary's press run (CAP-T12PRESS-B). Its posts vary, so compare the card count, column geometry,
+// selected elements and alignment. A count change stretches the area before a later press fits the rows.
+const summary = () => qs(`const d = document.getElementById('site-frame').contentDocument, b = d.getElementById('block-one'), r = b.getBoundingClientRect();
+  const a = fe.model.sections[1].blocks[0].layout.desktop.area, cards = [...b.querySelectorAll('.summary-item')];
+  const boxes = cards.map(e => { const q = e.getBoundingClientRect(); return [q.left-r.left, q.top-r.top, q.width, q.bottom-r.top].map(Math.round); });
+  return JSON.stringify({ boxes, rows: a[2]-a[0], phone: fe.model.sections[1].blocks[0].layout.mobile.area,
+    visible: cards.length > 0 && boxes.every(([x,y,w,end]) => w > 0 && end > y && y >= 0 && end <= r.height + 1),
+    align: cards.length && d.defaultView.getComputedStyle(cards[0]).textAlign,
+    counts: ['.summary-title','.summary-thumbnail-image','.summary-excerpt'].map(s => b.querySelectorAll(s).length),
+    painted: !!b.querySelector('.summary-thumbnail-image') && d.defaultView.getComputedStyle(b.querySelector('.summary-thumbnail-image')).backgroundImage.includes('gradient'),
+    scroll: b.querySelector('.summary-carousel')?.scrollWidth || 0 });`);
+const field = (key, value) => qs(`const t = p.querySelector('input[data-sp-field="${key}"]'); t.value = '${value}'; t.dispatchEvent(new Event('change', {bubbles:true})); await sleep(200); return '1';`);
+await press('[data-btab="Design"]');
+const initial = summary();
+field('smItems', 5);
+const five = summary();
+add('Summary Wall: five illustrated posts, fourth below the shortest column, all inside the stretched area',
+  initial.counts.join() === '3,3,3' && five.counts.join() === '5,5,5' && five.painted && five.visible && five.rows === 11
+  && five.boxes[3][0] === 738 && Math.abs(five.boxes[3][1] - five.boxes[2][3] - 60) <= 1 && five.boxes[4][0] === 369, JSON.stringify(five));
+await press('[data-sp-set="smAlign"][data-v="center"]');
+const center = summary();
+add('Summary: Center aligns the cards and fits the desktop rows, leaving the phone alone',
+  center.visible && center.align === 'center' && center.rows > initial.rows && center.phone.join() === initial.phone.join(), JSON.stringify(center));
+for (const [i, key] of ['smTitle', 'smImage', 'smExcerpt'].entries()) {
+  await press('input[data-sp-set="' + key + '"]'); const off = summary();
+  await press('input[data-sp-set="' + key + '"]'); const on = summary();
+  add(`Summary: ${key} off and on changes the cards and fits their rows`,
+    off.counts.join() === [0,1,2].map(n => n === i ? 0 : 5).join() && on.counts.join() === '5,5,5'
+    && off.visible && on.visible && off.rows < on.rows && on.rows === center.rows, JSON.stringify({off,on}));
+}
+pick('smLayout', 'Carousel');
+const rail = summary(), railRead = read('CAP-T12PRESS-B').blocks.Summary.steps.at(-1).after.leaves.map(leaf).filter(by('summary-thumbnail-image'));
+add('Summary Carousel: five cards on a scrollable rail, first three across at the read width and spacing',
+  railRead.length === 5 && rail.boxes.length === 5 && rail.scroll > 1700 && rail.visible && railRead.every(({box}, i) =>
+    [0,1,2].every(k => Math.abs(rail.boxes[i][k] - box[k]) < 1.5)), JSON.stringify(rail));
+pick('smLayout', 'List'); const list = summary();
+pick('smLayout', 'Grid'); const grid = summary();
+add('Summary List stacks all five, Grid starts a new row under the first card',
+  list.visible && list.boxes.length === 5 && list.boxes.every(([x,y],i) => x === 0 && (!i || y > list.boxes[i-1][3]))
+  && grid.visible && grid.boxes.length === 5 && grid.boxes[3][0] === 0 && grid.boxes[3][1] > grid.boxes[0][3], JSON.stringify({list,grid}));
+await press('[data-sp-view="Size and Spacing"]');
+field('smColumn', 450); field('smGutter', 25); const spaced = summary();
+qs('fe.undo(); await sleep(250); return "1";'); const undone = summary();
+add('Summary Grid: two columns 25px apart, one Undo restores the 60px gutter',
+  spaced.visible && spaced.boxes.length === 5 && spaced.boxes[1][0] - spaced.boxes[0][2] === 25 && spaced.boxes[2][0] === 0
+  && undone.visible && undone.boxes.length === 5 && Math.abs(undone.boxes[1][0] - undone.boxes[0][2] - 60) <= 1, JSON.stringify({spaced,undone}));
+
+// Drag the east handle across both breakpoints without releasing. Stale grid areas can create
+// implicit tracks, even when the Wall itself fits the held block.
+placeAndEdit('Summary', 18, 11);
+const handle = qs(`fe.select(null); fe.select(fe.model.sections[1].id, 'one');
+  const f = document.getElementById('site-frame'), d = f.contentDocument, h = d.querySelector('.fe-handle[data-dir="e"]');
+  h.scrollIntoView({ block: 'center' }); await sleep(150);
+  const o = f.getBoundingClientRect(), r = h.getBoundingClientRect();
+  return JSON.stringify([o.left + r.left + r.width / 2, o.top + r.top + r.height / 2]);`);
+const wallSize = () => qs(`const d = document.getElementById('site-frame').contentDocument, w = d.querySelector('#block-one .summary-wall');
+  const columns = d.defaultView.getComputedStyle(w).gridTemplateColumns.split(' ').map(parseFloat);
+  return JSON.stringify({ width: w.clientWidth, columns, overflow: w.scrollWidth - w.clientWidth,
+    places: [...w.children].map(c => Number(c.style.gridColumnStart)) });`);
+const live = [wallSize()];
+mouse(S, 'move', ...handle);
+mouse(S, 'down', ...handle, { buttons: 1 });
+mouse(S, 'move', handle[0] - 20, handle[1], { buttons: 1 }); // cross the 10px threshold to arm the resize
+for (const dx of [-250, -520, 0]) {
+  mouse(S, 'move', handle[0] + dx, handle[1], { buttons: 1 }); await pause(100);
+  live.push(wallSize());
+}
+mouse(S, 'up', ...handle);
+add('Summary Wall: held resize from three columns to two, one and back without implicit tracks',
+  [3,2,1,3].every((n,i) => live[i].columns.length === n && live[i].columns.every(w => w >= 270)
+    && live[i].overflow === 0 && live[i].places.length === 3 && new Set(live[i].places).size === n
+    && live[i].places.every(col => col >= 1 && col <= n)), JSON.stringify(live));
 
 // A second run (CAP-ROWSMENU.json, the default text): the first section's items 276.8 high in two columns, 395.2 when Centered.
 placeAndEdit('Menu', 12, 28);
@@ -208,6 +290,59 @@ const dropped = qs(`const s = fe.model.sections[0], b = s.blocks[0], one = { cou
   fe.undo(); await sleep(300); return JSON.stringify({ ...one, after: fe.model.sections[0].blocks.length });`);
 add('Add Block: Button tile dragged to row 5 line 9 lands there, undone', tile && dropped?.count === 1 && dropped.type === 'button' && dropped.area?.[0] === 5 && dropped.area[1] === 9 && dropped.selected && dropped.after === 0, JSON.stringify({ tile, dropped }));
 
+// Published, deliberately short: a one-row area must make room for the last item, including after
+// resizing a packed Wall from three columns to one. Also exercise the empty and malformed settings paths.
+qs(`const model = JSON.parse(JSON.stringify(fe.model)), section = model.sections[0];
+  const at = (end) => ({ area: [1,2,2,end], z: 1, justify: 'flex-start', align: 'flex-start' });
+  const sample = (id, label, end, sp, theme) => ({ ...section, id, theme, rows: { desktop: 1, mobile: 1 },
+    blocks: [{ id, type: 'shape', label, sp, layout: { desktop: at(end), mobile: at(10) } }] });
+  model.sections = ['theme-white','theme-black'].flatMap((t,i) => [
+    sample('ar'+i,'Archive',10,{},t), sample('mn'+i,'Menu',14,{},t), sample('sm'+i,'Summary',20,{smItems:5},t)]);
+  model.sections.push(sample('empty','Summary',20,{smTitle:false,smImage:false,smExcerpt:false},'theme-white'),
+    sample('bad','Summary',20,{smItems:'bad',smColumn:-1,smGutter:0,smLayout:'missing'},'theme-white'));
+  localStorage.setItem('fluid-editor:model:v2', JSON.stringify(model)); return '1';`);
+goto(S, `${BASE}/page.html?saved`); await pause(1500);
+for (const width of [1600, 390]) {
+  viewport(S, width, 900); await pause(400);
+  if (width === 1600) {
+    // Give the printed grid room for two columns while keeping the inline placement for three.
+    const readWall = `(() => {
+      const w = document.querySelector('#block-sm0 .summary-wall'), print = matchMedia('print').matches;
+      if (print) w.style.width = '800px';
+      const css = getComputedStyle(w), cards = [...w.children];
+      const result = { print, rows: css.gridAutoRows, gap: css.gap, columns: css.gridTemplateColumns,
+        areas: cards.map(c => getComputedStyle(c).gridArea), overflow: w.scrollWidth - w.clientWidth,
+        tops: cards.map(c => Math.round(c.getBoundingClientRect().top - w.getBoundingClientRect().top)) };
+      if (print) w.style.removeProperty('width');
+      return JSON.stringify(result);
+    })()`;
+    const screen = evalJs(S, readWall), paper = JSON.parse(cdp(S, { op: 'print', js: readWall })), back = evalJs(S, readWall);
+    add('Published Summary Wall: print ignores packed areas and uses automatic rows with both gutters',
+      screen.rows === '1px' && screen.columns.split(' ').length === 3 && screen.areas.every(a => a !== 'auto')
+      && paper.print && paper.areas.length === 5 && paper.areas.every(a => a === 'auto') && paper.rows === 'auto'
+      && paper.gap === '60px' && paper.columns.split(' ').length === 2 && paper.overflow === 0
+      && paper.tops[0] === paper.tops[1] && paper.tops[2] > paper.tops[1] && paper.tops[2] === paper.tops[3]
+      && paper.tops[4] > paper.tops[2] && JSON.stringify(back) === JSON.stringify(screen),
+      JSON.stringify({ screen, paper, back }));
+  }
+  const drawn = evalJs(S, `(async () => { await document.fonts.ready;
+    const read = (id, sel, count, ink) => {
+      const b = document.getElementById('block-'+id), r = b.getBoundingClientRect(), items = [...b.querySelectorAll(sel)];
+      const fits = items.length === count && items.every(e => { const q = e.getBoundingClientRect();
+        return q.width > 0 && q.height > 0 && q.left >= r.left-1 && q.right <= r.right+1 && q.top >= r.top-1 && q.bottom <= r.bottom+1 && getComputedStyle(e).color === ink; });
+      return { id, fits, count: items.length, columns: new Set(items.map(e => Math.round(e.getBoundingClientRect().left))).size };
+    };
+    const tiles = ['rgb(0, 0, 0)','rgb(255, 255, 255)'].flatMap((ink,i) => [read('ar'+i,'.archive-item',7,ink),
+      read('mn'+i,'.menu:not([hidden]) .menu-item',6,ink), read('sm'+i,'.summary-item',5,ink)]);
+    return JSON.stringify({ tiles, width: innerWidth, page: document.documentElement.scrollWidth,
+      empty: !document.getElementById('block-empty').querySelector('.summary-item'),
+      fallback: document.querySelectorAll('#block-bad .summary-wall .summary-item').length }); })()`);
+  add(`Published Archive, Menu and Summary at ${width}px: one-row areas hold their content on white and black; empty and invalid Summary`,
+    drawn.width === width && drawn.page <= width && drawn.tiles.length === 6 && drawn.tiles.every(t => t.fits && (!t.id.startsWith('sm') || t.columns === (width === 390 ? 1 : 3)))
+    && drawn.empty && drawn.fallback === 3, JSON.stringify(drawn));
+}
+evalJs(S, "localStorage.removeItem('fluid-editor:model:v2'); 'true'");
+
 writeFileSync(new URL('../parity/tiles-check.json', import.meta.url), `${JSON.stringify({ check: 'what the plain stand-in tiles draw', pass, total, results }, null, 1)}\n`);
 console.log(`Tiles: ${pass} of ${total} checks match`);
-process.exit(total && pass === total ? 0 : 1);
+process.exit(total === CASES && pass === total ? 0 : 1);

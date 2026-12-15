@@ -1228,8 +1228,7 @@ button.fe-share { padding: 0; border: 0; background: none; font: inherit; color:
   /* A Menu on a phone (ours: the oracle's phone Menu was not read past its height): its items in one column, and the tile as
      tall as its content, never shorter than the oracle's height. Two columns in 282 to 343 px broke the dish names inside
      their words, and the stored height cut the last items away (scout 14: 1357 of content in 980.7 at 390, 1660 at 320). */
-  .fe-drawn-tile.sqs-block-menu[style*="--phone-h"] { height: auto; min-height: var(--phone-h); }
-  .fe-drawn-tile.sqs-block-menu > .sqs-block-content { position: relative; }
+  .fe-drawn-tile:is(.sqs-block-menu, .sqs-block-archive)[style*="--phone-h"] { height: auto; min-height: var(--phone-h); }
   .fe-drawn-tile .menu-items { column-count: 1; }
   .sqs-block-flickr .fe-tiles, .sqs-block-instagram .fe-tiles { grid-template-columns: repeat(2, 1fr); }
 }
@@ -1240,7 +1239,7 @@ button.fe-share { padding: 0; border: 0; background: none; font: inherit; color:
 .fe-tile { display: block; color: inherit; text-decoration: none; }
 .fe-tile > span:first-child { display: block; aspect-ratio: 1; background: #d9d4ca; }
 .fe-tile-title { display: block; margin-top: 7px; font-size: 14px; line-height: 22.4px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* The plain stand-ins that draw their content (standin-tiles.js), boxes as read; their rows stay, so content past them is cut.
+/* The plain stand-ins that draw their content (standin-tiles.js), boxes as read.
    Product (CAP-T12PRESS-A.json at 341.7 wide, -E.json at 165.3): the empty image's fill is ours (not read), its icon 34 round in
    rgb(242, 242, 242) with our plus, 36 above the image's middle, the words' line 16 under it; the title 16 under the image, the
    price 4.2 under the title, the description 16 and the cart row 11 under what is above. The quantity box and the button
@@ -1248,13 +1247,54 @@ button.fe-share { padding: 0; border: 0; background: none; font: inherit; color:
    inferred, as is the quantity's inset (9.6 at 107.5, 14.2 at 165.3, fitted) and its border. */
 .fe-drawn-tile { position: relative; height: 100%; }
 .fe-drawn-tile > .sqs-block-content { position: absolute; inset: 0; overflow: hidden; }
+/* Keep these tiles in flow so a short area, a narrower screen or a different published menu
+   stretches the grid rather than hiding the last line. Other stand-ins keep their fixed box. */
+.fe-drawn-tile:is(.sqs-block-menu, .sqs-block-archive, .sqs-block-summary-v2) > .sqs-block-content {
+  position: relative; flex: none; overflow: visible; overflow-wrap: anywhere;
+}
+/* Summary (CAP-T12SUMMARYSKEL and CAP-T12PRESS-B). At 18 columns, three 309px cards with 60px gutters.
+   The local samples use the two image ratios in the press run. Grid and List are inferred. */
+.summary-wall, .summary-grid, .summary-list {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-width)), 1fr));
+  gap: var(--gutter); align-items: start;
+}
+.summary-wall.is-packed { grid-auto-rows: 1px; row-gap: 0; }
+.summary-item { min-width: 0; }
+.summary-thumbnail-image {
+  aspect-ratio: 3 / 2; background:
+    radial-gradient(circle at 72% 28%, #ffe9b0 0 9%, transparent 9.4%),
+    linear-gradient(157deg, transparent 59%, #235655 59.2% 72%, #193e41 72.2%),
+    linear-gradient(23deg, #548882 43%, transparent 43.2%), linear-gradient(#94bcc3, #f2d6b4 65%);
+}
+.summary-wall .summary-item:nth-child(5n+1) .summary-thumbnail-image,
+.summary-wall .summary-item:nth-child(5n+2) .summary-thumbnail-image { aspect-ratio: 1; }
+.summary-item:nth-child(even) .summary-thumbnail-image { transform: scaleX(-1); filter: hue-rotate(32deg); }
+.summary-item:nth-child(3n) .summary-thumbnail-image { filter: hue-rotate(-38deg); }
+.summary-thumbnail-image + .summary-body { margin-top: 15px; }
+.summary-title { font-size: 20px; line-height: 24px; }
+.summary-title + .summary-excerpt { margin-top: 10px; }
+.summary-excerpt { font-size: 14px; line-height: 19.6px; padding-bottom: 10px; }
+.summary-list { grid-template-columns: 1fr; }
+.summary-list .summary-item { display: flex; gap: min(5%, var(--gutter)); align-items: start; }
+.summary-list .summary-thumbnail-image { flex: 0 0 min(40%, var(--card-width)); }
+.summary-list .summary-thumbnail-image:only-child { flex-basis: 100%; }
+.summary-list .summary-body { flex: 1; margin: 0; }
+/* Carousel: three visible cards, each 32% across, gaps 2%. Native scrolling remains available without buttons. */
+.summary-carousel { display: flex; gap: 2%; overflow-x: auto; scroll-snap-type: x mandatory; }
+.summary-carousel .summary-item { flex: none; width: 32%; scroll-snap-align: start; }
+@media (max-width: 767px) { .summary-carousel .summary-item { width: 100%; } }
+@supports selector(::scroll-button(right)) {
+  .summary-carousel { margin-top: 31.6px; scrollbar-width: none; }
+  .summary-carousel::scroll-button(*) {
+    position: absolute; top: 0; width: 24px; height: 24px; padding: 0; border: none;
+    color: inherit; background: none; font: 20px/1 sans-serif; cursor: pointer;
+  }
+  .summary-carousel::scroll-button(left) { content: "‹" / "Previous posts"; right: 26px; }
+  .summary-carousel::scroll-button(right) { content: "›" / "Next posts"; right: 0; }
+  .summary-carousel::scroll-button(*):disabled { opacity: .4; cursor: default; }
+}
 /* Content Link (page-link.js, ours: the oracle's card was not read): the page's picture beside its title and description,
    the whole card one link; the description cut at three lines. */
-/* Summary's Wall (CAP-T12SUMMARYSKEL.json): 3 cards with 60 gutters, tops level; at 18 columns each is 309 wide. The fill and words are ours. */
-.summary-wall { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 60px; align-items: start; }
-.summary-thumbnail-image { aspect-ratio: 3 / 2; background: #d9d4ca; }
-.summary-title { margin-top: 16px; font-size: 20px; line-height: 28px; }
-.summary-excerpt { margin-top: 8px; font-size: 15px; line-height: 22.5px; }
 .page-link-card { display: flex; gap: 16px; height: 100%; padding: 16px; box-sizing: border-box; border: 1px solid rgba(0, 0, 0, .12); border-radius: 6px; color: inherit; text-decoration: none; }
 .page-link-card:hover .page-link-title { text-decoration: underline; }
 .page-link-thumb { flex: 0 0 40%; overflow: hidden; border-radius: 4px; }
@@ -1531,6 +1571,12 @@ mark.fe-find.is-current { background: rgb(255, 170, 60); }
   .fe-chart-data-toggle, .fe-chart-fs { display: none; }
   .accordion-item__dropdown { display: block !important; height: auto !important; }
   .accordion-item[hidden] { content-visibility: visible !important; } .accordion-more { display: none !important; }
+  /* Let cards flow at the paper width, ignoring inline placement measured on screen. */
+  .summary-wall.is-packed { grid-auto-rows: auto; gap: var(--gutter); }
+  .summary-wall.is-packed > .summary-item { grid-area: auto !important; }
+  .summary-carousel { display: grid; grid-template-columns: repeat(3, 1fr); row-gap: 20px; overflow: visible; margin-top: 0; }
+  .summary-carousel::scroll-button(*) { display: none; }
+  .summary-carousel .summary-item { width: auto; }
   .menu-block .menus > .menu[hidden] { display: block; }
   .menu-block .menus .menu-section[hidden], .menu-block .menus .menu-item[hidden] { display: block; } .menu-find { display: none !important; }
   .accordion-item__dropdown[hidden="until-found"], .menu-block .menus > .menu[hidden="until-found"] { content-visibility: visible !important; }

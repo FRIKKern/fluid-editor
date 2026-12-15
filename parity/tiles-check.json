@@ -1,7 +1,7 @@
 {
  "check": "what the plain stand-in tiles draw",
- "pass": 56,
- "total": 56,
+ "pass": 70,
+ "total": 70,
  "results": [
   {
    "what": "Product at 6 columns: as added",
@@ -128,6 +128,10 @@
    "ok": true
   },
   {
+   "what": "Menu at 12 columns: area after every press, no clipped content",
+   "ok": true
+  },
+  {
    "what": "Archive at 8 columns: as added",
    "ok": true
   },
@@ -184,6 +188,10 @@
    "ok": true
   },
   {
+   "what": "Archive at 8 columns: area after every press, no clipped content",
+   "ok": true
+  },
+  {
    "what": "Summary skeleton (A summary 1 cards): count, left, top, width",
    "ok": true
   },
@@ -197,6 +205,42 @@
   },
   {
    "what": "Summary skeleton (B summary 2 cards): count, left, top, width",
+   "ok": true
+  },
+  {
+   "what": "Summary Wall: five illustrated posts, fourth below the shortest column, all inside the stretched area",
+   "ok": true
+  },
+  {
+   "what": "Summary: Center aligns the cards and fits the desktop rows, leaving the phone alone",
+   "ok": true
+  },
+  {
+   "what": "Summary: smTitle off and on changes the cards and fits their rows",
+   "ok": true
+  },
+  {
+   "what": "Summary: smImage off and on changes the cards and fits their rows",
+   "ok": true
+  },
+  {
+   "what": "Summary: smExcerpt off and on changes the cards and fits their rows",
+   "ok": true
+  },
+  {
+   "what": "Summary Carousel: five cards on a scrollable rail, first three across at the read width and spacing",
+   "ok": true
+  },
+  {
+   "what": "Summary List stacks all five, Grid starts a new row under the first card",
+   "ok": true
+  },
+  {
+   "what": "Summary Grid: two columns 25px apart, one Undo restores the 60px gutter",
+   "ok": true
+  },
+  {
+   "what": "Summary Wall: held resize from three columns to two, one and back without implicit tracks",
    "ok": true
   },
   {
@@ -225,6 +269,18 @@
   },
   {
    "what": "Add Block: Button tile dragged to row 5 line 9 lands there, undone",
+   "ok": true
+  },
+  {
+   "what": "Published Summary Wall: print ignores packed areas and uses automatic rows with both gutters",
+   "ok": true
+  },
+  {
+   "what": "Published Archive, Menu and Summary at 1600px: one-row areas hold their content on white and black; empty and invalid Summary",
+   "ok": true
+  },
+  {
+   "what": "Published Archive, Menu and Summary at 390px: one-row areas hold their content on white and black; empty and invalid Summary",
    "ok": true
   }
  ]

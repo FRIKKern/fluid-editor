@@ -40,6 +40,7 @@ import { bindPreviewScripts } from './preview-scripts.js';
 import { socialLook, ACCORDION_STYLES, ACCORDION_ICON, ACCORDION_LINE, ACCORDION_PAD, ACCORDION_WIDTH, BLEND_MODES, renderPage, renderFooter, renderSection, renderHeader, headerTheme, HEADER_SCRIPT, MAP_SCRIPT, exportHtmlFile, LAST_LINE, COLS, DESIGN_DEFAULTS, STROKE_PX, designBag, designFor, ACCORDION_DESCRIPTION, ACCORDION_SCRIPT, stackAxes, kidSize, kidSizeKey, DEFAULT_SOCIAL, socialKind, splitSocialLinks, mapOf, MAP_ZOOMS, pageDescription } from './render.js';
 import * as fmt from './text-format.js';
 import { splitHtml, joinHtml, isSplitKey, isJoinKey } from './text-split.js'; import { STYLE_KEYS, styleKey, styleName, styleHtml } from './group-text-style.js';
+import { fitSummaryWalls } from './summary-tile.js';
 import { fitScaledText } from './scaled-text.js';
 import { bindPaletteCopy } from './palette-copy.js';
 import { autoList } from './text-autolist.js';
@@ -631,6 +632,7 @@ function fitHeader() {
   const h = doc.getElementById('header');
   const first = doc.querySelector('main#page .page-section');
   if (first) first.style.paddingTop = h ? `${h.getBoundingClientRect().height}px` : '';
+  fitSummaryWalls(doc);
   fitScaledText(doc); // after every render, Scaled Text lines fill their blocks at the canvas's width (scaled-text.js)
 }
 // The header follows the model: a model without one (a replayed trace) shows none.
@@ -2431,10 +2433,11 @@ function placeMember(sid, m, kept, box0, box, fromW, fromN, id, a) {
   const [br0, bc0, br1, bc1] = box0, [r0, c0, r1, c1] = box;
   const [cs, ce] = scaleSpan(a[1], a[3], bc0, bc1, c0, c1, fromW);
   const [rs0, re] = scaleSpan(a[0], a[2], br0, br1, r0, r1, fromN);
-  const el = blockEl(id);
+  const el = blockEl(id), b = B(sid, id);
   setArea(el, [rs0, cs, re, ce]);
+  if (b.label === 'Summary') fitSummaryWalls(el);
   // A text block keeps the rows its content needs by moving its start up.
-  const need = kept.get(id) ?? contentRows(B(sid, id), m);
+  const need = kept.get(id) ?? contentRows(b, m);
   const rs = re - rs0 < need ? Math.max(r0, re - need) : rs0;
   const t = [rs, cs, Math.max(re, rs + need), ce];
   setArea(el, t);
@@ -2524,6 +2527,8 @@ function updateResize(e) {
   const el = blockEl(g.bid);
   // Out of the flow, so its height does not push the grid's rows. Its area is still its place.
   Object.assign(el.style, { position: 'absolute', left: '0', top: '0', width: `${R - L}px` });
+  // A held Wall can lose columns before release. Clear its old tracks before measuring content.
+  if (held.label === 'Summary' && /[ew]/.test(g.dir)) fitSummaryWalls(el);
   if (g.dir.includes('e')) {
     // The step counts from the press, wherever on the handle that was (CAP-G4GRAB.json).
     const lo = Math.min(c0 + leastCols, LAST_LINE[bp]), hi = LAST_LINE[bp], d = dx;
@@ -4486,7 +4491,26 @@ blockPanel.addEventListener('change', (e) => {
   // that left the field waits for its click: the redraw would take the switch or pick from under it.
   if (panelPress) window.addEventListener('pointerup', () => setTimeout(go), { once: true }); else setTimeout(go);
 });
-// A stand-in panel's rows (standin-panels.js): each change keeps its value on the block, one undo step; the tile stays.
+// CAP-T12PRESS-B and -C. Measure the artwork in flow, apart from the grid rows it can stretch.
+// Archive gives back whole rows on a fall and rounds up on a rise. Menu's columns leave a section
+// gap below the items (48px inferred from the typed menu, 7 rows; Centered fits the items, 10).
+// Summary's count changes the wall immediately but leaves its area until the next press. Fit our
+// own samples then. On a fall the nearest pitch to the content height fits the three Wall
+// switches in this run. Carousel differs, and the oracle's sample posts vary between adds.
+function tileRows(b, key, previous) {
+  const content = blockEl(b.id).querySelector('.sqs-block-content');
+  const height = content.offsetHeight;
+  if (key === 'smItems' || (height === previous && b.label !== 'Summary')) return;
+  const { rg, pitch } = formPitch(b);
+  const foot = content.querySelector('.menu-layout-columns .menu-item') ? 48 : 0;
+  const rows = (height + foot + rg) / pitch;
+  let need = Math.ceil(rows - 0.02);
+  if (height < previous && b.label === 'Archive') need = Math.floor(rows + 0.02);
+  if (height < previous && b.label === 'Summary') need = Math.round(height / pitch);
+  setFormRows(b, S(sel.sid), Math.max(1, need));
+}
+
+// A stand-in panel's rows (standin-panels.js): each change keeps its value on the block, one undo step.
 // A Pricing Plan's Elements switches move its rows on desktop: growth to what the content needs, a shrink by the content
 // lost, in rows, rounded up (CAP-T12PPROWS-PREDICTED3.json, refit 2, frozen: 45 of 46 unseen in CAP-T12READS-H.json).
 // A part off keeps the rows while the content left still needs more than the rows below them: Benefits off from 5 rows at
@@ -4499,6 +4523,8 @@ function setStandinValue(key, v) {
   const b = B(sel.sid, sel.bid), before = JSON.stringify(model), a = lay(b).area, phone = bp === 'mobile';
   const all = b.label === 'Pricing Plan' && PLAN_PARTS.some(([k]) => k === key) ? (phone ? phoneHeightAt(b.label, a[3] - a[1]) ?? b.phoneHeight : deskHeight(b.label, a[3] - a[1])) : undefined;
   const h0 = all === undefined ? 0 : planHeight(b, all);
+  const tile = tileOf(b), fit = ['Menu', 'Archive', 'Summary'].includes(tile) && S(sel.sid).blocks.includes(b);
+  const previous = fit ? blockEl(b.id).querySelector('.sqs-block-content').offsetHeight : 0;
   b.sp = { ...b.sp, [key]: v };
   if (all !== undefined) {
     const m = measure(feEl(sel.sid)), pitch = phone ? PHONE_ROW + m.rg : m.pitch, X = (h) => (h + m.rg) / pitch, x = X(planHeight(b, all)), rows = a[2] - a[0], up = Math.max(1, Math.ceil(x - 0.02));
@@ -4506,8 +4532,8 @@ function setStandinValue(key, v) {
     if (phone) { if (h1 !== h0) setFormRows(b, S(sel.sid), Math.max(1, rows + Math.sign(h1 - h0) * step)); }
     else setFormRows(b, S(sel.sid), x > X(h0) ? Math.max(rows, up) : x <= rows - 1 ? Math.max(1, rows - lost) : rows);
   }
-  // A tile that draws its content draws the new value; its rows stay (standin-tiles.js).
-  if (tileOf(b)) renderSectionDom(sel.sid);
+  if (tile) renderSectionDom(sel.sid);
+  if (fit) tileRows(b, key, previous);
   commit(before, `${b.label} ${key} changed`);
 }
 // Audio's Upload File (audio-block.js): a sound file from this computer is read into the block, nothing uploaded; one undo
@@ -12716,7 +12742,7 @@ function boot() {
   watchRaw(doc); // author HTML written into the canvas by any other path is put in place cleaned too (raw-held.js)
   doc.head.insertAdjacentHTML('beforeend', `<style data-fe-list-markers>${listMarkerCss()}</style>`); // a marker picked while writing shows at once
   win = frame.contentWindow; grid.watch(win);
-  win.addEventListener('resize', () => fitScaledText(doc)); // a resize or a view switch refits Scaled Text
+  win.addEventListener('resize', () => { fitScaledText(doc); fitSummaryWalls(doc); }); // a resize or a view switch refits Scaled Text
   doc.addEventListener('pointerdown', dialogPress, true);
   win.addEventListener('keydown', holdDialogEscape, true);
   win.addEventListener('keydown', removedNote.key, true); // Escape on the canvas hides the Removed note

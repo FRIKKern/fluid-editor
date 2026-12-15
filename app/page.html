@@ -78,6 +78,7 @@ import { rowOn, bindTriggers, startPageMotion } from './src/animations.js';
 import { bindEditLink } from './src/page-edit-link.js';
 import { bindResumePlace } from './src/resume-place.js';
 import { bindDarkMode, darkKeys } from './src/ss-dark-mode.js';
+import { SUMMARY_SCRIPT } from './src/summary-tile.js';
 import { SCALED_TEXT_SCRIPT } from './src/scaled-text.js';
 import { sealedFrame, drawsInPlace, openShell, sealPage } from './src/published-seal.js';
 // Framed, the page draws only as a direct frame of a page of its own origin that is the top window, and never in one of
@@ -167,6 +168,7 @@ const draw = () => {
   new Function('addEventListener', HEADER_SCRIPT)(add);
   new Function('addEventListener', MENU_SCRIPT)(add);
   new Function('addEventListener', HEADER_FIXED_SCRIPT)(add); // a fixed header stays at the top, or comes back on a scroll up (header-fixed.js)
+  new Function('addEventListener', SUMMARY_SCRIPT)(add);
   new Function('addEventListener', SCALED_TEXT_SCRIPT)(add); // a Scaled Text line fills its block at this width, and again on resize
   bindDarkMode(document, darkKeys(model.siteStyles), { toggle: true }); // Dark Mode: Follow visitor gives each section its dark theme (ss-dark-mode.js)
 };

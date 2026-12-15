@@ -1,7 +1,7 @@
 // The panels of the stand-ins that keep their plain tile (T12): each tab's rows as the oracle shows them, from
 // CAP-T12PANELS-A.json to -C.json, and what a press does from CAP-T12PRESS-A.json to -E.json. The tile itself stays
-// a sized stand-in (0005), or draws its content (standin-tiles.js). A press keeps its value and the rows: where the oracle's
-// rows move (Product, Menu, Summary, Archive) no rule was found, a named miss in T12.
+// a sized stand-in (0005), or draws its content (standin-tiles.js). A press keeps its value. The editor fits
+// Menu, Archive and Summary to their contents; Product keeps its rows (0005).
 // Rows that need an account, a lookup, a collection or a payment are drawn faded and do nothing (0005's stand-in line).
 // Note texts are copied from the read's screenshots.
 import { escapeHtml as esc, richHtml, PLAN_PARTS, planHeight } from './render.js';
@@ -149,13 +149,12 @@ export const STANDIN_PANELS = {
   },
   Summary: {
     tabs: ['Content', 'Design'],
-    // Its collection menus need a collection (0005): faded. Its rows are the fixes lane's (resize) and move by presses on the
-    // oracle with no rule found (CAP-T12PRESS-B.json): named. Size and Spacing opens a view of its own (VIEWS below).
+    // Its collection menus need a collection (0005): faded. Size and Spacing opens a view of its own (VIEWS below).
     content: [note(`Display content from other pages on your site,<br>such as blog posts, products, events, or videos.<br>${link('Learn More')}`, ' bp-sp-mnote'), dsel('There are no Collection Pages'), cap('Primary Metadata'), dsel('No metadata found'), cap('Secondary Metadata'), dsel('No metadata found')],
     design: [layout('smLayout', ['Wall', 'Carousel', 'List', 'Grid'], 'Wall', WALL_ICON), range('smItems', 'Number of Items', 3, 1, 30), cap('Text'), icons('smAlign', 'Text', TEXT_ALIGN, 'left'), cap('Elements'), erow('smTitle', 'Title', true), erow('smImage', 'Featured Image', true), erow('smExcerpt', 'Excerpt', true), cap('Metadata Position'), vsel('smMeta', { label: 'Metadata Position', list: ['Above Title', 'Below Title', 'Below Content'] }, 'Below Content'), view('Size and Spacing')], look: true,
   },
   Archive: {
-    // Collection needs a collection (0005). Dates ascending is disabled as read. Rows: named (CAP-T12PRESS-B.json).
+    // Collection needs a collection (0005). Dates ascending is disabled as read.
     content: [phead('Collection'), box('<span>No collections found</span>'), rule(), phead('Organization'), boxsel('arGroup', 'Group by', ['Month', 'Year', 'Author', 'Category', 'Tag'], 'Month'), rule(), phead('Elements'), toggleOff('Dates ascending'), erow('arDate', 'Item date', true), erow('arCount', 'Group count', false)],
     design: [head('Layout'), layout('arLayout', ['Index', 'List', 'Drop down'], 'Index', INDEX_ICON), segi('arColumns', 'Columns', [['false', 'One column', '<path d="M6 7h12M6 10.3h12M6 13.6h12M6 17h12"/>'], ['true', 'Two columns', '<path d="M5 7h6M5 10.3h6M5 13.6h6M5 17h6M13 7h6M13 10.3h6M13 13.6h6M13 17h6"/>']], 'true'), segi('arAlign', 'Alignment', ['left', 'center', 'right'].map((o) => [o, o, ALIGN_ICONS[o]]), 'left'), rule(), head('Appearance')], look: true, transforms: true,
   },

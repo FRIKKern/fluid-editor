@@ -1,9 +1,9 @@
 // What the plain stand-in tiles draw inside (T12): the content the oracle's block shows, by its panel's values (b.sp, kept by
 // standin-panels.js), as its leaf boxes read before and after each press (CAP-T12PRESS-A.json to -E.json, CAP-ROWSPRODUCT.json).
-// Only what two runs agree on is drawn; the rest is named where it is left. The tile's rows stay as they are (named misses in
-// T12): content past them is cut. Pictures are ours: no image of the oracle's is used (O2).
+// Menu, Archive and Summary size to their content. Pictures are ours (O2).
 import { audioHtml } from './audio-block.js';
 import { imageShapeById } from './image-shapes.js';
+import { summaryHtml } from './summary-tile.js';
 import { archiveHtml } from './archive-tile.js';
 import { pageLinkHtml } from './page-link.js';
 import { leaderClass, leaderHead } from './menu-leaders.js';
@@ -53,7 +53,7 @@ function productHtml(b, published) {
 // columns; Centered stacks them, the price under the description (CAP-T12PRESS-C.json and CAP-ROWSMENU.json, the same steps of
 // 131.7 an item). The Currency Symbol changes the sign alone. Not read: the second menu's look, options (+), a section's or
 // menu's description, a price with words (a $-line is the price: the sign is swapped on its first $ only), the tile on a phone
-// (drawn in two columns, its height as read).
+// (drawn in one column, at least as tall as read).
 export const CURRENCY = { '$ Dollar': '$', '€ Euro': '€', '£ Pound': '£', '¥ Yen': '¥' };
 export function menuParse(text) {
   const lines = String(text).split('\n').map((l) => l.trim()), menus = [];
@@ -105,12 +105,6 @@ function searchHtml(b, published) {
   const input = published ? '<input type="search" class="search-input" placeholder="Search" aria-label="Search"><div class="search-status" role="status" aria-live="polite"></div>' : '<input type="search" class="search-input" placeholder="Search" aria-label="Search" tabindex="-1" readonly>';
   return `<div class="search-block ${light ? 'color-light' : 'color-dark'}"${preview}>${input}</div>`;
 }
-
-// Summary: its Wall skeleton, 3 cards side by side, each image box (309 at 18 columns) at 0, 369 and 738 with a 60 gutter, tops
-// level (CAP-T12SUMMARYSKEL.json, four reads). The oracle's posts and pictures are its own and vary block to block (O2): ours
-// are neutral words and a plain fill, the image 3:2 (the shorter of the two heights read). Number of Items, Elements and the
-// other layouts are not drawn.
-const summaryHtml = () => `<div class="summary-wall">${[1, 2, 3].map((n) => `<div class="summary-item"><div class="summary-thumbnail-image"></div><div class="summary-title">Post title ${n}</div><div class="summary-excerpt">A short excerpt of the post goes here.</div></div>`).join('')}</div>`;
 
 const TILES = { Summary: ['sqs-block-summary-v2 summary-block-tile', summaryHtml], Product: ['sqs-block-product product-block-tile', productHtml], Menu: ['sqs-block-menu menu-block-tile', menuHtml], Archive: ['sqs-block-archive archive-block-tile', archiveHtml], 'Search Field': ['sqs-block-search search-block-tile', searchHtml], Audio: ['sqs-block-audio audio-block-tile', audioHtml], 'Page Link': ['sqs-block-page-link page-link-block-tile', pageLinkHtml] };
 // A plain stand-in that draws its content: a Shape with the Add Block menu's name and no content type of its own. A Page Link
