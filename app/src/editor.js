@@ -1525,22 +1525,22 @@ function clearFlags(sid) {
   }
 }
 
-// G7: scroll the canvas while the pointer stays near its top or bottom edge.
-// The oracle does this (trace T0010 moved 30px more than the pointer); band and
-// speed here are our own, not measured.
 // Auto-scroll (G7, parity/findings/AUTOSCROLL.json): the oracle scrolls the frame in 10px
 // steps about every 70ms while the pointer is within 60px of the bottom edge (40px of the
-// top), and stops once the pointer plus the scroll since the drag began would be outside the
+// top on desktop), and stops once the pointer plus the scroll since the drag began would be outside the
 // window. So a pointer held d px from the edge scrolls the next multiple of 10 above d, and a
 // pointer outside the window scrolls nothing (trace T0013).
+// CAP-A2RESIZEAHEAD g4: the phone drag ends about 54px from the top and lands
+// one row beyond the pointer travel. Infer the same band at both phone edges.
 const EDGE_BOTTOM = 60;
-const EDGE_TOP = 40;
+const EDGE_TOP_DESKTOP = 40;
 const SCROLL_STEP = 10;
 const SCROLL_EVERY = 70; // ms
 function autoScroll(g) {
   if (g.scrolling) return;
   g.scrolling = true;
   if (g.scroll0 == null) g.scroll0 = win.scrollY;
+  const topEdge = bp === 'mobile' ? EDGE_BOTTOM : EDGE_TOP_DESKTOP;
   const tick = () => {
     if (gesture !== g || !g.lastEvent) { g.scrolling = false; return; }
     const y = g.lastEvent.clientY;
@@ -1548,7 +1548,7 @@ function autoScroll(g) {
     const moved = win.scrollY - g.scroll0;
     let dir = 0;
     if (y <= h && h - y <= EDGE_BOTTOM && y + moved <= h) dir = 1;
-    else if (y >= 0 && y <= EDGE_TOP && y + moved >= 0) dir = -1;
+    else if (y >= 0 && y <= topEdge && y + moved >= 0) dir = -1;
     if (!dir) { g.scrolling = false; return; }
     win.scrollBy(0, dir * SCROLL_STEP);
     g.pageScrolled = true;
