@@ -13,4 +13,5 @@ jobs:
         with: { fetch-depth: 0 }
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
-      - run: npm run check
+      - name: Check README artwork, fixtures, editor and docs
+        run: npm run check

@@ -6,6 +6,10 @@ Fluid Editor is licensed under the Apache License, Version 2.0 (see LICENSE).
 Third-party material NOT covered by the Apache License 2.0
 ----------------------------------------------------------
 
+The Geist and Geist Mono fonts in scripts/hero/ and embedded in the README
+hero images are copyright 2024 The Geist Project Authors. The SIL Open Font
+License 1.1 is included in scripts/hero/Geist-OFL.txt.
+
 To check this editor against Squarespace's Fluid Engine editor (the "oracle"),
 the repository keeps recorded observations of that editor, of a Squarespace
 trial site, and of public websites built on Squarespace. They are kept only
