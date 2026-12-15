@@ -1,10 +1,8 @@
 {
   "check": "phone order of a section built here",
-  "pass": 1031,
+  "pass": 1033,
   "total": 1035,
   "known": [
-    "CAP-A2STOPMOVE5 A u5 4 button moved 4 right",
-    "CAP-A2STOPMOVE5 B u5 4 button moved 4 right",
     "CAP-A2SHRINKWHY w2 two-row Line above typed once",
     "CAP-A2SHRINKWHY w2 two-row Line above typed twice"
   ],

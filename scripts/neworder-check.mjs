@@ -16,16 +16,16 @@ const S = process.env.FLUID_SURFACE || 'surface:59';
 const STOP_MOVES = ['CAP-STOPMOVE', 'CAP-STOPMOVE2', 'CAP-STOPMOVE3', 'CAP-A2STOPMOVE4', 'CAP-A2STOPMOVE5'];
 const DOM_ORDER = new Set(['CAP-A2PHONEEDIT', 'CAP-A2SECONDEDIT', 'CAP-A2RESIZEAHEAD', 'CAP-A2SAMEZ', ...STOP_MOVES]);
 const KNOWN = new Set(JSON.parse(readFileSync(new URL('../parity/neworder-known.json', import.meta.url))));
-// Refit 1 is frozen (0008 a). Only this exact swap in both u5 reads is a known miss.
-// A fix, a different area, or a drawing error must fail until the list is reviewed.
+// Z8: require the captured order and areas, once per run, even if the known list changes.
 const U5 = ['A', 'B'].map((run) => `CAP-A2STOPMOVE5 ${run} u5 4 button moved 4 right`);
 const u5Pair = [['1/2/3/10', '1/2/7/10', 1], ['4/2/10/8', '3/2/9/10', 2]];
 const u5Oracle = [...u5Pair, ['1/10/2/14', '9/2/10/10', 3], ['1/6/3/12', '10/2/12/10', 4]];
-const u5Frozen = [...u5Pair, ['1/6/3/12', '9/2/11/10', 4], ['1/10/2/14', '11/2/12/10', 3]];
+// Only accept the two unsteady reads when the entire result matches the second capture.
+const w2Repeat = JSON.parse(readFileSync(new URL('../parity/findings/CAP-A2SHRINKWHY2.json', import.meta.url))).reads;
 // npm run textpush-check: the reads of text that grows or shrinks (R2), about 13 min, kept apart for its typing.
 const TEXT = process.argv[2] === '--text', FULL = process.argv[2] === '--full';
 // The sample: file and the sections in it, by their place. New blocks, moves, turns, copies, deletes, typing,
-// phone drags that stop inside the top scroll band (g4) or cross it (g5), text edits and a frozen miss.
+// phone drags that stop inside the top scroll band (g4) or cross it (g5), text edits and the u5 overlap.
 const SAMPLE = { 'CAP-NEWORDER3': [1], 'CAP-A2SAMEZ': [0], 'CAP-A2RESIZEAHEAD': [3, 4], 'CAP-NEWORDER7': [3], 'CAP-DESKMOVE5': [6], 'CAP-TURNTEST4': [3], 'CAP-CYCLE4': [1], 'CAP-A2EDITS': [3, 9], 'CAP-A2ROUND2': [0, 10], 'CAP-A2STOPMOVE5': [4], 'CAP-A2DELETE': [1], 'CAP-A2STOPNEW': [3], 'CAP-A2TYPED3': [4], 'CAP-A2TYPEDNEW': [0], 'CAP-LONGDRAG': [0], 'CAP-98SPLIT': [0], 'CAP-TEXTPUSH5': [1, 15], 'CAP-TEXTPUSH7': [2, 9] };
 const ONLY = TEXT ? ['CAP-TEXTPUSH', 'CAP-TEXTPUSH2', 'CAP-TEXTPUSH3', 'CAP-TEXTPUSH4', 'CAP-TEXTPUSH5', 'CAP-TEXTPUSH6', 'CAP-TEXTPUSH7', 'CAP-TEXTSECOND'] : process.argv[2] && !FULL ? process.argv[2].split(',') : null;
 const FILES = ONLY ?? (FULL ? ['CAP-NEWORDER', 'CAP-NEWORDER2', 'CAP-NEWORDER3', 'CAP-NEWORDER4', 'CAP-NEWORDER5', 'CAP-NEWORDER6', 'CAP-DESKMOVE', 'CAP-DESKMOVE2', 'CAP-DESKMOVE3', 'CAP-DESKMOVE4', 'CAP-DESKMOVE5', 'CAP-DESKMOVE6', 'CAP-DESKMOVE7', 'CAP-DESKMOVE8', 'CAP-DESKMOVE9', 'CAP-ORDER', 'CAP-TURNTEST', 'CAP-TURNTEST2', 'CAP-CYCLE', 'CAP-CYCLE2', 'CAP-CYCLE3', 'CAP-TURNTEST3', 'CAP-CYCLE4', 'CAP-NEWORDER7', 'CAP-TURNTEST4', 'CAP-A2EDITS', 'CAP-A2EDITS2', 'CAP-A2ROUND1', 'CAP-A2ROUND2', 'CAP-A2DELETE', 'CAP-A2STOPNEW', ...STOP_MOVES, 'CAP-A2TYPED3', 'CAP-A2TYPEDNEW', 'CAP-A2FRESH', 'CAP-A2SHRINKWHY', 'CAP-A2SHRINKWHY2', 'CAP-A2SHRINKB', 'CAP-A2SHRINKB2', 'CAP-A2SHRINKB1', 'CAP-A2PHONEEDIT', 'CAP-A2SECONDEDIT', 'CAP-A2RESIZEAHEAD', 'CAP-A2SAMEZ', 'CAP-TEXTSHRINK', 'CAP-LONGDRAG', 'CAP-98', 'CAP-98-AGAIN', 'CAP-98SPLIT'] : Object.keys(SAMPLE));
@@ -135,8 +135,13 @@ for (const file of FILES) {
       const ok = same && !drawn.length, name = `${file} ${step[1]}`;
       const diff = `oracle ${JSON.stringify(rows)} rows ${sectionRows}, ours ${JSON.stringify(ours)} rows ${ourRows}, phone draws other rows for ${JSON.stringify(drawn)}`;
       if (U5.includes(name)) {
-        const exact = !drawn.length && sectionRows === undefined && JSON.stringify(rows) === JSON.stringify(u5Oracle) && JSON.stringify(ours) === JSON.stringify(u5Frozen);
-        cases.push({ name, same: false, known: exact && KNOWN.has(name), diffs: [exact ? diff : `frozen u5 miss changed: ${diff}`] });
+        const exact = ok && sectionRows === undefined && JSON.stringify(rows) === JSON.stringify(u5Oracle);
+        cases.push({ name, same: exact, known: false, diffs: exact ? [] : [diff] });
+      } else if (file === 'CAP-A2SHRINKWHY' && step[1].startsWith('w2 ')) {
+        const repeat = w2Repeat[step[1]];
+        const other = byRow(repeat.stack.map((b) => [b.desktop, b.phone, Number(b.z[0])]));
+        const exact = !drawn.length && ourRows === repeat.section.rows && JSON.stringify(ours) === JSON.stringify(other);
+        cases.push({ name, same: ok, known: !ok && exact && KNOWN.has(name), diffs: ok ? [] : [diff] });
       } else {
         cases.push({ name, same: ok, known: !ok && KNOWN.has(name), diffs: ok ? [] : [diff] });
       }
@@ -144,7 +149,7 @@ for (const file of FILES) {
   }
 }
 const needU5 = FILES.includes('CAP-A2STOPMOVE5') ? (!ONLY && !FULL ? [U5[0]] : U5) : [];
-const u5Missing = needU5.flatMap((key) => { const n = cases.filter((c) => c.name === key).length; return n === 1 ? [] : [{ name: key, same: false, known: false, diffs: [`expected 1 frozen u5 read, ran ${n}`] }]; });
+const u5Missing = needU5.flatMap((key) => { const n = cases.filter((c) => c.name === key).length; return n === 1 ? [] : [{ name: key, same: false, known: false, diffs: [`expected 1 u5 read, ran ${n}`] }]; });
 const fails = [...cases.filter((c) => !c.same && !c.known), ...u5Missing], known = cases.filter((c) => c.known);
 for (const c of [...fails, ...known]) console.log(c.known ? 'known' : 'DIFF', c.name, c.diffs[0]);
 if (!FULL && !TEXT && !ONLY) {

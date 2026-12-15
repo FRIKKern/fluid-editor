@@ -1,6 +1,6 @@
 # Known misses
 
-113/119 (3 with known misses) items done. 3 of them are done with known misses ([0008](decisions/0008-known-misses.md)): each miss below is accepted, measured and named in its check. The owner can veto any row; a vetoed row puts its item back to partial.
+114/119 (4 with known misses) items done. 4 of them are done with known misses ([0008](decisions/0008-known-misses.md)): each miss below is accepted, measured and named in its check. The owner can veto any row; a vetoed row puts its item back to partial.
 Generated from [`parity/items.json`](../parity/items.json) by `npm run parity`. Edit the JSON, never this page.
 
 | Item | Miss | Size | Kind | Read |
@@ -19,3 +19,5 @@ Generated from [`parity/items.json`](../parity/items.json) by `npm run parity`. 
 | Y2 | While a Heading 1 is open, at the second and third Cmd+Z and the let go ours' Heading is a row short (1/2/9/10 and 1/2/2/10, the oracle's 1/2/10/10 and 1/2/3/10), so ours' section is a row short too, in the same height (672 to 1818 px, 5 of 5 steps). The frozen fall rule gives it; named in scripts/text-check.mjs | 1 row at 3 of 5 steps | a frozen after a rule predicted first and refit to the limit | [CAP-Y2BARROWS.json](../parity/findings/CAP-Y2BARROWS.json) |
 | Y2 | Rows reads in CAP-Y2KEYS2 where Enter presses under load split undo steps at places not known; set aside, unmatched | 14 reads | b unsteady across reads | [CAP-Y2KEYS2.json](../parity/findings/CAP-Y2KEYS2.json) |
 | Y2 | Save while typing on a clean page (difference 80): reading it needs a saved Text, so a Save on the trial site. Ours keeps Save grey until the edit closes; Save after an Undo is read and built (CAP-Y2SAVEUNDO, CAP-Y2SAVEUNDO2) | 1 case, not readable | c needs a Save, a demo-page write or an outside account | [CAP-Y2SAVEUNDO.json](../parity/findings/CAP-Y2SAVEUNDO.json) |
+| A2 | After the first typing below a two-row Line, the Text shrinks immediately in CAP-A2SHRINKWHY. It stays two rows high in CAP-A2SHRINKWHY2 and here, with the same steps. | 1 desktop row in the Text and section (8 rows instead of 7), 1 read | b unsteady across reads | [CAP-A2SHRINKWHY.json](../parity/findings/CAP-A2SHRINKWHY.json) |
+| A2 | After the second typing, the Line stays below the Text on the phone in CAP-A2SHRINKWHY. It returns to the top in CAP-A2SHRINKWHY2 and here, with the same steps. | Line 2 rows higher and Text 1 row lower on the phone, 1 read | b unsteady across reads | [CAP-A2SHRINKWHY.json](../parity/findings/CAP-A2SHRINKWHY.json) |

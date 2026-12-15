@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="914" viewBox="0 0 1200 914" role="img" aria-labelledby="t d">
 <title id="t">Fluid editor parity</title>
-<desc id="d">113/119 (3 with known misses) items done, 6 partial, 0 open, 0 unknown. Harness and oracle: 12/12 done. Published grid CSS: 13/13 done. Page and site context: 8/8 done. Block types: 14/15 (1 with known misses) done. Geometry and snapping: 8/8 done. Gestures: 12/13 done. Row stretch: 4/5 done. Text editing: 7/7 done. Overlap and layers: 5/5 done. Phone layout: 8/8 done. Section settings and Stacks: 4/4 done. Editor chrome: 11/13 (1 with known misses) done. History, save and publish: 5/5 (1 with known misses) done. Accessibility and order: 2/3 done.</desc>
+<desc id="d">114/119 (4 with known misses) items done, 5 partial, 0 open, 0 unknown. Harness and oracle: 12/12 done. Published grid CSS: 13/13 done. Page and site context: 8/8 done. Block types: 14/15 (1 with known misses) done. Geometry and snapping: 8/8 done. Gestures: 12/13 done. Row stretch: 4/5 done. Text editing: 7/7 done. Overlap and layers: 5/5 done. Phone layout: 8/8 done. Section settings and Stacks: 4/4 done. Editor chrome: 11/13 (1 with known misses) done. History, save and publish: 5/5 (1 with known misses) done. Accessibility and order: 3/3 (1 with known misses) done.</desc>
 <style>
   svg { --bg:#fbfaf7; --card:#ffffff; --line:#e3e0d6; --ink:#1f1e1b; --muted:#6c6a63; --done:#2c7a4b; --now:#b26b00; --todo:#a3a097; --nowbg:#fff6e5; --partbg:#fdf0d8; --unk:#8a6fb0; }
   @media (prefers-color-scheme: dark) {
@@ -21,12 +21,12 @@
 <rect class="bg" width="1200" height="914" rx="16"/>
 <text x="40" y="70" font-size="36" font-weight="700" letter-spacing="-0.8">Parity</text>
 <text x="40" y="102" font-size="19" class="muted">Everything that has to match Fluid Engine, one cell per item.</text>
-<text x="1160" y="70" font-size="40" font-weight="700" text-anchor="end">113<tspan class="muted" font-weight="400"> / 119</tspan></text>
-<text x="1160" y="102" font-size="16" text-anchor="end" class="muted">items done, 3 with known misses</text>
+<text x="1160" y="70" font-size="40" font-weight="700" text-anchor="end">114<tspan class="muted" font-weight="400"> / 119</tspan></text>
+<text x="1160" y="102" font-size="16" text-anchor="end" class="muted">items done, 4 with known misses</text>
 <rect x="40" y="124" width="1035.2941176470588" height="10" class="s-done"/>
-<rect x="1075.2941176470588" y="124" width="28.235294117647058" height="10" class="s-done-known-miss"/>
-<rect x="1103.5294117647059" y="124" width="56.470588235294116" height="10" class="s-partial"/>
-<text x="40" y="172" font-size="16"><tspan class="done">✓ 110 done</tspan><tspan class="done" dx="24">✓* 3 with known misses</tspan><tspan class="now" dx="24">◐ 6 partial</tspan><tspan class="todo" dx="24">○ 0 open</tspan><tspan class="unk" dx="24">? 0 unknown</tspan></text>
+<rect x="1075.2941176470588" y="124" width="37.64705882352941" height="10" class="s-done-known-miss"/>
+<rect x="1112.9411764705883" y="124" width="47.05882352941177" height="10" class="s-partial"/>
+<text x="40" y="172" font-size="16"><tspan class="done">✓ 110 done</tspan><tspan class="done" dx="24">✓* 4 with known misses</tspan><tspan class="now" dx="24">◐ 5 partial</tspan><tspan class="todo" dx="24">○ 0 open</tspan><tspan class="unk" dx="24">? 0 unknown</tspan></text>
 <text x="1160" y="172" font-size="16" text-anchor="end" class="muted">unknown: needs a trace on the oracle before it can be built</text>
 <path d="M40 190H1160" class="rule"/>
 <g data-area="Harness and oracle">
@@ -315,11 +315,11 @@
 </g>
 <g data-area="Accessibility and order">
 <text x="40" y="832" font-size="15" font-weight="600">Accessibility and order</text>
-<text x="324" y="832" font-size="14" text-anchor="end" class="muted">2/3</text>
+<text x="324" y="832" font-size="14" text-anchor="end" class="done">3/3 (1 known)</text>
 <rect x="340" y="812" width="50" height="30" rx="6" class="c-done"><title>A1 ARIA roles grid and gridcell: done</title></rect>
 <text x="365" y="832" font-size="13" font-weight="700" text-anchor="middle" class="t-done">A1</text>
-<rect x="396" y="812" width="50" height="30" rx="6" class="c-partial"><title>A2 DOM order of blocks: partial</title></rect>
-<text x="421" y="832" font-size="13" font-weight="700" text-anchor="middle" class="t-partial">A2</text>
+<rect x="396" y="812" width="50" height="30" rx="6" class="c-done-known-miss"><title>A2 DOM order of blocks: done-known-miss</title></rect>
+<text x="421" y="832" font-size="13" font-weight="700" text-anchor="middle" class="t-done-known-miss">A2</text>
 <rect x="452" y="812" width="50" height="30" rx="6" class="c-done"><title>A3 Keyboard: Tab order, arrow moves, resize with keys: done</title></rect>
 <text x="477" y="832" font-size="13" font-weight="700" text-anchor="middle" class="t-done">A3</text>
 </g>
