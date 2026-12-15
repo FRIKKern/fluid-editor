@@ -12,7 +12,7 @@ import { imageShapesOf } from '../app/src/image-shapes.js';
 import { emptyAudioRows } from './lib/scout9-visitors.mjs';
 import { audioFitRows } from './lib/scout9-audio-rows.mjs';
 import { menuPhoneRows } from './lib/scout14-menu-phone.mjs';
-const CASES = 267; // the rows standin-check runs: scripts/lib/cases-count.mjs
+const CASES = 271; // the rows standin-check runs: scripts/lib/cases-count.mjs
 const STANDIN_FONT_CASES = 3; // the rows --fonts runs (npm run standin-font-check): scripts/lib/cases-count.mjs
 const FONTS = process.argv.includes('--fonts');
 // Any other argument is refused before the browser is used.
@@ -216,7 +216,7 @@ viewport(S, 1600, 1400);
   add('Quote: a long quote grows the rows to 10, as read', k.quote === T.afterLong.quote && k.rows === T.afterLong.rows && L.caps[1].box[1] === L.fields[0].box[1] + L.fields[0].box[3] + 44, `${k.rows} ${L.fields[0].box} ${L.caps[1].box}`);
   await toEnd('Source'); await key('Meta+a'); await key('Backspace', 400);
   k = blk();
-  add('Quote: an empty Source takes the figcaption, 9 rows (named miss: 8)', k.figcaption === T.sourceEmpty.figcaption && k.rows === T.sourceEmpty.rows, JSON.stringify(k));
+  add('Quote: an empty Source removes the figcaption and keeps 9 rows', k.figcaption === T.sourceEmpty.figcaption && k.rows === T.sourceEmpty.rows, JSON.stringify(k));
   qs(`document.activeElement.blur(); await sleep(250); return 'true';`);
   const u = qs(`const b = document.getElementById('undo'), r = b.getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]);`);
   mouse(S, 'move', u[0], u[1]); await pause(60); mouse(S, 'down', u[0], u[1], { buttons: 1 }); await pause(40); mouse(S, 'up', u[0], u[1]); await pause(400);
@@ -389,9 +389,7 @@ viewport(S, 1600, 1400);
   await press('[data-btab="Design"]'); await press('button[aria-label="Stack"]');
   const sn = ourBoxes();
   add('Newsletter: Stack with names, the boxes as read', sameBoxes(sn, readBoxes(ND.stackNames.stack.tree)), JSON.stringify(sn));
-  // A named miss: the frozen rows rule floors 12.92 to 12 when content shrinks; the oracle keeps 13. No refit fits it and
-  // Quote's 6 to 4 at 4.93 (CAP-T12QUOTEROWS.json).
-  add('Newsletter: Stack with names, rows as read (named miss)', sn.rows === ND.stackNames.stack.rows, `${sn.rows}/${ND.stackNames.stack.rows}`);
+  add('Newsletter: Stack with names, rows as read', sn.rows === ND.stackNames.stack.rows, `${sn.rows}/${ND.stackNames.stack.rows}`);
   fresh({ rows: 7 });
   await press('[data-btab="Content"]'); await press('[data-content][aria-label="Description"]', 150);
   // The caret to the text's end: headless Chrome runs no Cmd+Down in a rich text box, so by the selection.
@@ -401,6 +399,30 @@ viewport(S, 1600, 1400);
   const el = ourBoxes();
   add('Newsletter: an empty line in Description is one line tall, rows as read', sameBoxes(el, readBoxes(ND.emptyLine.read.tree)) && el.rows === ND.emptyLine.read.rows, JSON.stringify(el));
   add('Newsletter, phone: the names stack, the button below, the disclaimer at 14.92px, as read', near(ph.boxes.flat(), [PH.fieldset, PH.first, PH.last, PH.email, PH.button, PH.disclaimer].flat(), 0.6) && ph.font === '14.92px', JSON.stringify(ph));
+
+  // CAP-T12PHONERISE: compare both areas throughout the first run. From 8, the first
+  // run and CAP-T12NLPOST give the majority result (11 in 3 of 5). Run two kept 8.
+  const rise = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12PHONERISE.json', import.meta.url))).reads;
+  const areas = () => qs(`const l = fe.model.sections[1].blocks[0].layout; return JSON.stringify([l.desktop.area.join('/'), l.mobile.area.join('/')]);`);
+  const names = 'input[data-nl-set="nlName"]';
+  fresh({ rows: 8 });
+  await press('[data-btab="Content"]');
+  await press(names);
+  qs(`fe.setBp('mobile'); await sleep(500); return 'true';`);
+  const start = areas();
+  add('Newsletter, phone: desktop names on leaves 8 rows', start.join() === rise['1 phone names'].areas[0].join(), start);
+  await press(names);
+  const off8 = areas();
+  add('Newsletter, phone: names off from 8 takes 11 rows (3 of 5 reads)',
+    off8.join() === rise['1 c1 names off'].areas[0].join() && off8[1] === NLP.phone.noNames.area, off8);
+  await press(names);
+  const on = areas();
+  add('Newsletter, phone: names back on takes 16 rows', on.join() === rise['1 c2 names on'].areas[0].join(), on);
+  await press(names);
+  const off16 = areas();
+  add('Newsletter, phone: names off from 16 takes 11 rows, desktop unchanged',
+    [1, 2].every(n => off16.join() === rise[`${n} c3 names off`].areas[0].join()), off16);
+  qs(`fe.setBp('desktop'); await sleep(300); return 'true';`);
 }
 // The plain stand-ins' panels: what the panel rows below press and read with. A function, so --fonts can run the label rows
 // before the rest of the check has run (and with it, the rows above).

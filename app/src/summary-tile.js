@@ -53,6 +53,12 @@ export function fitSummaryWalls(root, add) {
       wall.classList.remove('is-packed');
       for (const card of cards) card.style.removeProperty('grid-area'); // the new width may have fewer columns
       const css = doc.defaultView.getComputedStyle(wall), gap = parseFloat(css.columnGap);
+      // A sparse Wall leaves space for empty columns. At 20 spans the three cards
+      // are 246px wide (STANDINS.json, settled). Infer the count before gutters.
+      const width = parseFloat(css.getPropertyValue('--card-width'));
+      const slots = Math.floor(wall.clientWidth / width);
+      if (slots > cards.length && width > gap) wall.style.setProperty('--wall-tracks', `repeat(${slots}, minmax(0, 1fr))`);
+      else wall.style.removeProperty('--wall-tracks');
       const ends = Array(css.gridTemplateColumns.split(' ').length).fill(0);
       const heights = cards.map((card) => card.offsetHeight);
       wall.classList.add('is-packed');

@@ -14,10 +14,9 @@ const F = JSON.parse(readFileSync(new URL('../parity/findings/BLOCKTYPES.json', 
 // moved some. In an empty section they land at row 1, and a pull changes the same rows.
 const LANDING = JSON.parse(readFileSync(new URL('../parity/findings/CAP-LANDING.json', import.meta.url)));
 const FRESH = (name) => LANDING.fromU5[name] ?? LANDING.fresh[name]?.area;
-// Named misses: on the oracle these types hold live content whose reads change from run to run
-// (STANDINS.json). Ours are stand-ins of the right size with no such content. The content sets the rows only:
-// a pull's start row and columns are still compared, and a miss there is a miss.
-const CONTENT = { Summary: ['se', 's', 'e'], Zola: ['s', 'e'], Bandsintown: ['se', 's', 'e'] };
+// Only service-backed content can leave a named row miss. Summary must match
+// BLOCKTYPES.json's sample on all three pulls, even though later samples vary.
+const CONTENT = { Zola: ['s', 'e'], Bandsintown: ['se', 's', 'e'] };
 // Under 0005: the content needs an outside service and a real account or listing. Still named, never dropped.
 const OUT_OF_SCOPE = ['Zola', 'Bandsintown'];
 const named = [];
@@ -54,7 +53,16 @@ for (const [name, want] of Object.entries(F.types)) {
     continue;
   }
   const lands = FRESH(name) ?? want.area, down = want.area[0] - lands[0];
-  add(`${name} lands where the oracle's does`, same(areaOf(id), lands), `${areaOf(id).join('/')} want ${lands.join('/')}`);
+  // Check the starting Wall too. Its 11 stored rows stretch to the 530px
+  // sample in BLOCKTYPES, which sets the floor for the corner pull.
+  const area = areaOf(id);
+  const size = name === 'Summary' ? evalJs(S, `(() => {
+    const d = document.getElementById('site-frame').contentDocument;
+    const wall = d.getElementById('block-' + ${JSON.stringify(id)}).querySelector('.summary-wall');
+    return JSON.stringify(wall ? [wall.offsetWidth, wall.offsetHeight] : []);
+  })()`) : null;
+  add(`${name} lands where the oracle's does`, same(area, lands) && (name !== 'Summary' || same(size, want.size)),
+    `${area.join('/')} want ${lands.join('/')}${size ? `, Wall ${size} want ${want.size}` : ''}`);
   for (const [dir, cols, rows, , to] of want.drags) {
     const got = await pull(id, dir, cols, rows), wanted = [to[0] - down, to[1], to[2] - down, to[3]];
     add(`${name} ${dir} ${cols},${rows}`, same(got, wanted), `${got.join('/')}, oracle ${wanted.join('/')}`, CONTENT[name]?.includes(dir) && same([got[0], got[1], got[3]], [wanted[0], wanted[1], wanted[3]]));
