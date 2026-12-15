@@ -1253,9 +1253,9 @@ button.fe-share { padding: 0; border: 0; background: none; font: inherit; color:
   position: relative; flex: none; overflow: visible; overflow-wrap: anywhere;
 }
 /* Summary (CAP-T12SUMMARYSKEL and CAP-T12PRESS-B). At 18 columns, three 309px cards with 60px gutters.
-   The local samples use the two image ratios in the press run. Grid and List are inferred. */
+   Grid and List are inferred. */
 .summary-wall, .summary-grid, .summary-list {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-width)), 1fr));
+  display: grid; grid-template-columns: var(--wall-tracks, repeat(auto-fill, minmax(min(100%, var(--card-width)), 1fr)));
   gap: var(--gutter); align-items: start;
 }
 .summary-wall.is-packed { grid-auto-rows: 1px; row-gap: 0; }
@@ -1268,6 +1268,10 @@ button.fe-share { padding: 0; border: 0; background: none; font: inherit; color:
 }
 .summary-wall .summary-item:nth-child(5n+1) .summary-thumbnail-image,
 .summary-wall .summary-item:nth-child(5n+2) .summary-thumbnail-image { aspect-ratio: 1; }
+/* The three-post Wall uses the 206, 206, 412 sample from STANDINS.json at 309px wide.
+   The longer list keeps the sample from CAP-T12PRESS-B. */
+.summary-wall:has(> :nth-child(3):last-child) .summary-item .summary-thumbnail-image { aspect-ratio: 3 / 2; }
+.summary-wall:has(> :nth-child(3):last-child) .summary-item:last-child .summary-thumbnail-image { aspect-ratio: 3 / 4; }
 .summary-item:nth-child(even) .summary-thumbnail-image { transform: scaleX(-1); filter: hue-rotate(32deg); }
 .summary-item:nth-child(3n) .summary-thumbnail-image { filter: hue-rotate(-38deg); }
 .summary-thumbnail-image + .summary-body { margin-top: 15px; }
@@ -1602,7 +1606,7 @@ mark.fe-find.is-current { background: rgb(255, 170, 60); }
   .accordion-item__dropdown { display: block !important; height: auto !important; }
   .accordion-item[hidden] { content-visibility: visible !important; } .accordion-more { display: none !important; }
   /* Let cards flow at the paper width, ignoring inline placement measured on screen. */
-  .summary-wall.is-packed { grid-auto-rows: auto; gap: var(--gutter); }
+  .summary-wall.is-packed { --wall-tracks: initial !important; grid-auto-rows: auto; gap: var(--gutter); }
   .summary-wall.is-packed > .summary-item { grid-area: auto !important; }
   .summary-slider { padding-bottom: 0; }
   .summary-header:empty { display: none; }

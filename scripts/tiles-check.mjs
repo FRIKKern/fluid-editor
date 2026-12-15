@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, mouse, drag, cdp, browser } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
-const CASES = 90; // the rows tiles-check runs: scripts/lib/cases-count.mjs
+const CASES = 91; // the rows tiles-check runs: scripts/lib/cases-count.mjs
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const read = (f) => JSON.parse(readFileSync(new URL(`../parity/findings/${f}.json`, import.meta.url)));
@@ -265,6 +265,16 @@ add('Summary Wall: held resize from three columns to two, one and back without i
   [3,2,1,3].every((n,i) => live[i].columns.length === n && live[i].columns.every(w => w >= 270)
     && live[i].overflow === 0 && live[i].places.length === 3 && new Set(live[i].places).size === n
     && live[i].places.every(col => col >= 1 && col <= n)), JSON.stringify(live));
+
+// With three posts, empty tracks still need room for their gutters.
+placeAndEdit('Summary', 18, 11);
+await press('[data-btab="Design"]');
+await press('[data-sp-view="Size and Spacing"]');
+field('smColumn', 50); field('smGutter', 49);
+const sparse = wallSize();
+add('Summary Wall: eleven columns at least 50px wide with 49px gutters',
+  sparse.width === 1047 && sparse.columns.length === 11 && sparse.columns.every(w => w >= 50 && w < 51)
+  && sparse.places.join() === '1,2,3' && sparse.overflow === 0, JSON.stringify(sparse));
 
 // A second run (CAP-ROWSMENU.json, the default text): the first section's items 276.8 high in two columns, 395.2 when Centered.
 placeAndEdit('Menu', 12, 28);

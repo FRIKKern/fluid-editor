@@ -2415,8 +2415,16 @@ function startResize(e, dir) {
   gesture.top0 = q0.top;
   // A Summary Wall in flow can stretch every row in its section. Count its desktop height
   // against the unstretched grid, keeping the measured pitch for pointer geometry.
-  if (bp === 'desktop' && held.label === 'Summary' && /^[ew]$/.test(dir)) {
-    gesture.summaryPitch = rowFloor(feEl(gesture.sid)) + gesture.m.rg;
+  if (bp === 'desktop' && held.label === 'Summary' && (dir.includes('s') || /^[ew]$/.test(dir))) {
+    const rg = gesture.m.rg, pitch = rowFloor(feEl(gesture.sid)) + rg;
+    gesture.summaryPitch = pitch;
+    // BLOCKTYPES.json: the 530px Wall stretches 11 rows to the height of 14.
+    // A south pull starts at that floor, then adds the pointer's rows.
+    const wall = blockEl(held.id).querySelector('.summary-wall');
+    if (wall && dir.includes('s')) {
+      const need = Math.ceil((wall.offsetHeight + rg) / pitch - 0.02);
+      if (need > span) gesture.free = { pitch, rg, need };
+    }
   }
   // On a phone a stand-in's content stretches its rows. A south pull counts from the rows that content needs on the plain
   // pitch, the phone's 24px row (render.js) and its gap, and steps on that pitch: one row down gives ceil((height + gap) / pitch) + 1 (CAP-68PULL.json).
@@ -4449,15 +4457,17 @@ const fitForm = (b, s) => setFormRows(b, s, contentRows(b, measure(feEl(sel.sid)
 // Quote's fields (CAP-T12QUOTE.json) and Newsletter's (CAP-T12NEWSLETTER.json): each key shows on the block at once, the
 // rows follow the content both ways, and a field's edit is one undo step when the field is left.
 const STANDIN_FIELDS = 'textarea[data-content="quote"], textarea[data-content="source"], [data-content^="nl"]';
-// Refit 1, seen only (CAP-T12QUOTEROWS.json): content that grows takes the rows up to hold it; content that shrinks past a
-// row lets them go down to the whole rows it fills, so 6 rows at 4.93 go to 4, and 4 rows stay at 3.27. Seen 7 of 8 on
-// Quote; the miss: Source emptied at 8.69 keeps 9 rows on the oracle, 8 here. Newsletter's 15 reads, also seen (no
-// predictions were pushed for them), all fit: its Title, Description, Disclaimer, Show Name Field, Layout and Alignment.
-function refitStandin(b, change) {
+// Text edits keep the whole-row shrink rule (CAP-T12QUOTEROWS.json, 6 to 4 at 4.93).
+// Removing the caption or the phone name fields fits the remaining content, even
+// from an undersized phone area (CAP-T12QUOTE, CAP-T12PHONERISE: 11 in 3 of 5
+// reads from 8, both reads from 16). Stack with names rounds up on desktop
+// (CAP-T12READS-D). On a phone Stack keeps the short area (CAP-T12PHONERISE2B).
+function refitStandin(b, change, fit = false) {
   const x0 = contentRows(b, formPitch(b), false, false, true), rows = lay(b).area[2] - lay(b).area[0];
   change();
   renderSectionDom(sel.sid);
   const x = contentRows(b, formPitch(b), false, false, true), up = Math.max(1, Math.ceil(x - 0.02));
+  if (fit) return setFormRows(b, S(sel.sid), up);
   setFormRows(b, S(sel.sid), x > x0 ? Math.max(rows, up) : up < rows ? Math.max(1, Math.floor(x + 0.02)) : rows);
 }
 let quoteBefore = null, standinIdle = 0;
@@ -4466,7 +4476,9 @@ blockPanel.addEventListener('input', (e) => {
   if (!t || !sel) return;
   const b = B(sel.sid, sel.bid);
   quoteBefore ??= JSON.stringify(model);
-  refitStandin(b, () => { b[t.dataset.content] = t.isContentEditable ? cleanMessage(t) : t.value; });
+  const key = t.dataset.content, value = t.isContentEditable ? cleanMessage(t) : t.value;
+  const removeCaption = key === 'source' && quoteOf(b).source && !value;
+  refitStandin(b, () => { b[key] = value; }, removeCaption);
   // A pause in typing ends an undo step: the text so far is one step, what is typed after it the next (CAP-T12NLREADS1.json,
   // CAP-T12NLREADS2.json, CAP-T12NLGAP.json, Newsletter's Title and Button Text: keys 500 or 700 ms apart are one step, 1000 or
   // 1300 ms apart two; emptying the field does not split it). 850 ms, between the reads, is inferred, as is Form Name; the
@@ -4616,7 +4628,9 @@ wireMenuPatterns(blockPanel, (text) => { if (sel) setStandinValue('mnText', text
 function setNewsletter(key, v) {
   standinFlush?.();
   const b = B(sel.sid, sel.bid), before = JSON.stringify(model);
-  refitStandin(b, () => { if (v) b[key] = v; else delete b[key]; });
+  const fit = b.nlName && (bp === 'mobile' ? key === 'nlName' && !v
+    : key === 'nlLayout' && v === 'stack' && b.nlLayout !== v);
+  refitStandin(b, () => { if (v) b[key] = v; else delete b[key]; }, fit);
   commit(before, 'Newsletter changed');
 }
 blockPanel.addEventListener('change', (e) => {

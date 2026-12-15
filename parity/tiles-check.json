@@ -1,7 +1,7 @@
 {
  "check": "what the plain stand-in tiles draw",
- "pass": 90,
- "total": 90,
+ "pass": 91,
+ "total": 91,
  "results": [
   {
    "what": "Product at 6 columns: as added",
@@ -261,6 +261,10 @@
   },
   {
    "what": "Summary Wall: held resize from three columns to two, one and back without implicit tracks",
+   "ok": true
+  },
+  {
+   "what": "Summary Wall: eleven columns at least 50px wide with 49px gutters",
    "ok": true
   },
   {

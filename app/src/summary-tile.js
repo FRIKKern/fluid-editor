@@ -53,6 +53,13 @@ export function fitSummaryWalls(root, add) {
       wall.classList.remove('is-packed');
       for (const card of cards) card.style.removeProperty('grid-area'); // the new width may have fewer columns
       const css = doc.defaultView.getComputedStyle(wall), gap = parseFloat(css.columnGap);
+      // Only the default three-post Wall has evidence for a narrower fourth track
+      // (246px at 20 spans, STANDINS.json). Custom spacing uses CSS auto-fill.
+      const width = parseFloat(css.getPropertyValue('--card-width'));
+      const slots = Math.floor((wall.clientWidth + gap) / (246 + gap));
+      if (cards.length === 3 && width === 270 && gap === 60 && slots > cards.length) {
+        wall.style.setProperty('--wall-tracks', `repeat(${slots}, minmax(0, 1fr))`);
+      } else wall.style.removeProperty('--wall-tracks');
       const ends = Array(css.gridTemplateColumns.split(' ').length).fill(0);
       const heights = cards.map((card) => card.offsetHeight);
       wall.classList.add('is-packed');

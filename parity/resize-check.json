@@ -1,11 +1,8 @@
 {
   "check": "block types resize as on the oracle",
-  "pass": 136,
+  "pass": 139,
   "total": 143,
   "named": [
-    "Summary se 2,1",
-    "Summary s 0,-2",
-    "Summary e -2,0",
     "Zola s 0,-2",
     "Zola e -2,0",
     "Bandsintown se 2,1",
@@ -290,18 +287,15 @@
     },
     {
       "what": "Summary se 2,1",
-      "ok": false,
-      "named": true
+      "ok": true
     },
     {
       "what": "Summary s 0,-2",
-      "ok": false,
-      "named": true
+      "ok": true
     },
     {
       "what": "Summary e -2,0",
-      "ok": false,
-      "named": true
+      "ok": true
     },
     {
       "what": "Calendar lands where the oracle's does",
