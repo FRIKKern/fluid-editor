@@ -406,16 +406,15 @@ function followPhoneRows(before, placed = null, foot = false, alone = null, lag 
     const was = old.sections.find((o) => o.id === s.id);
     if (!was || editing?.sid === s.id || s.id === alone || JSON.stringify(was.blocks) === JSON.stringify(s.blocks)) continue;
     // The first phone edit of a section that still follows desktop keeps the DOM order, even when a block moves
-    // below another (CAP-A2PHONEEDIT e1 to e7, 7 of 7, two reads each). A later edit follows rule R or sorts again.
+    // below another (CAP-A2PHONEEDIT e1 to e7, 7 of 7, two reads each). Later edits sort again.
     const first = bp === 'mobile' && was.phoneFollows === true && !was.phoneEdited;
     // A View Layouts pick on a section made here keeps the phone places it sets: every CAP-U10MIXPICK2 pick was read on
     // an Add Blank section, and the phone areas right after it are the layout's (57 of 57), where following desktop would
     // restack 8 of them. Whether the section follows desktop again on a later edit: not read, ours still does.
     const reflowed = s.id !== placed && phoneFollowsMove(s, was, foot, lag);
     if (first && s.phoneEdited) { if (reflowed && !softening) renderSectionDom(s.id); continue; }
-    // Rule R (fitted on CAP-A2SECONDEDIT; predictions first, CAP-A2RESIZEAHEAD-PREDICTED.json: 6 of 6 fresh, two reads each):
-    // on a later phone edit, a block resized on the phone goes to its row's place, then ahead of the first block it overlaps.
-    // Misses seen corpus rebuild reads (CAP-A2CORPUS1STEPS s5, CAP-A2CORPUS2 p1).
+    // Later phone edits give taller overlapping blocks priority, including neighbours
+    // resized on earlier edits (CAP-A2RESIZEAHEAD, CAP-A2CORPUS1STEPS, CAP-A2CORPUS2).
     const next = (bp === 'mobile' && s.phoneFollows != null && resizedAhead(s.blocks, was.blocks)) || phoneOrder(s.blocks, s.phoneFollows != null);
     if (next.every((b, k) => b === s.blocks[k])) { if (reflowed && !softening) renderSectionDom(s.id); continue; }
     s.blocks.splice(0, s.blocks.length, ...next);
@@ -448,7 +447,6 @@ function phoneFollowsMove(s, was, foot = false, lag = false) {
   closeUp(s, gone);
   if (bp === 'mobile') {
     if (!gone.length && changed('mobile', (a) => a)) s.phoneEdited = true;
-    if (!gone.length) for (const [b, o] of same) { const n = b.layout.mobile.area, p = o.layout.mobile.area; if (n[2] - n[0] !== p[2] - p[0] || n[3] - n[1] !== p[3] - p[1]) b.phoneResized = true; }
     // Why it stopped counts for a new block later: a hand move, or overlap from a phone resize (CAP-A2ROUND2 m1 against f1).
     if (!gone.length && s.phoneFollows !== false) {
       const moved = !foot && changed('mobile', (a) => a.slice(0, 2));

@@ -32,18 +32,27 @@ export function phoneOrder(blocks, made = false) {
   return out;
 }
 
-// Rule R (CAP-A2RESIZEAHEAD, 6 of 6 fresh): after a phone edit that moved or resized one block, which has been resized on the phone (now or before),
-// that block leaves its place, goes after every block that starts on its row or above, then ahead of the first of those
-// it overlaps. Anything else returns null.
+// After the first phone edit, put a taller block ahead of shorter ones it overlaps.
+// Work from the phone rows so a whole chain can change order (CAP-A2CORPUS1STEPS
+// s5, s6). At the same start the taller block also leads (CAP-A2CORPUS2 p1).
+// Keep the paint order of overlapping blocks at the same z.
 export function resizedAhead(blocks, was) {
   const edited = blocks.filter((b) => { const o = was.find((x) => x.id === b.id); return o && o.layout.mobile.area.join() !== b.layout.mobile.area.join(); });
-  if (edited.length !== 1 || !edited[0].phoneResized) return null;
-  const e = edited[0], ea = e.layout.mobile.area, rest = blocks.filter((b) => b !== e);
-  let at = 0;
-  rest.forEach((b, k) => { if (b.layout.mobile.area[0] <= ea[0]) at = k + 1; });
-  const hit = rest.findIndex((b, k) => k < at && overlaps(b.layout.mobile.area, ea));
-  if (hit >= 0) at = hit;
-  return [...rest.slice(0, at), e, ...rest.slice(at)];
+  if (edited.length !== 1) return null;
+  const out = [];
+  const height = (a) => a[2] - a[0];
+  for (const b of phoneOrder(blocks, true)) {
+    const { area, z } = b.layout.mobile;
+    let at = out.length;
+    for (let k = out.length - 1; k >= 0; k--) {
+      const other = out[k].layout.mobile;
+      if (!overlaps(area, other.area)) continue;
+      if (z === other.z) break;
+      if (height(area) > height(other.area)) at = k;
+    }
+    out.splice(at, 0, b);
+  }
+  return out;
 }
 
 // A new block on a phone (parity/findings/CAP-NEWORDER*.json). `blocks` are in phone order; returns
@@ -100,9 +109,12 @@ const inside = (a, b, box) => {
   return w > 0 && h > 0 && boxArea(A) < boxArea(B) && w * h >= 0.8 * boxArea(A);
 };
 // areas: the desktop areas to order by, by block id (followDesktopEdit's from); the blocks' own otherwise.
-function desktopOrder(stack, areas = null) {
+function desktopOrder(stack, areas = null, moved = null) {
   const box = (b) => areas?.get(b.id) ?? b.layout.desktop.area;
-  const sorted = [...stack].sort((p, q) => box(p)[0] - box(q)[0] || box(p)[1] - box(q)[1]);
+  // On a stopped phone the moved block joins its row last. The column pass below
+  // can take it past a disjoint neighbour, but not one it partially covers (u5).
+  const column = (b) => b === moved ? Infinity : box(b)[1];
+  const sorted = [...stack].sort((p, q) => box(p)[0] - box(q)[0] || column(p) - column(q));
   // The first of the smallest blocks this one sits inside.
   const host = (b) => sorted.filter((o) => inside(b, o, box)).reduce((best, o) => (!best || boxArea(box(o)) < boxArea(box(best)) ? o : best), null);
   const tops = [];
@@ -120,9 +132,9 @@ function desktopOrder(stack, areas = null) {
   return out;
 }
 
-// CAP-A2STOPMOVE5, refit 1: one desktop move on a phone stopped by a resize overlap.
+// CAP-A2STOPMOVE5: one desktop move on a phone stopped by a resize overlap.
 // Lift the block out, then put it after both its desktop predecessor and all overlapping
-// phone rows. Desktop ties are broken with the moved block last, as for a new block.
+// phone rows. Desktop row ties take the moved block last before containment and column placement.
 export function stoppedMove(s, same) {
   const edits = same.filter(([b, o]) => b.layout.desktop.area.join() !== o.layout.desktop.area.join());
   if (edits.length !== 1) return false;
@@ -138,7 +150,7 @@ export function stoppedMove(s, same) {
     b.layout.mobile.area = [p[0] + dy, p[1], p[2] + dy, p[3]];
   };
   for (const b of rest) if (b.layout.mobile.area[0] >= bottom) shift(b, -h);
-  const order = desktopOrder([...rest, moved]), prev = order[order.indexOf(moved) - 1];
+  const order = desktopOrder([...rest, moved], null, moved), prev = order[order.indexOf(moved) - 1];
   const last = rest.findLastIndex((b) => {
     const p = b.layout.mobile.area;
     return b === prev || rest.some((o) => o !== b && o.layout.mobile.area[0] < p[2] && p[0] < o.layout.mobile.area[2]);

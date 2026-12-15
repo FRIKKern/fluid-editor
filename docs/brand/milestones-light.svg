@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="830" height="124" viewBox="0 0 830 124" role="img" aria-labelledby="bp-title bp-desc">
   <title id="bp-title">Fluid Editor · Milestones</title>
-  <desc id="bp-desc">4 of 7 milestones complete. M0 Harness (done), M1 Oracle page (done), M2 Renderer (done), M3 Unknowns (done), M4 Editor core (in motion), M5 Chrome and blocks (upcoming), M6 Save and polish (upcoming).</desc>
+  <desc id="bp-desc">5 of 7 milestones complete. M0 Harness (done), M1 Oracle page (done), M2 Renderer (done), M3 Unknowns (done), M4 Editor core (in motion), M5 Chrome and blocks (upcoming), M6 Save and polish (done).</desc>
   <style>
 text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
 .bp-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
@@ -56,7 +56,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Ar
 </style>
   <rect width="830" height="124" rx="6" fill="#faf8f4"/>
   <text x="22" y="29" font-weight="600" font-size="15" fill="#1c1917">Milestones</text>
-  <text x="808" y="29" text-anchor="end" font-size="14" class="bp-mono" fill="#61584f">4 of 7 complete</text>
+  <text x="808" y="29" text-anchor="end" font-size="14" class="bp-mono" fill="#61584f">5 of 7 complete</text>
   <path d="M67 56H415" stroke="#1c1917" stroke-width="2"/>
   <path d="M415 56H763" stroke="#a3998e" stroke-width="2" stroke-dasharray="4 6"/>
   <g data-emblem="" shape-rendering="crispEdges" aria-hidden="true" transform="translate(511 3) scale(2)">
@@ -177,9 +177,10 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Ar
     <text y="33" font-size="14" font-weight="600">Blocks</text>
     <text y="53" font-size="12" class="bp-mono" fill="#61584f">next</text>
   </g>
-  <g data-milestone="M6" transform="translate(763 56)" text-anchor="middle" fill="#61584f">
-    <rect x="-8" y="-8" width="16" height="16" fill="#faf8f4" stroke="#61584f" stroke-width="2"/>
+  <g data-milestone="M6" transform="translate(763 56)" text-anchor="middle" fill="#1c1917">
+    <rect x="-8" y="-8" width="16" height="16" fill="#1c1917" stroke="#1c1917" stroke-width="2"/>
+    <path d="M-5 0h2v2h2v-2h2v-2h2v-2h2v4H3v2H1v2h-4V2h-2z" fill="#faf8f4"/>
     <text y="33" font-size="14" font-weight="600">Save &amp; polish</text>
-    <text y="53" font-size="12" class="bp-mono" fill="#61584f">planned</text>
+    <text y="53" font-size="12" class="bp-mono" fill="#61584f">done</text>
   </g>
 </svg>

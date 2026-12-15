@@ -1,8 +1,8 @@
 {
  "item": "A2",
  "question": "What do simple tests say about the corpus sections whose block rules do not follow the phone rows? Other people's saved pages, unknown history. The fixtures hold CSS only: rule order stands in for DOM order. Not a fresh test, and nothing is fitted to it.",
- "sections": 304,
- "follow": 265,
+ "sections": 308,
+ "follow": 269,
  "exceptions": 39,
  "countsInExceptions": {
   "overlap on desktop": 21,
@@ -24,13 +24,13 @@
   "a block 80% inside a bigger one on desktop": 21,
   "one-row block first on the phone": 13,
   "two blocks with one z on the phone": 27,
-  "phone gaps (rows with no block)": 194,
-  "a phone height unlike the desktop height": 245,
-  "blocks that share a phone row": 59,
-  "rules follow desktop top, then left": 169,
-  "rules follow the A2 rule, run on the phone stack": 192,
-  "every pair out of phone order shares a phone row": 265,
-  "rules follow the phone rows, with blocks that share rows left first": 263
+  "phone gaps (rows with no block)": 197,
+  "a phone height unlike the desktop height": 249,
+  "blocks that share a phone row": 60,
+  "rules follow desktop top, then left": 172,
+  "rules follow the A2 rule, run on the phone stack": 195,
+  "every pair out of phone order shares a phone row": 269,
+  "rules follow the phone rows, with blocks that share rows left first": 267
  },
  "noTestApplies": 0,
  "cases": [

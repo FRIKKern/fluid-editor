@@ -10,7 +10,7 @@ We replay edits recorded on a real Squarespace Fluid Engine site to check for a 
 <p align="center"><a href="docs/ROADMAP.md"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/brand/milestones-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/brand/milestones-light.svg">
-  <img src="docs/brand/milestones-light.svg" width="830" alt="Four of seven milestones complete. Work on the core editor is underway.">
+  <img src="docs/brand/milestones-light.svg" width="830" alt="Five of seven milestones complete, including M6 (Save and polish). Work on the core editor is underway.">
 </picture></a></p>
 
 **Three things matter most**
@@ -37,13 +37,13 @@ From a checkout with Node.js 22 or newer, run `npm run dev` and open [the editor
 |---|---|
 | [Published layouts](parity/gate-b.json) | 375 of 375 demo boxes land within 1 px across five screen widths. |
 | [Recorded gestures](parity/gate-c.json) | 23 of 23 match, including Shift-resize and Alt-drag. All 23 undo in one step. |
-| [All items](docs/PARITY.md) | 113 of 119 done, including [3 with known misses](docs/KNOWN-MISSES.md). 6 are partial. |
+| [All items](docs/PARITY.md) | 114 of 119 done, including [4 with known misses](docs/KNOWN-MISSES.md). 5 are partial. |
 
 ## How we build it
 
 We [observe a trial site](docs/decisions/0001-black-box-oracle.md), record a gesture and replay it locally. A second person checks each [editing journey](JOURNEYS.md#editor).
 
-Run `npm run check` for 36 fast local guards (Python 3 parses the README artwork), or `npm run status` for the [milestone board](https://github.com/FRIKKern/fluid-editor/issues/1). See [Contributing](CONTRIBUTING.md) and the [decisions](docs/decisions/).
+Run `npm run check` for 37 fast local guards (Python 3 parses the README artwork), or `npm run status` for the [milestone board](https://github.com/FRIKKern/fluid-editor/issues/1). See [Contributing](CONTRIBUTING.md) and the [decisions](docs/decisions/).
 
 <details><summary>News · the latest two reports</summary>
 

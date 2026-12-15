@@ -19,6 +19,7 @@ import { missingModel } from '../app/src/page-missing.js';
 import { sitePages } from '../app/src/page-list.js';
 import { KEY, keyFor } from '../app/src/model-key.js';
 import { parseSectionCss } from './lib/parse.mjs';
+import { checkPhoneOrder } from './lib/check-phone-order.mjs';
 import { checkPublishedHeadings } from './lib/check-published-headings.mjs';
 import { chapterTimes, hashTime } from '../app/src/video-chapters.js';
 import { lineChanges, changesLabel, putBack } from '../app/src/code-changes.js';
@@ -332,6 +333,9 @@ const phoneOk = phoneHtml.includes('srcset="data:image/jpeg;base64,BB 1200w, dat
   && Object.keys(phoneNone).length === 0 && phoneSome[bigPic]?.src === smallPic && phoneSome[bigPic]?.width === 2400 && copyName('cat.jpg') === 'cat-1200.jpg';
 console.log(`Export gives a large picture a 1200 px phone copy in its srcset: ${phoneOk ? 'yes' : `NO ${JSON.stringify([phoneHtml, Object.keys(phoneNone).length, Object.keys(phoneSome).length])}`}`);
 if (!phoneOk) process.exitCode = 1;
+
+checkPhoneOrder();
+console.log('Phone order matches all 24 placements in the two corpus rebuilds');
 
 // Export puts the page's fonts in the file: a font-service link becomes its Latin @font-face rules with each font file as
 // a data: address; with the service unreachable the link stays and its family is named.

@@ -7,25 +7,15 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, mouse, drag, browser, cdp } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { STUB_JS } from './lib/clip-guard.mjs';
+import { compareRead, KNOWN, STOP_MOVES, U5 } from './lib/neworder-compare.mjs';
 const CASES = 1035; // the rows neworder-check runs: scripts/lib/cases-count.mjs
 const TEXTPUSH_CASES = 207; // the rows textpush-check runs (--text): scripts/lib/cases-count.mjs
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
-// A section's first phone edit keeps the page order (CAP-A2PHONEEDIT), which a sort by phone row can't see.
-// A same-z pair over each other on desktop: the page order shows which one paints on top (CAP-A2SAMEZ).
-const STOP_MOVES = ['CAP-STOPMOVE', 'CAP-STOPMOVE2', 'CAP-STOPMOVE3', 'CAP-A2STOPMOVE4', 'CAP-A2STOPMOVE5'];
-const DOM_ORDER = new Set(['CAP-A2PHONEEDIT', 'CAP-A2SECONDEDIT', 'CAP-A2RESIZEAHEAD', 'CAP-A2SAMEZ', ...STOP_MOVES]);
-const KNOWN = new Set(JSON.parse(readFileSync(new URL('../parity/neworder-known.json', import.meta.url))));
-// Refit 1 is frozen (0008 a). Only this exact swap in both u5 reads is a known miss.
-// A fix, a different area, or a drawing error must fail until the list is reviewed.
-const U5 = ['A', 'B'].map((run) => `CAP-A2STOPMOVE5 ${run} u5 4 button moved 4 right`);
-const u5Pair = [['1/2/3/10', '1/2/7/10', 1], ['4/2/10/8', '3/2/9/10', 2]];
-const u5Oracle = [...u5Pair, ['1/10/2/14', '9/2/10/10', 3], ['1/6/3/12', '10/2/12/10', 4]];
-const u5Frozen = [...u5Pair, ['1/6/3/12', '9/2/11/10', 4], ['1/10/2/14', '11/2/12/10', 3]];
 // npm run textpush-check: the reads of text that grows or shrinks (R2), about 13 min, kept apart for its typing.
 const TEXT = process.argv[2] === '--text', FULL = process.argv[2] === '--full';
 // The sample: file and the sections in it, by their place. New blocks, moves, turns, copies, deletes, typing,
-// phone drags that stop inside the top scroll band (g4) or cross it (g5), text edits and a frozen miss.
+// phone drags that stop inside the top scroll band (g4) or cross it (g5), text edits and the u5 overlap.
 const SAMPLE = { 'CAP-NEWORDER3': [1], 'CAP-A2SAMEZ': [0], 'CAP-A2RESIZEAHEAD': [3, 4], 'CAP-NEWORDER7': [3], 'CAP-DESKMOVE5': [6], 'CAP-TURNTEST4': [3], 'CAP-CYCLE4': [1], 'CAP-A2EDITS': [3, 9], 'CAP-A2ROUND2': [0, 10], 'CAP-A2STOPMOVE5': [4], 'CAP-A2DELETE': [1], 'CAP-A2STOPNEW': [3], 'CAP-A2TYPED3': [4], 'CAP-A2TYPEDNEW': [0], 'CAP-LONGDRAG': [0], 'CAP-98SPLIT': [0], 'CAP-TEXTPUSH5': [1, 15], 'CAP-TEXTPUSH7': [2, 9] };
 const ONLY = TEXT ? ['CAP-TEXTPUSH', 'CAP-TEXTPUSH2', 'CAP-TEXTPUSH3', 'CAP-TEXTPUSH4', 'CAP-TEXTPUSH5', 'CAP-TEXTPUSH6', 'CAP-TEXTPUSH7', 'CAP-TEXTSECOND'] : process.argv[2] && !FULL ? process.argv[2].split(',') : null;
 const FILES = ONLY ?? (FULL ? ['CAP-NEWORDER', 'CAP-NEWORDER2', 'CAP-NEWORDER3', 'CAP-NEWORDER4', 'CAP-NEWORDER5', 'CAP-NEWORDER6', 'CAP-DESKMOVE', 'CAP-DESKMOVE2', 'CAP-DESKMOVE3', 'CAP-DESKMOVE4', 'CAP-DESKMOVE5', 'CAP-DESKMOVE6', 'CAP-DESKMOVE7', 'CAP-DESKMOVE8', 'CAP-DESKMOVE9', 'CAP-ORDER', 'CAP-TURNTEST', 'CAP-TURNTEST2', 'CAP-CYCLE', 'CAP-CYCLE2', 'CAP-CYCLE3', 'CAP-TURNTEST3', 'CAP-CYCLE4', 'CAP-NEWORDER7', 'CAP-TURNTEST4', 'CAP-A2EDITS', 'CAP-A2EDITS2', 'CAP-A2ROUND1', 'CAP-A2ROUND2', 'CAP-A2DELETE', 'CAP-A2STOPNEW', ...STOP_MOVES, 'CAP-A2TYPED3', 'CAP-A2TYPEDNEW', 'CAP-A2FRESH', 'CAP-A2SHRINKWHY', 'CAP-A2SHRINKWHY2', 'CAP-A2SHRINKB', 'CAP-A2SHRINKB2', 'CAP-A2SHRINKB1', 'CAP-A2PHONEEDIT', 'CAP-A2SECONDEDIT', 'CAP-A2RESIZEAHEAD', 'CAP-A2SAMEZ', 'CAP-TEXTSHRINK', 'CAP-LONGDRAG', 'CAP-98', 'CAP-98-AGAIN', 'CAP-98SPLIT'] : Object.keys(SAMPLE));
@@ -123,28 +113,17 @@ for (const file of FILES) {
       const r = F.reads[step[1]];
       if (!r.stack && !r.areas) continue;
       const z = !!r.stack?.[0]?.z;
-      // Most reads compare blocks by phone row; DOM_ORDER files compare the page order itself.
-      const keep = DOM_ORDER.has(file), byRow = (x) => (keep ? x : x.sort((a, b) => parseInt(a[1]) - parseInt(b[1])));
-      const rows = byRow(r.stack ? r.stack.map((b) => [b.desktop, b.phone, ...(z ? [Number(b.z[0])] : [])]) : r.areas);
       // A text in edit keeps its area out of the model until the edit ends: read that one from the page.
-      const ours = byRow(evalJs(S, `(() => { const live = (b, on) => { const e = on && document.getElementById('site-frame').contentDocument.querySelector('.fe-block.is-text-editing[data-block-id="' + b.id + '"]'); return e ? e.style.gridArea.split(' / ').join('/') : ''; }; return JSON.stringify(fe.model.sections[0].blocks.map((b) => [live(b, ${view === 'desktop'}) || b.layout.desktop.area.join('/'), live(b, ${view === 'mobile'}) || b.layout.mobile.area.join('/'), ...(${z} ? [b.layout.desktop.z] : [])])); })()`));
-      const sectionRows = r.section?.rows, ourRows = evalJs(S, `fe.model.sections[0].rows.${view}`);
-      const same = JSON.stringify(ours) === JSON.stringify(rows) && (sectionRows === undefined || sectionRows === ourRows);
+      const ours = evalJs(S, `(() => { const live = (b, on) => { const e = on && document.getElementById('site-frame').contentDocument.querySelector('.fe-block.is-text-editing[data-block-id="' + b.id + '"]'); return e ? e.style.gridArea.split(' / ').join('/') : ''; }; return JSON.stringify(fe.model.sections[0].blocks.map((b) => [live(b, ${view === 'desktop'}) || b.layout.desktop.area.join('/'), live(b, ${view === 'mobile'}) || b.layout.mobile.area.join('/'), ...(${z} ? [b.layout.desktop.z] : [])])); })()`);
+      const ourRows = evalJs(S, `fe.model.sections[0].rows.${view}`);
       // What the phone draws, not only what the model says: stale CSS put a drag 2 rows off (task-62dadddadb37e31f).
       const drawn = evalJs(S, `!!document.getElementById('site-frame').contentDocument.querySelector('.is-text-editing')`) ? [] : evalJs(S, `(async () => { const bp = fe.bp; fe.setBp('mobile'); await new Promise((r) => setTimeout(r, 60)); const d = document.getElementById('site-frame').contentDocument, out = fe.model.sections[0].blocks.filter((b) => { const c = d.defaultView.getComputedStyle(d.querySelector('.fe-block[data-block-id="' + b.id + '"]')); return parseInt(c.gridRowStart) !== b.layout.mobile.area[0]; }).map((b) => b.id); fe.setBp(bp); await new Promise((r) => setTimeout(r, 60)); return JSON.stringify(out); })()`);
-      const ok = same && !drawn.length, name = `${file} ${step[1]}`;
-      const diff = `oracle ${JSON.stringify(rows)} rows ${sectionRows}, ours ${JSON.stringify(ours)} rows ${ourRows}, phone draws other rows for ${JSON.stringify(drawn)}`;
-      if (U5.includes(name)) {
-        const exact = !drawn.length && sectionRows === undefined && JSON.stringify(rows) === JSON.stringify(u5Oracle) && JSON.stringify(ours) === JSON.stringify(u5Frozen);
-        cases.push({ name, same: false, known: exact && KNOWN.has(name), diffs: [exact ? diff : `frozen u5 miss changed: ${diff}`] });
-      } else {
-        cases.push({ name, same: ok, known: !ok && KNOWN.has(name), diffs: ok ? [] : [diff] });
-      }
+      cases.push(compareRead(file, step[1], r, ours, ourRows, drawn));
     }
   }
 }
 const needU5 = FILES.includes('CAP-A2STOPMOVE5') ? (!ONLY && !FULL ? [U5[0]] : U5) : [];
-const u5Missing = needU5.flatMap((key) => { const n = cases.filter((c) => c.name === key).length; return n === 1 ? [] : [{ name: key, same: false, known: false, diffs: [`expected 1 frozen u5 read, ran ${n}`] }]; });
+const u5Missing = needU5.flatMap((key) => { const n = cases.filter((c) => c.name === key).length; return n === 1 ? [] : [{ name: key, same: false, known: false, diffs: [`expected 1 u5 read, ran ${n}`] }]; });
 const fails = [...cases.filter((c) => !c.same && !c.known), ...u5Missing], known = cases.filter((c) => c.known);
 for (const c of [...fails, ...known]) console.log(c.known ? 'known' : 'DIFF', c.name, c.diffs[0]);
 if (!FULL && !TEXT && !ONLY) {
