@@ -691,7 +691,17 @@ evalJs(S, `(() => { document.querySelector('#section-panel button[aria-label="Cu
 const sli = evalJs(S, `(() => { const r = document.querySelector('.sp-custom-height input[type=range]'), t = document.querySelector('.sp-custom-height input[type=text]'), q = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.width]; }; return JSON.stringify({ min: r.min, max: r.max, step: r.step, r: q(r), t: q(t), v: t.value }); })()`);
 add('Custom height slider 1 to 100', sli.min === String(P3.range.slider.min) && sli.max === String(P3.range.slider.max) && sli.step === String(P3.range.slider.step) && sli.r[1] === 237 && sli.t[1] === 28, JSON.stringify(sli));
 add('Custom height slider and field boxes', Math.abs(sli.r[0] - P3.range.slider.box[0]) <= 1 && Math.abs(sli.t[0] - P3.range.field.box[0]) <= 1, JSON.stringify(sli));
-const typeHeight = async (v) => { evalJs(S, `(() => { const t = document.querySelector('.sp-custom-height input[type=text]'); t.focus(); t.select(); return 'ok'; })()`); for (const ch of String(v)) browser(S, 'press', ch); browser(S, 'press', 'Tab'); await pause(200); return evalJs(S, `(() => { const s = document.querySelector('iframe').contentDocument.querySelectorAll('main#page .page-section')[1], c = document.querySelector('iframe').contentWindow.getComputedStyle(s), r = document.querySelector('.sp-custom-height input[type=range]'), t = document.querySelector('.sp-custom-height input[type=text]'); return JSON.stringify({ min: c.minHeight, r: r.value, t: t.value }); })()`); };
+const typeHeight = async (v) => { evalJs(S, `(() => { const t = document.querySelector('.sp-custom-height input[type=text]'); t.focus(); t.select(); return 'ok'; })()`); for (const ch of String(v)) browser(S, 'press', ch); browser(S, 'press', 'Tab'); await pause(200);
+  // U14: 1000 moves the wrapper below the window. Reopen before reading
+  // the field and slider, as the oracle does between tall edits (CAP-P3FIELD).
+  if (v === '1000') {
+    if (panelRect() !== null) throw new Error('Custom height 1000 did not close Edit Section');
+    await hoverInSection(300);
+    browser(S, 'click', '#section-chrome [data-sc="edit"]'); await pause(200);
+    if (panelRect() === null) throw new Error('Edit Section did not reopen at 1000');
+    await frameScroll(914); // resume the field walk at the section top after the reopen centred it
+  }
+  return evalJs(S, `(() => { const s = document.querySelector('iframe').contentDocument.querySelectorAll('main#page .page-section')[1], c = document.querySelector('iframe').contentWindow.getComputedStyle(s), r = document.querySelector('.sp-custom-height input[type=range]'), t = document.querySelector('.sp-custom-height input[type=text]'); return JSON.stringify({ min: c.minHeight, r: r.value, t: t.value }); })()`); };
 for (const v of ['0', '1', '50', '100', '150', '300', '1000']) {
   const r = await typeHeight(v);
   add(`Custom height ${v}`, r.min === P3.range.field.typed[v][0] && r.t === v && r.r === String(Math.max(1, Math.min(100, Number(v)))), JSON.stringify(r));

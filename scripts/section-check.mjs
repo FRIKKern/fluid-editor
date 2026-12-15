@@ -3,13 +3,13 @@
 // the same frame sizes: section height, wrapper padding, grid height, gaps and theme colors.
 // Writes parity/section-check.json. Usage: npm run section-check (dev server on 5178).
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, ensureVisible, requireSameEngine, cleanStart, browser, mouse, reload, waitFor } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, ensureVisible, requireSameEngine, cleanStart, browser, mouse, reload, waitFor, cdp } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { STUB_JS } from './lib/clip-guard.mjs';
 import { demoModel } from '../app/src/demo.js';
 import { blankSection } from '../app/src/add-section.js';
 import draftOverDialog from './lib/draft-over-dialog.mjs';
-const CASES = 35; // the rows section-check runs: scripts/lib/cases-count.mjs
+const CASES = 131; // the rows section-check runs: scripts/lib/cases-count.mjs
 const FIND = (n) => JSON.parse(readFileSync(new URL('../parity/findings/' + n + '.json', import.meta.url)));
 
 const design = FIND('SETTINGS').results;
@@ -1278,12 +1278,17 @@ if (expectedReopens.length !== 7 || setups.length !== expectedReopens.length
     || !expectedReopens.every((key) => setups.some(({ name }) => key === 'A ' + name))) {
   throw new Error('U14 requires all seven CAP-P3PANELTOP2 reopens');
 }
-const panelRegressions = [];
+const panelRegressions = [], panelTyped = [], panelClosure = [];
+const edge = FIND('CAP-P3EDGE');
+requireSameEngine(S, 'section-check', edge);
 {
   viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
   // As on a new blank page, the header occupies the first section. Without it the
   // opening section is shorter than the 667.6 px in both Blocks Probe runs.
-  evalJs(S, `fe.load(${JSON.stringify({ version: 1, title: 'Blocks Probe', header: demoModel().header, sections: [blankSection('probe')] })})`);
+  // Include the footer so 130 at frame 1145 still leaves room to scroll 705.
+  const loadProbe = () => evalJs(S, `fe.load(${JSON.stringify({ version: 1, title: 'Blocks Probe',
+    header: demoModel().header, footer: demoModel().footer, sections: [blankSection('probe')] })})`);
+  loadProbe();
   const edit = '#section-chrome [data-sc="edit"]';
   const field = '#section-panel .sp-custom-height input[type=text]';
   const alignSection = () => evalJs(S, `(() => {
@@ -1297,12 +1302,45 @@ const panelRegressions = [];
     browser(S, 'click', edit); await pause(250);
   };
   const fillHeight = (h) => browser(S, 'fill', field, String(h));
+  const readPanel = () => evalJs(S, `(() => {
+    const f = document.getElementById('site-frame'), w = f.contentWindow, p = document.getElementById('section-panel');
+    const q = f.contentDocument.querySelector('[data-section-id="probe"]').getBoundingClientRect();
+    const pr = p.hidden ? null : p.getBoundingClientRect();
+    const inp = p.querySelector(${JSON.stringify(field)});
+    const ir = inp ? inp.getBoundingClientRect() : null;
+    return JSON.stringify({ top: pr ? Math.round(pr.top) : null, bottom: pr ? Math.round(pr.bottom) : null,
+      field: pr ? inp?.value : null, fieldTop: ir ? Math.round(ir.top) : null, fieldBottom: ir ? Math.round(ir.bottom) : null,
+      sectionH: Math.round(q.height * 10) / 10, frameH: w.innerHeight, scrollY: w.scrollY, scrolled: q.top < -1 });
+  })()`);
+  // fillStill in CAP-P3PANELTOP2 selects without scrolling and types one
+  // key per digit. Check the complete A walk, reporting B alongside it. The
+  // two walks diverge at 105 and 190. A top between them is not a match.
+  const typeHeight = async (height, name) => {
+    const before = evalJs(S, `(() => {
+      const input = document.querySelector('${field}'), q = input.getBoundingClientRect();
+      if (q.top < 0 || q.bottom > innerHeight || document.elementFromPoint(q.x + q.width / 2, q.y + q.height / 2) !== input) throw Error('Custom height unreachable');
+      input.focus({ preventScroll: true }); input.select(); return fe.undoDepth;
+    })()`);
+    cdp(S, { op: 'presses', keys: [...String(height), 'Enter'] }); await pause(250);
+    const r = readPanel(), steps = evalJs(S, 'fe.undoDepth') - before;
+    const reads = ['A', 'B'].map((run) => panelFinding.reads[`${run} ${name}`].panelState);
+    const tops = reads.map((o) => o.panel.box[1] - PANEL_TAB_HEIGHT);
+    const ok = steps === 1 && r.field === String(height) && Number.isFinite(r.top) && Math.abs(r.top - tops[0]) <= 1
+      && r.bottom === r.top + 476 && r.top >= 0 && r.bottom <= windowHeight
+      && r.fieldTop >= r.top && r.fieldBottom <= r.bottom && r.fieldBottom > r.fieldTop
+      && (Math.abs(tops[0] - tops[1]) > 1 || Math.abs(r.top - tops[1]) <= 1)
+      && reads.every((o) => o.field === r.field && o.frameH === r.frameH && Math.abs(o.sectionH - r.sectionH) <= 1
+        && Math.abs(o.scrollY - r.scrollY) <= 1 && o.panel.box[3] === 421);
+    panelTyped.push({ name, ok, oracle: tops, steps, ...r });
+    console.log(`typed ${name}`.padEnd(20), ok ? `match A (dialog ${r.top}, A/B ${tops.join('/')}, scroll ${r.scrollY})`
+      : `DIFF oracle ${tops.join('/')} ours ${JSON.stringify(r)} steps ${steps}`);
+  };
   alignSection(); await open();
   browser(S, 'click', '#section-panel button[aria-label="Custom height"]');
-  fillHeight(panelPrediction.rule.params.throwaway);
   let windowHeight = 1000, height = panelPrediction.rule.params.throwaway;
+  await typeHeight(height, String(height));
   for (const { name, n: nextHeight, window } of setups) {
-    if (nextHeight !== height) fillHeight(nextHeight);
+    if (nextHeight !== height) await typeHeight(nextHeight, name.replace(' reopen', ''));
     height = nextHeight;
     browser(S, 'press', 'Escape');
     const closed = evalJs(S, 'document.getElementById("section-panel").hidden');
@@ -1311,16 +1349,7 @@ const panelRegressions = [];
     alignSection(); await pause(200);
     const start = evalJs(S, `document.getElementById('site-frame').contentDocument.querySelector('[data-section-id="probe"]').getBoundingClientRect().top`);
     await open();
-    const r = evalJs(S, `(() => {
-      const f = document.getElementById('site-frame'), w = f.contentWindow, p = document.getElementById('section-panel');
-      const q = f.contentDocument.querySelector('[data-section-id="probe"]').getBoundingClientRect();
-      const pr = p.hidden ? null : p.getBoundingClientRect();
-      const inp = p.querySelector(${JSON.stringify(field)});
-      const ir = inp ? inp.getBoundingClientRect() : null;
-      return JSON.stringify({ top: pr ? Math.round(pr.top) : null, bottom: pr ? Math.round(pr.bottom) : null,
-        field: inp?.value, fieldTop: ir ? Math.round(ir.top) : null, fieldBottom: ir ? Math.round(ir.bottom) : null,
-        sectionH: Math.round(q.height * 10) / 10, frameH: w.innerHeight, scrollY: w.scrollY, scrolled: q.top < -1 });
-    })()`);
+    const r = readPanel();
     const reads = ['A', 'B'].map((run) => panelFinding.reads[`${run} ${name}`].panelState);
     const tops = reads.map((o) => o.panel.box[1] - PANEL_TAB_HEIGHT);
     const inView = Number.isFinite(r.top) && r.top >= 0 && Number.isFinite(r.bottom) && r.bottom <= window
@@ -1333,6 +1362,72 @@ const panelRegressions = [];
     console.log(name.padEnd(20), ok ? `match (dialog ${r.top} for ${tops.join('/')}, scroll ${r.scrollY})`
       : `DIFF oracle dialog ${tops.join('/')} ours ${JSON.stringify(r)} (closed ${closed}, start ${start}, inView ${inView})`);
   }
+
+  // CAP-P3EDGE uses a single fill and Enter. Walk every edit up to the
+  // first closure. Check both sides, including the section after the field
+  // disappears and the focus the oracle reports on a button.
+  for (const [prefix, H, heights] of [
+    ['top', 1000, [300, 310, 320, 330, 340, 350]],
+    ['reopened', 1000, [350, 400, 450, 500, 520, 540, 560, 580, 600, 650]],
+    ['tall window', 1400, [200, 250, 270, 280, 290, 300]],
+  ]) {
+    viewport(S, 1600, H); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2000);
+    loadProbe(); alignSection(); await open();
+    browser(S, 'click', '#section-panel button[aria-label="Custom height"]');
+    if (prefix === 'reopened') {
+      fillHeight(300); browser(S, 'press', 'Enter'); browser(S, 'press', 'Escape'); await open();
+    }
+    for (const h of heights) {
+      const name = `${prefix} ${h}`, o = edge.reads[name].panelState, closes = h === heights.at(-1);
+      const before = evalJs(S, 'fe.undoDepth');
+      fillHeight(h); browser(S, 'press', 'Enter'); await pause(250);
+      const r = readPanel();
+      const state = evalJs(S, `({ height: fe.model.sections[0].customHeight, steps: fe.undoDepth - ${before},
+        active: document.activeElement.tagName, hidden: document.getElementById('section-panel').hidden })`);
+      const ok = state.height === h && state.steps === 1 && state.active === o.active && state.hidden === closes
+        && closes === (o.panel === null) && (closes ? r.top === null : Number.isFinite(r.top) && r.field === String(h) && o.field === r.field)
+        && r.frameH === o.frameH && Math.abs(r.sectionH - o.sectionH) <= 1 && Math.abs(r.scrollY - o.scrollY) <= 1;
+      const oracleTop = closes ? null : o.panel.box[1] - PANEL_TAB_HEIGHT;
+      // Keep differences in the open panel's position visible separately
+      // from the closure check. They keep U14 partial.
+      const delta = closes ? null : r.top - oracleTop;
+      panelClosure.push({ name, ok, ...state, sectionH: r.sectionH, scrollY: r.scrollY, top: r.top, oracleTop, delta });
+      if (Math.abs(delta) > 1) console.log(`U14 partial: ${name} dialog ${r.top} vs ${oracleTop} (${delta} px)`);
+      console.log(name.padEnd(20), ok ? `closure match (${closes ? 'closed' : 'open'}, height ${r.sectionH}, scroll ${r.scrollY})`
+        : `DIFF ${JSON.stringify({ r, state, o })}`);
+    }
+  }
+
+  // Retyping the same value changes the height between digits, but Tab fires no change.
+  // The next section leaves room to scroll the edited section fully out of view.
+  viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2000);
+  evalJs(S, `fe.load(${JSON.stringify({ version: 1, title: 'Retype height', sections: [
+    { ...blankSection('probe'), height: 'custom', customHeight: 190 }, { ...blankSection('next'), height: 'large' },
+  ] })})`);
+  alignSection(); await open();
+  const beforeTab = evalJs(S, `(() => {
+    const input = document.querySelector('${field}');
+    input.focus({ preventScroll: true }); input.select();
+    input.addEventListener('change', () => { input.dataset.changed = 'yes'; });
+    return { field: input.value, depth: fe.undoDepth };
+  })()`);
+  browser(S, 'press', '1');
+  const firstDigit = evalJs(S, 'fe.model.sections[0].customHeight');
+  cdp(S, { op: 'presses', keys: ['9', '0', 'Tab'] }); await pause(250);
+  const afterTab = evalJs(S, `(() => {
+    const input = document.querySelector('${field}'), w = document.getElementById('site-frame').contentWindow;
+    const state = { field: input.value, blurred: document.activeElement !== input, changed: !!input.dataset.changed,
+      openAfterTab: !document.getElementById('section-panel').hidden, height: fe.model.sections[0].customHeight,
+      steps: fe.undoDepth - ${beforeTab.depth}, scrollBefore: w.scrollY };
+    w.document.querySelector('[data-section-id="next"]').scrollIntoView({ block: 'start', behavior: 'instant' });
+    return state;
+  })()`);
+  await pause(250);
+  const afterScroll = readPanel();
+  const okTab = beforeTab.field === '190' && firstDigit === 1 && afterTab.field === '190' && afterTab.height === 190 && afterTab.steps === 0
+    && afterTab.blurred && !afterTab.changed && afterTab.openAfterTab && afterScroll.scrollY > afterTab.scrollBefore && afterScroll.top === null;
+  panelRegressions.push({ name: '190 retype, Tab, scroll', ok: okTab, firstDigit, ...afterTab, scrollY: afterScroll.scrollY, closedAfterScroll: afterScroll.top === null });
+  console.log('190 retype Tab scroll', okTab ? 'match' : `DIFF ${JSON.stringify(panelRegressions.at(-1))}`);
 
   // Regression (P2 #1): 1280x800, Custom Height 190, Escape, align top, reopen -> panel unclipped and field visible.
   viewport(S, 1280, 800); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2000);
@@ -1380,9 +1475,8 @@ for (const r of await draftOverDialog({ S, evalJs, goto, viewport, pause, browse
   draftOver.push({ name: r.name, ok: r.ok, ...r.detail });
   console.log(r.name.slice(0, 40).padEnd(40), r.ok ? 'match' : `DIFF ${JSON.stringify(r.detail)}`);
 }
-const reopenPass = panelReopen.filter((r) => r.ok).length;
-const reopenBad = panelReopen.length - reopenPass;
-const regBad = panelRegressions.filter((r) => !r.ok).length;
-console.log(`Section settings and editor: ${n - bad + reopenPass + panelRegressions.length - regBad} of ${n + panelReopen.length + panelRegressions.length} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, ...settings, dividers, strokes, themes, editor, moves, styleCopy, rowFit, redBox, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, sectionNames, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, patternBg, bgSlides, bgZoom, sectionClip, savedReplace, sectionPick, draftOver, panelReopen, panelRegressions }, null, 2) + '\n');
-process.exit(n && panelReopen.length === 7 && panelRegressions.length === 2 && !bad && !reopenBad && !regBad ? 0 : 1);
+const panelRows = [...panelReopen, ...panelRegressions, ...panelTyped, ...panelClosure];
+const total = n + panelRows.length, pass = n - bad + panelRows.filter((r) => r.ok).length;
+console.log(`Section settings and editor: ${pass} of ${total} readings match`);
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass, total, settings, dividers, strokes, themes, editor, moves, styleCopy, rowFit, redBox, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, sectionNames, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, patternBg, bgSlides, bgZoom, sectionClip, savedReplace, sectionPick, draftOver, panelReopen, panelRegressions, panelTyped, panelClosure }, null, 2) + '\n');
+process.exit(total === CASES && pass === total && panelReopen.length === 7 && panelRegressions.length === 3 && panelTyped.length === 7 && panelClosure.length === 22 ? 0 : 1);

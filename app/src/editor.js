@@ -9019,6 +9019,9 @@ panel.addEventListener('click', (e) => {
 // while held (difference 100, CAP-P3UNDO2.json). No number shows NaN with the slider at its middle, and the
 // height stays. The slider stops at 1 to 100, the field keeps what it read.
 let heightBefore = null;
+// The first digits of a replacement can briefly make the page too short for
+// its scroll position. Restore it as the number grows (CAP-P3PANELTOP2, 130).
+let heightScroll = null;
 // After NaN, the panel opened again shows an empty field with the slider at its middle (difference 101,
 // CAP-P3UNDO.json, one reading): by section, the height that NaN kept.
 const heightNaN = new Map();
@@ -9040,10 +9043,21 @@ function followHeight(input) {
   if (Number.isNaN(n)) heightNaN.set(s.id, s.customHeight); else heightNaN.delete(s.id);
   if (Number.isNaN(n) || n === s.customHeight) return;
   const before = JSON.stringify(model);
+  const typed = input.type === 'text' && editSid === s.id && bp === 'desktop';
+  if (typed) heightScroll ??= win.scrollY;
   s.customHeight = n;
   delete s.flat;
   renderSectionDom(s.id);
-  if (input.type !== 'range') { heightBefore ??= before; return; }
+  if (input.type !== 'range') {
+    heightBefore ??= before;
+    if (typed) {
+      if (win.scrollY !== heightScroll) win.scrollTo({ top: heightScroll, behavior: 'instant' });
+      // Every digit moves the panel. A ResizeObserver alone can miss the
+      // short intermediate heights of a fast replacement (CAP-P3SPLIT-1).
+      placeChrome();
+    }
+    return;
+  }
   // A step of its own, with no redraw of the panel under the held slider: it redraws on let go.
   pushStep(undoStack, before, `Section ${s.id} customHeight set to ${n}`);
   redoStack.length = 0; keepSteps();
@@ -9053,7 +9067,7 @@ function followHeight(input) {
 }
 function settleHeight(shown) {
   const before = heightBefore, sid = secSid();
-  heightBefore = null;
+  heightBefore = heightScroll = null;
   if (before && before !== JSON.stringify(model)) commit(before, `Section ${sid} customHeight set to ${shown}`);
   if (Number.isNaN(parseInt(shown, 10)) && sectionPanel.querySelector('.sp-custom-height')) showHeight(NaN);
 }
@@ -9098,6 +9112,16 @@ function sectionChange(input) {
     delete s.flat;
   } else if (act === 'customHeight') {
     followHeight(input);
+    // CAP-P3EDGE: on committing a height, the wrapper's top in frame
+    // coordinates passes the outer window height. Reopening scrolls it back.
+    const wrapperTop = heightScroll === null ? undefined
+      : sectionEl(s.id)?.querySelector(':scope > .content-wrapper')?.getBoundingClientRect().top;
+    if (Number.isFinite(wrapperTop) && wrapperTop > window.innerHeight) {
+      hoverSid = s.id;
+      closeSectionPanel(input.value);
+      chrome.querySelector('[data-sc="edit"]')?.focus({ preventScroll: true });
+      return;
+    }
     settleHeight(input.value);
     if (input.type === 'range') updateUi(); // the slider's let go: its steps are in, the panel and Save follow
     return;
@@ -9210,6 +9234,10 @@ tabArrows(sectionPanel, '[data-sact="tab"]');
 choiceArrows(sectionPanel); // Background type, Gradient type and Pattern: one Tab stop each, moved by the arrows (stroke-keys.js)
 watchSectionEscape(sectionPanel, () => editSid);
 sectionPanel.addEventListener('change', onSectionChange);
+// Retyping the original height fires input for each digit but no change on blur.
+sectionPanel.addEventListener('focusout', (e) => {
+  if (heightBefore !== null && e.target.matches('.sp-custom-height input[type="text"]')) settleHeight(e.target.value);
+});
 // A number box (Row Count) reads a typed comma by the browser's language, and its value can't say which: "1,5" is 15 in an
 // English Chrome and 1.5 in a Norwegian one. So a comma typed since the box took the focus refuses the value, in words.
 sectionPanel.addEventListener('beforeinput', (e) => { if (e.target.matches?.('input[type="number"][data-act]') && e.data?.includes(',')) e.target.dataset.comma = '1'; }, true);
@@ -9464,7 +9492,9 @@ function placeChrome(reopen = false) {
     // On the desktop, while it stays open, it keeps to the band of its section's content box (sectionPanelScrolled).
     const cw = el.querySelector(':scope > .content-wrapper')?.getBoundingClientRect() || q;
     const low = fr.top + cw.top + 1, high = fr.top + cw.bottom + 1 - 476;
-    if (phone ? q.bottom < 0 : high < PANEL_BAND_CLOSES_AT) { closeSectionPanel(); return; }
+    // A replacement can shrink a scrolled section above the frame for one
+    // keystroke. Let the field finish before applying the scroll close.
+    if (phone ? q.bottom < 0 : heightScroll === null && high < PANEL_BAND_CLOSES_AT) { closeSectionPanel(); return; }
     sectionPanel.classList.toggle('is-under', sheet);
     sectionPanel.classList.toggle('is-sheet', sheet && st.width < 768);
     if (sheet) {
@@ -9494,8 +9524,11 @@ function placeChrome(reopen = false) {
     // the openings lower down stay as read (SECTIONBAR.json), above the band.
     const edit = st.top + L.card.top + 7, opened = held === null && sectionPanelTop({ edit, H: window.innerHeight, secTop: fr.top + q.top, secBottom: fr.top + q.bottom, reopenLow: reopen ? low : null });
     const inBand = !reopen && !phone && edit + 49 + 476 <= window.innerHeight - 170;
+    // A short Custom section cannot contain the dialog. Anchor it to the
+    // wrapper's top, so typing 1 then 19 before 190 brings it back there.
+    const custom = S(editSid).height === 'custom' && S(editSid).customHeight != null;
     const place = held === null ? (inBand ? Math.round(Math.min(Math.max(opened, low), high)) : opened)
-      : phone ? held : sectionPanelScrolled({ prev: held, H: window.innerHeight, low, high });
+      : phone ? held : sectionPanelScrolled({ prev: held, H: window.innerHeight, low, high: custom ? Math.max(low, high) : high });
     panelPlace = { sid: editSid, top: place };
     sectionPanel.style.top = `${place - st.top}px`;
   }
@@ -9554,7 +9587,7 @@ function keptControl(p) {
   if (a.matches('button[data-sact]')) return `button${q('data-sact', a.dataset.sact)}${a.dataset.v != null ? q('data-v', a.dataset.v) : ''}${a.dataset.k != null ? q('data-k', a.dataset.k) : ''}`;
   return null;
 }
-function closeSectionPanel() { if (!editSid) return; settleHeight(''); editSid = null; panelPlace = null; renderSectionPanel(); placeChrome(); }
+function closeSectionPanel(shown = '') { if (!editSid) return; settleHeight(shown); editSid = null; panelPlace = null; renderSectionPanel(); placeChrome(); }
 // View Layouts (parity/findings/CAP-VIEWLAYOUTS.json): stays open through picks, each one undo step.
 const layoutsPanel = $('layouts-panel');
 let layoutsPlace = null;
