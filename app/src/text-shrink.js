@@ -13,21 +13,32 @@ export function holdsTextOpen(before, after, fall, areas) {
 export function liftWithText(text, fall, areas) {
   const end = text[2] - fall, floor = text[0] + 1;
   const moving = areas.filter((q) => q[0] > end).sort((a, b) => a[0] - b[0]);
-  const fixed = areas.filter((q) => q[0] === floor);
-  // A fixed block only costs space if another block would stack on it at the
-  // floor (CAP-TEXTPUSH6 v2). An image there alone costs none (TEXTPUSH7 w14).
+  const stationary = areas.filter((q) => q[0] <= end).sort((a, b) => a[0] - b[0]);
+  const atFloor = stationary.filter((q) => q[0] === floor);
+  // A block at the floor only costs space if another would stack on it
+  // (CAP-TEXTPUSH6 v2). An image there alone costs none (TEXTPUSH7 w14).
   let available = fall;
   for (const q of moving) {
     if (q[0] - fall > floor) continue;
-    for (const p of fixed) {
+    for (const p of atFloor) {
       if (shares(p, q) && p[2] <= q[0]) available = Math.min(available, Math.max(0, fall - (p[2] - floor)));
     }
   }
 
+  // Side blocks follow the smallest rise in the Text's columns (TEXTPUSH7
+  // w1 and w3). Stacking adds a nonnegative gap to a predecessor's rise,
+  // so it cannot lower the minimum of these independent limits.
+  let side = available;
+  for (const q of moving) {
+    if (!shares(text, q)) continue;
+    side = Math.min(side, q[0] - floor);
+    for (const p of atFloor) if (p[2] <= q[0] && shares(p, q)) side = Math.min(side, q[0] - p[2]);
+  }
+
+  // Place both stacks in row order: a spanning block can rest on either.
   const rises = new Map();
-  function place(q, limit) {
-    let rise = Math.min(limit, q[0] - floor);
-    for (const p of fixed) if (p[2] <= q[0] && shares(p, q)) rise = Math.min(rise, q[0] - p[2]);
+  for (const q of moving) {
+    let rise = Math.min(shares(text, q) ? available : side, q[0] - floor);
     for (const [p, up] of rises) {
       if (p[2] > q[0] || !shares(p, q)) continue;
       // Only the gap within the released rows can close. Keep any gap below
@@ -35,14 +46,12 @@ export function liftWithText(text, fall, areas) {
       const gap = Math.max(0, Math.min(q[0], text[2]) - p[2]);
       rise = Math.min(rise, up + gap);
     }
+    // A block may clear a stationary neighbour entirely (TEXTPUSH7 w5),
+    // but cannot land on it. Check lower neighbours after each adjustment.
+    for (const p of stationary) {
+      if (p[2] <= q[0] && shares(p, q) && q[2] - rise > p[0]) rise = Math.min(rise, q[0] - p[2]);
+    }
     rises.set(q, rise);
-    return rise;
   }
-
-  // In the Text's columns each stack closes independently. Blocks to the
-  // side follow the smallest rise in those columns (TEXTPUSH7 w1 and w3).
-  let side = available;
-  for (const q of moving) if (shares(text, q)) side = Math.min(side, place(q, available));
-  for (const q of moving) if (!shares(text, q)) place(q, side);
   for (const [q, rise] of rises) { q[0] -= rise; q[2] -= rise; }
 }

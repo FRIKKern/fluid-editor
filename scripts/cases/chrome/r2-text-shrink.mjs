@@ -26,6 +26,24 @@ export default ({ errors }) => {
     }
   }
 
+  // A Line spanning both stacks must stay flush below the side Image.
+  {
+    const text = area('1/2/8/10'), after = area('1/2/2/10');
+    const image = area('3/12/9/16'), line = area('9/8/10/16');
+    liftWithText(text, text[2] - after[2], [line, image]);
+    compare('side Image', image, area('2/12/8/16'));
+    compare('spanning Line', line, area('8/8/9/16'));
+    if (line[0] !== image[2]) errors.push('R2 spanning Line must touch the Image without overlap or gap');
+  }
+
+  // A partial shrink leaves the Image in place, above the moving Line.
+  {
+    const image = area('3/12/5/16'), line = area('6/8/7/16');
+    liftWithText(area('1/2/8/10'), 3, [line, image]);
+    compare('stationary Image', image, area('3/12/5/16'));
+    compare('Line below stationary Image', line, area('5/8/6/16'));
+  }
+
   // At the drop the Text already has the new width. Track the neighbours
   // by their unchanged phone areas through the subsequent fall.
   for (const file of ['R2SHAREDSHRINK', 'R2OLDROWS']) {
