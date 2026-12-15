@@ -610,7 +610,7 @@ export function layoutsPanelHtml(mix, picked, look, shown = null, held = false) 
 // When a pick leaves less room than the panel needs, its top follows
 // the wrapper top (CAP-U10PANEL-A/B and CAP-U10READ6).
 export function layoutsPickTop({ top, low, high, secTop, key, rows, first, scrolling, afterEdit }) {
-  if (!first) return Math.round(Math.max(low, Math.min(top, high)));
+  if (!first) return Math.round(Math.max(0, low, Math.min(top, high)));
   // A short first section can push the panel down to its header, but
   // no farther. Two tighter limits were read relative to the section:
   // ALIGN-B, picks 0 to 2 (217 at +55), and ALIGN-C, scrolling title
