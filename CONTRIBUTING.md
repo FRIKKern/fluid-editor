@@ -20,6 +20,10 @@ item in parity/items.json ─► trace on the oracle (if unknown) ─► branch 
 npm run check
 ```
 
+### README artwork
+
+Run `npm run hero` after editing [the scene](scripts/generate-hero.mjs) or [the landscape](scripts/hero/lofoten.mjs). Open [the result](docs/images/hero.svg) in both themes and with reduced motion. Run `node scripts/check-readme.mjs` to verify the generated files and README links offline. The XML check needs Python 3 with its standard library. When a change moves the totals in the stored reports or items, update the README’s “Where we are” table alongside it.
+
 ## Compare with Squarespace
 
 We use a Squarespace trial site as the reference, called the oracle. We record its behaviour by watching the editor. See the [black-box decision](docs/decisions/0001-black-box-oracle.md) and the [trial setup](QUALITY.md#a-new-trial) for `FLUID_ORACLE_SITE` and `ORACLE_SURFACE`.

@@ -3,7 +3,7 @@
 // #anchor into Markdown, at a heading there), every table row has as many cells
 // as its header, the generated pictures and PARITY.md match parity/items.json,
 // every scripts/check-*.mjs runs in npm run check and is named in QUALITY.md,
-// and README's plain-Node guard count equals the checks npm run check runs.
+// and README's guard count equals the checks npm run check runs.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -98,9 +98,9 @@ for (const name of fs.readdirSync(path.join(root, 'scripts')).filter((f) => /^ch
   if (!chain.includes(name)) errors.push(`package.json: scripts/${name}.mjs is not in npm run check`);
   if (!new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(quality)) errors.push(`QUALITY.md: never names ${name}`);
 }
-const guards = fs.readFileSync(path.join(root, 'README.md'), 'utf8').match(/(\d+) plain-Node guards/);
-if (!guards) errors.push('README.md: no "N plain-Node guards" count');
-else if (Number(guards[1]) !== chain.length) errors.push(`README.md: says ${guards[1]} plain-Node guards, npm run check runs ${chain.length}`);
+const guards = fs.readFileSync(path.join(root, 'README.md'), 'utf8').match(/(\d+) fast local guards/);
+if (!guards) errors.push('README.md: no "N fast local guards" count');
+else if (Number(guards[1]) !== chain.length) errors.push(`README.md: says ${guards[1]} fast local guards, npm run check runs ${chain.length}`);
 
 // On a push to main, housekeeping regenerates these from the same push, so drift
 // there is a warning, not a red main. Pull requests and local runs still fail.
