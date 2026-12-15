@@ -327,7 +327,6 @@ const sweep = (sw, moves, release = 'pointercancel', handle = null) => evalJs(S,
   fe.select('hold', 'held'); await sleep(30);
   ${sw.other ? `{ const c = { ...o, ...mid(block('other')), shiftKey: true }; block('other').dispatchEvent(new W.PointerEvent('pointerdown', { ...c, buttons: 1 })); d.dispatchEvent(new W.PointerEvent('pointerup', { ...c, buttons: 0 })); await sleep(30); }` : ''}
   const el = ${handle ? `d.querySelector('.fe-handle[data-dir="${handle}"]')` : 'b'}; const c = mid(el); ${sw.pressX !== undefined ? `c.clientX = el.getBoundingClientRect().left + ${sw.pressX};` : ''} const q0 = b.getBoundingClientRect(), bottom = () => d.querySelector('.fluid-engine').getBoundingClientRect().bottom;
-  const g0 = fe.measure('hold'), grid0 = { pitch: g0.pitch, rg: g0.rg, colStart: g0.colStart, colEnd: g0.colEnd, w: q0.width, h: q0.height };
   el.dispatchEvent(new W.PointerEvent('pointerdown', { ...o, ...c, buttons: 1 }));
   const go = (m) => d.dispatchEvent(new W.PointerEvent('pointermove', { ...o, clientX: c.clientX + m[0], clientY: c.clientY + m[1], buttons: 1 }));
   ${sw.pre ? `go(${JSON.stringify(sw.pre)}); await sleep(15);` : ''}
@@ -337,7 +336,7 @@ const sweep = (sw, moves, release = 'pointercancel', handle = null) => evalJs(S,
     out.push({ ring: ring ? W.getComputedStyle(ring).gridArea : null, bx: q.left - q0.left, by: q.top - q0.top, w: q.width, h: q.height, gapBelow: bottom() - q.bottom, otherTx: other ? other.getBoundingClientRect().left - ${sw.other ? `(() => { const a = fe.measure('hold'); return a.colStart[${area(sw.other || '0 / 1')[1] - 1}]; })()` : '0'} : null, feH: d.querySelector('.fluid-engine').getBoundingClientRect().height, line: !line || l.display === 'none' ? null : l.borderLeftStyle === 'solid' ? 'centered' : 'normal' }); }
   d.dispatchEvent(new W.PointerEvent('${release}', { ...o, buttons: 0 })); await sleep(30);
   const after = fe.model.sections[0].blocks.find((x) => x.id === 'held').layout['${sw.view || 'desktop'}'].area.join(' / ');
-  fe.setBp('desktop'); return JSON.stringify({ out, after, grid0 }); })()`);
+  fe.setBp('desktop'); return JSON.stringify({ out, after }); })()`);
 // HOLD.json's phone full width at -24, read again on the new trial (CAP-PHONEFULLAGAIN.json, 2 of 2): yellow to -23, none from -24.
 // Held, the block is 376 wide while its ring stays on 1 / 2 / 7 / 10 (its area 376.66); ours holds it at 376 too, so no longer a known miss.
 for (const sw of H.sweeps) {
@@ -408,19 +407,11 @@ for (const [file, tag, start] of [['CAP-X2WIDTHS2', 'B', 'B w12 middle coarse'],
 }
 { const r = sweep({ area: H.oneMove.before }, [H.oneMove.move], 'pointerup'); groupCases.push({ name: 'hold one move and a release', diffs: [r.out[0].ring !== null && 'a ring on the first move', r.after !== H.oneMove.after && `drop: ${r.after}`].filter(Boolean) }); }
 { const sw = { view: 'mobile', area: '1 / 2 / 7 / 10', pre: [-12, 0] }; for (const c of H.phoneResize) { const { out } = sweep(sw, [[c.dx, 0]], 'pointercancel', 'e'); groupCases.push({ name: `hold phone resize east ${c.dx}`, diffs: [out[0].ring !== c.ring && `ring: oracle ${c.ring}, ours ${out[0].ring}`, out[0].line !== c.line && `line: oracle ${c.line}, ours ${out[0].line}`].filter(Boolean) }); } }
-// X7: on the oracle Alt and Shift change nothing on a resize, shape or image (CAP-ALT.json, CAP-IMAGEMODS.json), and the plain
-// pull is still read against that. Ours gives both keys a meaning (not read on the oracle): Alt sizes a lone block evenly about
-// its centre (157f18c8, resize-mirror.js), so the 2 rows and 2 columns pulled out at the south-east go out at the north-west
-// too, each stopping at line 1; Shift on a corner keeps the block's shape (e22f213d, resize-ratio.js): the columns follow the
-// pointer as in the plain pull, and the rows are the nearest whose drawn height keeps the width over height drawn at the press.
-for (const [what, area0, plain, alt, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15 / 14 / 27', '1 / 13 / 14 / 27', { rowsD: 11 }], ['image', '1 / 2 / 7 / 8', '1 / 2 / 9 / 10', '1 / 1 / 9 / 10', { image: true }]]) for (const [mod, mods] of [['plain', {}], ['Alt', { altKey: true }], ['Shift', { shiftKey: true }]]) {
+// X7: on the oracle Alt and Shift change nothing on a resize, shape or image: plain, Alt and Shift end the same (CAP-ALT.json,
+// CAP-IMAGEMODS.json; T0008, T0009). Ours holds each to the oracle's plain end.
+for (const [what, area0, plain, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15 / 14 / 27', { rowsD: 11 }], ['image', '1 / 2 / 7 / 8', '1 / 2 / 9 / 10', { image: true }]]) for (const [mod, mods] of [['plain', {}], ['Alt', { altKey: true }], ['Shift', { shiftKey: true }]]) {
   const r = sweep({ area: area0, mods, pre: [12, 8], ...extra }, [[60, 40], [125, 75]], 'pointerup', 'se');
-  let want = mod === 'plain' ? plain : alt;
-  if (mod === 'Shift') {
-    const [r0, c0, , c1] = plain.split(' / ').map(Number), g = r.grid0, width = g.colEnd[c1 - 2] - g.colStart[c0 - 1];
-    want = `${r0} / ${c0} / ${r0 + Math.max(1, Math.round((width * g.h / g.w + g.rg) / g.pitch))} / ${c1}`;
-  }
-  groupCases.push({ name: `${mod} on a ${what} resize`, diffs: [r.after !== want && `drop: ${mod === 'plain' ? 'oracle' : 'want'} ${want}, ours ${r.after}`].filter(Boolean) });
+  groupCases.push({ name: `${mod} on a ${what} resize`, diffs: [r.after !== plain && `drop: oracle ${plain}, ours ${r.after}`].filter(Boolean) });
 }
 // X6: 8 handles with the same cursors on every block type (CAP-HANDLES.json), a 34px hit box, and so
 // a press at the middle of a selected one-row Line is on a handle and 30 percent along is not (LINEHIT.json).

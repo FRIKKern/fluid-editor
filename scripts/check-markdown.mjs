@@ -323,11 +323,13 @@ if (markdownHtml(fenced.value) !== '<pre><code>one\ntwo\n</code></pre>') { bad++
 {
   const chart = chartMarkdown({ sp: {}, standin: 'chart', chartTitle: 'Sales', chartData: [['', 'Q1'], ['New York', '150'], ['A|B', '9']] });
   const menu = menuMarkdown({ type: 'shape', label: 'Menu', sp: { mnText: 'LE PAYSAN\nSmoked Turkey\n$14' } });
+  const euroMenu = menuMarkdown({ sp: { mnCurrency: '€ Euro', mnText: 'Lunch\nIncludes a $10 voucher\n$14\n+ Dessert $3' } });
   const fm = frontMatter({ title: 'About', lang: 'fr' }), left = [];
   const page = pageMarkdown({ title: 'C', sections: [{ id: 's', blocks: [{ id: 'c', type: 'shape', standin: 'chart', chartCaption: 'Q' }] }] }, left);
   for (const [name, ok, seen] of [
     ['chartMarkdown table', chart === '**Sales**\n\n| | Q1 |\n| --- | --- |\n| New York | 150 |\n| A\\|B | 9 |', chart],
     ['menuMarkdown priced item', menu.includes('- LE PAYSAN — $14'), menu],
+    ['menuMarkdown converts only item and option prices', euroMenu === '- Lunch — €14\\\n  Includes a $10 voucher\\\n  + Dessert €3', euroMenu],
     ['frontMatter title, no description', fm.startsWith('---\ntitle: About\n') && fm.includes('lang: fr') && !fm.includes('description'), fm],
     ['page with a Chart: a table, nothing left out', page.includes('| --- |') && page.includes('*Q*') && !page.includes('web page only') && !left.length, [page, left]],
   ]) {

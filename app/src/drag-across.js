@@ -1,7 +1,7 @@
 // A block or a group held in a desktop move and let go over another section's grid lands in that section. Ours, not
 // read on the oracle. While held there, that section shows its hover outline and a target ring at the cell under the
 // held block's top left, kept inside the columns as a dropped picture is (picture-drop.js); its rows grow to hold it.
-// An Alt drag (a copy) and the Mobile view keep today's rule: the block stays in its own section.
+// The Mobile view keeps today's rule: the block stays in its own section.
 // Alt+Shift+PageUp and Alt+Shift+PageDown move the selection into the section above or below the same way (keyAreas).
 import { LAST_LINE } from './render.js';
 import { dropCell, placeArea } from './picture-drop.js';
@@ -13,7 +13,7 @@ const OUTLINE = 'rgb(72, 148, 255)'; // the section chrome's hover outline (edit
 // The other section under the pointer, with where each held block lands there, or null. Draws the outline and the ring
 // there, and hides the own section's ring meanwhile. g: the move gesture; measure(fe): the grid's measure (editor.js).
 export function heldAcross(doc, g, e, view, measure) {
-  if (view !== 'desktop' || g.alt) { clearAcross(doc, g); return null; }
+  if (view !== 'desktop') { clearAcross(doc, g); return null; }
   // Each grid's box at the first move, in page coordinates: the held section's grid grows after the held block (editor.js
   // updateMove) and pushes the sections below it away from the pointer, so a section is found where it was at the start.
   const W = doc.defaultView, y = e.clientY + W.scrollY;

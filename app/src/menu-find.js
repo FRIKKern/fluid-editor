@@ -24,7 +24,7 @@ export function bindMenuFind(doc, fold, matches, min) {
   win.__menuFind = true;
   const kept = new Map(); // a block's id: its typed words, kept across a redraw of the page
   const keyOf = (block) => block.closest('.sqs-block')?.id || '';
-  const textOf = (it) => [...it.querySelectorAll('.menu-item-title, .menu-item-description')].map((e) => e.textContent).join(' ');
+  const textOf = (it) => [...it.querySelectorAll('.menu-item-title, .menu-item-description, .menu-item-option')].map((e) => e.textContent).join(' ');
   const count = (block) => {
     const box = block.querySelector(':scope > .menu-find');
     if (!box) return;

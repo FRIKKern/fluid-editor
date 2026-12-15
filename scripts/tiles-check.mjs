@@ -2,9 +2,9 @@
 // again by real presses on the tile's panel, and the tile's boxes are compared with the leaf boxes read after each press
 // (parity/findings/CAP-T12PRESS-A.json to -E.json). Writes parity/tiles-check.json. FLUID_SURFACE=cdp:<port> npm run tiles-check.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, ensureVisible, mouse, drag, cdp } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, ensureVisible, mouse, drag, cdp, browser } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
-const CASES = 70; // the rows tiles-check runs: scripts/lib/cases-count.mjs
+const CASES = 82; // the rows tiles-check runs: scripts/lib/cases-count.mjs
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const read = (f) => JSON.parse(readFileSync(new URL(`../parity/findings/${f}.json`, import.meta.url)));
@@ -210,6 +210,69 @@ const items = () => qs(`const e = document.getElementById('site-frame').contentD
 const cols = items(); await press('[data-btab="Design"]'); pick('mnLayout', 'Centered'); const centred = items();
 add('Menu: the first section 276.8 high in two columns, 395.2 Centered', cols != null && Math.abs(cols - 276.8) <= 1.5 && centred != null && Math.abs(centred - 395.2) <= 1.5, JSON.stringify({ cols, centred }));
 
+// Formatting Help in CAP-T12READS-E. CAP-T12MENUFMT3-PREDICTED supplies inputs, not measured output.
+const menuText = 'MAINS\n=====\nServed all day\n\nSoup\n----\nMade each morning\n\nTOMATO\nBasil and cream\n$6\n+ Bread $2\n+ Cheese $1\n\nBREAD\nSourdough\n$3';
+placeAndEdit('Menu', 12, 28);
+await act('Menu', { tab: 'Content', type: 'Menu text', value: menuText }, { now: 'Content' });
+const menuParts = () => qs(`const b = document.getElementById('site-frame').contentDocument.getElementById('block-one');
+  const texts = sel => [...b.querySelectorAll(sel)].map(e => e.textContent);
+  return JSON.stringify({ pages: texts('.menu-description'), sections: texts('.menu-section-description'), names: texts('.menu-item-title'),
+    count: p.querySelector('.bp-sp-mcount')?.textContent, desc: texts('.menu-item-description'), options: texts('.menu-item-option'),
+    prices: texts('.menu-item-price-bottom'), signs: texts('.currency-sign'), tabs: texts('.menu-select-labels') });`);
+const format = menuParts();
+add('Menu: page and section descriptions stay out of the item count', format.pages.join() === 'Served all day'
+  && format.sections.join() === 'Made each morning' && format.names.join() === 'TOMATO,BREAD'
+  && format.count === '1 page, 1 section, 2 items' && !format.tabs.length, JSON.stringify(format));
+add('Menu: two + options under the first item, separate from the description and price',
+  format.desc.join() === 'Basil and cream,Sourdough' && format.options.join() === '+ Bread $2,+ Cheese $1'
+  && format.prices.join() === '$6,$3' && tileFit().fits, JSON.stringify(format));
+await press('[data-btab="Design"]'); pick('mnCurrency', '€ Euro'); pick('mnLayout', 'Centered');
+const euros = menuParts(), optionBoxes = ours(['.menu-item-option', '.menu-item-price-bottom']);
+const opts = optionBoxes['.menu-item-option'], prices = optionBoxes['.menu-item-price-bottom'];
+add('Menu: Centered keeps both options below the price and uses the selected currency',
+  euros.signs.join('') === '€€€€' && euros.options.join() === '+ Bread €2,+ Cheese €1' && opts.length === 2 && prices.length === 2
+  && opts[0][1] >= prices[0][1] + prices[0][3] && opts[1][1] >= opts[0][1] + opts[0][3] && opts[1][1] < prices[1][1]
+  && tileFit().fits, JSON.stringify({ euros, optionBoxes }));
+
+// The two CAP-T12ARCHIVEFMT2 runs agree on every group, title and date. Compare positions relative to the first name.
+const archiveReads = read('CAP-T12ARCHIVEFMT2').reads;
+placeAndEdit('Archive', 8, 21);
+for (const group of ['Author', 'Category', 'Tag']) {
+  pick('arGroup', group);
+  const actual = qs(`const b = document.getElementById('site-frame').contentDocument.getElementById('block-one'), r = b.getBoundingClientRect();
+    return JSON.stringify([...b.querySelectorAll('.archive-group-name-link, .archive-item-link, .archive-item-date-after')].map(e => {
+      const q = e.getBoundingClientRect();
+      return { label: e.textContent, opacity: getComputedStyle(e).opacity, box: [q.left-r.left, q.top-r.top, q.width, q.height] };
+    }));`);
+  const matches = ['A', 'B'].every(run => {
+    const rows = archiveReads[run + ' ' + group.toLowerCase()].frameEls;
+    return rows.length > 14 && rows.length === actual.length && rows.every(({ label, opacity, box }, i) =>
+      actual[i].label === label && actual[i].opacity === opacity && box.every((v, k) =>
+        Math.abs(v - (k < 2 ? rows[0].box[k] : 0) - actual[i].box[k]) <= 1.5));
+  });
+  add(`Archive by ${group}: group order, all seven titles, dates, opacity and boxes`, matches && tileFit().fits, JSON.stringify(actual));
+}
+pick('arGroup', 'Month'); await press('[data-btab="Design"]'); pick('arLayout', 'Drop down');
+const drop = qs(`const b = document.getElementById('site-frame').contentDocument.getElementById('block-one'), d = b.querySelector('details');
+  if (!d) return 'null';
+  const closed = !d.open && !b.querySelector('select, .archive-item, .archive-group-count');
+  const names = [...d.querySelectorAll('.archive-group-name-link')].map(e => e.textContent);
+  const summary = d.querySelector('summary'), size = summary.getBoundingClientRect();
+  // The editor repositions the block as it grows. Measure all open boxes from the same origin.
+  d.open = true;
+  const r = summary.getBoundingClientRect();
+  const boxes = [summary, ...d.querySelectorAll('summary span, ul, li')].map(e => {
+    const q = e.getBoundingClientRect(); return [q.left-r.left, q.top-r.top, q.width, q.height];
+  });
+  d.open = false;
+  return JSON.stringify({ closed, size: [size.width, size.height], prompt: summary.textContent, names, boxes });`);
+const wanted = archiveReads['A drop down'].frameEls.filter(e => !['details', 'a'].includes(e.tag));
+add('Archive Drop down: closed Archive disclosure, icon and five month rows without posts',
+  drop?.closed && drop.size.every((v, k) => Math.abs(v - wanted[0].box[k + 2]) <= 1.5)
+  && drop.prompt === 'Archive' && drop.names.length === 5 && drop.names.join() === wanted.slice(4).map(e => e.label).join()
+  && drop.boxes.length === wanted.length && wanted.every(({ box }, i) => box.every((v, k) =>
+    Math.abs(v - (k < 2 ? wanted[0].box[k] : 0) - drop.boxes[i][k]) <= 1.5)), JSON.stringify(drop));
+
 // A second run (CAP-ROWSARCHIVE.json, by Year, List): Alignment centre puts each name at its column's middle (99.8 of 199.6);
 // Columns off makes one column, the groups 459.3 wide.
 placeAndEdit('Archive', 8, 21);
@@ -300,8 +363,18 @@ qs(`const model = JSON.parse(JSON.stringify(fe.model)), section = model.sections
     sample('ar'+i,'Archive',10,{},t), sample('mn'+i,'Menu',14,{},t), sample('sm'+i,'Summary',20,{smItems:5},t)]);
   model.sections.push(sample('empty','Summary',20,{smTitle:false,smImage:false,smExcerpt:false},'theme-white'),
     sample('bad','Summary',20,{smItems:'bad',smColumn:-1,smGutter:0,smLayout:'missing'},'theme-white'));
+  for (const [i, theme] of ['theme-white', 'theme-black'].entries()) {
+    model.sections.push(sample('picker'+i, 'Archive', 10, { arLayout: 'Drop down', arGroup: 'Author' }, theme),
+      sample('format'+i, 'Menu', 14, { mnText: ${JSON.stringify(menuText + '\n\nDINNER\n======\n\nWine\n----\n\nHOUSE RED\nGlass or bottle\n$9 glass / $32 bottle\n\nFISH\nCatch of the day\nMarket price')}, mnCurrency: '€ Euro' }, theme));
+  }
+  model.sections.push(sample('blankmenu', 'Menu', 14, { mnText: '' }, 'theme-white'),
+    sample('badarchive', 'Archive', 10, { arGroup: 'constructor', arLayout: 'bad' }, 'theme-black'));
   localStorage.setItem('fluid-editor:model:v2', JSON.stringify(model)); return '1';`);
 goto(S, `${BASE}/page.html?saved`); await pause(1500);
+add('Published: an empty Menu has no items or tabs, invalid Archive settings fall back to Month Index',
+  evalJs(S, `(() => { const b = document.querySelector('#block-badarchive .archive-layout-index');
+    return JSON.stringify(!!document.getElementById('block-blankmenu') && !document.querySelector('#block-blankmenu :is(.menu-item, .menu-selects)')
+      && b?.querySelector('.archive-group-name-link')?.textContent === 'January 2026' && b.querySelectorAll('.archive-item').length === 7); })()`));
 for (const width of [1600, 390]) {
   viewport(S, width, 900); await pause(400);
   if (width === 1600) {
@@ -340,6 +413,36 @@ for (const width of [1600, 390]) {
   add(`Published Archive, Menu and Summary at ${width}px: one-row areas hold their content on white and black; empty and invalid Summary`,
     drawn.width === width && drawn.page <= width && drawn.tiles.length === 6 && drawn.tiles.every(t => t.fits && (!t.id.startsWith('sm') || t.columns === (width === 390 ? 1 : 3)))
     && drawn.empty && drawn.fallback === 3, JSON.stringify(drawn));
+  // The sample posts after a pick, the tab underline and the place of long prices are local behavior.
+  const checks = [];
+  for (const [i, ink] of ['rgb(0, 0, 0)', 'rgb(255, 255, 255)'].entries()) {
+    const ar = '#block-picker' + i, mn = '#block-format' + i;
+    evalJs(S, `document.querySelector('${ar} summary').focus(); '1'`);
+    browser(S, 'press', 'Enter'); browser(S, 'press', 'Tab');
+    const open = evalJs(S, `(() => { const b = document.querySelector('${ar}'), first = b.querySelector('button');
+      return JSON.stringify(!!b.querySelector('details[open]') && first === document.activeElement && first.textContent === 'Jonathan L.'
+        && getComputedStyle(first).color === '${ink}' && b.scrollWidth <= b.clientWidth + 1); })()`);
+    browser(S, 'press', 'Enter');
+    const picked = evalJs(S, `(() => { const b = document.querySelector('${ar}');
+      return JSON.stringify(document.activeElement === b.querySelector('summary') && !b.querySelector('details[open]')
+        && [...b.querySelectorAll('.archive-item-link')].map(e => e.textContent).join() === 'Pellentesque Risus Ridiculus,Vulputate Commodo Ligula'); })()`);
+    evalJs(S, `document.querySelector('${mn} [role=tab]').focus(); '1'`);
+    browser(S, 'press', 'ArrowRight');
+    const menu = evalJs(S, `(() => { const b = document.querySelector('${mn}'), tab = b.querySelector('[aria-selected=true]'),
+      pane = b.querySelector('.menu:not([hidden])'), price = pane.querySelector('.menu-item-price-bottom');
+      return JSON.stringify({ selected: tab === document.activeElement && tab.textContent === 'DINNER' && getComputedStyle(tab).textDecorationLine === 'underline',
+        titles: [...pane.querySelectorAll('.menu-item-title')].map(e => e.textContent), price: price?.textContent,
+        desc: [...pane.querySelectorAll('.menu-item-description')].map(e => e.innerText),
+        fits: !!price && getComputedStyle(price).color === '${ink}' && b.scrollWidth <= b.clientWidth + 1
+          && price.getBoundingClientRect().top >= pane.querySelector('.menu-item-description').getBoundingClientRect().bottom - 1 }); })()`);
+    checks.push({ open, picked, menu });
+    browser(S, 'press', 'ArrowLeft');
+  }
+  add(`Archive at ${width}px on white and black: Enter opens, Tab reaches the group, picking restores focus`,
+    checks.every(c => c.open && c.picked), JSON.stringify(checks));
+  add(`Menu at ${width}px on white and black: ArrowRight shows Dinner, both amounts fit, Market price stays text`,
+    checks.every(({ menu }) => menu.selected && menu.fits && menu.price === '€9 glass / €32 bottle'
+      && menu.titles.join() === 'HOUSE RED,FISH' && menu.desc.join() === 'Glass or bottle,Catch of the day\nMarket price'), JSON.stringify(checks));
 }
 evalJs(S, "localStorage.removeItem('fluid-editor:model:v2'); 'true'");
 
