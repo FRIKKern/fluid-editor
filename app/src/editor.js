@@ -2430,10 +2430,11 @@ function placeMember(sid, m, kept, box0, box, fromW, fromN, id, a) {
   const [br0, bc0, br1, bc1] = box0, [r0, c0, r1, c1] = box;
   const [cs, ce] = scaleSpan(a[1], a[3], bc0, bc1, c0, c1, fromW);
   const [rs0, re] = scaleSpan(a[0], a[2], br0, br1, r0, r1, fromN);
-  const el = blockEl(id);
+  const el = blockEl(id), b = B(sid, id);
   setArea(el, [rs0, cs, re, ce]);
+  if (b.label === 'Summary') fitSummaryWalls(el);
   // A text block keeps the rows its content needs by moving its start up.
-  const need = kept.get(id) ?? contentRows(B(sid, id), m);
+  const need = kept.get(id) ?? contentRows(b, m);
   const rs = re - rs0 < need ? Math.max(r0, re - need) : rs0;
   const t = [rs, cs, Math.max(re, rs + need), ce];
   setArea(el, t);
@@ -2523,6 +2524,8 @@ function updateResize(e) {
   const el = blockEl(g.bid);
   // Out of the flow, so its height does not push the grid's rows. Its area is still its place.
   Object.assign(el.style, { position: 'absolute', left: '0', top: '0', width: `${R - L}px` });
+  // A held Wall can lose columns before release. Clear its old tracks before measuring content.
+  if (held.label === 'Summary' && /[ew]/.test(g.dir)) fitSummaryWalls(el);
   if (g.dir.includes('e')) {
     // The step counts from the press, wherever on the handle that was (CAP-G4GRAB.json).
     const lo = Math.min(c0 + leastCols, LAST_LINE[bp]), hi = LAST_LINE[bp], d = dx;

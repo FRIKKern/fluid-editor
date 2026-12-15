@@ -1571,6 +1571,9 @@ mark.fe-find.is-current { background: rgb(255, 170, 60); }
   .fe-chart-data-toggle, .fe-chart-fs { display: none; }
   .accordion-item__dropdown { display: block !important; height: auto !important; }
   .accordion-item[hidden] { content-visibility: visible !important; } .accordion-more { display: none !important; }
+  /* Let cards flow at the paper width, ignoring inline placement measured on screen. */
+  .summary-wall.is-packed { grid-auto-rows: auto; gap: var(--gutter); }
+  .summary-wall.is-packed > .summary-item { grid-area: auto !important; }
   .summary-carousel { display: grid; grid-template-columns: repeat(3, 1fr); row-gap: 20px; overflow: visible; margin-top: 0; }
   .summary-carousel::scroll-button(*) { display: none; }
   .summary-carousel .summary-item { width: auto; }

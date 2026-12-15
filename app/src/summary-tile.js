@@ -26,9 +26,10 @@ export function summaryHtml(b) {
 
 // The Wall puts the next card below the shortest column (CAP-T12PRESS-B, cards 4 and 5). Keep DOM order.
 // CSS supplies the columns and a normal grid without scripts. Measure at that width, then place in 1px rows.
-export function fitSummaryWalls(doc, add) {
+export function fitSummaryWalls(root, add) {
+  const doc = root.ownerDocument || root;
   const fit = () => {
-    for (const wall of doc.querySelectorAll('.summary-block-tile .summary-wall')) {
+    for (const wall of root.querySelectorAll('.summary-block-tile .summary-wall')) {
       if (!wall.clientWidth) continue;
       const cards = [...wall.children];
       wall.classList.remove('is-packed');

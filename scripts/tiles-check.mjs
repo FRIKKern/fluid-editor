@@ -2,9 +2,9 @@
 // again by real presses on the tile's panel, and the tile's boxes are compared with the leaf boxes read after each press
 // (parity/findings/CAP-T12PRESS-A.json to -E.json). Writes parity/tiles-check.json. FLUID_SURFACE=cdp:<port> npm run tiles-check.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, ensureVisible, mouse, drag } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, ensureVisible, mouse, drag, cdp } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
-const CASES = 68; // the rows tiles-check runs: scripts/lib/cases-count.mjs
+const CASES = 70; // the rows tiles-check runs: scripts/lib/cases-count.mjs
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const read = (f) => JSON.parse(readFileSync(new URL(`../parity/findings/${f}.json`, import.meta.url)));
@@ -178,6 +178,32 @@ add('Summary Grid: two columns 25px apart, one Undo restores the 60px gutter',
   spaced.visible && spaced.boxes.length === 5 && spaced.boxes[1][0] - spaced.boxes[0][2] === 25 && spaced.boxes[2][0] === 0
   && undone.visible && undone.boxes.length === 5 && Math.abs(undone.boxes[1][0] - undone.boxes[0][2] - 60) <= 1, JSON.stringify({spaced,undone}));
 
+// Drag the east handle across both breakpoints without releasing. Stale grid areas can create
+// implicit tracks, even when the Wall itself fits the held block.
+placeAndEdit('Summary', 18, 11);
+const handle = qs(`fe.select(null); fe.select(fe.model.sections[1].id, 'one');
+  const f = document.getElementById('site-frame'), d = f.contentDocument, h = d.querySelector('.fe-handle[data-dir="e"]');
+  h.scrollIntoView({ block: 'center' }); await sleep(150);
+  const o = f.getBoundingClientRect(), r = h.getBoundingClientRect();
+  return JSON.stringify([o.left + r.left + r.width / 2, o.top + r.top + r.height / 2]);`);
+const wallSize = () => qs(`const d = document.getElementById('site-frame').contentDocument, w = d.querySelector('#block-one .summary-wall');
+  const columns = d.defaultView.getComputedStyle(w).gridTemplateColumns.split(' ').map(parseFloat);
+  return JSON.stringify({ width: w.clientWidth, columns, overflow: w.scrollWidth - w.clientWidth,
+    places: [...w.children].map(c => Number(c.style.gridColumnStart)) });`);
+const live = [wallSize()];
+mouse(S, 'move', ...handle);
+mouse(S, 'down', ...handle, { buttons: 1 });
+mouse(S, 'move', handle[0] - 20, handle[1], { buttons: 1 }); // cross the 10px threshold to arm the resize
+for (const dx of [-250, -520, 0]) {
+  mouse(S, 'move', handle[0] + dx, handle[1], { buttons: 1 }); await pause(100);
+  live.push(wallSize());
+}
+mouse(S, 'up', ...handle);
+add('Summary Wall: held resize from three columns to two, one and back without implicit tracks',
+  [3,2,1,3].every((n,i) => live[i].columns.length === n && live[i].columns.every(w => w >= 270)
+    && live[i].overflow === 0 && live[i].places.length === 3 && new Set(live[i].places).size === n
+    && live[i].places.every(col => col >= 1 && col <= n)), JSON.stringify(live));
+
 // A second run (CAP-ROWSMENU.json, the default text): the first section's items 276.8 high in two columns, 395.2 when Centered.
 placeAndEdit('Menu', 12, 28);
 const items = () => qs(`const e = document.getElementById('site-frame').contentDocument.querySelector('#block-one .menu-items'); return JSON.stringify(e && Math.round(e.getBoundingClientRect().height * 10) / 10);`);
@@ -278,6 +304,27 @@ qs(`const model = JSON.parse(JSON.stringify(fe.model)), section = model.sections
 goto(S, `${BASE}/page.html?saved`); await pause(1500);
 for (const width of [1600, 390]) {
   viewport(S, width, 900); await pause(400);
+  if (width === 1600) {
+    // Give the printed grid room for two columns while keeping the inline placement for three.
+    const readWall = `(() => {
+      const w = document.querySelector('#block-sm0 .summary-wall'), print = matchMedia('print').matches;
+      if (print) w.style.width = '800px';
+      const css = getComputedStyle(w), cards = [...w.children];
+      const result = { print, rows: css.gridAutoRows, gap: css.gap, columns: css.gridTemplateColumns,
+        areas: cards.map(c => getComputedStyle(c).gridArea), overflow: w.scrollWidth - w.clientWidth,
+        tops: cards.map(c => Math.round(c.getBoundingClientRect().top - w.getBoundingClientRect().top)) };
+      if (print) w.style.removeProperty('width');
+      return JSON.stringify(result);
+    })()`;
+    const screen = evalJs(S, readWall), paper = JSON.parse(cdp(S, { op: 'print', js: readWall })), back = evalJs(S, readWall);
+    add('Published Summary Wall: print ignores packed areas and uses automatic rows with both gutters',
+      screen.rows === '1px' && screen.columns.split(' ').length === 3 && screen.areas.every(a => a !== 'auto')
+      && paper.print && paper.areas.length === 5 && paper.areas.every(a => a === 'auto') && paper.rows === 'auto'
+      && paper.gap === '60px' && paper.columns.split(' ').length === 2 && paper.overflow === 0
+      && paper.tops[0] === paper.tops[1] && paper.tops[2] > paper.tops[1] && paper.tops[2] === paper.tops[3]
+      && paper.tops[4] > paper.tops[2] && JSON.stringify(back) === JSON.stringify(screen),
+      JSON.stringify({ screen, paper, back }));
+  }
   const drawn = evalJs(S, `(async () => { await document.fonts.ready;
     const read = (id, sel, count, ink) => {
       const b = document.getElementById('block-'+id), r = b.getBoundingClientRect(), items = [...b.querySelectorAll(sel)];
