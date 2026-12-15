@@ -51,9 +51,11 @@ function productHtml(b, published) {
 // CAP-T12READS-E.json, CAP-T12PRESS-C.json, the same boxes) and on a typed one with a single menu (CAP-T12PRESS-C.json): two or
 // more menus put their names above, the first one shown; one menu has none (one read). Multi-Column flows the items down two
 // columns; Centered stacks them, the price under the description (CAP-T12PRESS-C.json and CAP-ROWSMENU.json, the same steps of
-// 131.7 an item). The Currency Symbol changes the sign alone. Not read: the second menu's look, options (+), a section's or
-// menu's description, a price with words (a $-line is the price: the sign is swapped on its first $ only), the tile on a phone
-// (drawn in one column, at least as tall as read).
+// 131.7 an item). The Currency Symbol changes the sign alone.
+// Formatting Help (CAP-T12READS-E): the line directly under a heading can describe it, and + starts an option.
+// Keep compact items (name followed immediately by a price or description) working without a blank after the heading.
+// CAP-T12MENUFMT3-PREDICTED supplies examples only. The extra spacing and handling of long prices are inferred.
+export const menuHeadingDescription = (lines, i) => /^(=+|-+)$/.test(lines[i - 1]?.trim()) && !lines[i + 1]?.trim();
 export const CURRENCY = { '$ Dollar': '$', '€ Euro': '€', '£ Pound': '£', '¥ Yen': '¥' };
 export function menuParse(text) {
   const lines = String(text).split('\n').map((l) => l.trim()), menus = [];
@@ -64,23 +66,38 @@ export function menuParse(text) {
     if (!l) { item = null; continue; }
     if (/^=+$/.test(next)) { menus.push(menu = { title: l, sections: [] }); section = item = null; i++; continue; }
     if (/^-+$/.test(next)) { if (!menu) menus.push(menu = { title: '', sections: [] }); menu.sections.push(section = { title: l, items: [] }); item = null; i++; continue; }
+    if (!item && (section || menu) && menuHeadingDescription(lines, i)) {
+      (section || menu).description = l;
+      continue;
+    }
     need();
-    if (!item) section.items.push(item = { title: l, desc: [], price: null });
+    if (!item) section.items.push(item = { title: l, desc: [], price: null, options: [] });
+    else if (/^\+\s*\S/.test(l)) item.options.push(l);
     else if (/^\$/.test(l) && item.price == null) item.price = l.slice(1);
     else item.desc.push(l);
   }
   return menus;
 }
 function menuHtml(b, published) {
-  const v = b.sp || {}, menus = menuParse(v.mnText ?? MENU_TEXT), sign = `<span class="currency-sign">${esc(CURRENCY[v.mnCurrency] || '$')}</span>`;
+  const v = b.sp || {}, menus = menuParse(v.mnText ?? MENU_TEXT), sign = `<span class="currency-sign">${esc(Object.hasOwn(CURRENCY, v.mnCurrency) ? CURRENCY[v.mnCurrency] : '$')}</span>`;
   // A name seen before takes -2, -3 (Lunch, lunch!, Lunch: block-<block>-lunch, -lunch-2, -lunch-3), so each has its own address.
   const used = new Set(), ids = menus.map((m, i) => { const base = `block-${b.id}-${String(m.title).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || i + 1}`; let id = base; for (let n = 2; used.has(id); n++) id = `${base}-${n}`; used.add(id); return id; });
   // Each menu's id, menu-<block>-<n>, links it to its name both ways (aria-controls, aria-labelledby: menu-tabs.js).
   const named = menus.length > 1, panelId = (i) => esc(`menu-${b.id}-${i + 1}`);
   const tabs = named ? `<div class="menu-selects">${menus.map((m, i) => `<label class="menu-select-labels${i ? '' : ' is-on'}" id="${esc(ids[i])}">${esc(m.title)}</label>`).join(' ')}</div>` : '';
   // Price Leaders on: a priced item's name, leader and price share a row (menu-leaders.js).
-  const item = (it) => { const t = `<div class="menu-item-title">${esc(it.title)}</div>`, d = it.desc.length ? `<div class="menu-item-description">${it.desc.map(esc).join('<br>')}</div>` : '', p = it.price != null ? `<div class="menu-item-price-bottom">${sign}${esc(it.price)}</div>` : '', h = leaderHead(v, t, p); return `<div class="menu-item">${h ? h + d : t + d + p}</div>`; };
-  const sections = (m) => m.sections.map((s) => `<div class="menu-section">${s.title ? `<div class="menu-section-title">${esc(s.title)}</div>` : ''}<div class="menu-items">${s.items.map(item).join('')}</div></div>`).join('');
+  const money = text => esc(text).replace(/\$(?=\s*\d)/g, () => sign);
+  const item = (it) => {
+    const title = `<div class="menu-item-title">${esc(it.title)}</div>`;
+    const desc = it.desc.length ? `<div class="menu-item-description">${it.desc.map(esc).join('<br>')}</div>` : '';
+    const price = it.price != null ? `<div class="menu-item-price-bottom">${sign}${money(it.price)}</div>` : '';
+    const head = leaderHead(v, title, price);
+    const options = it.options.map(line => `<div class="menu-item-option">${money(line)}</div>`).join('');
+    const wide = !head && it.price?.length > 4;
+    return `<div class="menu-item${wide ? ' menu-wide-price' : ''}">${head ? head + desc : title + desc + price}${options}</div>`;
+  };
+  const description = (part, cls) => part.description ? `<div class="${cls}-description">${esc(part.description)}</div>` : '';
+  const sections = (m) => description(m, 'menu') + m.sections.map((s) => `<div class="menu-section">${s.title ? `<div class="menu-section-title">${esc(s.title)}</div>` : ''}${description(s, 'menu-section')}<div class="menu-items">${s.items.map(item).join('')}</div></div>`).join('');
   // Each name's id, block-<block>-<name slugged>, is the address that opens the page at that menu (menu-tabs.js).
   // The canvas shows the first menu alone, as read; every menu is written, the others hidden, for its names to switch
   // between on the published page and in Preview (menu-tabs.js, preview-scripts.js).
