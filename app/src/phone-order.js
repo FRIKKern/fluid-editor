@@ -71,11 +71,15 @@ export function newBlockSlot(blocks, w, h, place = [1, 2]) {
 }
 
 // A new block on a phone stopped by overlap from a phone resize, with the overlap still there: it goes before the first
-// block at its place that fits inside it, and otherwise last, below every block, moving none (CAP-A2ROUND1 b1, b4;
-// CAP-A2ROUND2 f1). A phone stopped by a hand move, overlap or not, or whose overlap was deleted, keeps the size rule
-// (CAP-A2ROUND1 a2; CAP-A2ROUND2 f2, f4, m1, m2).
+// smaller block it contains, and otherwise last, below every block, moving none (CAP-A2ROUND1 b1, b4; CAP-A2ROUND2 f1).
+// The Line one row down inside the new Button counts too (CAP-A2STOPMOVE5 u3, both runs).
+// A phone stopped by a hand move, overlap or not, or whose overlap was deleted, keeps the size rule (CAP-A2ROUND1 a2; CAP-A2ROUND2 f2, f4, m1, m2).
 export function stoppedSlot(blocks, w, h, place = [1, 2]) {
-  const k = blocks.findIndex((b) => { const a = b.layout.desktop.area, x = a[3] - a[1], y = a[2] - a[0]; return a[0] === place[0] && a[1] === place[1] && x <= w && y <= h && (x < w || y < h); });
+  const [row, col] = place;
+  const k = blocks.findIndex((b) => {
+    const [top, left, bottom, right] = b.layout.desktop.area;
+    return top >= row && left >= col && bottom <= row + h && right <= col + w && (bottom - top < h || right - left < w);
+  });
   return k >= 0 ? k : blocks.length;
 }
 
@@ -115,6 +119,37 @@ function desktopOrder(stack, areas = null) {
   }
   return out;
 }
+
+// CAP-A2STOPMOVE5, refit 1: one desktop move on a phone stopped by a resize overlap.
+// Lift the block out, then put it after both its desktop predecessor and all overlapping
+// phone rows. Desktop ties are broken with the moved block last, as for a new block.
+export function stoppedMove(s, same) {
+  const edits = same.filter(([b, o]) => b.layout.desktop.area.join() !== o.layout.desktop.area.join());
+  if (edits.length !== 1) return false;
+  const [[moved, old]] = edits, a = moved.layout.desktop.area, was = old.layout.desktop.area;
+  if (a[2] - a[0] !== was[2] - was[0] || a[3] - a[1] !== was[3] - was[1]) return false;
+
+  const rest = stackOf(s.blocks.filter((b) => b !== moved));
+  // The overlapping blocks themselves stay put (CAP-DESKMOVE5 t3, CAP-A2EDITS2 o1/o2, CAP-A2ROUND1 b2).
+  if (rest.some((b) => overlaps(b.layout.mobile.area, moved.layout.mobile.area))) return false;
+  const [top, left, bottom, right] = moved.layout.mobile.area, h = bottom - top;
+  const shift = (b, dy) => {
+    const p = b.layout.mobile.area;
+    b.layout.mobile.area = [p[0] + dy, p[1], p[2] + dy, p[3]];
+  };
+  for (const b of rest) if (b.layout.mobile.area[0] >= bottom) shift(b, -h);
+  const order = desktopOrder([...rest, moved]), prev = order[order.indexOf(moved) - 1];
+  const last = rest.findLastIndex((b) => {
+    const p = b.layout.mobile.area;
+    return b === prev || rest.some((o) => o !== b && o.layout.mobile.area[0] < p[2] && p[0] < o.layout.mobile.area[2]);
+  });
+  const row = Math.max(1, ...rest.slice(0, last + 1).map((b) => b.layout.mobile.area[2]));
+  moved.layout.mobile.area = [row, left, row + h, right];
+  for (const b of rest.slice(last + 1)) shift(b, h);
+  s.rows.mobile = Math.max(s.rows.mobile, ...s.blocks.map((b) => b.layout.mobile.area[2] - 1));
+  return true;
+}
+
 const turned = (order, first) => {
   if (!first || !startsOneRow(first)) return order;
   const k = order.indexOf(first);
