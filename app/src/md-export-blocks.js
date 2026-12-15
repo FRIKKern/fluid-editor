@@ -25,7 +25,10 @@ export function menuMarkdown(b) {
   const money = text => esc(text.replace(/\$(?=\s*\d)/g, () => sign));
   return menuParse(v.mnText ?? MENU_TEXT).map((m) => [m.title && `## ${esc(m.title)}`, m.description && esc(m.description), ...m.sections.map((s) => [
     s.title && `### ${esc(s.title)}`, s.description && esc(s.description),
-    s.items.map((it) => `- ${esc(it.title)}${it.price != null ? ` — ${sign}${money(it.price)}` : ''}${[...it.desc, ...it.options].map((d) => `\\\n  ${money(d)}`).join('')}`).join('\n'),
+    s.items.map((it) => [
+      `- ${esc(it.title)}${it.price != null ? ` — ${sign}${money(it.price)}` : ''}`,
+      ...it.desc.map(esc), ...it.options.map(money),
+    ].join('\\\n  ')).join('\n'),
   ].filter(Boolean).join('\n\n'))].filter(Boolean).join('\n\n')).join('\n\n');
 }
 
