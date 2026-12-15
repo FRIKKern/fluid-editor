@@ -14,7 +14,7 @@ const S = process.env.FLUID_SURFACE || 'surface:59';
 // A section's first phone edit keeps the page order (CAP-A2PHONEEDIT), which a sort by phone row can't see.
 // A same-z pair over each other on desktop: the page order shows which one paints on top (CAP-A2SAMEZ).
 const STOP_MOVES = ['CAP-STOPMOVE', 'CAP-STOPMOVE2', 'CAP-STOPMOVE3', 'CAP-A2STOPMOVE4', 'CAP-A2STOPMOVE5'];
-const DOM_ORDER = new Set(['CAP-A2PHONEEDIT', 'CAP-A2SECONDEDIT', 'CAP-A2RESIZEAHEAD', 'CAP-A2SAMEZ', ...STOP_MOVES]);
+const DOM_ORDER = new Set(['CAP-A2PHONEEDIT', 'CAP-A2SECONDEDIT', 'CAP-A2RESIZEAHEAD', 'CAP-A2SAMEZ', 'CAP-A2SHRINKWHY', 'CAP-A2SHRINKWHY2', ...STOP_MOVES]);
 const KNOWN = new Set(JSON.parse(readFileSync(new URL('../parity/neworder-known.json', import.meta.url))));
 // Z8: require the captured order and areas, once per run, even if the known list changes.
 const U5 = ['A', 'B'].map((run) => `CAP-A2STOPMOVE5 ${run} u5 4 button moved 4 right`);

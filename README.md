@@ -10,7 +10,7 @@ We replay edits recorded on a real Squarespace Fluid Engine site to check for a 
 <p align="center"><a href="docs/ROADMAP.md"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/brand/milestones-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/brand/milestones-light.svg">
-  <img src="docs/brand/milestones-light.svg" width="830" alt="Four of seven milestones complete. Work on the core editor is underway.">
+  <img src="docs/brand/milestones-light.svg" width="830" alt="Five of seven milestones complete, including M6 (Save and polish). Work on the core editor is underway.">
 </picture></a></p>
 
 **Three things matter most**
