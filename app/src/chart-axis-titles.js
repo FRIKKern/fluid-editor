@@ -1,6 +1,6 @@
 // Axis titles (ours, not on the oracle): a Bar or Line Chart's X Axis Title and Y Axis Title from its Design tab. The X title
 // is written centred under the band labels, the Y title turned up the left side beside the value labels, in the chart's
-// text style (fe-chart-axis-title, not fe-chart-text: chart-zoom.js and chart-tools.js take a middle-anchored fe-chart-text
+// text style (fe-chart-axis-title, not fe-chart-text: chart-zoom.js and chart-tools.js take fe-chart-category
 // for a band label). Flip X And Y Axes swaps rows and series but keeps the bands along the bottom and the values up the
 // side, so each title stays on its axis. Each title takes room from the plot box: the X title 22 off its bottom, the Y title
 // 22 off its left, so nothing overlaps. Empty titles take no room and draw nothing; a Pie has no axes and ignores both.

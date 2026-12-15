@@ -28,7 +28,7 @@ export function bindChartZoom(doc) {
     if (state.has(plot)) return state.get(plot);
     const svg = plot.querySelector(':scope > svg');
     if (!svg || svg.classList.contains('fe-chart-pie')) return null;
-    const labels = [...svg.querySelectorAll('text.fe-chart-text[text-anchor="middle"]')], cs = labels.map((t) => +t.getAttribute('x'));
+    const labels = [...svg.querySelectorAll('text.fe-chart-category')], cs = labels.map((t) => +t.getAttribute('x'));
     if (cs.length < 6) return null;
     const line = svg.hasAttribute('data-span'), band = cs[1] - cs[0];
     const near = (x) => cs.reduce((b, c, n) => (Math.abs(c - x) < Math.abs(cs[b] - x) ? n : b), 0);
@@ -61,7 +61,7 @@ export function bindChartZoom(doc) {
   const follow = (z, shown) => {
     const table = z.plot.closest('.fe-chart')?.parentElement?.querySelector('.fe-chart-table');
     if (!table) return;
-    const names = z.labels.map((t) => t.textContent), rows = [...(table.tBodies[0]?.rows ?? [])];
+    const names = z.labels.map((t) => t.dataset.fullLabel ?? t.textContent), rows = [...(table.tBodies[0]?.rows ?? [])];
     const head = [...(table.tHead?.rows[0]?.cells ?? [])].slice(1).map((c) => c.textContent);
     if (rows.length === names.length && rows.every((r, n) => r.cells[0]?.textContent === names[n])) rows.forEach((r, n) => { r.hidden = !shown(n); });
     else if (head.length === names.length && head.every((t, n) => t === names[n])) for (const r of table.rows) [...r.cells].slice(1).forEach((c, n) => { c.hidden = !shown(n); });

@@ -35,7 +35,8 @@ import { fullNumber, tickLabels } from './chart-numbers.js';
 import { withUnit, unitHtml, unitAttributes } from './chart-units.js';
 import { valueMarks } from './chart-values.js';
 import { axisTitleBox, axisTitlesOf, axisTitlesSaid, axisTitlesSvg } from './chart-axis-titles.js';
-import { axisRange, axisTicks, barAxis, hasAxisRange } from './chart-y-range.js';
+import { barLabels } from './chart-labels.js';
+import { axisRange, axisTicks, barAxis, barTiltsWith, hasAxisRange } from './chart-y-range.js';
 import { goalOf, axisWithGoal, goalLineSvg, goalDescription, darkestOf } from './chart-goal.js';
 import { seriesColor } from './chart-colors.js';
 import { tileOf, tileHtml } from './standin-tiles.js';
@@ -437,11 +438,13 @@ function chartHtml(b, lang = 'en') {
   // A Line Chart's plot is its own box, wider and taller than a Bar's, its points on the band lines: the first on the axis, the
   // last on the right edge (CAP-T12LINECHART.json line1 and line3 shots, by pixel: 352 by 184 from 48.5, 16.5 in the picture).
   // X Axis Title and Y Axis Title take their room off the plot's bottom and left (chart-axis-titles.js); empty, the box is as here.
-  const line = c.type === 'Line Chart', [L, R, T, B] = axisTitleBox(c, line ? [48.5, 400.5, 16.5, 200.5] : [80, 450.5, 16, 184]);
-  // Value axis (chart-y-range.js): Line uses the frozen CAP-T12YSCALE-REFIT2 rule; Bar uses the frozen CAP-T12BARAXIS2 refit
-  // (34 of 34 seen in CAP-T12YSCALE and CAP-T12BARAXIS, 13 of 16 fresh in CAP-T12BARAXIS2 with all 8 tilts right; flipped keeps
-  // the value axis upright on plot height 183). Axis Start and Axis End override either chart's axis when typed.
-  const [base, end, by] = pie ? [0, 1, 1] : line || hasAxisRange(c) ? axisRange(fit, c.yStart, c.yEnd) : barAxis(fit, c.flip, goal?.value), floor = Math.max(base, Math.min(0, end));
+  const line = c.type === 'Line Chart';
+  const range = pie ? [0, 1, 1] : line || hasAxisRange(c) ? axisRange(fit, c.yStart, c.yEnd) : barAxis(fit, c.flip, goal?.value, ns);
+  const ticks = pie ? [] : axisTicks(range), labels = tickLabels(ticks, lang);
+  const [base, end] = range, floor = Math.max(base, Math.min(0, end));
+  const layout = pie || line || c.flip ? null : barLabels(groups, barTiltsWith(range), labels.map((s) => withUnit(s, c)));
+  const tilt = layout?.angle, rise = layout?.rise ?? 0;
+  const [L, R, T, B] = axisTitleBox(c, line ? [48.5, 400.5, 16.5, 200.5] : [layout?.x ?? 80, layout?.right ?? 450.5, 16, 184 - rise]);
   // Halve extreme bounds to keep their differences finite. Divide first when converting a large distance to pixels.
   const scale = Math.max(Math.abs(base), Math.abs(end)) > Number.MAX_VALUE / 2 ? 2 : 1;
   const start = base / scale, span = end / scale - start;
@@ -450,7 +453,6 @@ function chartHtml(b, lang = 'en') {
     return Number.isFinite(pixels) ? pixels / span : height * (distance / span);
   };
   const y = (v) => B - offset(v, B - T), band = (R - L) / Math.max(1, groups.length), px = (n) => (groups.length > 1 ? L + ((R - L) * n) / (groups.length - 1) : (L + R) / 2);
-  const ticks = pie ? [] : axisTicks([base, end, by]), labels = tickLabels(ticks, lang);
   // A Bar Chart's lines (CAP-T12CHARTCELLS3.json headplus shot, CAP-T12CHARTCELLS.json P1 shot, by pixel): a faint grid at each
   // value and each band's edge, from 3 above the top value down to the baseline; the axis, the baseline and 5px ticks past them
   // twice as dark. The right edge's line is under the dialog in both shots (inferred).
@@ -473,7 +475,19 @@ function chartHtml(b, lang = 'en') {
   const lines = c.type === 'Pie Chart' ? '' : hl(ex(L - 5), ex(R), yl(base), 'axis') + vl(cx(L), up, B + past, 'axis')
       + ticks.filter((t) => t > base).map((t) => hl(ex(L), ex(R), yl(t), 'grid') + hl(ex(L - 5), ex(L), yl(t), 'axis')).join('')
       + edges.map((x) => vl(cx(x), up, B, 'grid') + vl(cx(x), B, B + past, 'axis')).join('');
-  const axis = c.type === 'Pie Chart' ? '' : (isBar ? '' : lines) + ticks.map((t, i) => `<text x="${L - 10}" y="${y(t) + 5}" text-anchor="end" class="fe-chart-text">${unitHtml(labels[i], c)}</text>`).join('') + groups.map(([l], n) => `<text x="${line ? px(n) : L + band * (n + 0.5)}" y="${B + (line ? 19 : 24)}" text-anchor="middle" class="fe-chart-text">${escapeHtml(l)}</text>`).join('') + axisTitlesSvg(c, [L, R, T, B], B + (line ? 19 : 24), escapeHtml);
+  // Rotate around the label's own right edge so a published sort or zoom can
+  // move x without having to update a second copy of its position.
+  const labelY = B + (line ? 19 : 24);
+  const category = ([word], n) => {
+    const x = line ? px(n) : L + band * (n + 0.5);
+    const style = tilt ? ` style="transform-box:fill-box;transform-origin:right center;rotate:-${tilt}deg"` : '';
+    const text = layout?.labels[n] ?? word;
+    const full = text === word ? '' : ` data-full-label="${escapeHtml(word)}"`;
+    return `<text x="${x}"${style}${full} y="${labelY}" text-anchor="${tilt ? 'end' : 'middle'}" class="fe-chart-text fe-chart-category">${escapeHtml(text)}</text>`;
+  };
+  const axis = pie ? '' : (isBar ? '' : lines)
+    + ticks.map((t, i) => `<text x="${L - 10}" y="${y(t) + 5}" text-anchor="end" class="fe-chart-text">${unitHtml(labels[i], c)}</text>`).join('')
+    + groups.map(category).join('') + axisTitlesSvg(c, [L, R, T, B], labelY + rise, escapeHtml);
   // A series picked its own colour from its swatch in Chart Data (chart-colors.js); the rest take the palette's in order.
   const colour = (k) => seriesColor(c, k, pal);
   // Each bar, point and slice carries a <title>: its row's label, its series' name when there are more than one, and its value

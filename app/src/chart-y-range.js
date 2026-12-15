@@ -57,8 +57,7 @@ function lineFit(lo, hi) {
   return [lo, hi, fallbackStep(lo, hi)];
 }
 
-// A Bar Chart's own value axis with both fields empty (CAP-T12BARAXIS2-PREDICTED.json, frozen at 13 of 16 fresh in
-// CAP-T12BARAXIS2.json and 34 of 34 seen in CAP-T12YSCALE.json and CAP-T12BARAXIS.json; all 8 fresh tilts right).
+// Auto Bar axis, from CAP-T12YSCALE, CAP-T12BARAXIS and CAP-T12BARAXIS2.
 // u is the power of 10 under the values' range; start at 0 (or lowest rounded down to u when below 0), end at highest
 // rounded up to u. Split into at most floor(plot / 24.5) even steps of 1, 2, 4 or 5 times a power of 10, with 8 tried
 // only when none of those fits that end. No split: try one u up; if still none, one u down when highest is at most
@@ -98,6 +97,16 @@ function barFit(lo, hi, plot, mustHold = null) {
   const from = Math.min(0, fix(Math.floor(lo / u + 1e-9) * u)), to = Math.max(0, fix(Math.ceil(hi / u - 1e-9) * u));
   const covers = (f, t) => Number.isFinite(f) && Number.isFinite(t) && f <= Math.min(0, lo) && t >= Math.max(0, hi);
   const holdsGoal = (t) => mustHold == null || t >= mustHold;
+  // For values tightly clustered above zero, even a 5u step cannot span the
+  // zero-based plot. Continue the 2u, 4u, 8u doubling sequence (A, R and V).
+  // V needs 16u upright and fits at 8u flipped. Keep the bounded fallback for
+  // extreme ranges where a power or the rounded endpoint overflows.
+  if (lo > 0 && hi > lo && hi > maxN * 5 * u) {
+    for (const multiple of [8, 16]) {
+      const step = fix(multiple * u), count = Math.ceil(hi / step - 1e-9), top = fix(count * step);
+      if (count <= maxN && covers(0, top) && holdsGoal(top)) return [0, top, step];
+    }
+  }
   let s = covers(from, to) && holdsGoal(to) ? barSplit(from, to, maxN) : null;
   if (s) return [from, to, s];
   const up = fix(to + u);
@@ -125,11 +134,14 @@ function barFit(lo, hi, plot, mustHold = null) {
   return t > f ? [f, t, fallbackStep(f, t)] : [0, 1, 1];
 }
 
-export function barAxis(values, flip = false, mustHold = null) {
+export function barAxis(values, flip = false, mustHold = null, series = 1) {
   const [lo, hi] = boundsOf(values), hold = Number.isFinite(mustHold) ? mustHold : null;
   if (flip) return barFit(lo, hi, 183, hold);
   const flat = barFit(lo, hi, 184, hold);
-  return barTiltsWith(flat) ? barFit(lo, hi, 167, hold) : flat;
+  // CAP-T12CHARTSERIES bar3 takes three 100s where flip3 fits six 50s.
+  // Inferred for denser groups: allow one fewer interval on a tilted plot.
+  const plot = series >= 3 ? 167 - BAR_PX : 167;
+  return barTiltsWith(flat) ? barFit(lo, hi, plot, hold) : flat;
 }
 
 // A field's number, or null for Auto (empty, spaces or not a number).

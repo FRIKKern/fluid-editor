@@ -211,7 +211,7 @@ if (isMainThread) {
   // People turned up the left; the plot shrinks so the labels move with it; empty titles draw as before; a Pie ignores both.
   const titled = render({ chartXTitle: 'City', chartYTitle: 'People' }), plain = render({});
   const xT = titled.match(/<text x="([^"]*)" y="([^"]*)" text-anchor="middle" class="fe-chart-axis-title" data-axis="x">City<\/text>/);
-  const bandYs = [...titled.matchAll(/y="([^"]*)" text-anchor="middle" class="fe-chart-text">/g)].map((m) => Number(m[1]));
+  const bandYs = [...titled.matchAll(/y="([^"]*)" text-anchor="(?:middle|end)" class="fe-chart-text fe-chart-category">/g)].map((m) => Number(m[1]));
   const baseY = Number(titled.match(/class="fe-chart-rule fe-chart-axis" style="left:[^;]*;top:calc\(([\d.-]+) \*/)?.[1]);
   is(`axis titles: City sits below the baseline (${baseY}) and the band labels (${bandYs.join(', ')}) at y ${xT?.[2]}`, !!xT && bandYs.length > 0 && Number(xT[2]) > baseY && bandYs.every((v) => Number(xT[2]) > v) && Number(xT[2]) < 229);
   is('axis titles: People is turned with rotate(-90)', /<text transform="translate\([\d.]+ [\d.]+\) rotate\(-90\)" text-anchor="middle" class="fe-chart-axis-title" data-axis="y">People<\/text>/.test(titled));

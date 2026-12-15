@@ -21,7 +21,7 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
   win.__chartTools = true;
   const NS = 'http://www.w3.org/2000/svg';
   const r3 = (v) => +v.toFixed(3), state = new WeakMap(), home = new WeakMap(), slotOf = new WeakMap();
-  const labelsOf = (svg) => [...svg.querySelectorAll('text.fe-chart-text[text-anchor="middle"]')];
+  const labelsOf = (svg) => [...svg.querySelectorAll('text.fe-chart-category')];
   const centresOf = (svg) => {
     const cs = labelsOf(svg).filter((t) => t.getAttribute('display') !== 'none').map((t) => +t.getAttribute('x'));
     if (cs.some((x, i) => i > 0 && x < cs[i - 1])) cs.sort((a, b) => a - b);
@@ -83,7 +83,7 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
     const table = st.bar && !st.order && !st.tableGroups && tableOf(plot);
     if (table) {
       const flipped = tableFlipped(table);
-      const parts = tableParts(table), part = matchingPart(parts, labels.map((t) => t.textContent), flipped);
+      const parts = tableParts(table), part = matchingPart(parts, labels.map((t) => t.dataset.fullLabel ?? t.textContent), flipped);
       if (part) rememberTable(st, parts[part], labels.map((t) => st.written.get(t)));
     }
     return st;
@@ -247,7 +247,7 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
       const flipped = tableFlipped(table);
       let { part, positions } = trackedPositions(parts, st.tableGroups, now, flipped) ?? {};
       if (!part) {
-        const names = labels.map((t) => t.textContent);
+        const names = labels.map((t) => t.dataset.fullLabel ?? t.textContent);
         // A new table starts in written order, even when repeated labels also match the displayed order.
         let previous = order.slice().sort((a, b) => a - b);
         part = matchingPart(parts, previous.map((g) => names[was.get(g)]), flipped);
