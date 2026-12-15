@@ -91,6 +91,7 @@ import { MENU_TABS_SCRIPT } from './menu-tabs.js';
 import { HEADER_MENU_SCRIPT } from './header-menu.js';
 import { headerFixedAttr, headerFixedCss, HEADER_FIXED_SCRIPT } from './header-fixed.js';
 import { HEADER_FIT_SCRIPT } from './header-fit.js';
+import { SUMMARY_SCRIPT } from './summary-tile.js';
 import { SCALED_TEXT_SCRIPT } from './scaled-text.js';
 import { SEARCH_FIND_SCRIPT } from './search-find.js';
 import { QUOTE_LINK_SCRIPT } from './quote-link.js';
@@ -1577,6 +1578,7 @@ ${AUDIO_SCRIPT}
 ${FORM_ERRORS_SCRIPT}
 ${FORM_POPUP_LINK_SCRIPT}
 ${SCALED_TEXT_SCRIPT}
+${SUMMARY_SCRIPT}
 ${SCHEDULE_SCRIPT}
 (${bindPhonePrefix})(document);
 (${bindFormDraft})(document);
