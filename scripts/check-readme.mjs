@@ -114,7 +114,7 @@ function safe(file, nodes) {
   css = (styles + css.replace(/\/\*[\s\S]*?\*\//g, ''))
     .replace(/url\(\s*(["']?)(?:#[\w.-]+|data:font\/woff2;base64,[A-Za-z0-9+/]+=*)\1\s*\)/gi, '');
   assert(!/url\s*\(|@import|image-set\s*\(|(?:https?|file|javascript):|\\|\/\//i.test(css), `${file}: external or unsupported resource`);
-  assert.match(styles, /@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)\s*\{[^{}]*\{[^}]*animation\s*:\s*none\s*!important/i, `${file}: missing reduced-motion still`);
+  assert.match(styles, /@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)\s*\{\s*\*\s*\{\s*animation\s*:\s*none\s*!important\s*;?\s*\}/i, `${file}: missing global reduced-motion still`);
   for (const [, n] of css.matchAll(/steps\s*\(\s*([^,)]+)/gi)) {
     assert.match(n.trim(), /^[1-9]\d*$/, `${file}: steps must use a positive integer`);
   }
@@ -154,6 +154,9 @@ const parsed = parse(Object.fromEntries([...files].map(file => [file, read(file)
 for (const [file, nodes] of Object.entries(parsed)) safe(file, nodes);
 
 const sample = parsed['docs/images/hero.svg'];
+const scoped = sample.map(([tag, attrs, content]) => [tag, attrs,
+  tag.endsWith('}style') ? '@media (prefers-reduced-motion: reduce){.x{animation:none !important}}' : content]);
+assert.throws(() => safe('sample', scoped), /missing global reduced-motion still/);
 for (const [tag, attrs, content] of [
   ['script', {}, ''], ['foreignObject', {}, ''], ['use', { href: 'other.svg' }, ''],
   ['path', { onload: '1' }, ''], ['style', {}, '.x{fill:url(other.svg)}'], ['style', {}, '.x{animation:x 1s steps(2.5)}'],

@@ -34,7 +34,8 @@ function knit(x, y, w, h, color, border) {
 
 // Times are seconds. The base style is always the finished pose. A stepped
 // visibility change hands the same pixels to the next pose on the same tick.
-const loop = 22, still = 19, phoneOn = 13.6, phoneOff = 16.7, raise = 11.6, reset = 21.6;
+const loop = 22, still = 19, phoneOn = 13.6, phoneOff = 16.7, raise = 11.7, reset = 21.6;
+const gridRight = 519; // The last cell ends three pixels before the next column would start.
 const css = [], spans = new Map();
 const pct = t => `${+(100 * t / loop).toFixed(4)}%`;
 function show(start, end, body) {
@@ -71,7 +72,7 @@ function header() {
     + glyph('phone', 449, 27, mobile ? 'ink' : 'sub') + text(470, 41, 'Phone', 14, 600, mobile ? 'ink' : 'sub');
   return glyph('mark', 30, 24) + rect(40, 34, 4, 4, '#e5577a') + text(66, 42, 'Fluid Editor', 16, 650)
     + knit(326, 16, 210, 40, 'control') + show(0, phoneOn, tabs(false)) + show(phoneOn, phoneOff, tabs(true)) + show(phoneOff, loop, tabs(false))
-    + glyph('layers', 586, 27) + text(616, 42, 'Oracle Parity', 16, 650)
+    + glyph('layers', 586, 27) + text(616, 42, 'Layout check', 16, 650)
     + knit(736, 24, 62, 24, 'control') + mono(767, 40, 'Sample', 'sub', 'middle');
 }
 function grid() {
@@ -91,7 +92,7 @@ function card(w) {
     + at(108, 107, path('M0 0h10v10H8V4H6v2H4v2H2v2H0V8h2V6h2V4h2V2H0z', '#fff5df'));
 }
 function photo(w, h) {
-  return `<svg width="${w}" height="${h}" overflow="hidden">${use('fjord', (w - 300) / 2, (h - 264) / 2)}</svg>`;
+  return `<svg width="${w}" height="${h}" overflow="hidden">${use('fjord', Math.floor((w - 300) / 2), (h - 264) / 2)}</svg>`;
 }
 function selection(w, h) {
   let ring = `<rect width="${w}" height="${h}" fill="none" stroke="var(--line)" stroke-width="2"/>`;
@@ -102,7 +103,7 @@ function selection(w, h) {
   return ring;
 }
 function guides(x, y, w, h) {
-  return `<path d="M${x} 102v312M${x + w} 102v312M42 ${y}h480M42 ${y + h}h480" fill="none" stroke="var(--line)" stroke-dasharray="4 4" stroke-width="2"/>`;
+  return `<path d="M${x} 102v312M${x + w} 102v312M42 ${y}H${gridRight}M42 ${y + h}H${gridRight}" fill="none" stroke="var(--line)" stroke-dasharray="4 4" stroke-width="2"/>`;
 }
 function ghost(x, y, w, h) {
   return at(x, y, `<rect width="${w}" height="${h}" fill="var(--sky)" stroke="var(--line)" stroke-width="2" stroke-dasharray="6 4"/>`);
@@ -148,14 +149,15 @@ function symbol(id, draw) {
 function footer(type, x, y, w, h, z, action, button) {
   return text(32, 463, type, 14, 650)
     + mono(96, 463, `C${1 + (x - 42) / 20}  R${1 + (y - 102) / 24}`)
-    + mono(172, 463, `${w / 20} × ${h / 24}`)
+    + mono(172, 463, `${Math.ceil(w / 20)} × ${h / 24}`)
     + mono(253, 463, `z-index ${z}`)
     + (button ? knit(382, 440, 152, 34, 'control', 'strong') + text(458, 462, button, 14, 550, 'ink', 'middle')
       : text(534, 462, action || 'Selected', 14, 550, 'sub', 'end'));
 }
 function desktop([t, tx, ty, tw, ix, iy, iw, ih, type, action]) {
   const front = t >= raise && t < reset, active = type === 'Text';
-  const box = active ? [tx, ty, tw, 144] : [ix, iy, iw, ih];
+  const width = Math.min(iw, gridRight - ix);
+  const box = active ? [tx, ty, tw, 144] : [ix, iy, width, ih];
   const original = active ? [62,126,160,144] : [282,174,220,192];
   const block = (isText, x, y, w, h, content) => {
     if (isText === active) content += symbol(`ring${w}x${h}`, () => selection(w, h));
@@ -163,11 +165,11 @@ function desktop([t, tx, ty, tw, ix, iy, iw, ih, type, action]) {
     return at(x, y, content);
   };
   const label = block(true, tx, ty, tw, 144, symbol(`card${tw}`, () => card(tw)));
-  const image = block(false, ix, iy, iw, ih, symbol(`photo${iw}x${ih}`, () => photo(iw, ih)));
+  const image = block(false, ix, iy, width, ih, symbol(`photo${width}x${ih}`, () => photo(width, ih)));
   const cue = action ? guides(...box) + (action === 'Move' ? ghost(...original) : '') : '';
   const button = front ? 'Reset demo' : t === 10.6 ? 'Bring forward' : '';
   return use('grid') + cue + (front ? image + label : label + image)
-    + footer(type, ...box, active === front ? 2 : 1, action, button);
+    + footer(type, ...box, active ? (front ? 3 : 1) : 2, action, button);
 }
 function phone() {
   return knit(144, 74, 276, 350, 'control', 'strong')
@@ -207,13 +209,14 @@ function rail() {
     + text(612, 217, '0 px drift', 16, 650, 'good');
   const waiting = text(586, 217, 'Comparing positions', 15, 500, 'sub');
   const rule = y => rect(586, y, 212, 1, 'edge');
-  let out = frames + show(0, raise, waiting) + show(raise, reset, match) + show(reset, loop, waiting) + rule(238);
+  const result = 16.2;
+  let out = frames + show(0, result, waiting) + show(result, reset, match) + show(reset, loop, waiting) + rule(238);
   for (const [i, [id, label, done]] of [
-    ['grid', '24-col grid', 12.35], ['phone', 'Mobile reflow', 14.55], ['layers', 'stopMove parity', 16.15],
+    ['grid', 'Grid cells', 12.35], ['phone', 'Phone reflow', 14.55], ['layers', 'Phone overlap', result - .2],
   ].entries()) {
     const y = 268 + i * 46;
     const pending = rect(782, y, 12, 2, 'strong');
-    const spinner = at(788, y, '<g class="spin">' + path('M0 -8h4v2h2v2h2v4H4v-2H2v-2H0z', 'sub') + '</g>');
+    const spinner = at(788, y, '<g class="spin">' + path('M0 -6h-4v2h-2v8h2v2h8v-2h2v-4h-3v3h-6v-6h3z', 'sub') + '</g>');
     out += glyph(id, 586, y - 8, 'sub') + text(618, y + 6, label)
       + show(0, done - .64, pending) + show(done - .64, done, spinner) + show(reset, loop, pending)
       + show(done, done + .12, at(780, y - 7, path('M0 6h2v2h2v2h2v4H4v-2H2v-2H0z', 'pass')))
@@ -229,17 +232,17 @@ function rail() {
 function pointer() {
   const cursor = path('M-2 -2h6v2h2v2h2v2h2v2h2v2h2v2h2v2h2v2h2v4h-8v2h2v4h-4v2H6v-4H4v-2H2v2h-4z', '#ffffff')
     + path('M0 0h2v2h2v2h2v2h2v2h2v2h2v2h2v2h2v2H8v2h2v2h2v2H8v2H6v-4H4v-4H2v2H0z', '#141414');
-  const press = [[1.1,2.6],[3.35,4.65],[5.5,7.2],[8,9.85],[10.6,10.78],[11.46,11.7],[13.46,13.7],[16.56,16.8],[21.46,21.7]]
+  const press = [[1.1,2.6],[3.35,4.65],[5.5,7.2],[8,9.85],[10.6,10.78],[11.46,raise - .06],[13.46,13.7],[16.56,16.8],[21.34,reset - .06]]
     .map(([start, end]) => show(start, end, rect(-4, -4, 8, 8, '#e5577a'))).join('');
   return travel('pointer', [
     [0,202,146],[1.4,202,146],[1.68,202,170],[1.8,202,170],[2.08,222,194],[2.2,222,194],[2.48,222,218],
     [2.9,222,218],[3.18,242,270],[3.68,242,270],[3.88,262,270],[4.18,262,270],[4.38,282,270],
     [4.9,282,270],[5.32,366,250],[5.95,366,250],[6.23,346,250],[6.35,346,250],[6.63,326,226],
     [6.85,326,226],[7.13,306,202],[7.45,306,202],[7.85,442,318],[8.23,442,318],[8.43,462,342],
-    [8.63,462,342],[8.83,482,342],[9.03,482,342],[9.23,502,366],[9.43,502,366],[9.63,522,390],
-    [10,522,390],[10.48,192,236],[10.82,192,236],[11.3,514,454],[12,514,454],[12.48,536,376],
-    [12.65,536,376],[13.23,518,32],[15.9,518,32],[16.35,427,32],[17,427,32],[17.48,536,396],
-    [20.86,536,396],[21.24,514,454],[21.68,514,454],[22,202,146],
+    [8.63,462,342],[8.83,482,342],[9.03,482,342],[9.23,502,366],[9.43,502,366],[9.63,gridRight,390],
+    [10,gridRight,390],[10.48,192,236],[10.82,192,236],[11.3,514,454],[12,514,454],[12.48,536,376],
+    [12.65,536,376],[13.23,518,32],[15.9,518,32],[16.35,427,32],[16.86,427,32],[17.06,542,92],
+    [17.4,542,506],[20.6,542,506],[21.15,514,454],[reset - .06,514,454],[loop,202,146],
   ], cursor + press);
 }
 const layer = knit(12, 14, 810, 478, 'shadow') + knit(8, 8, 810, 478, 'bg', 'strong')
@@ -248,7 +251,7 @@ const layer = knit(12, 14, 810, 478, 'shadow') + knit(8, 8, 810, 478, 'bg', 'str
   + header() + rail() + canvas() + pointer();
 const svg = theme => `<svg xmlns="http://www.w3.org/2000/svg" width="830" height="500" viewBox="0 0 830 500" role="img" aria-labelledby="title desc">
 <title id="title">Fluid Editor · A grid edit compared with Squarespace</title>
-<desc id="desc">A Lofoten guide and lighthouse image snap to a 24-column grid. The text moves in front. The sample compares the two layouts, checks phone reflow and one stopMove case, and ends with zero drift.</desc>
+<desc id="desc">A Lofoten guide moves in front of a lighthouse photo on a 24-column grid. On a phone they stack without overlap. The layout check compares grid cells and phone reflow with Squarespace and finds zero drift in this sample.</desc>
 <!-- Generated by scripts/generate-hero.mjs. Geist and Geist Mono licensed under scripts/hero/Geist-OFL.txt. -->
 <style>
 ${face('Geist', 'Geist')}

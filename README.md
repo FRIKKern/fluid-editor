@@ -22,7 +22,7 @@ We replay edits recorded on a real Squarespace Fluid Engine site to check for a 
 <p align="center"><a href="docs/images/hero.svg"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/brand/hero-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/images/brand/hero-light.svg">
-  <img src="docs/images/brand/hero-light.svg" width="830" alt="A Lofoten guide snaps over a lighthouse image. The phone view stacks them. The sample matches the reference.">
+  <img src="docs/images/brand/hero-light.svg" width="830" alt="A Lofoten guide moves in front of a lighthouse photo. On a phone they stack without overlap. The layout check finds zero drift from Squarespace.">
 </picture></a></p>
 
 The panel illustrates the [checks](QUALITY.md#the-gates) for one matching example. [Phone ordering](parity/neworder-check.json) still has exceptions.
@@ -43,7 +43,7 @@ From a checkout with Node.js 22 or newer, run `npm run dev` and open [the editor
 
 We [observe a trial site](docs/decisions/0001-black-box-oracle.md), record a gesture and replay it locally. A second person checks each [editing journey](JOURNEYS.md#editor).
 
-Run `npm run check` for 36 plain-Node guards (Python 3 parses the README artwork), or `npm run status` for the [milestone board](https://github.com/FRIKKern/fluid-editor/issues/1). See [Contributing](CONTRIBUTING.md) and the [decisions](docs/decisions/).
+Run `npm run check` for 36 fast local guards (Python 3 parses the README artwork), or `npm run status` for the [milestone board](https://github.com/FRIKKern/fluid-editor/issues/1). See [Contributing](CONTRIBUTING.md) and the [decisions](docs/decisions/).
 
 <details><summary>News · the latest two reports</summary>
 
