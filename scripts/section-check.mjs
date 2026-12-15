@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, requireSameEngine, cleanStart, browser, mouse, reload, waitFor } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { STUB_JS } from './lib/clip-guard.mjs';
+import { demoModel } from '../app/src/demo.js';
 import { blankSection } from '../app/src/add-section.js';
 import draftOverDialog from './lib/draft-over-dialog.mjs';
 const CASES = 35; // the rows section-check runs: scripts/lib/cases-count.mjs
@@ -1263,31 +1264,26 @@ for (const r of await (await import('./lib/typed-values.mjs')).sectionRows({ S, 
 }
 const editor = { pass: n - bad - settings.pass, total: n - settings.total, typedValues };
 
-// P3 (CAP-P3PANELTOP2): type the heights in order, close, return to the section's top,
+// U14 (CAP-P3PANELTOP2): type the heights in order, close, return to the section's top,
 // and open Edit Section again. Compare the reopened 476 px dialog top (and bottom) to
 // both oracle reads (panelState.panel.box reads the 421 px body 55 px below the dialog top).
 const panelFinding = FIND('CAP-P3PANELTOP2');
 const panelPrediction = FIND('CAP-P3PANELTOP2-PREDICTED');
 requireSameEngine(S, 'section-check', panelFinding);
 const PANEL_TAB_HEIGHT = 55;
-// Only small, unclipped frame-945 deviations qualify as Decision 0008 kind-a frozen misses.
-const frozenMisses = {
-  '105 reopen': { kind: 'a', ours: 304, oracle: 295, diff: 9 },
-  '120 reopen': { kind: 'a', ours: 343, oracle: 341, diff: 2 },
-};
-// Larger frame-1145 misses do NOT qualify under Decision 0008's smallness rule; they keep U14 partial (0011)
-// while still requiring the reopened dialog and Custom Height field to stay unclipped in the viewport.
-const openPartialMisses = {
-  '225 reopen at 1145': { ours: 122, oracle: 190, diff: -68 },
-  '130 reopen at 1145': { ours: 455, oracle: 503, diff: -48 },
-};
 const panelReopen = [];
-const known = [];
-const openPartial = [];
+const setups = panelPrediction.rule.params.setups;
+const expectedReopens = Object.keys(panelFinding.reads).filter((key) => key.startsWith('A ') && key.includes('reopen'));
+if (expectedReopens.length !== 7 || setups.length !== expectedReopens.length
+    || !expectedReopens.every((key) => setups.some(({ name }) => key === 'A ' + name))) {
+  throw new Error('U14 requires all seven CAP-P3PANELTOP2 reopens');
+}
 const panelRegressions = [];
 {
   viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
-  evalJs(S, `fe.load(${JSON.stringify({ version: 1, title: 'Blocks Probe', sections: [blankSection('probe')] })})`);
+  // As on a new blank page, the header occupies the first section. Without it the
+  // opening section is shorter than the 667.6 px in both Blocks Probe runs.
+  evalJs(S, `fe.load(${JSON.stringify({ version: 1, title: 'Blocks Probe', header: demoModel().header, sections: [blankSection('probe')] })})`);
   const edit = '#section-chrome [data-sc="edit"]';
   const field = '#section-panel .sp-custom-height input[type=text]';
   const alignSection = () => evalJs(S, `(() => {
@@ -1305,7 +1301,7 @@ const panelRegressions = [];
   browser(S, 'click', '#section-panel button[aria-label="Custom height"]');
   fillHeight(panelPrediction.rule.params.throwaway);
   let windowHeight = 1000, height = panelPrediction.rule.params.throwaway;
-  for (const { name, n: nextHeight, window } of panelPrediction.rule.params.setups) {
+  for (const { name, n: nextHeight, window } of setups) {
     if (nextHeight !== height) fillHeight(nextHeight);
     height = nextHeight;
     browser(S, 'press', 'Escape');
@@ -1323,25 +1319,18 @@ const panelRegressions = [];
       const ir = inp ? inp.getBoundingClientRect() : null;
       return JSON.stringify({ top: pr ? Math.round(pr.top) : null, bottom: pr ? Math.round(pr.bottom) : null,
         field: inp?.value, fieldTop: ir ? Math.round(ir.top) : null, fieldBottom: ir ? Math.round(ir.bottom) : null,
-        sectionH: Math.round(q.height * 10) / 10, frameH: w.innerHeight, scrolled: q.top < -1 });
+        sectionH: Math.round(q.height * 10) / 10, frameH: w.innerHeight, scrollY: w.scrollY, scrolled: q.top < -1 });
     })()`);
-    const reads = panelPrediction.cases[name].map((label) => panelFinding.reads[label].panelState);
+    const reads = ['A', 'B'].map((run) => panelFinding.reads[`${run} ${name}`].panelState);
     const tops = reads.map((o) => o.panel.box[1] - PANEL_TAB_HEIGHT);
     const inView = Number.isFinite(r.top) && r.top >= 0 && Number.isFinite(r.bottom) && r.bottom <= window
       && Number.isFinite(r.fieldTop) && r.fieldTop >= 0 && Number.isFinite(r.fieldBottom) && r.fieldBottom <= window;
     const setup = closed && Math.abs(start) <= 1 && r.field === String(height) && reads.length === 2 && inView
-      && reads.every((o) => o.panel.box[3] === 421 && Math.abs(o.sectionH - r.sectionH) <= 1 && o.frameH === r.frameH && (o.scrollY > 0) === r.scrolled)
+      && reads.every((o) => o.panel.box[3] === 421 && Math.abs(o.sectionH - r.sectionH) <= 1 && o.frameH === r.frameH && Math.abs(o.scrollY - r.scrollY) <= 1 && (o.scrollY > 0) === r.scrolled)
       && Math.abs(tops[0] - tops[1]) <= 1;
     const ok = setup && tops.every((top) => Math.abs(r.top - top) <= 1);
-    const miss = frozenMisses[name];
-    const partial = openPartialMisses[name];
-    const named = !ok && setup && miss && r.top === miss.ours && tops.every((top) => top === miss.oracle);
-    const partialNamed = !ok && setup && partial && r.top === partial.ours && tops.every((top) => top === partial.oracle);
-    if (named) known.push({ name, ...miss });
-    if (partialNamed) openPartial.push({ name, ...partial });
     panelReopen.push({ name, ok, oracle: tops, ...r });
-    console.log(name.padEnd(20), ok ? 'match' : named ? `KNOWN MISS (${miss.diff > 0 ? '+' : ''}${miss.diff}px) dialog ${r.top} for ${tops.join('/')}`
-      : partialNamed ? `OPEN PARTIAL MISS (${partial.diff}px, keeps U14 partial) dialog ${r.top} for ${tops.join('/')}`
+    console.log(name.padEnd(20), ok ? `match (dialog ${r.top} for ${tops.join('/')}, scroll ${r.scrollY})`
       : `DIFF oracle dialog ${tops.join('/')} ours ${JSON.stringify(r)} (closed ${closed}, start ${start}, inView ${inView})`);
   }
 
@@ -1392,8 +1381,8 @@ for (const r of await draftOverDialog({ S, evalJs, goto, viewport, pause, browse
   console.log(r.name.slice(0, 40).padEnd(40), r.ok ? 'match' : `DIFF ${JSON.stringify(r.detail)}`);
 }
 const reopenPass = panelReopen.filter((r) => r.ok).length;
-const reopenBad = panelReopen.length - reopenPass - known.length - openPartial.length;
+const reopenBad = panelReopen.length - reopenPass;
 const regBad = panelRegressions.filter((r) => !r.ok).length;
-console.log(`Section settings and editor: ${n - bad + reopenPass + panelRegressions.length - regBad} of ${n + panelReopen.length + panelRegressions.length} readings match, ${known.length} small frozen misses, ${openPartial.length} open partial misses`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, ...settings, dividers, strokes, themes, editor, moves, styleCopy, rowFit, redBox, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, sectionNames, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, patternBg, bgSlides, bgZoom, sectionClip, savedReplace, sectionPick, draftOver, panelReopen, known, openPartial, panelRegressions }, null, 2) + '\n');
+console.log(`Section settings and editor: ${n - bad + reopenPass + panelRegressions.length - regBad} of ${n + panelReopen.length + panelRegressions.length} readings match`);
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, ...settings, dividers, strokes, themes, editor, moves, styleCopy, rowFit, redBox, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, sectionNames, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, patternBg, bgSlides, bgZoom, sectionClip, savedReplace, sectionPick, draftOver, panelReopen, panelRegressions }, null, 2) + '\n');
 process.exit(n && panelReopen.length === 7 && panelRegressions.length === 2 && !bad && !reopenBad && !regBad ? 0 : 1);
