@@ -2024,7 +2024,7 @@ async function fontPackRows({ start, go, boxes, near, R }) {
   // lists with a step built, each pick's change from that layout's first visit, as read (the set places come from
   // CAP-VIEWLAYOUTS.json's words, so only the change compares), h1p1i1b1's too (W5). CAP-U10BTN-WLA.json and
   // WBA (each read twice alike) walk h1p2b1's 2 and 3 with a longer second paragraph and with the button added first.
-  // At 2 and 3 compare the actual paragraph spans, button and rows, also for CAP-U10PARASPANS.
+  // At 1 to 3 compare the actual paragraph spans, button and rows. CAP-U10PARASPANS covers 2 and 3.
   {
     const errs = [], H = '<h2>Heading words for a probe</h2>', P = '<p>Paragraph words for a probe</p>', P2 = '<p>Second paragraph words</p>';
     const PL = '<p>Second paragraph words that run on for a good while, longer than the first one, so that in a narrow column this paragraph takes several lines</p>';
@@ -2040,10 +2040,8 @@ async function fontPackRows({ start, go, boxes, near, R }) {
         parts = [];
       }
     }
-    // WL and WB read h1p2b1's 1 after 3 with a 3-row heading (2, 3, 1), W2 with a 1-row one (1, 3, 1): the step there
-    // depends on more than the last layout. Ours keeps W2's; left out here, named in U10's evidence.
-    const skip = { WL: [1], WB: [1] };
-    let n = 0, fitted = 0;
+    // All layout 1 picks, including 2 → 3 → 1 (WL/WB) and 1 → 3 → 1 (W2/W3).
+    let n = 0, fitted = 0, columns = 0;
     const A = (v) => v.split('/').map(Number), order = (as) => as.map(A).sort((x, y) => x[1] - y[1] || x[0] - y[0]);
     for (const [w, parts] of Object.entries({ ...WALKS, ...cases })) {
       const R = cases[w] ? Object.fromEntries(Object.entries(spans.reads).filter(([k]) => k.startsWith(`A ${w} `))) : JSON.parse(readFileSync(new URL(`../parity/findings/CAP-U10${w[1] === 'L' || w[1] === 'B' ? 'BTN' : 'WALK'}-${w}A.json`, import.meta.url))).reads;
@@ -2070,7 +2068,10 @@ async function fontPackRows({ start, go, boxes, near, R }) {
         if (g[2] !== turns) errs.push(`${w} ${label} turns ours ${g[2]} read ${turns}`);
         const read = [r.look.rows, r.areas.map((x) => x[0])];
         if (w === 'W4') { if (JSON.stringify([g[0], order(g[1])]) !== JSON.stringify([read[0], order(read[1])])) errs.push(`${w} ${label} ours ${JSON.stringify(g.slice(0, 2))} read ${JSON.stringify(read)}`); continue; }
-        if (skip[w]?.includes(pk)) continue;
+        if (pk === 1 && ['W2', 'W3', 'WL', 'WB'].includes(w)) {
+          columns++;
+          if (g[0] !== read[0] || g[1].slice().sort().join() !== read[1].slice().sort().join()) errs.push(`${label} ${g} read ${read}`);
+        }
         if (!first[pk]) { first[pk] = [g, read]; continue; }
         const d = (now, was) => [now[0] - was[0], ...order(now[1]).flatMap((a, i) => [a[0] - order(was[1])[i][0], a[2] - order(was[1])[i][2]])].join();
         const ours = d(g, first[pk][0]), theirs = d(read, first[pk][1]);
@@ -2078,16 +2079,17 @@ async function fontPackRows({ start, go, boxes, near, R }) {
       }
       browser(S, 'press', 'Escape'); await pause(150);
     }
-    add(`View Layouts, seven walks: turns, the heading alone and the built steps (${n} picks), fitted paragraphs (${fitted} reads)`, errs.length === 0 && n === 279 && fitted === 100, errs.slice(0, 4).join(' | '));
+    add(`View Layouts, seven walks: turns, the heading alone and the built steps (${n} picks), fitted paragraphs (${fitted} reads), layout 1 columns (${columns} picks)`, errs.length === 0 && n === 279 && fitted === 100 && columns === 18, errs.slice(0, 4).join(' | '));
   }
   // Rule E (CAP-U10ENDSPREDICT.json): a list- or quote-first Text with one other Text in the heading list, every pick
-  // in the order read, both blocks' desktop areas and the rows. Includes the short quote headings
+  // in the order read, both blocks' paired desktop and phone areas and the desktop rows. Includes the short quote headings
   // at 2 and 5 in QP and EPQ (CAP-U10LF-*A.json and CAP-U10ENDS-*A.json, B agrees).
   {
     const errs = [];
     let n = 0;
     for (const f of ['LF-LHA', 'LF-LPA', 'LF-QHA', 'LF-QPA', 'ENDS-EHLA', 'ENDS-EHQA', 'ENDS-EPQA', 'ENDS-EPSA', 'ENDS-EPLA']) {
       const F = JSON.parse(readFileSync(new URL(`../parity/findings/CAP-U10${f}.json`, import.meta.url)));
+      const repeat = JSON.parse(readFileSync(new URL(`../parity/findings/CAP-U10${f.slice(0, -1)}B.json`, import.meta.url))).reads;
       const [a, b] = F.steps.filter((x) => x[0] === 'pasteHere').map((x) => x[3]);
       await start();
       evalJs(S, `(() => { const s = fe.model.sections[0]; fe.addBlock(s.id, 'Text'); const t = JSON.parse(JSON.stringify(fe.model.sections[0].blocks.find((b) => b.type === 'text'))); const m = JSON.parse(JSON.stringify(fe.model)); m.sections[0].blocks = [{ ...t, html: ${JSON.stringify(a)}, id: 'a0aaaaaaaaaaaaaaaaaaaaaa' }, { ...JSON.parse(JSON.stringify(t)), html: ${JSON.stringify(b)}, id: 'b0aaaaaaaaaaaaaaaaaaaaaa' }]; fe.load(m); return 'true'; })()`);
@@ -2100,13 +2102,15 @@ async function fontPackRows({ start, go, boxes, near, R }) {
         evalJs(S, `(() => { document.querySelector('[data-layout="${pick}"]').click(); return 'true'; })()`);
         await pause(250);
         n++;
-        const g = evalJs(S, `(() => { const s = fe.model.sections[0]; return JSON.stringify([s.rows.desktop, s.blocks.map((x) => x.layout.desktop.area.join('/')).sort()]); })()`);
-        const want = [r.look.rows, r.areas.map((x) => x[0]).sort()];
-        if (JSON.stringify(g) !== JSON.stringify(want)) errs.push(`${pre} ${pick} ours ${JSON.stringify(g)} read ${JSON.stringify(want)}`);
+        const g = evalJs(S, `(() => { const s = fe.model.sections[0]; return JSON.stringify([s.rows.desktop, s.blocks.map((x) => [x.layout.desktop.area.join('/'), x.layout.mobile.area.join('/')]).sort()]); })()`);
+        for (const read of [r, repeat[label]]) {
+          const want = [read.look.rows, read.areas.slice().sort()];
+          if (JSON.stringify(g) !== JSON.stringify(want)) errs.push(`${pre} ${pick} ours ${JSON.stringify(g)} read ${JSON.stringify(want)}`);
+        }
       }
       browser(S, 'press', 'Escape'); await pause(150);
     }
-    add(`View Layouts, a growing list- or quote-first Text with one other Text: areas and rows as read, including short quotes (${n} picks)`, errs.length === 0 && n === 54, errs.slice(0, 3).join(' | '));
+    add(`View Layouts, a growing list- or quote-first Text with one other Text: desktop and phone areas and desktop rows, including short quotes (${n} picks)`, errs.length === 0 && n === 54, errs.slice(0, 3).join(' | '));
   }
   // The first pick onto the paragraph list's layout 0 (fitted on seen reads, unscored): low with a one-block Text of more
   // than one line at the start, high with one line or several blocks. Three lines of code through every read pick
@@ -3142,30 +3146,57 @@ async function fontPackRows({ start, go, boxes, near, R }) {
   add('Layouts panel: a short first section by the 562 and 603.1 reads', short.h < 640 && Math.abs(shortAt - Math.max(short.top + short.h + 1 - 476, wantShort)) <= 1.5, JSON.stringify([short, shortAt]));
   await real(await centre(`document.querySelector('[data-layout="1"]')`)); await pause(300);
   const afterPick = js(`return JSON.stringify(document.getElementById('layouts-panel').getBoundingClientRect().top);`);
-  add('Layouts panel: the first pick moves a short section\'s panel to 195', Math.abs(afterPick - 195) <= 1.5, JSON.stringify([shortAt, afterPick]));
   await real(await centre(`document.querySelector('[data-layout="2"]')`)); await pause(300);
   add('Layouts panel: later picks leave it there', js(`return JSON.stringify(document.getElementById('layouts-panel').getBoundingClientRect().top);`) === afterPick);
   browser(S, 'press', 'Escape'); await pause(200);
-  // Each pick moves it up to where it would open on the section as it now is, never down (CAP-U10PANELPREDICT.json:
-  // ours' own values; the oracle read 214 and 114 for the two 204 and 104, a named 10 px miss. Since rule P the
-  // section is the oracle's own 623.7 after pick 5 here; it was 626.5, which gave 206 and 106).
+  // Short first section, with and without opening Edit Section before
+  // Layouts. The old record gives the height and top but no tile number.
+  const shortTops = [];
+  for (const editFirst of [false, true]) {
+    await start();
+    await change(`(m) => {
+      const s = m.sections[0], t = s.blocks.find((b) => b.type === 'text');
+      s.height = 'small'; s.rows.desktop = 8; t.html = '<p>Paragraph words for a probe</p>';
+      t.layout.desktop.area = [1, 2, 3, 10]; s.blocks = [t];
+    }`);
+    if (editFirst) {
+      await hoverAt(150);
+      await real(await centre(`document.querySelector('[data-sc="edit"]')`));
+      await pause(250);
+      browser(S, 'press', 'Escape'); await pause(250);
+    }
+    const from = js(`return JSON.stringify(document.getElementById('site-frame').contentDocument.querySelector('.page-section').getBoundingClientRect().height);`);
+    const opened = await openLayouts(150);
+    await real(await centre(`document.querySelector('[data-layout="1"]')`)); await pause(300);
+    shortTops.push([from, opened, js(`return JSON.stringify(document.getElementById('layouts-panel').getBoundingClientRect().top);`)]);
+    browser(S, 'press', 'Escape'); await pause(200);
+  }
+  const shortReads = VL.afterPick.reads.filter((r) => r.from === 562);
+  add('Layouts panel: first pick from 562, also after Edit Section', Math.abs(afterPick - 195) <= 1.5 && shortReads.length === 3
+    && shortReads.every((r) => near(shortTops[Number(r.run.includes('Edit Section'))], [r.from, r.open, r.after[0]], 1.5)), JSON.stringify([afterPick, shortTops]));
+  // CAP-U10PANEL-A/B: pick 5 sits at the wrapper top in both walks.
+  const panelWalk = (run) => Object.values(JSON.parse(readFileSync(new URL(`../parity/findings/CAP-U10PANEL-${run}.json`, import.meta.url))).reads).map((r) => r.tiles.box[1]);
   const para = async () => { await start(); await change(`(m) => { const s = m.sections[0], t = JSON.parse(JSON.stringify(m.sections.flatMap((x) => x.blocks).find((b) => b.type === 'text'))); t.id = 'probe-p'; t.html = '<p>Paragraph words for a probe</p>'; t.layout.desktop.area = [2, 2, 4, 12]; t.layout.mobile.area = [1, 2, 3, 10]; s.blocks = [t]; s.height = 'medium'; s.rows = { ...s.rows, desktop: 8 }; delete s.theme; delete s.divider; }`); };
   const panelTop = () => js(`return JSON.stringify(Math.round(document.getElementById('layouts-panel').getBoundingClientRect().top));`);
   const pickTile = async (n) => { js(`document.querySelector('[data-layout="${n}"]').scrollIntoView({ block: 'nearest' }); return 'true';`); await pause(200); await real(await centre(`document.querySelector('[data-layout="${n}"]')`)); await pause(400); return panelTop(); };
   await para();
   const walk = [Math.round(await openLayouts(300))];
   for (const n of [1, 5, 2]) walk.push(await pickTile(n));
-  add('Layouts panel: picks 1, 5, 2 on a paragraph: 248, 248, up to 204, stays', walk.join() === '248,248,204,204', walk.join());
+  add('Layouts panel: picks 1, 5, 2 on a paragraph: 248, 248, up to 214, stays', walk.join() === panelWalk('A').join(), walk.join());
   browser(S, 'press', 'Escape'); await pause(200);
   await para();
   const fr = js(`const r = document.getElementById('site-frame').getBoundingClientRect(); return JSON.stringify([r.left + 800, r.top + 400]);`);
   wheel(S, fr[0], fr[1], 100); await pause(800);
   const scrolled = [Math.round(await openLayouts(250)), await pickTile(5)];
-  add('Layouts panel: scrolled 100, a pick moves it up from 148 to 104', scrolled.join() === '148,104', scrolled.join());
+  add('Layouts panel: scrolled 100, a pick moves it up from 148 to 114', scrolled.join() === panelWalk('B').join(), scrolled.join());
   browser(S, 'press', 'Escape'); await pause(200);
   await para(); await change(`(m) => { m.sections[0].divider = true; }`);
   const withDivider = Math.round(await openLayouts(300));
-  add('Layouts panel: a divider\'s height doesn\'t count on opening (248 at 763.6)', withDivider === 248, JSON.stringify(withDivider));
+  const picked = await pickTile(5);
+  browser(S, 'press', 'Escape'); await pause(200);
+  const reopened = Math.round(await openLayouts(300));
+  const div = JSON.parse(readFileSync(new URL('../parity/findings/CAP-U10READ6.json', import.meta.url))).reads;
+  add('Layouts panel: divider excluded on opening, pick 5 and reopen', withDivider === 248 && picked === div['r pick 5'].tiles.box[1] && Math.abs(reopened - div['r reopen after 5'].tiles.box[1]) <= 1.5, JSON.stringify([withDivider, picked, reopened]));
   browser(S, 'press', 'Escape'); await pause(200);
   // A start with Flip X on (CAP-U10FLIP.json): layout 3's own rounded divider has it off, layout 4 puts the start's back.
   await para(); await change(`(m) => { m.sections[0].divider = true; m.sections[0].dividerFlip = true; }`);
@@ -3187,8 +3218,44 @@ async function fontPackRows({ start, go, boxes, near, R }) {
   const tileAlign = js(`return JSON.stringify([5, 2].map((n) => getComputedStyle(document.querySelector('[data-layout="' + n + '"] .lo-t')).textAlign).join());`);
   const alignOf = () => js(`const p = [...document.getElementById('site-frame').contentDocument.querySelectorAll('p')].find((e) => e.textContent.includes('Paragraph words for a probe')); return JSON.stringify([(fe.model.sections[0].blocks.find((b) => b.id === 'probe-p').html.match(/text-align: (\\w+)/) || [])[1] || 'left', p && getComputedStyle(p).textAlign].join(' '));`);
   const aligned = []; for (const n of [5, 2, 0]) { await pickTile(n); aligned.push(alignOf()); }
-  add('Layouts: picks 5, 2, 0 set the paragraph centred, left, centred; tile 5\'s words centred', aligned.join() === 'center center,left start,center center' && tileAlign === 'center,left', JSON.stringify([aligned, tileAlign]));
   browser(S, 'press', 'Escape'); await pause(200);
+  // Those alignment reads also give the panel top and both block areas.
+  // Replay the short paragraphs in their recorded order, including the
+  // opening state so that an empty capture cannot pass.
+  const offsets = [];
+  let positions = 0, picks = 0;
+  for (const key of ['A', 'B', 'C', 'D']) {
+    const { steps, reads } = JSON.parse(readFileSync(new URL(`../parity/findings/CAP-U10ALIGN-${key}.json`, import.meta.url)));
+    const parts = steps.filter(([op, , type]) => op === 'pasteHere' || (op === 'add' && type === 'Image')).map(([, , , html]) => html || 'Image');
+    await start();
+    js(`fe.addBlock(fe.model.sections[0].id, 'Image'); return 'true';`);
+    await change(`(m) => {
+      const s = m.sections[0], open = ${JSON.stringify(reads.open.areas)};
+      delete s.theme; delete s.divider; s.height = 'medium'; s.rows.desktop = ${reads.open.look.rows};
+      s.blocks = ${JSON.stringify(parts)}.map((part, i) => {
+        const b = structuredClone(s.blocks.find((x) => x.type === (part === 'Image' ? 'image' : 'text')));
+        if (b.type === 'text') b.html = part;
+        b.id = 'align-' + i;
+        [b.layout.desktop.area, b.layout.mobile.area] = open[i].map((v) => v.split('/').map(Number));
+        return b;
+      });
+    }`);
+    const opened = await openLayouts(200);
+    for (const [label, r] of Object.entries(reads).filter(([, v]) => v.tiles?.box)) {
+      positions++;
+      if (label !== 'open') {
+        picks++;
+        js(`document.querySelector('[data-layout="${Number(label.split(' ')[1])}"]').click(); return 'true';`);
+        await pause(250);
+        const got = js(`const s = fe.model.sections[0]; return JSON.stringify([s.rows.desktop, s.blocks.map((b) => [b.layout.desktop.area.join('/'), b.layout.mobile.area.join('/')]).sort()]);`);
+        if (got[0] !== r.look.rows || got[1].join() !== r.areas.slice().sort().join()) offsets.push([key, label, got, r.look.rows, r.areas]);
+      }
+      const at = label === 'open' ? opened : panelTop();
+      if (Math.abs(at - r.tiles.box[1]) > 1.5) offsets.push([key, label, at, r.tiles.box[1]]);
+    }
+    browser(S, 'press', 'Escape'); await pause(200);
+  }
+  add('Layouts: alignment on the page and tile, 31 panel tops and 27 picks with both areas', aligned.join() === 'center center,left start,center center' && tileAlign === 'center,left' && positions === 31 && picks === 27 && !offsets.length, JSON.stringify([aligned, tileAlign, positions, picks, offsets.slice(0, 3)]));
 }
 // U10: the Layouts panel closing and a pick on a section with a look, against CAP-VIEWLAYOUTS.json.
 {
@@ -3418,23 +3485,29 @@ async function fontPackRows({ start, go, boxes, near, R }) {
   await esc();
   add('No blocks left: Escape closes it', shut() === true);
 
-  // The top while the page scrolls (CAP-U10WALK2.json). These reads ran ahead of the rule by up to one step, with no rule yet: not compared.
+  // CAP-U10WALK2. Five reads move twice the distance from the previous
+  // oracle top to the band edge. Report each difference and check the
+  // single push there too. U10 stays partial while these differ.
   const AHEAD = ['w 06', 'x 00', 'x 01', 'x 06', 'x 09'], W = read('CAP-U10WALK2');
   for (const [tag, rows] of [['w', 8], ['x', 9]]) {
     await setup({ rows, more: 1 }); await open(); await away();
     const open0 = top(), want0 = W[`${tag} open`].tiles.box[1];
     add(`Scrolling, ${rows} rows: opens as read`, Math.abs(open0 - want0) <= 1.5, JSON.stringify([open0, want0]));
-    const off = [];
-    let compared = 0; // No ' still' read compared means nothing was checked: that fails, never passes (QUALITY.md, no skip-pass).
+    const off = [], doubled = [];
+    let compared = 0, prior = want0;
     for (const [k, v] of Object.entries(W)) {
       if (!k.startsWith(`${tag} `) || !k.endsWith(' still')) continue;
       await frameTo(Number(k.split(' ')[2].slice(1)));
       const ours = top(), oracle = v.tiles.box[1];
-      if (AHEAD.includes(k.slice(0, 4))) continue;
       compared++;
-      if (Math.abs(ours - oracle) > 1.5) off.push([k, ours, oracle]);
+      if (Math.abs(ours - oracle) > 1.5) {
+        if (AHEAD.includes(k.slice(0, 4)) && Math.abs(2 * ours - prior - oracle) <= 1.5) doubled.push([k, ours, oracle]);
+        else off.push([k, ours, oracle]);
+      }
+      prior = oracle;
     }
-    add(`Scrolling, ${rows} rows: down with the section's bottom, up with its top + 140`, compared > 0 && off.length === 0, JSON.stringify({ compared, off }));
+    if (doubled.length) console.log(`U10 partial: ${compared - doubled.length - off.length}/${compared} scroll positions match, doubled pushes [read, ours, oracle] ${JSON.stringify(doubled)}`);
+    add(`Scrolling, ${rows} rows: the band holds, doubled pushes reported separately`, compared === 17 && off.length === 0, JSON.stringify({ compared, off }));
   }
   // On a section with no header, the way up: its content box's top + 1, by the band (CAP-U10SECOND.json, s: + 48.4 on this unpicked section;
   // CAP-U10SECOND2.json's + 1.4 came after a pick, its content box from + 0.4).
@@ -3458,32 +3531,34 @@ async function fontPackRows({ start, go, boxes, near, R }) {
   {
     const { layoutsOpenTop, sectionPanelTop: panelTopU9 } = await import('../app/src/section-chrome.js');
     const RO = read('CAP-U10OPEN'), offs = [];
-    for (const k of Object.keys(RO).filter((k) => !/again$/.test(k))) {
-      const p = RO[k].panelBox, H = +k.match(/H(\d+)/)[1], high = p.secTop + p.contentBox[0] + p.contentBox[1] + 1 - 476;
+    for (const [k, r] of Object.entries(RO)) {
+      const p = r.panelBox, H = +k.match(/H(\d+)/)[1], low = p.secTop + p.contentBox[0] + 1;
       const opened = panelTopU9({ edit: p.secTop + 29.46, H, secTop: p.secTop, secBottom: p.secTop + p.secH });
-      if (Math.abs(layoutsOpenTop({ opened, high }) - RO[k].tiles.box[1]) > 1.5) offs.push([k, layoutsOpenTop({ opened, high }), RO[k].tiles.box[1]]);
+      const top = layoutsOpenTop({ opened, low, high: low + p.contentBox[1] - 476, H });
+      if (Math.abs(top - r.tiles.box[1]) > 1.5) offs.push([k, top, r.tiles.box[1]]);
     }
-    // The one miss stays named: near the window's bottom it reads 424, rule O 422.
-    add('View Layouts opens by rule O: 5 of 6 reads, the miss named', offs.length === 1 && offs[0][0] === 'H900 at 302', JSON.stringify(offs));
+    add('View Layouts opens in the content band: all six positions twice', Object.keys(RO).length === 12 && !offs.length, JSON.stringify(offs));
     // Refit 1 (CAP-U10OPEN2.json, predictions pushed first): a second section at H 1000 keeps to the edge too, so window
     // height isn't why a short first section hangs out below it. The first section goes by U9's opening, its edit as read.
     const R1 = read('CAP-U10OPEN2'), offs1 = [];
     for (const k of Object.keys(R1).filter((k) => !/again$/.test(k))) {
       const p = R1[k].panelBox, H = +k.match(/H(\d+)/)[1], first = k.startsWith('F'), high = p.secTop + p.contentBox[0] + p.contentBox[1] + 1 - 476;
       const opened = panelTopU9({ edit: first ? p.edit : p.secTop + 29.46, H, secTop: p.secTop, secBottom: p.secTop + p.secH });
-      const want = first ? Math.round(opened) : layoutsOpenTop({ opened, high });
+      const want = layoutsOpenTop({ opened, low: p.secTop + p.contentBox[0] + 1, high, H, first, secTop: p.secTop });
       if (Math.abs(want - R1[k].tiles.box[1]) > 1.5) offs1.push([k, want, R1[k].tiles.box[1]]);
     }
     add('View Layouts opens by rule O below the first section: 3 of 3 refit 1 reads', offs1.length === 0, JSON.stringify(offs1));
-    // A short first section (562 tall, by Edit Section's S) opens by U9's opening alone, its hang-out included, at H 900 and
+    // A short first section (562 tall, by Edit Section's S) can overhang its wrapper at H 900 and
     // 1000, at the top and scrolled 60 (CAP-U10SHORT.json, predictions pushed first): keeping to the band would give 34 less.
     const RS = read('CAP-U10SHORT'), offsS = [];
     for (const k of Object.keys(RS).filter((k) => !/again$/.test(k))) {
       const p = RS[k].panelBox, H = +k.match(/H(\d+)/)[1];
-      const want = Math.round(panelTopU9({ edit: p.edit, H, secTop: p.secTop, secBottom: p.secTop + p.secH }));
+      const opened = panelTopU9({ edit: p.edit, H, secTop: p.secTop, secBottom: p.secTop + p.secH });
+      const low = p.secTop + p.contentBox[0] + 1;
+      const want = layoutsOpenTop({ opened, low, high: low + p.contentBox[1] - 476, H, first: true, secTop: p.secTop });
       if (Math.abs(want - RS[k].tiles.box[1]) > 1.5) offsS.push([k, want, RS[k].tiles.box[1]]);
     }
-    add('View Layouts on a short first section opens by U9 alone: 4 of 4 reads', offsS.length === 0 && Object.keys(RS).length === 8, JSON.stringify(offsS));
+    add('View Layouts on a short first section allows overhang: 4 of 4 reads', offsS.length === 0 && Object.keys(RS).length === 8, JSON.stringify(offsS));
     const R2 = read('CAP-U10BAND2');
     await setup({ more: 5, second: true }); viewport(S, 1600, 900); await pause(500);
     const secAt = () => js(`const f = document.getElementById('site-frame'), q = f.contentDocument.querySelectorAll('.page-section')[1].getBoundingClientRect(); return JSON.stringify([f.getBoundingClientRect().top + q.top + f.contentWindow.scrollY, f.getBoundingClientRect().top + q.top]);`);

@@ -9643,8 +9643,9 @@ function openLayouts(sid) {
   // U9's 380. A short first section hangs out below that edge (CAP-VIEWLAYOUTS.json, 562 and 603.1 at H 1000): why is not read.
   const cw = sectionEl(sid).querySelector(':scope > .content-wrapper')?.getBoundingClientRect() || q;
   const opened = sectionPanelTop({ edit: editAt, H: window.innerHeight, secTop: fr.top + q.top, secBottom: fr.top + q.bottom - dividerPx(S(sid)) });
-  const top = model.sections[0]?.id === sid ? Math.round(opened) : layoutsOpenTop({ opened, high: fr.top + cw.bottom + 1 - 476 });
-  layoutsPlace = { top, edit: editAt, secTop: fr.top + q.top };
+  const top = layoutsOpenTop({ opened, low: fr.top + cw.top + 1, high: fr.top + cw.bottom + 1 - 476,
+    H: window.innerHeight, first: model.sections[0]?.id === sid, secTop: fr.top + q.top, divider: S(sid).divider });
+  layoutsPlace = { top };
   layoutsPanel.style.top = `${layoutsPlace.top}px`;
   readLayoutsLook();
   renderLayouts();
@@ -9652,12 +9653,25 @@ function openLayouts(sid) {
 }
 function closeLayouts() { unpreviewLayouts(); layoutsSid = null; layoutsPanel.hidden = true; markChromeOpen(); }
 const dividerPx = (s) => (s.divider ? ((s.dividerHeight ?? 6) / 100) * frame.getBoundingClientRect().width : 0);
-// After each pick: up to where it would open on the section as it now is, never down, and not above the section's
-// top + 140 (CAP-VIEWLAYOUTS.json afterPick, CAP-U10READ4.json, CAP-U10READ6.json).
+// The panel follows the wrapper before the paragraph's row step.
+// CAP-U10PANEL-A/B: the same six-row tile, even when the preceding
+// card shortens it by a row. In a centred section the wrapper then
+// starts half a pitch lower. A divider is outside the wrapper.
 function pickMovesLayouts() {
-  const fr = frame.getBoundingClientRect(), q = sectionEl(layoutsSid).getBoundingClientRect(), secTop = fr.top + q.top;
-  const fresh = sectionPanelTop({ edit: layoutsPlace.edit + secTop - layoutsPlace.secTop, H: window.innerHeight, secTop, secBottom: fr.top + q.bottom - dividerPx(S(layoutsSid)) });
-  layoutsPlace.top = layoutsPickTop({ top: layoutsPlace.top, secTop, fresh });
+  const fr = frame.getBoundingClientRect(), el = sectionEl(layoutsSid);
+  const cw = el.querySelector(':scope > .content-wrapper').getBoundingClientRect();
+  const s = S(layoutsSid), tile = layoutsMix.list[layoutsPicked];
+  let low = fr.top + cw.top + 1;
+  const high = fr.top + cw.bottom + 1 - 476;
+  if (low > high && layoutsMix.key === 'p1' && tile.step && tile.rows > s.rows.desktop && el.classList.contains('vertical-alignment--middle')) {
+    const fe = feEl(layoutsSid);
+    const pitch = rowFloor(fe) + measure(fe).rg;
+    const floor = fr.top + el.getBoundingClientRect().top + 140;
+    low = Math.max(floor, low - (tile.rows - s.rows.desktop) * pitch / 2);
+  }
+  layoutsPlace.top = layoutsPickTop({ top: layoutsPlace.top, low, high, secTop: fr.top + el.getBoundingClientRect().top,
+    first: model.sections[0] === s, key: layoutsMix.key, rows: s.rows.desktop, scrolling: !!tile.scroll,
+    afterEdit: layoutsPicks === 1 && editSectionOpened.has(layoutsSid) });
   layoutsPanel.style.top = `${layoutsPlace.top}px`;
 }
 // While the page scrolls it keeps to the band of its section's content box, by Edit Section's rule (sectionPanelScrolled),
@@ -9712,7 +9726,15 @@ function fitDrawnLayout(s, mix, n, fit) {
     const line = extraLine && box.querySelector('p');
     return box.getBoundingClientRect().height + (line ? parseFloat(win.getComputedStyle(line).lineHeight) || 0 : 0);
   };
-  fitLayout(s, mix, n, contentH, { ...fit, rg, pitch: rowFloor(fe) + rg }, !layoutsPicks);
+  fitLayout(s, mix, n, contentH, { ...fit, words: wordsAt(s.id), rg, pitch: rowFloor(fe) + rg }, !layoutsPicks);
+}
+// Read only for the ambiguous return through layout 3. The same snapshot
+// is available to hover, keyboard preview and click, including after Redo.
+function priorLayout() {
+  const before = undoStack.at(-1);
+  const s = before && JSON.parse(before).sections.find((x) => x.id === layoutsSid);
+  const mix = s && openedMix(s);
+  return mix?.key === layoutsMix.key ? layoutShown(s, mix, null) : null;
 }
 layoutsPanel.addEventListener('click', (e) => {
   const t = e.target.closest('[data-layout]');
@@ -9725,7 +9747,7 @@ layoutsPanel.addEventListener('click', (e) => {
   // As drawn before the pick, and at ten columns (countLines, wordsAt).
   const lines = (b) => { const el = textOf(b); return el ? countLines(el) : 1; };
   const words = wordsAt(layoutsSid);
-  const fit = applyLayout(S(layoutsSid), mix, layoutsPicked, layoutsBase, lines, words, newId);
+  const fit = applyLayout(S(layoutsSid), mix, layoutsPicked, layoutsBase, lines, words, newId, priorLayout);
   // A fitted pick: draw it at its new place, then fit its end line to the content (fitLayout), in the same step.
   if (fit) {
     renderSectionDom(layoutsSid);
@@ -9757,7 +9779,7 @@ function previewLayout(n) {
   const lines = (b) => { const el = textOf(b); return el ? countLines(el) : 1; };
   const words = wordsAt(layoutsSid);
   const copy = structuredClone(s), k = model.sections.indexOf(s), cmix = openedMix(copy);
-  const fit = applyLayout(copy, cmix, n, layoutsBase, lines, words, newId);
+  const fit = applyLayout(copy, cmix, n, layoutsBase, lines, words, newId, priorLayout);
   // Drawn in the copy's place for a moment, the stored section put back in the model before anything else runs. No
   // selection is drawn: a block the layout drops may be the selected one.
   const draw = () => { const tmp = doc.createElement('div'); tmp.innerHTML = renderSection(copy, model); releaseRaw(tmp); sectionEl(copy.id).replaceWith(tmp.firstElementChild); decorate(copy.id); };
