@@ -1,12 +1,8 @@
 {
   "check": "mid-gesture flags, guides, center snap and group resize",
-  "pass": 1612,
-  "known": [
-    "R2 phone wider 2, at the drop",
-    "R2 rule S, CAP-R2SUBPIXEL R1 c3 L15 at the drop",
-    "R2 rule S, CAP-R2ENDLINE-C R1 c3 L15 at the drop"
-  ],
-  "total": 1615,
+  "pass": 1727,
+  "known": [],
+  "total": 1727,
   "results": [
     {
       "trace": "T0004-snap-03",
@@ -4599,11 +4595,7 @@
     },
     {
       "name": "R2 phone wider 2, at the drop",
-      "diffs": [
-        "phone area: oracle 1/2/4/8, ours 1/2/3/8",
-        "pressed on canvas div.fe-handle"
-      ],
-      "known": "the oracle keeps 3 rows at the drop, 2 when let go; ours takes 2 at the drop (rule S on a phone is for one line only)"
+      "diffs": []
     },
     {
       "name": "R2 phone wider 2, let go",
@@ -4846,7 +4838,455 @@
       "diffs": []
     },
     {
+      "name": "R2 CAP-R2LEFTEDGE R1 c3 L19 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2LEFTEDGE R1 c3 L19 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2LEFTEDGE R1 c3 L20 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2LEFTEDGE R1 c3 L20 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2LEFTEDGE R1 c3 L24 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2LEFTEDGE R1 c3 L24 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2LEFTEDGE R1 c4 L19 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2LEFTEDGE R1 c4 L19 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2LEFTEDGE R1 c6 L18 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2LEFTEDGE R1 c6 L18 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2LEFTEDGE R1 c6 L19 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2LEFTEDGE R1 c6 L19 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2SUM R1 c8 L19 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2SUM R1 c8 L19 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2SUM R1 c12 L24 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2SUM R1 c12 L24 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2SUM R1 c8 L24 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2SUM R1 c8 L24 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2SUM R1 w1280 c3 L14 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2SUM R1 w1280 c3 L14 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2SUM R1 w1280 c3 L16 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2SUM R1 w1280 c3 L16 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2SUM R1 w1280 c5 L18 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2SUM R1 w1280 c5 L18 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2SUM R1 w1280 c5 L20 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2SUM R1 w1280 c5 L20 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 wider 1 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 wider 1 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 wider 2 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 wider 2 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 wider 3 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 wider 3 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 wider 4 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 wider 4 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 wider 5 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 wider 5 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 wider 6 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 wider 6 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 wider 7 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 wider 7 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 wider 8 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 wider 8 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 wider 9 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 wider 9 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 wider 10 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 wider 10 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 wider 11 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 wider 11 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 wider 12 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 wider 12 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 wider 13 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 wider 13 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 wider 14 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 wider 14 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 wider 15 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 wider 15 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 wider 16 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 wider 16 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 1 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 1 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 2 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 2 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 3 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 3 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 4 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 4 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 5 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 5 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 6 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 6 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 7 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 7 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 8 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 8 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 9 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 9 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 10 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 10 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 11 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 11 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 12 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 12 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 13 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 13 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 14 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 14 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 15 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 15 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 16 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 16 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 17 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 17 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 18 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 18 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 19 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 19 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 20 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2NARROW1280 R1 narrower 20 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2SHAREDSHRINK s1 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2SHAREDSHRINK s1 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2SHAREDSHRINK s2 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2SHAREDSHRINK s2 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2SHAREDSHRINK s3 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2SHAREDSHRINK s3 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2SHAREDSHRINK s4 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2SHAREDSHRINK s4 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2SHAREDSHRINK s5 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2SHAREDSHRINK s5 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2SHAREDSHRINK s6 held",
+      "diffs": []
+    },
+    {
+      "name": "R2 CAP-R2SHAREDSHRINK s6 let go",
+      "diffs": []
+    },
+    {
+      "name": "R2 R1 CAP-R2OLDROWS at the drop",
+      "diffs": []
+    },
+    {
       "name": "R2 R1 a Text that falls on widening lifts blocks in its old rows by the fall",
+      "diffs": []
+    },
+    {
+      "name": "R2 R2 CAP-R2OLDROWS at the drop",
       "diffs": []
     },
     {
@@ -5387,11 +5827,7 @@
     },
     {
       "name": "R2 rule S, CAP-R2SUBPIXEL R1 c3 L15 at the drop",
-      "diffs": [
-        "area: oracle 1/3/2/15, ours 1/3/3/15",
-        "rows: oracle 7, ours 8"
-      ],
-      "known": "rule S misses it: written on column 3 and widened to line 15 (x .28) the oracle falls at the drop, twice in two sessions"
+      "diffs": []
     },
     {
       "name": "R2 rule S, CAP-R2SUBPIXEL R1 c3 L15 let go",
@@ -5471,11 +5907,7 @@
     },
     {
       "name": "R2 rule S, CAP-R2ENDLINE-C R1 c3 L15 at the drop",
-      "diffs": [
-        "area: oracle 1/3/2/15, ours 1/3/3/15",
-        "rows: oracle 7, ours 8"
-      ],
-      "known": "rule S misses it: written on column 3 and widened to line 15 (x .28) the oracle falls at the drop, twice in two sessions"
+      "diffs": []
     },
     {
       "name": "R2 rule S, CAP-R2ENDLINE-C R1 c3 L15 let go",
