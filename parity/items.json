@@ -63,7 +63,7 @@
     "status": "done",
     "title": "Trace replay in our editor through cmux",
     "gate": "replays H6's trace and diffs the end state",
-    "evidence": "scripts/replay.mjs: at 5bb32f19: Gate C 2 of 2 traces, undo 2 of 2 (parity/gate-c.json) The replay runs and diffs every trace: Gate C 21 of 23 today, undo 23 of 23 (parity/gate-c.json, CI's replay; scripts/check-gate-c.mjs keeps the file honest)."
+    "evidence": "scripts/replay.mjs: at 5bb32f19: Gate C 2 of 2 traces, undo 2 of 2 (parity/gate-c.json) The replay runs and diffs every trace: Gate C 23 of 23 today, undo 23 of 23 (parity/gate-c.json, CI's replay; scripts/check-gate-c.mjs keeps the file honest)."
   },
   {
     "id": "H8",
@@ -699,10 +699,10 @@
     "id": "X7",
     "area": "Gestures",
     "milestone": "M4",
-    "status": "partial",
+    "status": "done",
     "title": "Shift and Alt modifiers",
     "wasUnknown": true,
-    "evidence": "Shift has no effect on a shape corner resize (T0008, T0009 end the same). Alt has no effect on a drag: the block moves, no copy appears (T0024). Our editor replayed all three at 98fc864e (parity/gate-c.json then); today T0008 matches and T0009 and T0024 differ (below). Alt on a resize measured (parity/findings/CAP-ALT.json): the same as no Alt, held and dropped (2/15/14/27, 735.7 by 482.1). On an image, plain, Alt and Shift all end the same: 1/2/9/10, 459.3 by 317.8 (CAP-ALT.json, CAP-IMAGEMODS.json). Ours: the same end for plain, Alt and Shift on a shape and an image resize (npm run mid-check, 6 cases). Back to partial (2026-12-06, the honest Gate C replay, CI run 47654630991): T0009 (Shift on a shape corner resize) ends at 14 rows in ours where the trace has 12, and T0024 (Alt-drag) leaves an extra block in ours, a copy 2 columns left, where the oracle makes no copy. Both are visible, so neither is a known miss (0008); the fix is task-c94ad40f."
+    "evidence": "Gate C 23 of 23 traces match, undo 23 of 23, zero differences (npm run replay, parity/gate-c.json). The plain and Shift corner pulls (T0008, T0009) both end at 2/15/13/27 on 12 rows. Alt-drag (T0024) moves the original block to 2/17/12/27 on 11 rows without a copy. For the 125 by 75 px pull, plain, Alt and Shift end at 2/15/14/27 on a shape and 1/2/9/10 on an image (parity/findings/CAP-ALT.json, CAP-IMAGEMODS.json, six X7 cases in scripts/mid-check.mjs)."
   },
   {
     "id": "X8",

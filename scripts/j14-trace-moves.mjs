@@ -3,7 +3,7 @@
 // with Enter, its 'also' blocks joined to it (lib/keys-reach.mjs), and the arrows that take it from the trace's before to
 // the oracle's after are pressed. The end state is compared with the trace's after as Gate C does, and one Cmd+Z with its
 // undo. No pointer and no fe.select: a pointerdown in the editor or the canvas during a row fails it. Alt on the oracle's
-// drag held the snap off; on ours an Alt drag copies and an arrow never snaps, so its arrows go plain. One row per trace.
+// drag held the snap off; on ours an arrow never snaps, so its arrows go plain. One row per trace.
 import { readdirSync, readFileSync } from 'node:fs';
 import { evalJs, pause, browser } from './lib/cmux.mjs';
 import { diffStates } from './lib/trace.mjs';
