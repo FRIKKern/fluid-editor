@@ -87,6 +87,54 @@ function headingPair(b) {
   return nodes.map((x) => ({ ...b, html: x.outerHTML }));
 }
 
+// CAP-U10ALIGN-B/C/D, CAP-U10STEP-A/C and CAP-U10WALK-W3. One-line
+// paragraphs use the same columns as the longer copy in CAP-VIEWLAYOUTS.
+// Each entry gives section rows, then desktop and phone row lines by
+// role. Keep the unstepped form here so variant still applies on a walk.
+const SHORT_ROWS = {
+  h1p1: [
+    [3, { h0: [1, 2, 3, 6], p0: [2, 4, 7, 9] }],
+    [5, { h0: [1, 6, 5, 9], p0: [1, 3, 10, 12] }],
+    [5, { h0: [1, 4, 5, 9], p0: [4, 6, 10, 12] }],
+    [6, { h0: [1, 5, 3, 7], p0: [5, 7, 8, 10] }],
+    [11, { h0: [4, 9, 5, 9], p0: [4, 6, 10, 12] }],
+    [12, { h0: [4, 7, 4, 9], p0: [8, 10, 11, 13] }],
+  ],
+  h1p2: [
+    [9, { h0: [1, 6, 3, 7], p0: [6, 8, 8, 10], p1: [8, 10, 10, 12] }],
+    [6, { h0: [1, 4, 3, 7], p0: [5, 7, 7, 9], p1: [5, 7, 9, 11] }],
+    [4, { h0: [1, 3, 3, 6], p0: [1, 3, 7, 9], p1: [3, 5, 9, 11] }],
+    [4, { h0: [1, 5, 3, 6], p0: [1, 3, 7, 9], p1: [1, 3, 9, 11] }],
+    [7, { h0: [1, 5, 3, 7], p0: [5, 7, 8, 10], p1: [6, 8, 10, 12] }],
+    [8, { h0: [1, 4, 3, 7], p0: [7, 9, 9, 11], p1: [7, 9, 11, 13] }],
+    [8, { h0: [1, 4, 3, 7], p0: [7, 9, 8, 10], p1: [7, 9, 10, 12] }],
+    [12, { h0: [4, 7, 3, 8], p0: [8, 10, 9, 11], p1: [8, 10, 10, 12] }],
+  ],
+  p1i1: [
+    [10, { i0: [2, 10, 1, 8], p0: [6, 8, 9, 11] }],
+    [10, { i0: [2, 10, 1, 8], p0: [6, 8, 9, 11] }],
+    [13, { i0: [1, 11, 3, 10], p0: [12, 14, 11, 13] }],
+    [16, { i0: [1, 14, 3, 14], p0: [15, 17, 14, 16] }],
+    [15, { i0: [2, 16, 6, 16], p0: [1, 3, 3, 5] }],
+    [19, { i0: [4, 20, 4, 15], p0: [1, 3, 3, 5] }],
+    [19, { i0: [1, 17, 3, 12], p0: [18, 20, 12, 14] }],
+  ],
+};
+const shortLists = {};
+for (const [key, entries] of Object.entries(SHORT_ROWS)) {
+  shortLists[key] = entries.map(([rows, lines], n) => {
+    const L = LAYOUTS[key][n], places = {};
+    for (const [slot, ends] of Object.entries(lines)) {
+      places[slot] = L.places[slot].map((place, i) => {
+        const [, left, , right] = place.split('/');
+        return [ends[2 * i], left, ends[2 * i + 1], right].join('/');
+      });
+    }
+    const phoneRows = Math.max(...Object.values(lines).map((v) => v[3])) - 1;
+    return { ...L, words: { 1: { rows, phoneRows, places } } };
+  });
+}
+
 // The blocks by role in section order, and the mix's key: 'h1p1i1b1'. No key for an empty section or
 // a block type outside the mixes.
 export function sectionMix(s) {
@@ -138,7 +186,8 @@ export function sectionMix(s) {
   }
   // The heading list with a list- or quote-first Text: every Text's end line grows with its height (rule E, growLayout).
   const grows = key === 'h1p1' && [...by.h, ...by.p].some(listFirst);
-  return LAYOUTS[key] ? { key, by, list: LAYOUTS[key], ...(grows && { grows }) } : null;
+  const list = grows ? LAYOUTS[key] : shortLists[key] || LAYOUTS[key];
+  return list ? { key, by, list, ...(grows && { grows }) } : null;
 }
 
 const area = (v) => v.split('/').map(Number);
@@ -219,6 +268,7 @@ const firstPrev = (mix, n, lines) => (mix.key === 'p1' && n === 0 && lines && on
 // less 1, and at layout 0 the end line itself. Any other count, a Text of several blocks, and a Text of code (a pick
 // makes its lines one) keep the one-line entries. words(b) is the Text's line count at ten columns.
 const wordsKey = (mix, words) => {
+  if (words && shortLists[mix.key] && !mix.grows && mix.by.p.every((p) => onePara(p) && words(p) === 1)) return '1';
   const b = mix.key === 'p1' && words && mix.by.p[0];
   const n = b && oneBlock(b) && !/^\s*<pre[\s>]/.test(b.html || '') ? words(b) : null;
   return n ? String(n) : null;
@@ -228,10 +278,18 @@ const byWords = (L, k) => (k && L.words?.[k] ? { ...L, ...L.words[k] } : L);
 const forms = (L) => [L, ...Object.keys(L.words || {}).map((k) => byWords(L, k))];
 
 // One pick: every block's areas, the rows, the heading's tag; dropped blocks go. One undo step is the caller's.
-export function applyLayout(s, mix, n, base, lines, words, newId) {
+export function applyLayout(s, mix, n, base, lines, words, newId, priorLayout) {
   if (mix.list[n].unbuilt) return;
   const previous = layoutShown(s, mix, null);
-  const L = variant(byWords(mix.list[n], wordsKey(mix, words)), previous ?? firstPrev(mix, n, lines));
+  // CAP-U10BTN-WL/WB: 2 → 3 → 1 keeps the three-row title. Only the
+  // return from 1 via 3 in CAP-U10WALK-W2 shows the two-row reduction.
+  const keepTitle = mix.key === 'h1p2b1' && n === 1 && previous === 3 && priorLayout?.() === 2;
+  const form = byWords(mix.list[n], wordsKey(mix, words));
+  // ALIGN-C's 0 → 1 → 2 keeps the short span from 0. The longer copy
+  // in CAP-VIEWLAYOUTS and W3's 7 → 1 → 2 take the regular span.
+  const fromZero = mix.key === 'h1p2' && form !== mix.list[n] && n === 2 && previous === 1 && priorLayout?.() === 0;
+  const stepFrom = fromZero ? 0 : previous ?? firstPrev(mix, n, lines);
+  const L = keepTitle ? form : variant(form, stepFrom);
   // Keep the old span for the two observed transitions to a wider quote, before placing it.
   const fit = mix.grows || L.fit || fitsParagraphs(mix, n) ? { previous } : null;
   const wider = (previous === 1 && n === 2) || (previous === 4 && n === 5);
@@ -338,7 +396,7 @@ function startStep(s, mix, prev) {
   s.rows = { ...s.rows, desktop: s.rows.desktop - st.by };
 }
 
-const fitsParagraphs = (mix, n) => (mix.key === 'h1p2' || mix.key === 'h1p2b1') && (n === 2 || n === 3);
+const fitsParagraphs = (mix, n) => (mix.key === 'h1p2' || mix.key === 'h1p2b1') && (n === 1 || n === 2 || n === 3);
 
 // A heading alone at layouts 2 to 5 (CAP-U10TEXTMIX-D.json; a list and a quote in -B take the same places): the block's
 // end line follows its words, the fewest rows whose height (rows x pitch - gap) holds its content and 33.5px more.
@@ -359,6 +417,7 @@ export function fitLayout(s, mix, n, contentH, m, first = false) {
   const phoneSpan = (rows) => Math.max(1, Math.ceil((rows * m.pitch - m.rg) / (24 + m.rg)));
   if (fitsParagraphs(mix, n)) return fitParagraphs(s, mix, n, span, m.previous);
   if (mix.mixed) return fitMixedText(s, mix, n, span, phoneSpan);
+  if (mix.grows && !mix.pair) fitGrowingPhone(s, mix, n, span, phoneSpan, m.words);
   if (mix.pair) {
     // Stack the two full fits on the phone, even when the first desktop pick ends short.
     const [title, support] = [mix.by.h[0], mix.by.p[0]];
@@ -376,6 +435,38 @@ export function fitLayout(s, mix, n, contentH, m, first = false) {
   s.rows = { ...s.rows, desktop: r0 + rows + f.past };
 }
 
+// CAP-U10LF and CAP-U10ENDS, both runs. Phone spans for a list or
+// quote in the title slot, by its rendered lines at ten columns after
+// retagging. The wide desktop picks can end short even on a full phone
+// stack. Unread lengths fall back to the full fit, as for paired headings.
+const LIST_PHONE = { 2: [5, 5, 6, null, 6, 7], 3: [6, 7, 8, null, 9, 9] };
+const QUOTE_PHONE = {
+  1: [4, 5, 5, null, 5, 5],
+  2: [5, 6, 6, null, 6, 6],
+  3: [8],
+  4: [null, 9, 9, null, 14, 11],
+};
+function fitGrowingPhone(s, mix, n, span, phoneSpan, words) {
+  const title = mix.by.h[0], support = mix.by.p[0];
+  const a = title.layout.mobile.area, b = support.layout.mobile.area;
+  const gap = b[0] - a[2];
+  if (title.type === 'text') {
+    if (listFirst(title)) {
+      const sizes = /^\s*<blockquote\b/i.test(title.html) ? QUOTE_PHONE : LIST_PHONE;
+      a[2] = a[0] + (sizes[words?.(title)]?.[n] ?? phoneSpan(span(title)));
+    } else if (n === 1 || n === 2) a[2] = a[0] + 4;
+  }
+  // The H4 list keeps its fit. A quoted H4 takes an extra row,
+  // two on the long quote in the last two layouts (EHQ).
+  const fit = span(support);
+  let rows = fit;
+  if (/^\s*<blockquote\b/i.test(support.html)) rows += n >= 4 && fit === 6 ? 2 : 1;
+  else if (!listFirst(support) && fit > 2) rows = phoneSpan(fit);
+  b[0] = a[2] + gap;
+  b[2] = b[0] + rows;
+  s.rows.mobile = b[2] - 1;
+}
+
 // CAP-U10PARASPANS: fit the paragraphs at their new widths. At 2 they stack,
 // at 3 the button follows the first column. Keep the button's step from variant.
 // At 2 after 0, spare room for another body line absorbs the gap in these reads
@@ -388,7 +479,13 @@ function fitParagraphs(s, mix, n, span, previous) {
   a[2] = a[0] + span(p);
   if (n === 2) b[0] = a[2];
   b[2] = b[0] + span(q);
-  if (c) {
+  if (c && n === 1) {
+    // WL's longer second paragraph moves the button down one row
+    // relative to WB. Keep the original clearance below the first.
+    const shift = Math.max(0, a[2] - c[0], b[2] - c[0], b[2] - a[2]);
+    c[0] += shift;
+    c[2] += shift;
+  } else if (c) {
     const height = c[2] - c[0];
     const spare = n === 2 && previous === 0 && mix.by.p.some((x) => span(x, true) === span(x));
     c[0] = above[2] + (spare ? 0 : gap);
@@ -510,9 +607,22 @@ export function layoutsPanelHtml(mix, picked, look, shown = null, held = false) 
   return `<div class="lo-head">Layouts</div>${held ? HELD_NOTE : ''}<ul class="lo-list">${mix.list.map((_, n) => tile(mix, n, picked === n, look, shown === n)).join('')}</ul>`;
 }
 
-// The panel after a pick: up to where it would open on the section as it now is, never down, and never above the
-// section's top + 140: 195 from 562 and 603.1 tall, 248 after a pick made it 667.6 (CAP-VIEWLAYOUTS.json afterPick,
-// CAP-U10READ4.json, CAP-U10READ6.json; 33 of 34 seen reads within 1.5 px, a reopen at 681.4 with a divider 3 px off).
-export const layoutsPickTop = ({ top, secTop, fresh }) => Math.max(secTop + 140, Math.min(top, fresh));
+// When a pick leaves less room than the panel needs, its top follows
+// the wrapper top (CAP-U10PANEL-A/B and CAP-U10READ6).
+export function layoutsPickTop({ top, low, high, secTop, key, rows, first, scrolling, afterEdit }) {
+  if (!first) return Math.round(Math.max(low, Math.min(top, high)));
+  // A short first section can push the panel down to its header, but
+  // no farther. Two tighter limits were read relative to the section:
+  // ALIGN-B, picks 0 to 2 (217 at +55), and ALIGN-C, scrolling title
+  // over two one-line paragraphs (198 at +55). Other sizes are inferred.
+  let limit = Math.max(low, high);
+  if (key === 'h1p1' && rows < 6) limit = Math.min(limit, secTop + 162);
+  if (key === 'h1p2' && rows === 7 && scrolling) limit = Math.min(limit, secTop + 143);
+  // CAP-VIEWLAYOUTS.panelTop.afterPick, run 3: at the shortest
+  // opening (+121), the first pick after Edit Section went to +159
+  // instead of +140. Only that opening was read with Edit first.
+  const floor = afterEdit && top === Math.round(secTop + 121) ? 159 : 140;
+  return Math.round(Math.max(secTop + floor, Math.min(top, limit)));
+}
 
 export const sectionLook = (s) => ({ theme: s.theme, height: s.height, divider: s.divider, dividerShape: s.dividerShape, dividerStroke: s.dividerStroke, dividerFlip: s.dividerFlip, dividerFlipY: s.dividerFlipY });

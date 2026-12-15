@@ -192,11 +192,17 @@ export function sectionPanelScrolled({ prev, H, low, high }) {
   if (Math.round(p) > H - 476 && low > prev) p = prev;
   return Math.round(Math.max(Math.min(p, high), 0));
 }
-// View Layouts' opening below the first section (U10, rule O): where Edit Section's opens (sectionPanelTop), then no lower
-// than its band's high edge, the content box bottom + 1 - 476. Round 1, predictions pushed first (CAP-U10OPEN-PREDICT.json): fresh 4 of 5
-// (CAP-U10OPEN.json); the miss, a section near the window's bottom, read 424 against 422 (H - 476, not explained).
-// Seen: V 341 against U9's 380, W 201 (CAP-U10BAND2.json).
-export const layoutsOpenTop = ({ opened, high }) => Math.round(Math.min(opened, high));
+// Below the first section View Layouts opens in the content band. Its
+// lower limit is the wrapper top + 1, capped where the panel still fits
+// in the window (CAP-U10OPEN, H900 at 302: 424 instead of 422). Keep
+// U9's hanging position when it already opens beyond the window.
+export function layoutsOpenTop({ opened, low, high, H, first = false, secTop, divider = false }) {
+  // Keep the first section's overhang (CAP-VIEWLAYOUTS). With a
+  // divider and a short wrapper the panel centres above the divider,
+  // subject to the same +121 limit (CAP-U10READ6: 585.4 above it).
+  if (first) return divider && high < low ? Math.round(Math.min(opened, Math.max(secTop + 121, (low + high) / 2))) : opened;
+  return Math.round(Math.min(high, Math.max(opened, Math.min(low, H - 476))));
+}
 
 // U14 (CAP-P3PANELTOP, CAP-P3PANELTOP2). Beyond two frames the section reopens
 // centred 11 px below the frame centre. Its sticky Edit Section button then reads
