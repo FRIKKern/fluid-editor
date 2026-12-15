@@ -1,7 +1,7 @@
 {
  "check": "what the plain stand-in tiles draw",
- "pass": 82,
- "total": 82,
+ "pass": 90,
+ "total": 90,
  "results": [
   {
    "what": "Product at 6 columns: as added",
@@ -232,6 +232,26 @@
    "ok": true
   },
   {
+   "what": "Summary: all 12 press areas, Wall 20 rows to Carousel 5, phone unchanged",
+   "ok": true
+  },
+  {
+   "what": "Summary Carousel: stretched block, five full thumbnails, title centres and excerpt starts",
+   "ok": true
+  },
+  {
+   "what": "Summary Carousel: Design shows Items per Row, Aspect Ratio, four text sizes and Header Text at the read offsets",
+   "ok": true
+  },
+  {
+   "what": "Summary Carousel: one Undo restores the packed Wall, Redo restores the rail and both areas",
+   "ok": true
+  },
+  {
+   "what": "Summary Carousel: two square cards across, larger titles and a plain text header above the rail",
+   "ok": true
+  },
+  {
    "what": "Summary List stacks all five, Grid starts a new row under the first card",
    "ok": true
   },
@@ -300,6 +320,10 @@
    "ok": true
   },
   {
+   "what": "Published Summary Carousel: empty elements remove the rail, invalid settings give three 3:2 thumbnails and no header text",
+   "ok": true
+  },
+  {
    "what": "Published: an empty Menu has no items or tabs, invalid Archive settings fall back to Month Index",
    "ok": true
   },
@@ -312,6 +336,10 @@
    "ok": true
   },
   {
+   "what": "Published Summary Carousel at 1600px: light and dark, ArrowRight scrolls, focus stays and excerpts fit",
+   "ok": true
+  },
+  {
    "what": "Archive at 1600px on white and black: Enter opens, Tab reaches the group, picking restores focus",
    "ok": true
   },
@@ -321,6 +349,10 @@
   },
   {
    "what": "Published Archive, Menu and Summary at 390px: one-row areas hold their content on white and black; empty and invalid Summary",
+   "ok": true
+  },
+  {
+   "what": "Published Summary Carousel at 390px: light and dark, ArrowRight scrolls, focus stays and excerpts fit",
    "ok": true
   },
   {

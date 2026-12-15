@@ -1,3 +1,5 @@
+import { ASPECTS } from './dialogs.js';
+
 // The sample changes on every add (STANDINS.json). Use our own words and illustrations, with the mix of
 // square and landscape thumbnails in CAP-T12PRESS-B. There is no collection metadata to position.
 const POSTS = [
@@ -8,6 +10,21 @@ const POSTS = [
   ['The last of the light', 'At the end of the day we climb the hill to watch the sun disappear behind the mountains.'],
 ];
 const integer = (n, fallback, min, max) => Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : fallback;
+
+// CAP-T12PRESS-B shows three per row, 3:2 and the four size buttons. Other ratios use the
+// gallery menu. The slider bounds and the scale away from the measured 20/14px are inferred.
+export const CAROUSEL_MAX = 6;
+export const CAROUSEL_SIZES = ['S', 'M', 'L', 'XL'];
+function carousel(v, align, cards) {
+  const across = integer(v.smAcross, 3, 1, CAROUSEL_MAX);
+  const ratio = ASPECTS.find(([name]) => name === v.smAspect)?.[1] ?? 2 / 3;
+  const size = CAROUSEL_SIZES.includes(v.smSize) ? v.smSize : 'M';
+  const header = typeof v.smHeader === 'string' ? v.smHeader.replaceAll('&', '&amp;').replaceAll('<', '&lt;') : '';
+  return `<div class="summary-slider" style="text-align:${align}">
+    <div class="summary-header">${header}</div>
+    <div class="summary-carousel" data-size="${size}" style="--across:${across};--aspect:${1 / ratio}">${cards.join('')}</div>
+  </div>`;
+}
 
 export function summaryHtml(b) {
   const v = b.sp || {}, layout = ['Grid', 'List', 'Carousel'].includes(v.smLayout) ? v.smLayout.toLowerCase() : 'wall';
@@ -21,6 +38,7 @@ export function summaryHtml(b) {
     const text = v.smExcerpt === false ? '' : `<div class="summary-excerpt">${excerpt}</div>`;
     return `<div class="summary-item">${image}${name || text ? `<div class="summary-body">${name}${text}</div>` : ''}</div>`;
   });
+  if (layout === 'carousel') return carousel(v, align, cards);
   return `<div class="summary-${layout}" style="--card-width:${width}px;--gutter:${gap}px;text-align:${align}">${cards.join('')}</div>`;
 }
 
