@@ -42,13 +42,15 @@ export function barLabels(groups, wide, ticks) {
     }
     return kept + '…';
   });
-  // Sort can move any label to the first centre, x + (right - x) / (2 * count).
-  // Allow 12 units beyond the widest visible text for the rotated half-height and font rounding.
-  const tiltedRight = 450.5, halfBandFraction = 1 / (2 * words.length);
-  const visible = Math.min(limit, longest), cos = Math.cos(radians);
-  const minCentre = visible * cos + 12;
-  const minLeft = (minCentre - tiltedRight * halfBandFraction) / (1 - halfBandFraction);
-  const x = Math.max(axis, Math.round(8 + width(labels[0]) * cos), Math.ceil(minLeft));
-  const rise = Math.max(0, Math.ceil(visible * Math.sin(radians)) - 17);
-  return { labels, angle: +angle.toFixed(2), x, right: tiltedRight, rise };
+  // Only the first label sets the left margin. Keep the same angle and
+  // displayed words when Sort bars puts a different label first.
+  const leftFor = (label) => Math.max(axis, Math.round(8 + width(label) * Math.cos(radians)));
+  const rise = Math.max(0, Math.ceil(Math.min(limit, longest) * Math.sin(radians)) - 17);
+  return { labels, angle: +angle.toFixed(2), x: leftFor(labels[0]), leftFor, right: 450.5, rise };
+}
+
+// Shared by the initial render and the published Sort bars tool.
+export function barSlot(left, band, per, n, k) {
+  const w = (band * 0.89 - 2.5 * (per - 1)) / per;
+  return [left + band * n + band * 0.055 + k * (w + 2.5), w];
 }

@@ -35,7 +35,7 @@ import { fullNumber, tickLabels } from './chart-numbers.js';
 import { withUnit, unitHtml, unitAttributes } from './chart-units.js';
 import { valueMarks } from './chart-values.js';
 import { axisTitleBox, axisTitlesOf, axisTitlesSaid, axisTitlesSvg } from './chart-axis-titles.js';
-import { barLabels } from './chart-labels.js';
+import { barLabels, barSlot } from './chart-labels.js';
 import { axisRange, axisTicks, barAxis, barTiltsWith, hasAxisRange } from './chart-y-range.js';
 import { goalOf, axisWithGoal, goalLineSvg, goalDescription, darkestOf } from './chart-goal.js';
 import { seriesColor } from './chart-colors.js';
@@ -478,12 +478,15 @@ function chartHtml(b, lang = 'en') {
   // Rotate around the label's own right edge so a published sort or zoom can
   // move x without having to update a second copy of its position.
   const labelY = B + (line ? 19 : 24);
+  const sortableTilt = tilt && groups.length >= 4;
+  const bands = sortableTilt ? ` data-bar-layout="${groups.length} ${per} ${R}"` : '';
   const category = ([word], n) => {
     const x = line ? px(n) : L + band * (n + 0.5);
     const style = tilt ? ` style="transform-box:fill-box;transform-origin:right center;rotate:-${tilt}deg"` : '';
     const text = layout?.labels[n] ?? word;
     const full = text === word ? '' : ` data-full-label="${escapeHtml(word)}"`;
-    return `<text x="${x}"${style}${full} y="${labelY}" text-anchor="${tilt ? 'end' : 'middle'}" class="fe-chart-text fe-chart-category">${escapeHtml(text)}</text>`;
+    const margin = sortableTilt ? ` data-first-left="${L - layout.x + layout.leftFor(text)}"` : '';
+    return `<text x="${x}"${style}${full}${margin} y="${labelY}" text-anchor="${tilt ? 'end' : 'middle'}" class="fe-chart-text fe-chart-category">${escapeHtml(text)}</text>`;
   };
   const axis = pie ? '' : (isBar ? '' : lines)
     + ticks.map((t, i) => `<text x="${L - 10}" y="${y(t) + 5}" text-anchor="end" class="fe-chart-text">${unitHtml(labels[i], c)}</text>`).join('')
@@ -501,7 +504,7 @@ function chartHtml(b, lang = 'en') {
   // Two series' bars stand 2.5 apart in the band (the same shot, by pixel; one read).
   // Bars stand on 0 or the nearest axis bound. Negative values hang down from that baseline, and a value under a positive
   // Axis Start is drawn at floor as a 0 (inferred), never as a negative height.
-  const barAt = (n, k) => { const w = (band * 0.89 - 2.5 * (per - 1)) / per; return [L + band * n + band * 0.055 + k * (w + 2.5), w]; };
+  const barAt = (n, k) => barSlot(L, band, per, n, k);
   const bar = (n, k, raw) => { const [x, w] = barAt(n, k), neg = raw < floor && base < 0, v = neg ? raw : Math.max(floor, raw), y0 = y(floor), y1 = y(v), topY = neg ? y0 : y1, h = Math.abs(y0 - y1); return `<rect x="${x}" y="${topY}" width="${w}" height="${h}" fill="${colour(k)}" class="fe-chart-bar" data-series="${k}" data-v="${raw}">${tip(n, k)}</rect>${h > 0 ? '' : `<path d="M${x} ${y0 + 0.5}H${x + w}" stroke="${colour(k)}" stroke-width="1" vector-effect="non-scaling-stroke" class="fe-chart-zero" data-series="${k}"/>`}`; };
   if (c.type === 'Bar Chart') marks = groups.map(([, vs], n) => vs.map((v, k) => bar(n, k, v)).join('')).join('');
   // The line is a smooth curve through every point: at a point between two others it runs along the chord from the one before to
@@ -549,7 +552,7 @@ function chartHtml(b, lang = 'en') {
   const axt = axisTitlesOf(c), head = cells(c.data[0], true), yHead = axt.y && width > 1 ? `<tr><td></td><th scope="colgroup" colspan="${width - 1}">${escapeHtml(axt.y)}</th></tr>` : '';
   if (axt.x) head[0] = escapeHtml(axt.x);
   const data = liveView ? '' : `<template class="fe-chart-data" data-rows="${escapeHtml(JSON.stringify(c.data))}"><table class="fe-chart-table" id="chart-data-${escapeHtml(b.id)}"${c.flip ? ' data-flip="1"' : ''}>${c.title ? `<caption>${escapeHtml(c.title)}</caption>` : ''}<thead>${yHead}<tr>${head.map((t) => `<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${c.data.slice(1).map((r) => `<tr>${cells(r).map((t, k) => (k ? `<td>${t}</td>` : `<th scope="row">${t}</th>`)).join('')}</tr>`).join('')}</tbody></table></template>`;
-  return `${c.title ? `<h2 class="fe-chart-title">${escapeHtml(c.title)}</h2>` : ''}<div class="fe-chart"><div class="fe-chart-plot" role="img" tabindex="0" aria-label="${escapeHtml(name)}"${pie ? ` data-kind="${escapeHtml(kind)}"` : ''}>${isBar ? lines : ''}<svg viewBox="0 0 459 229" aria-hidden="true"${pie ? ` class="fe-chart-pie"${c.hole ? ` data-hole="${c.hole}"` : ''}` : ''}${line ? ` data-span="${T} ${B}"` : ''}${pie ? '' : ` data-value-axis="${base} ${end} ${T} ${B}"${unitAttributes(c)}`}>${axis}${marks}</svg></div></div>${legend}${c.caption ? `<div class="chart-block-caption"><figcaption>${escapeHtml(c.caption)}</figcaption></div>` : ''}${data}`;
+  return `${c.title ? `<h2 class="fe-chart-title">${escapeHtml(c.title)}</h2>` : ''}<div class="fe-chart"><div class="fe-chart-plot" role="img" tabindex="0" aria-label="${escapeHtml(name)}"${pie ? ` data-kind="${escapeHtml(kind)}"` : ''}>${isBar ? lines : ''}<svg viewBox="0 0 459 229" aria-hidden="true"${bands}${pie ? ` class="fe-chart-pie"${c.hole ? ` data-hole="${c.hole}"` : ''}` : ''}${line ? ` data-span="${T} ${B}"` : ''}${pie ? '' : ` data-value-axis="${base} ${end} ${T} ${B}"${unitAttributes(c)}`}>${axis}${marks}</svg></div></div>${legend}${c.caption ? `<div class="chart-block-caption"><figcaption>${escapeHtml(c.caption)}</figcaption></div>` : ''}${data}`;
 }
 export const QUOTE_TEXT = { quote: 'Whatever it is, the way you tell your story online can make all the difference.', source: 'Quote Source' };
 export const quoteOf = (b) => ({ quote: b.quote ?? QUOTE_TEXT.quote, source: b.source ?? QUOTE_TEXT.source });

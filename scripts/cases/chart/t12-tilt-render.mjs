@@ -29,8 +29,13 @@ export default ({ is }) => {
     const angle = parseFloat(r.angle);
     const bars = [...html.matchAll(/<rect x="([^"]+)" y="[^"]+" width="([^"]+)" [^>]*class="fe-chart-bar"/g)];
     const words = [...html.matchAll(/<text ([^>]*text-anchor="(?:middle|end)" class="fe-chart-text fe-chart-category")>([^<]*)<\/text>/g)];
+    const band = Number(bars[1]?.[1]) - Number(bars[0]?.[1]);
+    if (key === 'R') {
+      const left = Number(bars[0]?.[1]) - band * 0.055;
+      is(`T12 TILT4 R: Narvik first keeps left margin 54 and band width 132.1667 (got ${left}, ${band})`,
+        Math.abs(left - 54) < 0.001 && Math.abs(band - (450.5 - 54) / 3) < 0.001);
+    }
     if (r.band) {
-      const band = Number(bars[1]?.[1]) - Number(bars[0]?.[1]);
       is(`T12 tilt ${key}: band width ${r.band} (got ${band.toFixed(1)})`, Math.abs(band - r.band) <= 1);
     }
     const angles = words.map(([, attrs]) => Number(/rotate:-([\d.]+)deg/.exec(attrs)?.[1] ?? 0));

@@ -129,7 +129,9 @@ function runPublishedTool(html, tool, arrange, {
     restoreAfterReorder = onReorder(svg);
     onReorder = undefined;
   };
-  body.append(box); box.append(plot); plot.append(svg);
+  body.append(box); box.append(plot);
+  for (const [, attrs] of html.matchAll(/<i (class="fe-chart-rule [^>]*)><\/i>/g)) plot.append(mk('i', parseAttrs(attrs)));
+  plot.append(svg);
   for (const m of html.matchAll(/<text ([^>]*)>([^<]*)<\/text>/g)) svg.append(mk('text', parseAttrs(m[1]), m[2]));
   for (const [, tag, attrs, title] of html.matchAll(/<(rect|circle) ([^>]*)><title>([^<]*)<\/title><\/\1>/g)) {
     const mark = mk(tag, parseAttrs(attrs));
@@ -365,18 +367,36 @@ export default ({ is }) => {
   const widest = 'AAAAAAAAAAA';
   const mixed = Array.from({ length: 12 }, (_, i) => [i === 11 ? widest : String(i), String(i + 1)]);
   const mixedWidthHtml = renderChart({ chartType: 'Bar Chart', chartData: [['Label', 'V'], ...mixed] });
-  let firstX;
-  const rememberFirst = (svg) => { firstX = Number(svg.querySelector('text.fe-chart-category').attrs.x); };
+  const gridOf = (svg) => svg.parentElement.querySelectorAll('i.fe-chart-rule').map((rule) => rule.attrs.style);
+  let firstX, firstWidth, firstGrid;
+  const rememberFirst = (svg) => {
+    firstX = Number(svg.querySelector('text.fe-chart-category').attrs.x);
+    firstWidth = Number(svg.querySelector('.fe-chart-bar').attrs.width);
+    firstGrid = gridOf(svg);
+  };
   runPublishedTool(mixedWidthHtml, 'sort', rememberFirst, {
     afterFirstSort(svg) {
       const label = svg.querySelector('text.fe-chart-category');
+      const bar = svg.querySelector('.fe-chart-bar');
       const angle = Number(/rotate:-([\d.]+)deg/.exec(label.attrs.style)?.[1]);
       const x = Number(label.attrs.x);
       // Poppins Regular A advances 0.674 em at 16px. The tilted text ends at the bar centre.
       const left = x - widest.length * 0.674 * 16 * Math.cos(angle * Math.PI / 180);
       is(`Sort keeps the widest tilted label inside the SVG when it moves to the first slot (left ${left})`,
         label.textContent === widest && angle === 44 && label.attrs['text-anchor'] === 'end'
-        && Math.abs(x - firstX) < 0.001 && left >= 0);
+        && x > firstX && left >= 0 && Number(bar.attrs.width) < firstWidth
+        && Math.abs(x - Number(bar.attrs.x) - bar.attrs.width / 2) < 0.001);
+      const grid = gridOf(svg), band = bar.attrs.width / 0.89, axis = x - band / 2;
+      is('Sort keeps the value axis and first band edge aligned with the resized bars',
+        grid[1]?.startsWith(`left:calc(${Math.round(axis)} *`)
+        && grid.at(-2 * mixed.length)?.startsWith(`left:calc(${Math.round(axis + band)} *`)
+        && Math.abs(svg.querySelector('text[class="fe-chart-text"]').attrs.x - (axis - 10)) < 0.001);
+      return () => {
+        const first = svg.querySelector('text.fe-chart-category');
+        is('Sort off restores the original first centre, bar width and grid',
+          first.textContent === '0' && Math.abs(first.attrs.x - firstX) < 0.001
+          && Math.abs(svg.querySelector('.fe-chart-bar').attrs.width - firstWidth) < 0.001 && j(gridOf(svg)) === j(firstGrid));
+      };
     },
   });
 
