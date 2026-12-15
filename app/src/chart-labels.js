@@ -42,7 +42,13 @@ export function barLabels(groups, wide, ticks) {
     }
     return kept + '…';
   });
-  const x = Math.max(axis, Math.round(8 + width(labels[0]) * Math.cos(radians)));
-  const rise = Math.max(0, Math.ceil(Math.min(limit, longest) * Math.sin(radians)) - 17);
-  return { labels, angle: +angle.toFixed(2), x, right: 450.5, rise };
+  // Sort can move any label to the first centre, x + (right - x) / (2 * count).
+  // Allow 12 units beyond the widest visible text for the rotated half-height and font rounding.
+  const tiltedRight = 450.5, halfBandFraction = 1 / (2 * words.length);
+  const visible = Math.min(limit, longest), cos = Math.cos(radians);
+  const minCentre = visible * cos + 12;
+  const minLeft = (minCentre - tiltedRight * halfBandFraction) / (1 - halfBandFraction);
+  const x = Math.max(axis, Math.round(8 + width(labels[0]) * cos), Math.ceil(minLeft));
+  const rise = Math.max(0, Math.ceil(visible * Math.sin(radians)) - 17);
+  return { labels, angle: +angle.toFixed(2), x, right: tiltedRight, rise };
 }

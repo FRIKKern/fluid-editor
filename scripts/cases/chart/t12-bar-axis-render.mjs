@@ -362,6 +362,24 @@ export default ({ is }) => {
   const withUnits = overlay('trend', [1e-7, 10, 20, 30], { chartPrefix: '$', chartSuffix: ' ms' });
   is('published Bar Trend keeps the configured units with a scientific first value', withUnits.text === '+$10 ms a column');
 
+  const widest = 'AAAAAAAAAAA';
+  const mixed = Array.from({ length: 12 }, (_, i) => [i === 11 ? widest : String(i), String(i + 1)]);
+  const mixedWidthHtml = renderChart({ chartType: 'Bar Chart', chartData: [['Label', 'V'], ...mixed] });
+  let firstX;
+  const rememberFirst = (svg) => { firstX = Number(svg.querySelector('text.fe-chart-category').attrs.x); };
+  runPublishedTool(mixedWidthHtml, 'sort', rememberFirst, {
+    afterFirstSort(svg) {
+      const label = svg.querySelector('text.fe-chart-category');
+      const angle = Number(/rotate:-([\d.]+)deg/.exec(label.attrs.style)?.[1]);
+      const x = Number(label.attrs.x);
+      // Poppins Regular A advances 0.674 em at 16px. The tilted text ends at the bar centre.
+      const left = x - widest.length * 0.674 * 16 * Math.cos(angle * Math.PI / 180);
+      is(`Sort keeps the widest tilted label inside the SVG when it moves to the first slot (left ${left})`,
+        label.textContent === widest && angle === 44 && label.attrs['text-anchor'] === 'end'
+        && Math.abs(x - firstX) < 0.001 && left >= 0);
+    },
+  });
+
   const sortHtml = renderChart({ chartType: 'Bar Chart', chartData: overlayData([10, 40, 20, 30]) });
   let removed = 0;
   const withoutLabels = runPublishedTool(sortHtml, 'sort', undefined, {
