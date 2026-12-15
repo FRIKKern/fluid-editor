@@ -9005,7 +9005,7 @@ panel.addEventListener('click', (e) => {
 let heightBefore = null;
 // The first digits of a replacement can briefly make the page too short for
 // its scroll position. Restore it as the number grows (CAP-P3PANELTOP2, 130).
-let heightScroll = null;
+let heightEdit = null;
 // After NaN, the panel opened again shows an empty field with the slider at its middle (difference 101,
 // CAP-P3UNDO.json, one reading): by section, the height that NaN kept.
 const heightNaN = new Map();
@@ -9028,17 +9028,29 @@ function followHeight(input) {
   if (Number.isNaN(n) || n === s.customHeight) return;
   const before = JSON.stringify(model);
   const typed = input.type === 'text' && editSid === s.id && bp === 'desktop';
-  if (typed) heightScroll ??= win.scrollY;
+  // A single fill changes the band once. A replacement typed by keys
+  // can collapse it between digits. Keep the initial geometry for both.
+  const first = heightEdit === null;
+  if (typed && first) {
+    const el = sectionEl(s.id), q = el.getBoundingClientRect();
+    const wrapper = el.querySelector(':scope > .content-wrapper')?.getBoundingClientRect();
+    heightEdit = {
+      scrollY: win.scrollY, top: panelPlace?.top,
+      compact: q.height > s.customHeight * win.innerHeight / 100 + 1,
+      overflows: wrapper?.bottom > win.innerHeight,
+      spans: panelPlace?.edited && q.top <= 0 && q.bottom >= win.innerHeight,
+    };
+  }
   s.customHeight = n;
   delete s.flat;
   renderSectionDom(s.id);
   if (input.type !== 'range') {
     heightBefore ??= before;
     if (typed) {
-      if (win.scrollY !== heightScroll) win.scrollTo({ top: heightScroll, behavior: 'instant' });
+      if (win.scrollY !== heightEdit.scrollY) win.scrollTo({ top: heightEdit.scrollY, behavior: 'instant' });
       // Every digit moves the panel. A ResizeObserver alone can miss the
       // short intermediate heights of a fast replacement (CAP-P3SPLIT-1).
-      placeChrome();
+      placeChrome(false, { ...heightEdit, first });
     }
     return;
   }
@@ -9051,7 +9063,7 @@ function followHeight(input) {
 }
 function settleHeight(shown) {
   const before = heightBefore, sid = secSid();
-  heightBefore = heightScroll = null;
+  heightBefore = heightEdit = null;
   if (before && before !== JSON.stringify(model)) commit(before, `Section ${sid} customHeight set to ${shown}`);
   if (Number.isNaN(parseInt(shown, 10)) && sectionPanel.querySelector('.sp-custom-height')) showHeight(NaN);
 }
@@ -9098,7 +9110,7 @@ function sectionChange(input) {
     followHeight(input);
     // CAP-P3EDGE: on committing a height, the wrapper's top in frame
     // coordinates passes the outer window height. Reopening scrolls it back.
-    const wrapperTop = heightScroll === null ? undefined
+    const wrapperTop = heightEdit === null ? undefined
       : sectionEl(s.id)?.querySelector(':scope > .content-wrapper')?.getBoundingClientRect().top;
     if (Number.isFinite(wrapperTop) && wrapperTop > window.innerHeight) {
       hoverSid = s.id;
@@ -9396,7 +9408,7 @@ function hideChrome(fade) {
   chrome.classList.remove('is-outline-in', 'is-add-in'); chrome.classList.add('is-out');
   chromeOut = setTimeout(() => { chromeOut = 0; chrome.classList.remove('is-out'); chrome.hidden = true; }, 200);
 }
-function placeChrome(reopen = false) {
+function placeChrome(reopen = false, heightStep = null) {
   phonePeek?.draw(); // the section being edited, at phone width, after each step, hover and selection (phone-peek.js)
   followCopies();
   sectionMulti?.draw(); // picked sections' outlines and chips (section-multi.js)
@@ -9478,7 +9490,7 @@ function placeChrome(reopen = false) {
     const low = fr.top + cw.top + 1, high = fr.top + cw.bottom + 1 - 476;
     // A replacement can shrink a scrolled section above the frame for one
     // keystroke. Let the field finish before applying the scroll close.
-    if (phone ? q.bottom < 0 : heightScroll === null && high < PANEL_BAND_CLOSES_AT) { closeSectionPanel(); return; }
+    if (phone ? q.bottom < 0 : heightEdit === null && high < PANEL_BAND_CLOSES_AT) { closeSectionPanel(); return; }
     sectionPanel.classList.toggle('is-under', sheet);
     sectionPanel.classList.toggle('is-sheet', sheet && st.width < 768);
     if (sheet) {
@@ -9512,8 +9524,9 @@ function placeChrome(reopen = false) {
     // wrapper's top, so typing 1 then 19 before 190 brings it back there.
     const custom = S(editSid).height === 'custom' && S(editSid).customHeight != null;
     const place = held === null ? (inBand ? Math.round(Math.min(Math.max(opened, low), high)) : opened)
-      : phone ? held : sectionPanelScrolled({ prev: held, H: window.innerHeight, low, high: custom ? Math.max(low, high) : high });
-    panelPlace = { sid: editSid, top: place };
+      : phone ? held : sectionPanelScrolled({ prev: held, H: window.innerHeight, low, high: custom ? Math.max(low, high) : high,
+        heightStep, scrolled: q.top < 0 });
+    panelPlace = { sid: editSid, top: place, edited: !!heightStep || (place === held && panelPlace.edited) };
     sectionPanel.style.top = `${place - st.top}px`;
   }
 }
