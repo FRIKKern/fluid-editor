@@ -10,7 +10,7 @@ import { throttleCpu, throttleRate } from './lib/cpu-throttle.mjs';
 import { outlineDrawn } from './lib/outline-drawn.mjs';
 import { blankSection } from '../app/src/add-section.js';
 import { runCaseFiles } from './lib/case-files.mjs';
-const CASES = 1790; // the rows marks-check runs: scripts/lib/cases-count.mjs
+const CASES = 1795; // the rows marks-check runs: scripts/lib/cases-count.mjs
 const MARKS_FONT_CASES = 60; // the rows --fonts runs (npm run marks-font-check): scripts/lib/cases-count.mjs
 const FONTS = process.argv.includes('--fonts');
 const stray = process.argv.slice(2).find((a) => a !== '--fonts');
