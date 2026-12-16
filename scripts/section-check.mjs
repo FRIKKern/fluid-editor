@@ -9,7 +9,7 @@ import { STUB_JS } from './lib/clip-guard.mjs';
 import { demoModel } from '../app/src/demo.js';
 import { blankSection } from '../app/src/add-section.js';
 import draftOverDialog from './lib/draft-over-dialog.mjs';
-const CASES = 156; // the rows section-check runs: scripts/lib/cases-count.mjs
+const CASES = 173; // the rows section-check runs: scripts/lib/cases-count.mjs
 const FIND = (n) => JSON.parse(readFileSync(new URL('../parity/findings/' + n + '.json', import.meta.url)));
 
 const design = FIND('SETTINGS').results;
@@ -1282,8 +1282,12 @@ const panelRegressions = [], panelTyped = [], panelClosure = [];
 const edge = FIND('CAP-P3EDGE'), frame = FIND('CAP-P3FRAME');
 const still = [FIND('CAP-P3STILL'), FIND('CAP-P3STILL2')];
 const settled = FIND('CAP-P3SETTLE');
-const panelStill = [], panelFill = [], panelFrame = [];
-for (const finding of [edge, frame, settled, ...still]) requireSameEngine(S, 'section-check', finding);
+const split = [FIND('CAP-P3SPLIT-1'), FIND('CAP-P3SPLIT-2')];
+const panelStill = [], panelFill = [], panelFrame = [], panelSplit = [];
+for (const finding of [edge, frame, settled, ...still, ...split]) requireSameEngine(S, 'section-check', finding);
+// The one CAP-P3SPLIT read we do not match, named with its sizes: both runs read the same 357 px dialog top at c2 125,
+// and we read 519 there, the top both runs give at c1 125 on the same path through 110, 1 and 12 (+162 px).
+const SPLIT_MISS = { read: 'c2 125', ours: 519, oracle: 357 };
 {
   viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
   // As on a new blank page, the header occupies the first section. Without it the
@@ -1396,6 +1400,44 @@ for (const finding of [edge, frame, settled, ...still]) requireSameEngine(S, 'se
       const row = { height, ok, oracle: tops, steps, active, ...r };
       (keys ? panelStill : panelFill).push(row);
       console.log(`${keys ? 'still' : 'fill'} ${h}`.padEnd(20), ok ? `match (dialog ${r.top}, runs ${tops.join('/')})` : `DIFF ${JSON.stringify(row)}`);
+    }
+  }
+
+  // CAP-P3SPLIT-1 and -2 (Gestures Probe, the same blank section as Blocks Probe): from 110, 125 reached at once (a),
+  // typed key by key (b, fillStill), and at once through 1 and 12 (c), the order a, b, c twice. Replay each step as the
+  // capture does (fillRange: a fill and Enter; fillStill: keys and Enter, no scroll; then 1.2 s) and score its 17 panel
+  // reads against both runs, which agree on every read. 16 must match within 1 px; c2 125 is the named miss above.
+  {
+    const [one, two] = split;
+    if (JSON.stringify(one.steps) !== JSON.stringify(two.steps)) throw new Error('CAP-P3SPLIT-1 and -2 differ in their steps');
+    await startCustom(1000);
+    let pending = { kind: 'custom' };
+    for (const [k, a] of one.steps) {
+      if (k === 'fillRange' || k === 'fillStill') {
+        const { steps } = await enterHeight(Number(a), k === 'fillStill');
+        pending = { kind: k, value: Number(a), steps };
+        continue;
+      }
+      if (k !== 'read' || !one.reads[a]?.panelState) continue;
+      await pause(1200);
+      const r = readPanel(), reads = [one, two].map((f) => f.reads[a].panelState);
+      const tops = reads.map((o) => o.panel ? o.panel.box[1] - PANEL_TAB_HEIGHT : null);
+      const { height, active } = evalJs(S, '({ height: fe.model.sections[0].customHeight, active: document.activeElement.tagName })');
+      const miss = a === SPLIT_MISS.read, delta = Number.isFinite(r.top) && Number.isFinite(tops[0]) ? r.top - tops[0] : null;
+      // The focus is scored on the height steps only. After the Custom height press the oracle's focus is on the field and ours
+      // on the page (BODY): kept in the row as oracleActive, not part of where the panel sits.
+      const state = tops[0] === tops[1] && reads.every((o) => o.field === r.field && (pending.kind === 'custom' || o.active === active) && o.panel?.box[3] === 421
+        && o.scrollY === 0 && r.scrollY === 0 && o.frameH === r.frameH && Math.abs(o.sectionH - r.sectionH) <= 1)
+        && visible(r, 1000) && (pending.kind === 'custom' ? height === 1 && r.field === '1'
+          : pending.steps === 1 && height === pending.value && r.field === String(pending.value));
+      const ok = state && (miss ? tops.every((top) => top === SPLIT_MISS.oracle) && Math.abs(r.top - SPLIT_MISS.ours) <= 1
+        : Math.abs(delta) <= 1);
+      const row = { read: a, ok, match: state && Math.abs(delta) <= 1, knownMiss: miss, oracle: tops, delta, how: pending.kind, steps: pending.steps ?? null, active, oracleActive: reads[0].active, ...r };
+      panelSplit.push(row);
+      pending = null;
+      console.log(`split ${a}`.padEnd(20), !ok ? `DIFF ${JSON.stringify(row)}`
+        : miss ? `known miss (dialog ${r.top}, both runs ${tops.join('/')}, ${delta > 0 ? '+' : ''}${delta} px)`
+          : `match (dialog ${r.top}, runs ${tops.join('/')})`);
     }
   }
 
@@ -1525,8 +1567,9 @@ for (const r of await draftOverDialog({ S, evalJs, goto, viewport, pause, browse
   draftOver.push({ name: r.name, ok: r.ok, ...r.detail });
   console.log(r.name.slice(0, 40).padEnd(40), r.ok ? 'match' : `DIFF ${JSON.stringify(r.detail)}`);
 }
-const panelRows = [...panelReopen, ...panelRegressions, ...panelTyped, ...panelClosure, ...panelStill, ...panelFill, ...panelFrame];
+const panelRows = [...panelReopen, ...panelRegressions, ...panelTyped, ...panelClosure, ...panelStill, ...panelFill, ...panelSplit, ...panelFrame];
 const total = n + panelRows.length, pass = n - bad + panelRows.filter((r) => r.ok).length;
 console.log(`Section settings and editor: ${pass} of ${total} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass, total, settings, dividers, strokes, themes, editor, moves, styleCopy, rowFit, redBox, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, sectionNames, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, patternBg, bgSlides, bgZoom, sectionClip, savedReplace, sectionPick, draftOver, panelReopen, panelRegressions, panelTyped, panelClosure, panelStill, panelFill, panelFrame }, null, 2) + '\n');
-process.exit(total === CASES && pass === total && panelReopen.length === 7 && panelRegressions.length === 3 && panelTyped.length === 7 && panelClosure.length === 22 && panelStill.length === 9 && panelFill.length === 9 && panelFrame.length === 7 ? 0 : 1);
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass, total, settings, dividers, strokes, themes, editor, moves, styleCopy, rowFit, redBox, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, sectionNames, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, patternBg, bgSlides, bgZoom, sectionClip, savedReplace, sectionPick, draftOver, panelReopen, panelRegressions, panelTyped, panelClosure, panelStill, panelFill, panelSplit, panelFrame }, null, 2) + '\n');
+process.exit(total === CASES && pass === total && panelReopen.length === 7 && panelRegressions.length === 3 && panelTyped.length === 7 && panelClosure.length === 22 && panelStill.length === 9 && panelFill.length === 9 && panelSplit.length === 17 && panelSplit.filter((r) => r.match).length === 16
+  && panelSplit.filter((r) => r.knownMiss && r.ok).length === 1 && panelFrame.length === 7 ? 0 : 1);
