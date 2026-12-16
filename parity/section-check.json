@@ -1,8 +1,8 @@
 {
   "check": "section settings",
   "tolerance": 1,
-  "pass": 156,
-  "total": 156,
+  "pass": 173,
+  "total": 173,
   "settings": {
     "pass": 35,
     "total": 35
@@ -443,7 +443,7 @@
       "shown": true,
       "label": "Edit this page in the editor",
       "href": "index.html?page=about&section=6ae35c85908fad60b011d405",
-      "abs": "http://127.0.0.1:5178/index.html?page=about&section=6ae35c85908fad60b011d405",
+      "abs": "http://127.0.0.1:5214/index.html?page=about&section=6ae35c85908fad60b011d405",
       "last": true,
       "editor": {
         "page": "about",
@@ -723,7 +723,7 @@
       "esc": {
         "grip": true,
         "line": true,
-        "scrolled": 12
+        "scrolled": 13
       }
     }
   ],
@@ -851,7 +851,7 @@
       "split": {
         "ids": [
           "s",
-          "5095e57a70c31a2681bbcbe",
+          "fd0586530a841a27cee4727",
           "t"
         ],
         "secs": [
@@ -935,7 +935,7 @@
       "undo2": {
         "ids": [
           "s",
-          "1807294733b11a2681bc018",
+          "86b8eaf7a4191a27cee4a85",
           "t"
         ],
         "secs": [
@@ -1054,7 +1054,7 @@
       "color": "hsla(var(--accent-hsl), 1)",
       "grid": {
         "image": "linear-gradient(rgb(242, 184, 180) 2px, rgba(0, 0, 0, 0) 2px), linear-gradient(90deg, rgb(242, 184, 180) 2px, rgba(0, 0, 0, 0) 2px)",
-        "size": "24px 24px, 24px 24px"
+        "size": "24px 24px"
       },
       "wantInk": "rgb(242, 184, 180)",
       "published": true,
@@ -1062,7 +1062,7 @@
       "noneModel": false,
       "back": {
         "image": "linear-gradient(rgb(242, 184, 180) 2px, rgba(0, 0, 0, 0) 2px), linear-gradient(90deg, rgb(242, 184, 180) 2px, rgba(0, 0, 0, 0) 2px)",
-        "size": "24px 24px, 24px 24px"
+        "size": "24px 24px"
       },
       "palette": "linear-gradient(rgb(64, 191, 64) 2px, rgba(0, 0, 0, 0) 2px), linear-gradient(90deg, rgb(64, 191, 64) 2px, rgba(0, 0, 0, 0) 2px)",
       "accent": "rgb(64, 191, 64)",
@@ -1192,13 +1192,13 @@
         "6ae9c8ed003fad56b11dd976"
       ],
       "copy": {
-        "id": "4638ffce76271a2681c7c9d",
+        "id": "60d1ef1312f21a27cef0423",
         "blocks": [
-          "yui_copy_9abe8fdd82871a2681c7c9d",
-          "yui_copy_7ad0ec4853791a2681c7c9d",
-          "yui_copy_4ed32aaa306e1a2681c7c9d",
-          "yui_copy_cd544295256e1a2681c7c9d",
-          "yui_copy_abb940ab49cd1a2681c7c9d"
+          "yui_copy_366668957ea41a27cef0423",
+          "yui_copy_4b1b6a6ca7a51a27cef0423",
+          "yui_copy_df7fde15c6f91a27cef0423",
+          "yui_copy_1b108326e0c31a27cef0423",
+          "yui_copy_36ac2ab54d3a1a27cef0423"
         ]
       }
     }
@@ -1305,7 +1305,7 @@
       "bar": [
         483,
         63,
-        473,
+        474,
         50
       ],
       "search": "on top",
@@ -1327,7 +1327,7 @@
       "bar": [
         483,
         63,
-        473,
+        474,
         50
       ],
       "search": "not drawn",
@@ -2295,6 +2295,416 @@
       "fieldTop": 0,
       "fieldBottom": 0,
       "sectionH": 3780,
+      "frameH": 945,
+      "scrollY": 0,
+      "scrolled": false
+    }
+  ],
+  "panelSplit": [
+    {
+      "read": "custom",
+      "ok": true,
+      "match": true,
+      "knownMiss": false,
+      "oracle": [
+        195,
+        195
+      ],
+      "delta": 0,
+      "how": "custom",
+      "steps": null,
+      "active": "BODY",
+      "oracleActive": "INPUT",
+      "top": 195,
+      "bottom": 671,
+      "field": "1",
+      "fieldTop": 522,
+      "fieldBottom": 544,
+      "sectionH": 459.6,
+      "frameH": 945,
+      "scrollY": 0,
+      "scrolled": false
+    },
+    {
+      "read": "a1 110",
+      "ok": true,
+      "match": true,
+      "knownMiss": false,
+      "oracle": [
+        425,
+        425
+      ],
+      "delta": 0,
+      "how": "fillRange",
+      "steps": 1,
+      "active": "INPUT",
+      "oracleActive": "INPUT",
+      "top": 425,
+      "bottom": 901,
+      "field": "110",
+      "fieldTop": 752,
+      "fieldBottom": 774,
+      "sectionH": 1039.5,
+      "frameH": 945,
+      "scrollY": 0,
+      "scrolled": false
+    },
+    {
+      "read": "a1 125",
+      "ok": true,
+      "match": true,
+      "knownMiss": false,
+      "oracle": [
+        425,
+        425
+      ],
+      "delta": 0,
+      "how": "fillRange",
+      "steps": 1,
+      "active": "INPUT",
+      "oracleActive": "INPUT",
+      "top": 425,
+      "bottom": 901,
+      "field": "125",
+      "fieldTop": 752,
+      "fieldBottom": 774,
+      "sectionH": 1181.3,
+      "frameH": 945,
+      "scrollY": 0,
+      "scrolled": false
+    },
+    {
+      "read": "b1 110",
+      "ok": true,
+      "match": true,
+      "knownMiss": false,
+      "oracle": [
+        425,
+        425
+      ],
+      "delta": 0,
+      "how": "fillRange",
+      "steps": 1,
+      "active": "INPUT",
+      "oracleActive": "INPUT",
+      "top": 425,
+      "bottom": 901,
+      "field": "110",
+      "fieldTop": 752,
+      "fieldBottom": 774,
+      "sectionH": 1039.5,
+      "frameH": 945,
+      "scrollY": 0,
+      "scrolled": false
+    },
+    {
+      "read": "b1 125",
+      "ok": true,
+      "match": true,
+      "knownMiss": false,
+      "oracle": [
+        357,
+        357
+      ],
+      "delta": 0,
+      "how": "fillStill",
+      "steps": 1,
+      "active": "INPUT",
+      "oracleActive": "INPUT",
+      "top": 357,
+      "bottom": 833,
+      "field": "125",
+      "fieldTop": 684,
+      "fieldBottom": 706,
+      "sectionH": 1181.3,
+      "frameH": 945,
+      "scrollY": 0,
+      "scrolled": false
+    },
+    {
+      "read": "c1 110",
+      "ok": true,
+      "match": true,
+      "knownMiss": false,
+      "oracle": [
+        357,
+        357
+      ],
+      "delta": 0,
+      "how": "fillRange",
+      "steps": 1,
+      "active": "INPUT",
+      "oracleActive": "INPUT",
+      "top": 357,
+      "bottom": 833,
+      "field": "110",
+      "fieldTop": 684,
+      "fieldBottom": 706,
+      "sectionH": 1039.5,
+      "frameH": 945,
+      "scrollY": 0,
+      "scrolled": false
+    },
+    {
+      "read": "c1 1",
+      "ok": true,
+      "match": true,
+      "knownMiss": false,
+      "oracle": [
+        195,
+        195
+      ],
+      "delta": 0,
+      "how": "fillRange",
+      "steps": 1,
+      "active": "INPUT",
+      "oracleActive": "INPUT",
+      "top": 195,
+      "bottom": 671,
+      "field": "1",
+      "fieldTop": 522,
+      "fieldBottom": 544,
+      "sectionH": 459.6,
+      "frameH": 945,
+      "scrollY": 0,
+      "scrolled": false
+    },
+    {
+      "read": "c1 12",
+      "ok": true,
+      "match": true,
+      "knownMiss": false,
+      "oracle": [
+        195,
+        195
+      ],
+      "delta": 0,
+      "how": "fillRange",
+      "steps": 1,
+      "active": "INPUT",
+      "oracleActive": "INPUT",
+      "top": 195,
+      "bottom": 671,
+      "field": "12",
+      "fieldTop": 522,
+      "fieldBottom": 544,
+      "sectionH": 494.8,
+      "frameH": 945,
+      "scrollY": 0,
+      "scrolled": false
+    },
+    {
+      "read": "c1 125",
+      "ok": true,
+      "match": true,
+      "knownMiss": false,
+      "oracle": [
+        519,
+        519
+      ],
+      "delta": 0,
+      "how": "fillRange",
+      "steps": 1,
+      "active": "INPUT",
+      "oracleActive": "INPUT",
+      "top": 519,
+      "bottom": 995,
+      "field": "125",
+      "fieldTop": 846,
+      "fieldBottom": 868,
+      "sectionH": 1181.3,
+      "frameH": 945,
+      "scrollY": 0,
+      "scrolled": false
+    },
+    {
+      "read": "a2 110",
+      "ok": true,
+      "match": true,
+      "knownMiss": false,
+      "oracle": [
+        504,
+        504
+      ],
+      "delta": 0,
+      "how": "fillRange",
+      "steps": 1,
+      "active": "INPUT",
+      "oracleActive": "INPUT",
+      "top": 504,
+      "bottom": 980,
+      "field": "110",
+      "fieldTop": 831,
+      "fieldBottom": 853,
+      "sectionH": 1039.5,
+      "frameH": 945,
+      "scrollY": 0,
+      "scrolled": false
+    },
+    {
+      "read": "a2 125",
+      "ok": true,
+      "match": true,
+      "knownMiss": false,
+      "oracle": [
+        504,
+        504
+      ],
+      "delta": 0,
+      "how": "fillRange",
+      "steps": 1,
+      "active": "INPUT",
+      "oracleActive": "INPUT",
+      "top": 504,
+      "bottom": 980,
+      "field": "125",
+      "fieldTop": 831,
+      "fieldBottom": 853,
+      "sectionH": 1181.3,
+      "frameH": 945,
+      "scrollY": 0,
+      "scrolled": false
+    },
+    {
+      "read": "b2 110",
+      "ok": true,
+      "match": true,
+      "knownMiss": false,
+      "oracle": [
+        504,
+        504
+      ],
+      "delta": 0,
+      "how": "fillRange",
+      "steps": 1,
+      "active": "INPUT",
+      "oracleActive": "INPUT",
+      "top": 504,
+      "bottom": 980,
+      "field": "110",
+      "fieldTop": 831,
+      "fieldBottom": 853,
+      "sectionH": 1039.5,
+      "frameH": 945,
+      "scrollY": 0,
+      "scrolled": false
+    },
+    {
+      "read": "b2 125",
+      "ok": true,
+      "match": true,
+      "knownMiss": false,
+      "oracle": [
+        357,
+        357
+      ],
+      "delta": 0,
+      "how": "fillStill",
+      "steps": 1,
+      "active": "INPUT",
+      "oracleActive": "INPUT",
+      "top": 357,
+      "bottom": 833,
+      "field": "125",
+      "fieldTop": 684,
+      "fieldBottom": 706,
+      "sectionH": 1181.3,
+      "frameH": 945,
+      "scrollY": 0,
+      "scrolled": false
+    },
+    {
+      "read": "c2 110",
+      "ok": true,
+      "match": true,
+      "knownMiss": false,
+      "oracle": [
+        357,
+        357
+      ],
+      "delta": 0,
+      "how": "fillRange",
+      "steps": 1,
+      "active": "INPUT",
+      "oracleActive": "INPUT",
+      "top": 357,
+      "bottom": 833,
+      "field": "110",
+      "fieldTop": 684,
+      "fieldBottom": 706,
+      "sectionH": 1039.5,
+      "frameH": 945,
+      "scrollY": 0,
+      "scrolled": false
+    },
+    {
+      "read": "c2 1",
+      "ok": true,
+      "match": true,
+      "knownMiss": false,
+      "oracle": [
+        195,
+        195
+      ],
+      "delta": 0,
+      "how": "fillRange",
+      "steps": 1,
+      "active": "INPUT",
+      "oracleActive": "INPUT",
+      "top": 195,
+      "bottom": 671,
+      "field": "1",
+      "fieldTop": 522,
+      "fieldBottom": 544,
+      "sectionH": 459.6,
+      "frameH": 945,
+      "scrollY": 0,
+      "scrolled": false
+    },
+    {
+      "read": "c2 12",
+      "ok": true,
+      "match": true,
+      "knownMiss": false,
+      "oracle": [
+        195,
+        195
+      ],
+      "delta": 0,
+      "how": "fillRange",
+      "steps": 1,
+      "active": "INPUT",
+      "oracleActive": "INPUT",
+      "top": 195,
+      "bottom": 671,
+      "field": "12",
+      "fieldTop": 522,
+      "fieldBottom": 544,
+      "sectionH": 494.8,
+      "frameH": 945,
+      "scrollY": 0,
+      "scrolled": false
+    },
+    {
+      "read": "c2 125",
+      "ok": true,
+      "match": false,
+      "knownMiss": true,
+      "oracle": [
+        357,
+        357
+      ],
+      "delta": 162,
+      "how": "fillRange",
+      "steps": 1,
+      "active": "INPUT",
+      "oracleActive": "INPUT",
+      "top": 519,
+      "bottom": 995,
+      "field": "125",
+      "fieldTop": 846,
+      "fieldBottom": 868,
+      "sectionH": 1181.3,
       "frameH": 945,
       "scrollY": 0,
       "scrolled": false
