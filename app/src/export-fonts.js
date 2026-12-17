@@ -7,7 +7,6 @@ import { usedStyles, keptRules, stylesNote } from './export-font-weights.js';
 
 export const MAX_FONT_BYTES = 8 * 1024 * 1024;
 
-const LINK = /<link\b[^>]*\brel="stylesheet"[^>]*\bhref="(https:\/\/fonts\.googleapis\.com\/[^"]*)"[^>]*>/g;
 const MIME = { woff2: 'font/woff2', woff: 'font/woff', ttf: 'font/ttf', otf: 'font/otf' };
 
 const unescape = (s) => s.replace(/&amp;/g, '&');
@@ -20,14 +19,56 @@ export function linkFamilies(href) {
   return out.filter(Boolean);
 }
 
-// Every font-service stylesheet link of the HTML: { tag, href, families }.
+// The first place of needle at or after from (-1: none), asked with a rising from: each search starts where the last
+// one stopped, so asking along a text costs one pass.
+function finder(s, needle) {
+  let asked = Infinity, at = -1;
+  return (from) => {
+    if (!(from >= asked && (at < 0 || at >= from))) { asked = from; at = s.indexOf(needle, from); }
+    return at;
+  };
+}
+const WORD = /\w/;
+const SERVICE = 'https://fonts.googleapis.com/';
+
+// Every font-service stylesheet link of the HTML: { tag, href, families }. The tags /<link\b[^>]*\brel="stylesheet"
+// [^>]*\bhref="(https:\/\/fonts\.googleapis\.com\/[^"]*)"[^>]*>/g matches, read in one pass: that pattern tried every
+// <link again up to the tag's first >, so many <link with no > after took seconds. As it does, a tag runs from <link to
+// its first >; its href is the last font-service href="…" after its first rel="stylesheet" whose value is closed by a
+// quote with a > somewhere after it, and the match ends at the first > after that quote.
 export function fontLinks(html) {
-  return [...html.matchAll(LINK)].map((m) => ({ tag: m[0], href: unescape(m[1]), families: linkFamilies(m[1]) }));
+  const s = html, out = [];
+  const link = finder(s, '<link'), end = finder(s, '>'), rel = finder(s, 'rel="stylesheet"'), href = finder(s, 'href="');
+  const quote = finder(s, '"'), after = finder(s, '>');
+  for (let pos = 0; ;) {
+    const i = link(pos);
+    if (i < 0) break;
+    if (WORD.test(s[i + 5] ?? '')) { pos = i + 1; continue; }
+    const t = end(i + 5);
+    if (t < 0) break; // no > after this <link, so none after any later one
+    let r = rel(i + 5);
+    while (r >= 0 && r < t && WORD.test(s[r - 1])) r = rel(r + 1);
+    // A <link before t that fails fails for every <link up to t: they share its first > and see fewer rel and href.
+    if (r < 0 || r >= t) { pos = t; continue; }
+    let from = -1, q = -1, g = -1;
+    for (let h = href(r + 16); h >= 0 && h < t; h = href(h + 1)) {
+      if (WORD.test(s[h - 1]) || !s.startsWith(SERVICE, h + 6)) continue;
+      const hq = quote(h + 6), hg = hq < 0 ? -1 : after(hq + 1);
+      if (hg >= 0) { from = h + 6; q = hq; g = hg; }
+    }
+    if (from < 0) { pos = t; continue; }
+    const value = s.slice(from, q);
+    out.push({ tag: s.slice(i, g + 1), href: unescape(value), families: linkFamilies(value) });
+    pos = g + 1;
+  }
+  return out;
 }
 
 // The stylesheet's @font-face rules for the Latin subset. A stylesheet that names no subsets keeps all its rules.
+// Read only up to the last }: a rule ends at a }, and no part of the pattern can step over one, so nothing after it can
+// match; without the cut every @font-face { with no } after it read on to the end, and many of them took seconds.
 export function latinRules(css) {
-  const rules = [...css.matchAll(/(?:\/\*\s*([\w-]+)\s*\*\/\s*)?@font-face\s*\{[^}]*\}/g)];
+  const rules = [...css.slice(0, css.lastIndexOf('}') + 1).matchAll(/(?:\/\*\s*([\w-]+)\s*\*\/\s*)?@font-face\s*\{[^}]*\}/g)];
   const named = rules.some((m) => m[1]);
   return rules.filter((m) => !named || m[1] === 'latin').map((m) => m[0].replace(/^\/\*[^*]*\*\/\s*/, ''));
 }
@@ -43,7 +84,19 @@ async function fetched(get, url, as) {
   return as === 'text' ? r.text() : new Uint8Array(await r.arrayBuffer());
 }
 
-const URLS = /url\(\s*['"]?(https?:\/\/[^'")\s]+)['"]?\s*\)/g;
+// The files a rule names, [whole, url, index] as /url\(\s*['"]?(https?:\/\/[^'")\s]+)['"]?\s*\)/g matches them. That
+// pattern tried every url( in a long address again to its end when no ) closed it; here the closing is optional, and an
+// address left open is stepped over at once, back to a url( that ends right where the address does (the only later
+// start that sees anything new).
+const URL_AT = /url\(\s*['"]?(https?:\/\/[^'")\s]+)(['"]?\s*\))?/g;
+function urlsIn(rule) {
+  const re = new RegExp(URL_AT), out = [];
+  for (let m; (m = re.exec(rule));) {
+    if (m[2] !== undefined) out.push([m[0], m[1], m.index]);
+    else if (rule.startsWith('url(', re.lastIndex - 4)) re.lastIndex -= 4;
+  }
+  return out;
+}
 // The size of a file left out, for the note: asked with HEAD, 0 when the service does not say.
 async function sizeOf(get, url) {
   try {
@@ -57,19 +110,26 @@ async function sizeOf(get, url) {
 async function inlineLink(href, get, used) {
   const all = latinRules(await fetched(get, href, 'text'));
   if (!all.length) throw new Error('no Latin fonts');
-  const rules = keptRules(all, used);
+  const rules = keptRules(all, used), keep = new Set(rules);
   let bytes = 0, saved = 0;
-  for (const rule of all.filter((r) => !rules.includes(r))) for (const [, url] of rule.matchAll(URLS)) saved += await sizeOf(get, url);
+  for (const rule of all.filter((r) => !keep.has(r))) for (const [, url] of urlsIn(rule)) saved += await sizeOf(get, url);
   const out = [];
   for (const rule of rules) {
-    let next = rule;
-    for (const [whole, url] of rule.matchAll(URLS)) {
+    // Each address goes where it stood, the rule built once. Replacing the first copy of each whole in turn lands on
+    // the same place: no earlier copy can start in the rule's own text (the pattern would have matched there) or in a
+    // data: address put in (url( there is followed by d), so one would have to hold a whole data: address put in, and
+    // a whole that names no url(data: cannot. When one does, the rule is replaced copy by copy as before.
+    const files = urlsIn(rule), oneByOne = files.some(([whole]) => whole.includes('url(data:')), parts = [];
+    let next = rule, at = 0;
+    for (const [whole, url, index] of files) {
       const data = await fetched(get, url, 'bytes');
       bytes += data.length;
       const ext = (/\.(\w+)(?:[?#]|$)/.exec(url) || [])[1]?.toLowerCase();
-      next = next.replace(whole, `url(data:${MIME[ext] || 'font/woff2'};base64,${base64(data)})`);
+      const put = `url(data:${MIME[ext] || 'font/woff2'};base64,${base64(data)})`;
+      if (oneByOne) next = next.replace(whole, put);
+      else { parts.push(rule.slice(at, index), put); at = index + whole.length; }
     }
-    out.push(next);
+    out.push(oneByOne ? next : parts.join('') + rule.slice(at));
   }
   return { css: out.join('\n'), bytes, kept: rules.length, all: all.length, saved };
 }
