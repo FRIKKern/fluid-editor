@@ -8,7 +8,10 @@ export const ALT_MAX = 125;
 // 'sunset-over-oslo_2.jpg' → 'Sunset over oslo', 'IMG_2041.JPG' → 'Img 2041'. alt-hint.js offers them.
 export const altFromName = (name) => {
   let s = String(name || '').normalize('NFC').split(/[/\\]/).pop().replace(/\.[a-z0-9]{1,5}$/i, '');
-  const bare = s.replace(/(?:\s*\(\d{1,2}\)|[-_ ]\d{1,2})$/, '');
+  // A " (3)" counter and the spaces before it go by trimEnd, not /\s*\(\d{1,2}\)$/: V8 retries that at every space of
+  // a run, so a name holding a long run of spaces took time with the square of its length. trimEnd cuts the same spaces.
+  const paren = /\(\d{1,2}\)$/.exec(s);
+  const bare = paren ? s.slice(0, paren.index).trimEnd() : s.replace(/[-_ ]\d{1,2}$/, '');
   if (/[\p{L}]/u.test(bare)) s = bare;
   s = s.replace(/[\s_.+\-–—]+/g, ' ').replace(/[^\p{L}\p{N}' &,]+/gu, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
   return s ? s[0].toUpperCase() + s.slice(1) : '';
