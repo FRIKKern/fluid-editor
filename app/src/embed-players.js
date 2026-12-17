@@ -6,6 +6,7 @@ import { embedVideo } from './render.js';
 import { soundcloudPlayer } from './soundcloud-block.js';
 import { morePlayer } from './embed-more.js';
 import { postPlayer } from './embed-posts.js';
+import { playerAt } from './video-start.js';
 
 const ok = (id) => /^[\w-]+$/.test(id || '');
 // Regional Maps hosts listed at google.com/supported_domains.
@@ -28,7 +29,8 @@ export function embedPlayer(url) {
     const list = q('list');
     return ok(list) ? { src: `https://www.youtube-nocookie.com/embed/videoseries?list=${list}`, kind: 'playlist', height: null } : null;
   }
-  const video = embedVideo(u.href);
+  // A video starts at its link's time (t=, start=), as the published lightbox does (video-start.js).
+  const video = playerAt(embedVideo(u.href), u.href);
   if (video) return { src: video, kind: 'video', height: null };
   if (host === 'vimeo.com' && path[0] === 'showcase' && /^\d+$/.test(path[1] || '')) {
     return { src: `https://vimeo.com/showcase/${path[1]}/embed`, kind: 'playlist', height: null };
