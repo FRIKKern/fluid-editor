@@ -30,8 +30,16 @@ export function charsLine(text) {
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 export const countHtml = (line, chars = '') => `<span class="tx-count" aria-live="polite"${chars ? ` title="${esc(chars)}"` : ''}>${esc(line)}</span>`;
 
+// The text without its last line breaks, read back from the end: /\n+$/ tried every line break of a run that does not
+// end the text, so a long run of blank lines before a word took time with the square of its length.
+const trimBreaks = (t) => {
+  let end = t.length;
+  while (end && t.charCodeAt(end - 1) === 10) end--;
+  return t.slice(0, end);
+};
+
 // The count for a block's text and the words selected in it (empty when nothing is): the characters follow the selection.
 export function blockCountHtml(all, selected = '', lang = 'en') {
   const sel = String(selected ?? '');
-  return countHtml(countLine(countWords(all, lang), sel.trim() ? countWords(sel, lang) : 0), charsLine(sel.trim() ? sel : String(all ?? '').replace(/\n+$/, '')));
+  return countHtml(countLine(countWords(all, lang), sel.trim() ? countWords(sel, lang) : 0), charsLine(sel.trim() ? sel : trimBreaks(String(all ?? ''))));
 }
