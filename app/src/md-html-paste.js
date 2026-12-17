@@ -50,8 +50,17 @@ const tree = (html) => typeof DOMParser === 'function' ? fromDom(new DOMParser()
 const textOf = (n) => typeof n === 'string' ? n : n.tag === 'br' ? '\n' : n.kids.map(textOf).join('');
 // Backticks one more than the longest run inside, and at least min.
 const ticks = (s, min) => '`'.repeat(Math.max(min, ...(s.match(/`+/g) || []).map((r) => r.length + 1)));
+// The spaces before, the words, and the spaces after. One pass from each end: /^(\s*)([\s\S]*?)(\s*)$/ tried the end
+// spaces again at every space inside, so a long run of &nbsp; or <br> in a bold or a link took time in its square.
+const edges = (s) => {
+  const from = s.search(/\S/);
+  if (from < 0) return [s, '', ''];
+  let to = s.length;
+  while (/\s/.test(s[to - 1])) to--;
+  return [s.slice(0, from), s.slice(from, to), s.slice(to)];
+};
 // Marks hug their words: spaces stay outside, and a mark around nothing is none.
-const wrap = (mark, s) => { const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s); return m[2] ? `${m[1]}${mark}${m[2]}${mark}${m[3]}` : s; };
+const wrap = (mark, s) => { const m = edges(s); return m[1] ? `${m[0]}${mark}${m[1]}${mark}${m[2]}` : s; };
 const weight = (n) => /font-weight\s*:\s*(?:bold|[6-9]00)/i.test(n.at.style || '');
 const slant = (n) => /font-style\s*:\s*italic/i.test(n.at.style || '');
 // These values came from HTML already. Quoting Markdown's syntax also keeps literal entities through its reader.
@@ -67,8 +76,8 @@ function inline(n) {
   if (t === 'img') return n.at.src && safeUrl(n.at.src) ? `![${mdAlt(n.at.alt || '')}](${mdDest(n.at.src)})` : '';
   if (t === 'code' || t === 'kbd' || t === 'samp' || t === 'tt') { const s = textOf(n).replace(/\s+/g, ' '); if (!s.trim()) return s; const f = ticks(s, 1), pad = /^`|`$/.test(s) ? ' ' : ''; return `${f}${pad}${s}${pad}${f}`; }
   if (t === 'a') {
-    const s = inner(), href = n.at.href?.trim(), m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s);
-    return href && m[2] && !href.startsWith('#') && safeUrl(href) ? `${m[1]}[${m[2]}](${mdDest(href)})${m[3]}` : s;
+    const s = inner(), href = n.at.href?.trim(), m = edges(s);
+    return href && m[1] && !href.startsWith('#') && safeUrl(href) ? `${m[0]}[${m[1]}](${mdDest(href)})${m[2]}` : s;
   }
   if ((t === 'b' || t === 'strong') && !/font-weight\s*:\s*(?:normal|[1-4]00)/i.test(n.at.style || '')) return wrap('**', inner());
   if (t === 'i' || t === 'em') return wrap('_', inner());
@@ -77,7 +86,15 @@ function inline(n) {
   if (t === 'span' && slant(n)) return wrap('_', inner());
   return inner();
 }
-const para = (s) => s.split('\n').map((l) => l.trim()).join('\\\n').replace(/^(?:\\\n)+|(?:\\\n)+$/g, '').trim();
+// Line breaks at a paragraph's edges go; they are taken off pair by pair, as /(?:\\\n)+$/ tried them from every break.
+const BREAK = '\\\n';
+const para = (s) => {
+  const t = s.split('\n').map((l) => l.trim()).join(BREAK);
+  let from = 0, to = t.length;
+  while (t.startsWith(BREAK, from)) from += 2;
+  while (to - from >= 2 && t.startsWith(BREAK, to - 2)) to -= 2;
+  return t.slice(from, to).trim();
+};
 const BLOCK = /^(?:address|article|aside|blockquote|body|center|dd|details|div|dl|dt|figcaption|figure|footer|h[1-6]|header|hr|html|li|main|nav|ol|p|pre|section|summary|table|ul)$/;
 // An inline wrapper holding paragraphs (a word processor's <b> around the whole copy) is read as a container.
 const holdsBlock = (n) => typeof n !== 'string' && n.kids.some((c) => typeof c !== 'string' && (BLOCK.test(c.tag) || holdsBlock(c)));
