@@ -1,19 +1,24 @@
 // Split an HTML fragment at whole tags. A quoted attribute can contain '<' or '>'.
 const PARTS = String.raw`(<!--[\s\S]*?(?:-->|$)|<\/?[a-z][\w:.-]*(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>|<![^>]*>)|([^<]+|<)`;
-const FULL = new RegExp(PARTS, 'gi');
 // The same parts without <![^>]*>, which cannot match past the last '>'.
-const TAIL = new RegExp(PARTS.replace('|<![^>]*>', ''), 'gi');
-// Every match starts where the last one ended, so the parts past the last '>' are read with TAIL: tried there, each
-// '<!' read the rest of the text, and a long run of them took seconds. The matches are the ones /PARTS/gi gives.
+const TAIL = PARTS.replace('|<![^>]*>', '');
+// Tried past the last '>', each '<!' read the rest of the text, and a long run of them took seconds. exec reads from
+// there with TAIL, which finds what PARTS finds from any start past it, so exec, match, matchAll (its copy is a Parts
+// too), replace, split and test give what /PARTS/gi gives, lastIndex included.
 class Parts extends RegExp {
-  *[Symbol.matchAll](text) {
-    const s = String(text), last = s.lastIndexOf('>');
-    for (let at = 0, m; at < s.length; at = m.index + m[0].length) {
-      const re = at > last ? TAIL : FULL;
-      re.lastIndex = at;
-      if (!(m = re.exec(s))) return;
-      yield m;
-    }
+  #text; #last; #tail;
+  exec(text) {
+    const s = String(text), at = this.global || this.sticky ? this.lastIndex : 0;
+    if (s !== this.#text) { this.#text = s; this.#last = s.lastIndexOf('>'); }
+    let m;
+    if (typeof at === 'number' && at > this.#last) {
+      const tail = this.#tail ??= new RegExp(TAIL, this.flags);
+      tail.lastIndex = at;
+      m = tail.exec(s);
+      if (this.global || this.sticky) this.lastIndex = tail.lastIndex;
+    } else m = super.exec(s);
+    if (!m) this.#text = undefined;
+    return m;
   }
 }
 export const HTML_PARTS = new Parts(PARTS, 'gi');
