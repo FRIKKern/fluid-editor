@@ -185,6 +185,7 @@ import { recentBlocks } from './recent-blocks.js'; import { isPickUnder, pickUnd
 import { bindPictureDrop } from './picture-drop.js'; import { bindTextDrop } from './text-drop.js'; import { bindLinkDrop } from './link-drop.js'; import { bindSectionBgDrop } from './section-bg-drop.js'; import { heldAcross, clearAcross, landAcross, moveAcross, acrossKey, keyAreas } from './drag-across.js'; import { emptySpot, placeAtCell } from './dblclick-add.js'; import { startDrawAdd } from './draw-add.js'; import { dblClickAct, editTab, tabKey, firstControl } from './dblclick-edit.js'; import { bindAddBlockDrag } from './add-block-drag.js'; import { guardLeave } from './leave-guard.js'; import { bindAutoSave } from './auto-save.js'; import { regionKeys } from './region-keys.js';
 import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
 import { bindHandleFit, fitArea } from './handle-fit.js';
+import { stackGapValue, stackPadValue, kidSizeValue } from './stack-fields.js';
 import { keepSectionInView, refocusChrome } from './section-moves.js';
 import { bindSectionDrag } from './section-drag.js';
 import { blockFind, isFindKey } from './find-blocks.js'; import { siteFind, takeFind } from './find-pages.js';
@@ -3872,16 +3873,16 @@ function stackAct(act) {
   renderBlockPanel();
 }
 // Gap: any number in px, kept above zero, a unit ignored; words keep the last value. Padding and
-// Corner: a bare number is px; Padding keeps another unit as typed (S3.json gap, padding).
+// Corner: a bare number is px; Padding keeps another length unit as typed (S3.json gap, padding; stack-fields.js).
 blockPanel.addEventListener('change', (e) => {
   const f = e.target.closest('input[data-stack-field]');
   if (!f || !sel) return;
   const b = B(sel.sid, sel.bid), k = f.dataset.stackField, before = JSON.stringify(model), raw = f.value.trim();
   if (k === 'gap') {
-    if (/^fill$/i.test(raw)) b.gap = 'fill';
-    else if (Number.isFinite(parseFloat(raw))) b.gap = Math.max(0, parseFloat(raw));
+    const gap = stackGapValue(raw);
+    if (gap != null) b.gap = gap;
   } else if (k === 'kw' || k === 'kh') {
-    const val = /^fill$/i.test(raw) ? 'Fill' : /^hug$/i.test(raw) ? 'Hug' : /^[\d.]+$/.test(raw) ? `${raw}px` : /^[\d.]+(px|%)$/.test(raw) ? raw : null;
+    const val = kidSizeValue(raw);
     if (val) b[kidSizeKey(bp)] = { ...b[kidSizeKey(bp)], [k[1]]: val };
   } else if (k === 'corner' || /^c\d$/.test(k)) {
     const n = Math.max(0, parseFloat(raw));
@@ -3889,8 +3890,8 @@ blockPanel.addEventListener('change', (e) => {
       const bag = designBag(bp), cur = designFor(b, bp), d = (b[bag] ||= {});
       if (k === 'corner') { if (cur.corners) d.corners = Array(4).fill(n); else d.corner = n; } else { d.corners = [...cur.corners]; d.corners[Number(k[1])] = n; }
     }
-  } else if (/^[\d.]+([a-z%]+)?$/i.test(raw)) {
-    const val = /^[\d.]+$/.test(raw) ? `${raw}px` : raw;
+  } else if (stackPadValue(raw)) {
+    const val = stackPadValue(raw);
     const p = (b.padding ||= { t: '0px', r: '0px', b: '0px', l: '0px' });
     if (k === 'y') { p.t = val; p.b = val; } else if (k === 'x') { p.l = val; p.r = val; } else p[k] = val;
   }
