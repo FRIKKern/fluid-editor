@@ -3,8 +3,9 @@
 // to its end: a stylesheet whose last rule is unclosed (Custom CSS cut off inside a long data: URL), unclosed /*, or
 // <style with no > or </style>, so time grew with the square of the run: an 80,000 character data: URL after an unclosed { took about
 // 7.6 s on every Export HTML or Export Site. keptRules looked up each rule's family among every family the page names and
-// compared each dropped rule with every other, so 4,000 rules of 4,000 families took about 5.6 s. Weights, italics and the
-// rules kept read as before.
+// compared each dropped rule with every other, so 4,000 rules of 4,000 families took about 5.6 s; and it tested each rule
+// against every key of its family, so 8,000 rules over 8,000 keys took 1.7 to 5.4 s. Weights, italics and the rules kept
+// read as before.
 import { usedStyles, keepRule, keptRules } from '../../../app/src/export-font-weights.js';
 
 export default ({ errors }) => {
@@ -42,6 +43,12 @@ export default ({ errors }) => {
     () => { const kept = keptRules(rules, used); return [kept.length, kept.slice(0, 3), kept.at(-1)]; },
     [4000, ["@font-face{font-family:'F0';font-weight:400}", "@font-face{font-family:'G0';font-weight:700}", "@font-face{font-family:'F1';font-weight:400}"], "@font-face{font-family:'G1999';font-weight:700}"]);
 
+  const face700 = Array(4000).fill('@font-face{font-family:A;font-weight:700}');
+  fast('keptRules of 4,000 rules over 4,000 copies of one key', '4,000 rules',
+    () => { const kept = keptRules(face700, { A: Array(4000).fill('400') }); return [kept.length, kept.every((r, i) => r === face700[i])]; }, [4000, true]);
+  const wide = Array.from({ length: 12000 }, (_, i) => `@font-face{font-family:A;font-weight:${i % 2 ? 701 : 700}}`);
+  fast('keptRules of 12,000 rules over 12,000 keys', '12,000 rules',
+    () => { const kept = keptRules(wide, { A: Array.from({ length: 12000 }, (_, i) => `${i % 2 ? 'x' : ''}${i}`) }); return [kept.length, kept.every((r) => r.endsWith(':700}'))]; }, [6000, true]);
   same('rules, comments and @font-face read as before', [
     usedStyles('<style>/* p{font-weight:900} */@media (min-width:1px){h1{font-family:Lato;font-weight:300}}@font-face{font-family:Lato;font-weight:100}</style>'),
     usedStyles('<STYLE media="all">a{font-family:Lato}</STYLE><styles>b{font-weight:900}</styles>'),
@@ -54,7 +61,9 @@ export default ({ errors }) => {
     keepRule(face('POPPINS', 700), { poppins: ['400'], Poppins: ['700'] }), keepRule(face('Poppins', 700), { Poppins: ['400', '700'] }),
     keepRule(face('Poppins', 400, 'italic'), { Poppins: ['400'] }), keepRule(face('Poppins', '100 900', 'italic'), { Poppins: ['500i'] }),
     keepRule(face('Lato', 700), { Poppins: ['400'] }), keepRule('@font-face{font-weight:700}', { Poppins: ['400'] }),
-  ], [false, true, false, true, true, true]);
+    keepRule(face('Poppins', '900 100'), { Poppins: ['500'] }), keepRule(face('Poppins', 500), { Poppins: ['0x1f4', ' 700 '] }),
+    keepRule(face('Poppins', 0), { Poppins: ['i'] }), keepRule(face('Poppins', 0, 'italic'), { Poppins: ['i'] }),
+  ], [false, true, false, true, true, true, false, true, false, true]);
   same('keptRules keeps a family none of whose rules is used', keptRules(
     [face('A', 700), face('A', 400), face('B', 700), face('B', 800), face('c', 400, 'italic')], { A: ['400'], b: ['400'], C: ['400'] }),
   [face('A', 400), face('B', 700), face('B', 800), face('c', 400, 'italic')]);

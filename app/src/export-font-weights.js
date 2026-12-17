@@ -115,27 +115,45 @@ const ruleFamily = (rule) => unq((/font-family\s*:\s*([^;}]+)/i.exec(rule) || []
 
 // Whether a service @font-face rule's weight (or weight range) and style is one the page uses. A rule for a family the
 // page does not name is kept.
-export const keepRule = (rule, used) => keeps(rule, ruleFamily(rule), usedByFamily(used));
+export const keepRule = (rule, used) => keeps(rule, ruleFamily(rule), usedByFamily(used), new Map());
 // used's keys by family in lower case, the first of a family kept, as Object.entries(used).find would take it.
 function usedByFamily(used) {
   const out = new Map();
   for (const [f, keys] of Object.entries(used)) if (!out.has(f.toLowerCase())) out.set(f.toLowerCase(), keys);
   return out;
 }
-function keeps(rule, fam, byFamily) {
+// A family's keys read once, as keys.some below tests each: the weights of its regular keys and of its italic keys
+// ('400i'), sorted, so a rule's weight or range is looked up, not compared with every key. null when a key is no string
+// (or keys no array): those are tested key by key as before.
+function weightsOf(keys) {
+  if (!Array.isArray(keys) || !keys.every((k) => typeof k === 'string')) return null;
+  const regular = [], italic = [];
+  keys.forEach((k) => { const w = Number(k.replace('i', '')); if (!Number.isNaN(w)) (k.endsWith('i') ? italic : regular).push(w); });
+  return [regular.sort((a, b) => a - b), italic.sort((a, b) => a - b)];
+}
+// Whether a sorted list holds a weight from lo to hi: the first at or over lo is at most hi.
+function anyIn(ws, lo, hi) {
+  let a = 0, b = ws.length;
+  while (a < b) { const m = (a + b) >> 1; if (ws[m] < lo) a = m + 1; else b = m; }
+  return a < ws.length && ws[a] <= hi;
+}
+function keeps(rule, fam, byFamily, read) {
   const keys = byFamily.get(fam);
   if (!fam || !keys) return true;
   const italic = /font-style\s*:\s*(italic|oblique)/i.test(rule);
   const ws = ((/font-weight\s*:\s*([^;}]+)/i.exec(rule) || [])[1] || '400').trim().split(/\s+/).map((w) => Number(weightOf(w) || w));
   const lo = ws[0], hi = ws[1] ?? ws[0];
   if (!Number.isFinite(lo) || !Number.isFinite(hi)) return true;
+  if (!read.has(keys)) read.set(keys, weightsOf(keys));
+  const sorted = read.get(keys);
+  if (sorted) return anyIn(sorted[italic ? 1 : 0], lo, hi);
   return keys.some((k) => k.endsWith('i') === italic && Number(k.replace('i', '')) >= lo && Number(k.replace('i', '')) <= hi);
 }
 
 // The rules to put in: those the page uses, and every rule of a family none of whose rules it would otherwise keep.
 export function keptRules(rules, used) {
   if (!rules.length) return []; // used is read only for a rule, as before
-  const byFamily = usedByFamily(used), fams = rules.map(ruleFamily), keep = rules.map((r, i) => keeps(r, fams[i], byFamily));
+  const byFamily = usedByFamily(used), read = new Map(), fams = rules.map(ruleFamily), keep = rules.map((r, i) => keeps(r, fams[i], byFamily, read));
   const keptFams = new Set(fams.filter((f, i) => keep[i]));
   return rules.filter((r, i) => keep[i] || !keptFams.has(fams[i]));
 }
