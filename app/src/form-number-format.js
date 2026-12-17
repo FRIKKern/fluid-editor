@@ -1,7 +1,7 @@
 // A published Number field without a Step, and a Currency field, write their value as the page's language groups it
 // once the visitor leaves the field ('12,500.5' in English, '12 500,5' in Norwegian or French, '12.500,5' in German) and
-// read back what is typed: spaces, the group sign, a decimal comma or point, a leading currency sign or code. Back in
-// the field the plain digits return. A value that is no number, or outside the field's Minimum and Maximum
+// read back what is typed: spaces, the group sign, a decimal comma or point, a currency sign or code before or after
+// the number ('$5', 'NOK 1 200', '12,50 €', '1 200 kr') and a whole amount's dash ('1 200,-'). Back in the field the plain digits return. A value that is no number, or outside the field's Minimum and Maximum
 // (form-number.js), holds the send with its line (form-errors.js). What is sent and copied is the plain number with a
 // point ('12500.5'). Ours, inferred: not read on the oracle. The page runs it from its source text (FORM_LIMIT_SCRIPT),
 // with the same separator rules for reading and writing.
@@ -23,9 +23,12 @@ export function readNumber(text, lang) {
   }
   const [head, sign, prefix, innerSign] = s.match(/^([-−+]?)\s*(?:(\p{Sc}|[A-Za-z]{1,3}\.?)\s*)?([-−+]?)/u);
   const tail = s.slice(head.length).trimStart();
-  const suffix = tail.match(/\p{Sc}$/u)?.[0];
+  // After the number: a currency sign, or a code as Nordic, German and Polish prices write it ('1 200 kr', '12,50 EUR',
+  // '1 200 zł'): after a space, or two or three letters glued on, so '12a' stays no number.
+  const suffix = tail.match(/(?:\p{Sc}|\s\p{L}{1,3}\.?|(?<!\p{L})\p{L}{2,3}\.?)$/u)?.[0];
   if ((sign && innerSign) || (prefix && suffix)) return null;
-  const digits = suffix ? tail.slice(0, -suffix.length).trimEnd() : tail;
+  // A whole amount may end in a dash ('1 200,-', '12,–').
+  const digits = (suffix ? tail.slice(0, -suffix.length).trimEnd() : tail).replace(/(?<=\d)[.,][-–—]$/, '');
   const num = digits.replace(/[\u00a0\u202f\u2009]/g, ' ').replace(/’/g, "'"), c = num.lastIndexOf(','), p = num.lastIndexOf('.');
   let dec = '';
   if (c >= 0 && p >= 0) dec = c > p ? ',' : '.';
