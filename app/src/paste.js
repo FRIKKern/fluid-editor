@@ -11,7 +11,8 @@
 // Ours, not read on the oracle (scripts/cases/search/paste-cleanup.mjs checks them in plain Node):
 //   unsafe   script, style, frames, objects, svg, math, media, form fields, noscript, template and head tags go with their
 //            text, in a table and a pre too; an a whose href safeUrl refuses (javascript:, data:, vbscript:) or that has
-//            none keeps only its words; no attribute is copied but an a's target and href and a list's marker class
+//            none keeps only its words; no attribute is copied but an a's target and href and a list's marker class;
+//            a list with no items gives nothing, and a paste into a paragraph splits it only for lists that have items
 //   wrapper  an inline tag holding whole blocks, as Google Docs' <b id="docs-internal-guid-..."> holds every paragraph,
 //            gives its blocks, not one run-together paragraph, its own marks on each block's words
 //   word     Word's list paragraphs (style mso-list: lN levelN) next to each other become one list, numbered when the
@@ -157,12 +158,13 @@ function blocks(doc, root, wraps = 0) {
       const marker = String(node.className || '').match(/\bfe-list-(?:check|arrow|dash|circled|accent)\b/g); // a list's marker class (list-markers.js) stays
       if (marker) list.className = marker.join(' ');
       for (const li of node.children) {
+        if (dropped(li)) continue; // a script or style inside a list is no item
         const item = doc.createElement('li');
         const inner = blocks(doc, li);
         item.append(...(inner.length ? inner : [block(doc, 'p', [])]));
         list.append(item);
       }
-      out.push(list);
+      if (list.childElementCount) out.push(list); // a list with no items gives nothing
       continue;
     }
     if (tag === 'BLOCKQUOTE') { const q = doc.createElement('blockquote'); q.append(...blocks(doc, node)); out.push(q); continue; }
@@ -280,7 +282,7 @@ export function insertPaste(doc, root, sel, nodes, plain = '') {
   }
   if (whole || !root.textContent.trim()) {
     root.replaceChildren(...nodes);
-  } else if (insideParagraph(range, root) && nodes.every((n) => n.matches('p, h1, h2, h3, h4, ul, ol'))) {
+  } else if (insideParagraph(range, root) && nodes.every((n) => n.matches('p, h1, h2, h3, h4') || (n.matches('ul, ol') && n.firstElementChild))) {
     splitInto(doc, insideParagraph(range, root), range, nodes, sel);
     return;
   } else if (nodes.length === 1 && nodes[0].tagName === 'P') {

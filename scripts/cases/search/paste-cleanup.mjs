@@ -1,18 +1,39 @@
 // E5 paste cleanup (app/src/paste.js cleanPaste) in plain Node, on the small DOM in scripts/lib/mini-dom.mjs. The 16 samples
 // read on the oracle (parity/findings/PASTE.json) must come out as the oracle wrote them, which also holds the small DOM
 // to what the browser gives for them. Then ours, not read on the oracle: nothing unsafe gets through, Google Docs' and
-// Word's clipboard HTML becomes paragraphs and lists, and HTML with no words gives way to the plain text. The browser
-// itself, and the paste into a caret or a selection (insertPaste), stay with npm run paste-check in CI's browser-checks.
+// Word's clipboard HTML becomes paragraphs and lists, and HTML with no words gives way to the plain text. A paste into
+// a paragraph (insertPaste) runs too: the 10 PASTESPLIT.json reads, and pastes that must not throw. The browser itself
+// stays with npm run paste-check in CI's browser-checks.
 import { readFileSync } from 'node:fs';
-import { MiniDocument, MiniDOMParser } from '../../lib/mini-dom.mjs';
-import { cleanPaste } from '../../../app/src/paste.js';
+import { MiniDocument, MiniDOMParser, MiniRange, MiniSelection, parseHtml } from '../../lib/mini-dom.mjs';
+import { cleanPaste, insertPaste } from '../../../app/src/paste.js';
 
-// DOMParser only for the call: md-html-paste.js reads it when it is there, and other case files run in this process.
-function paste(html, text = '') {
-  const had = Object.hasOwn(globalThis, 'DOMParser'), before = globalThis.DOMParser;
+// DOMParser and Range only for the call: md-html-paste.js reads DOMParser when it is there, and other case files run in
+// this process.
+function withDom(fn) {
+  const saved = ['DOMParser', 'Range'].map((k) => [k, Object.hasOwn(globalThis, k), globalThis[k]]);
   globalThis.DOMParser = MiniDOMParser;
-  try { return cleanPaste(new MiniDocument(), html, text).map((n) => n.outerHTML).join(''); }
-  finally { if (had) globalThis.DOMParser = before; else delete globalThis.DOMParser; }
+  globalThis.Range = MiniRange;
+  try { return fn(); }
+  finally { for (const [k, had, v] of saved) { if (had) globalThis[k] = v; else delete globalThis[k]; } }
+}
+const paste = (html, text = '') => withDom(() => cleanPaste(new MiniDocument(), html, text).map((n) => n.outerHTML).join(''));
+// A paste at the caret, `at` letters into the text of `page` (one block's html): its html after, the 12 letters before
+// the caret, and whether the caret is one; or the error it threw.
+function pasteAt(page, at, html, text = 'x', nodes = null) {
+  return withDom(() => {
+    const doc = parseHtml(page), root = doc.body;
+    let left = at, node = null;
+    const walk = (n) => { for (const c of n.childNodes) { if (node) return; if (c.nodeType === 3) { if (left <= c.data.length) node = c; else left -= c.data.length; } else walk(c); } };
+    walk(root);
+    const sel = new MiniSelection();
+    sel.collapse(node, left);
+    try { insertPaste(doc, root, sel, nodes ? nodes(doc) : cleanPaste(doc, html, text), text); } catch (e) { return { threw: e.message, html: root.innerHTML }; }
+    const pre = doc.createRange();
+    pre.selectNodeContents(root);
+    pre.setEnd(sel.anchorNode, sel.anchorOffset);
+    return { html: root.innerHTML, before: pre.toString().slice(-12), collapsed: sel.isCollapsed };
+  });
 }
 
 export default ({ query }) => {
@@ -99,4 +120,33 @@ ${wordItem('l1', '1.', 'First')}${wordItem('l1', '2.', 'Second')}${wordItem('l2'
   same('', '<p>a</p><p>b</p><p>c</p><p>d</p><p>e</p>', 'plain text splits at \\n, \\r\\n and a lone \\r, empty lines dropped', 'a\nb\r\nc\rd\r\r\n\ne');
   same('', '<p>x &lt;b&gt;y&lt;/b&gt; &amp; z</p>', 'plain text is text, never markup', 'x <b>y</b>   &  z');
   same('', '', 'no clipboard at all pastes nothing', '');
+
+  // A list keeps only its items: a script, style or noscript inside it is no item, and a list with none gives nothing.
+  for (const tag of ['script', 'style', 'noscript', 'template', 'svg']) {
+    same(`<ul><${tag}>HIDDEN</${tag}><li>Visible</li></ul>`, '<ul data-rte-list="default"><li><p>Visible</p></li></ul>', `${tag} inside a ul is no item`);
+    same(`<ol><li>One</li><${tag}>HIDDEN</${tag}></ol>`, '<ol data-rte-list="default"><li><p>One</p></li></ol>', `${tag} at the end of an ol is no item`);
+  }
+  same('<ul><li>a<ul><script>x()</script></ul></li></ul>', '<ul data-rte-list="default"><li><p>a</p></li></ul>', 'a nested list of only a script goes');
+  same('<ul></ul><p>Visible</p>', '<p>Visible</p>', 'an empty list gives nothing');
+  same('<b><ul></ul><p>Visible</p></b>', '<p><strong>Visible</strong></p>', 'an empty list in a wrapper gives nothing');
+  same('<ul><style>li{}</style></ul>', '<p>words</p>', 'a list of only a style is no words, so the plain text goes in', 'words');
+
+  // Into a paragraph, as the oracle read it (PASTESPLIT.json, replayed in the browser by paste-check), compared the same way.
+  const plainHtml = (h) => h.replace(/ data-rte-preserve-empty="true"/g, '').replace(/ style="white-space: ?pre-wrap;?"/g, '')
+    .replace(/<\/?span[^>]*>/g, '').replace(/style="[^"]*"/g, '').replace(/ +>/g, '>').replace(/ data-[a-z-]+="[^"]*"/g, '');
+  const splits = Object.entries(JSON.parse(readFileSync(new URL('../../../parity/findings/PASTESPLIT.json', import.meta.url))).reads);
+  query(splits.length === 10, `paste cleanup: PASTESPLIT.json holds 10 reads, found ${splits.length}`);
+  for (const [name, r] of splits) {
+    const got = pasteAt('<p>AAAA BBBB</p>', 5, r.paste);
+    query(!got.threw && plainHtml(got.html) === plainHtml(r.html) && got.before === r.beforeCaret && got.collapsed,
+      `paste cleanup: into a paragraph, oracle read "${name}"\n  oracle ${r.html} | ${r.beforeCaret}\n  ours   ${got.threw ?? got.html} | ${got.before}`);
+  }
+  // An empty list never reaches the split: the paste goes in whole, after the selection is gone, and nothing throws.
+  for (const html of ['<b><ul></ul><p>Visible</p></b>', '<ul></ul><p>Visible</p>', '<ul><script>x()</script></ul><p>Visible</p>']) {
+    const got = pasteAt('<p>AAAA BBBB</p>', 5, html);
+    query(!got.threw && got.html === `<p>AAAA ${html.startsWith('<b>') ? '<strong>Visible</strong>' : 'Visible'}BBBB</p>` && got.before === 'AAAA Visible',
+      `paste cleanup: ${html} into a paragraph, got ${JSON.stringify(got)}`);
+  }
+  const bare = pasteAt('<p>AAAA BBBB</p>', 5, '', 'x', (doc) => { const p = doc.createElement('p'); p.append('Visible'); return [doc.createElement('ul'), p]; });
+  query(!bare.threw && bare.html === '<p>AAAA BBBB</p><ul></ul><p>Visible</p>', `paste cleanup: insertPaste handed an empty list goes after the paragraph, never splits on it, got ${JSON.stringify(bare)}`);
 };
