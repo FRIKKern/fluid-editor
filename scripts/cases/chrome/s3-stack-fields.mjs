@@ -34,13 +34,23 @@ export default ({ errors }) => {
   // A child's size: the reads (200, 50%), the words, and a unit's case.
   for (const [raw, want] of [['200', '200px'], ['50%', '50%'], ['fill', 'Fill'], ['HUG', 'Hug'], ['120px', '120px'], ['120PX', '120px'], [' 75 ', '75px'], ['0.5', '0.5px'], ['.5', '0.5px'], ['5.', '5px']]) say('size', raw, kidSizeValue(raw), want);
 
-  // Not a CSS value: the field keeps the last one, in all three.
-  for (const raw of ['.', '..', '1.2.3', '1..2', '', 'abc', '-', '5 px', '5abc', '5e3']) {
+  // Not a CSS value: Padding and Size keep the last one. So does a number past a finite length: 400 digits are Infinity
+  // to Number, which wrote Infinitypx.
+  const huge = '9'.repeat(400);
+  for (const raw of ['.', '..', '1.2.3', '1..2', '', 'abc', '-', '5 px', '5abc', '5e3', huge, `${huge}px`, `${huge}%`, `${huge}.5`]) {
     say('size', raw, kidSizeValue(raw), null);
     say('padding', raw, stackPadValue(raw), null);
   }
-  for (const raw of ['.', '..', '', 'abc', 'px']) say('gap', raw, stackGapValue(raw), null);
-  // A size takes px or % only; padding takes any CSS length, its unit as CSS reads it.
+  // Gap reads the number its text starts with, as the oracle's 2em is 2px: 1.2.3 is 1.2 and 5abc is 5. Words, and a number
+  // past a finite one, keep the last.
+  for (const raw of ['.', '..', '', 'abc', 'px', huge, `${huge}px`]) say('gap', raw, stackGapValue(raw), null);
+  for (const [raw, want] of [['1.2.3', 1.2], ['5abc', 5], ['12 px', 12]]) say('gap', raw, stackGapValue(raw), want);
+  // A long number that is still finite is a value: Number writes it as CSS reads it.
+  say('padding', `1${'0'.repeat(30)}`, stackPadValue(`1${'0'.repeat(30)}`), '1e+30px');
+  // A size takes px or % only; padding takes any CSS length of Values and Units 4, its unit as CSS reads it.
   say('size', '3em', kidSizeValue('3em'), null);
-  for (const [raw, want] of [['3REM', '3rem'], ['10vw', '10vw'], ['2.5%', '2.5%'], ['007', '7px']]) say('padding', raw, stackPadValue(raw), want);
+  say('size', '10dvh', kidSizeValue('10dvh'), null);
+  for (const [raw, want] of [['3REM', '3rem'], ['10vw', '10vw'], ['2.5%', '2.5%'], ['007', '7px'], ['10dvh', '10dvh'], ['5SVW', '5svw'], ['1.5lh', '1.5lh'],
+    ['20cqw', '20cqw'], ['3lvmax', '3lvmax'], ['2dvb', '2dvb'], ['4vi', '4vi'], ['1rlh', '1rlh'], ['2cqmin', '2cqmin'], ['1cap', '1cap'], ['2ric', '2ric'], ['3rex', '3rex'], ['6Q', '6q']]) say('padding', raw, stackPadValue(raw), want);
+  for (const raw of ['5vx', '5dvx', '5cq', '5deg', '5s', '5fr']) say('padding', raw, stackPadValue(raw), null);
 };
