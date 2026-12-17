@@ -4,7 +4,8 @@
 // them, each rule's files were put in by searching the whole rule again, and the styles left out were found with
 // includes over the kept list. Each timed case below took 5 to 11 s before (40,000 <link with no >, 1,000 <link
 // rel="stylesheet" with no >, 30,000 @font-face { with no }, a rule of 20,000 open url(, a rule naming 20,000 files, 40,000
-// rules with half left out). Every text reads as before, odd cases included.
+// rules with half left out), and so did a rule whose one address names url(data: beside 20,000 others, which was
+// still put in copy by copy. Every text reads as before, odd cases included.
 import { fontLinks, latinRules, embedFonts } from '../../../app/src/export-fonts.js';
 
 const G = 'https://fonts.googleapis.com/';
@@ -64,6 +65,15 @@ export default async ({ errors }) => {
     // which putting in the first file made.
     ["@font-face { font-family: 'A'; src: url(https://Zurl( https://a) x url(https://Zurl(data:font/woff2;base64,aHR0cHM6Ly9h); }",
       "@font-face { font-family: 'A'; src: url(data:font/woff2;base64,aHR0cHM6Ly9adXJsKGRhdGE6Zm9udC93b2ZmMjtiYXNlNjQsYUhSMGNITTZMeTlo) x url(https://Zurl(data:font/woff2;base64,aHR0cHM6Ly9h); }"],
+    // A third copy of that whole lands on the second's own place, and the third stays a link.
+    ["@font-face { font-family: 'A'; src: url(https://Zurl( https://a) url(https://Zurl(data:font/woff2;base64,aHR0cHM6Ly9h) url(https://Zurl(data:font/woff2;base64,aHR0cHM6Ly9h); }",
+      "@font-face { font-family: 'A'; src: url(data:font/woff2;base64,aHR0cHM6Ly9adXJsKGRhdGE6Zm9udC93b2ZmMjtiYXNlNjQsYUhSMGNITTZMeTlo) url(data:font/woff2;base64,aHR0cHM6Ly9adXJsKGRhdGE6Zm9udC93b2ZmMjtiYXNlNjQsYUhSMGNITTZMeTlo) url(https://Zurl(data:font/woff2;base64,aHR0cHM6Ly9h); }"],
+    // The same with a quote after url( : the copy starts at that url(.
+    ["@font-face { font-family: 'A'; src: url( 'https://Qurl( https://a) . url( 'https://Qurl(data:font/woff2;base64,aHR0cHM6Ly9h); }",
+      "@font-face { font-family: 'A'; src: url(data:font/woff2;base64,aHR0cHM6Ly9RdXJsKGRhdGE6Zm9udC93b2ZmMjtiYXNlNjQsYUhSMGNITTZMeTlo) . url( 'https://Qurl(data:font/woff2;base64,aHR0cHM6Ly9h); }"],
+    // A whole that is another's tail, and a url(data: no file is: each goes in its own place.
+    ["@font-face { font-family: 'A'; src: url(https://x/url(https://b) url(https://b) url(https://a/url(data:x); }",
+      "@font-face { font-family: 'A'; src: url(data:font/woff2;base64,aHR0cHM6Ly94L3VybChodHRwczovL2I=) url(data:font/woff2;base64,aHR0cHM6Ly9i) url(data:font/woff2;base64,aHR0cHM6Ly9hL3VybChkYXRhOng=); }"],
   ]) {
     const got = (await embedFonts(tag(css2), serve(rule))).html;
     if (got !== style(want)) say(`embedFonts of ${short(rule)} is ${j(got).slice(0, 200)}`);
@@ -81,6 +91,7 @@ export default async ({ errors }) => {
     ['latinRules of 30,000 @font-face { with no }', () => latinRules('@font-face{'.repeat(30000)).length, 0],
     ['embedFonts of a rule with 20,000 open url(', async () => (await embedFonts(tag(css2), serve(`@font-face { font-family: 'A'; src: ${'url(https://a'.repeat(N)} }`))).kept, 1],
     ['embedFonts of a rule naming 20,000 files', async () => (await embedFonts(tag(css2), serve(`@font-face { font-family: 'A'; src: ${'url(https://a) '.repeat(N)} }`))).html.split('base64,').length, N + 1],
+    ['embedFonts of a rule naming url(https://a/url(data:x) and 20,000 files', async () => (await embedFonts(tag(css2), serve(`@font-face { font-family: 'A'; src: url(https://a/url(data:x) ${'url(https://a) '.repeat(N)} }`))).html.split('base64,').length, N + 2],
     ['embedFonts of 40,000 rules with half left out', async () => {
       const r = await embedFonts(`<style>p{font-family:A;font-weight:400}</style>${tag(css2)}`, serve(many));
       return [r.kept, r.all, r.saved];
