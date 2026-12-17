@@ -10,15 +10,38 @@ import { SECTION_TEMPLATES } from './section-templates.js';
 
 const kind = (b) => (b.type ? b.type[0].toUpperCase() + b.type.slice(1) : 'Block');
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', nbsp: ' ', '#39': "'", apos: "'" };
+// A tag pattern ending [^>]*> fails only where no '>' follows, so it runs on the text up to the last '>' and the rest is
+// kept as it is: one pass, where a long run of '<' or '<br' with no '>' after it would rescan to the end at each one.
+const tagsOff = (s, re, by) => { const end = s.lastIndexOf('>') + 1; return s.slice(0, end).replace(re, by) + s.slice(end); };
+// <script> or <style> up to its own closing tag (any case) becomes a line break; one with no closing tag after it stays.
+// Each name's next closing tag is looked up once and kept while the scan is before it, so a long run of '<script' with
+// no '</script>' after it is not read to the end at each one.
+const OPEN = /<(script|style)\b/gi;
+function codeOff(s) {
+  const lower = s.replace(/[A-Z]+/g, (m) => m.toLowerCase()), close = new Map();
+  let out = '', at = 0;
+  OPEN.lastIndex = 0;
+  for (let m = OPEN.exec(s); m; m = OPEN.exec(s)) {
+    const shut = `</${m[1].toLowerCase()}>`, from = m.index + m[0].length;
+    let next = close.get(shut);
+    if (next === undefined || (next >= 0 && next < from)) close.set(shut, next = lower.indexOf(shut, from));
+    if (next < 0) continue;
+    out += `${s.slice(at, m.index)}\n`;
+    at = OPEN.lastIndex = next + shut.length;
+  }
+  return out + s.slice(at);
+}
 // A block's HTML as plain words: a paragraph, heading, list item or <br> ends a line, so words never run across them.
-const plain = (h) => String(h || '').replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '\n').replace(/<br\b[^>]*>|<\/?(p|h[1-6]|li|ul|ol|div|pre|blockquote)\b[^>]*>/gi, '\n')
-  .replace(/<[^>]*>/g, '').replace(/&(amp|lt|gt|quot|nbsp|#39|apos);/g, (_, e) => ENT[e]);
+const plain = (h) => tagsOff(tagsOff(codeOff(String(h || '')), /<br\b[^>]*>|<\/?(p|h[1-6]|li|ul|ol|div|pre|blockquote)\b[^>]*>/gi, '\n'), /<[^>]*>/g, '')
+  .replace(/&(amp|lt|gt|quot|nbsp|#39|apos);/g, (_, e) => ENT[e]);
 const norm = (s) => ` ${String(s).toLowerCase().replace(/[^\p{L}\p{N}@]+/gu, ' ').trim()} `;
 const LATIN = /\b(lorem|ipsum|dolor sit amet|consectetur|adipiscing|eiusmod|incididunt)\b/i;
 const FIXED = ['Your title here', 'Add text here', 'Write something'];
 
+// A piece without its closing stops, read back from its end: /[.?!,:;]+$/ would rescan a long run of them from each one.
+const stopsOff = (p) => { let end = p.length; while (end && '.?!,:;'.includes(p[end - 1])) end--; return p.slice(0, end); };
 // Each line and sentence of some words, trimmed of its closing stop.
-const segments = (t) => plain(t).split(/\n|(?<=[.?!])\s+/).map((p) => p.trim().replace(/[.?!,:;]+$/, '')).filter(Boolean);
+const segments = (t) => plain(t).split(/\n|(?<=[.?!])\s+/).map((p) => stopsOff(p.trim())).filter(Boolean);
 let starters = null;
 // The templates' starter phrases: each line and sentence of their words with three words or more.
 function starterPhrases() {
@@ -48,8 +71,8 @@ export const placeholderIn = (text) => placeholderAt(text)?.label ?? null;
 const SAME_ON_PURPOSE = new Set(['had', 'that']);
 // Each word typed twice in a row on one line, as typed: 'we bake the the bread' gives ['the the'].
 export function repeatedWords(text) {
-  const out = [], re = /(?<![\p{L}\p{N}'’])([\p{L}'’]+)[ \t ]+(?=([\p{L}'’]+)(?![\p{L}\p{N}'’]))/gu;
-  for (let m = re.exec(String(text || '')); m; m = re.exec(String(text || ''))) {
+  const out = [], t = String(text || ''), re = /(?<![\p{L}\p{N}'’])([\p{L}'’]+)[ \t ]+(?=([\p{L}'’]+)(?![\p{L}\p{N}'’]))/gu;
+  for (let m = re.exec(t); m; m = re.exec(t)) {
     const [all, a, b] = m;
     if (a.toLowerCase() !== b.toLowerCase() || SAME_ON_PURPOSE.has(a.toLowerCase())) continue;
     if (/^\p{Lu}/u.test(a) && /^\p{Lu}/u.test(b)) continue; // a name, 'Bora Bora'
