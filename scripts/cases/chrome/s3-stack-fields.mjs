@@ -18,7 +18,7 @@ export default ({ errors }) => {
     say('gap', raw, stackGapValue(raw), want);
     gapReads++;
   }
-  if (gapReads < 8) errors.push(`S3 gap: ${gapReads} reads checked, want the 8 of S3.json round3 gap`);
+  if (gapReads < 9) errors.push(`S3 gap: ${gapReads} reads checked, want the 9 of S3.json round3 gap`);
 
   // Padding, every single-value read (30 is 30px, 2em stays 2em) and each of the typed pairs and fours.
   const pad = r3.padding;
