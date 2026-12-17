@@ -8,11 +8,29 @@
 //            img is dropped; every other tag (span, font, code, sup, sub, o:p) keeps only its text
 //   text     inline styles, classes and alignment are dropped; runs of white space collapse
 //   plain    one <p> per line; empty lines are dropped
+// Ours, not read on the oracle (scripts/cases/search/paste-cleanup.mjs checks them in plain Node):
+//   unsafe   script, style, frames, objects, svg, math, media, form fields, noscript, template and head tags go with their
+//            text, in a table and a pre too; an a whose href safeUrl refuses (javascript:, data:, vbscript:) or that has
+//            none keeps only its words; no attribute is copied but an a's target and href and a list's marker class;
+//            a list with no items gives nothing, and a paste into a paragraph splits it only for lists that have items
+//   wrapper  an inline tag holding whole blocks, as Google Docs' <b id="docs-internal-guid-..."> holds every paragraph,
+//            gives its blocks, not one run-together paragraph, its own marks on each block's words
+//   word     Word's list paragraphs (style mso-list: lN levelN) next to each other become one list, numbered when the
+//            marker Word wrote reads as a number or letter, every level as one item; the marker (mso-list: Ignore) goes
+//   fallback HTML that cleans to no words (a lone picture, a style) pastes the plain text instead; \r alone ends a line too
 
 import { MARK_STYLE as MARK, safeUrl } from './markdown.js';
 
 const STRIKE = 'text-decoration: line-through;';
 const BLOCK_TAGS = new Set(['P', 'DIV', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'UL', 'OL', 'LI', 'BLOCKQUOTE', 'PRE', 'TABLE', 'SECTION', 'ARTICLE', 'HEADER', 'FOOTER']);
+// Tags whose text is never page text: code, styles, frames, embedded documents and pictures, form fields, head tags.
+const DROP_TAGS = new Set(['IMG', 'SCRIPT', 'STYLE', 'TITLE', 'TEXTAREA', 'IFRAME', 'XMP', 'NOEMBED', 'NOFRAMES', 'NOSCRIPT', 'TEMPLATE', 'HEAD',
+  'META', 'LINK', 'OBJECT', 'EMBED', 'SELECT', 'BUTTON', 'SVG', 'MATH', 'CANVAS', 'AUDIO', 'VIDEO']);
+// Word's list marker (a bullet or "1." it writes before the words) sits in a span styled mso-list: Ignore.
+const WORD_MARKER = /mso-list:\s*ignore/i;
+const dropped = (node) => node.nodeType === 1 && (DROP_TAGS.has(node.tagName.toUpperCase()) || WORD_MARKER.test(node.getAttribute('style') || ''));
+// The words of a node with the dropped tags left out, for a table or a pre that keeps only its text.
+const textOf = (node) => (node.nodeType === 3 ? node.textContent : node.nodeType !== 1 || dropped(node) ? '' : [...node.childNodes].map(textOf).join(''));
 
 // A style carries a mark on any tag, and a b or i set to normal has none. Weight 500 up is bold.
 const WEIGHT = /^(bold(er)?|[5-9]\d\d)$/;
@@ -21,9 +39,13 @@ function inline(doc, node, out) {
   if (node.nodeType !== 1) return;
   const tag = node.tagName.toUpperCase();
   if (tag === 'BR') { out.push(doc.createElement('br')); return; }
-  if (tag === 'IMG' || tag === 'SCRIPT' || tag === 'STYLE') return;
-  let nodes = [];
+  if (dropped(node)) return;
+  const nodes = [];
   for (const c of node.childNodes) inline(doc, c, nodes);
+  out.push(...marked(doc, node, tag, nodes));
+}
+// The nodes wrapped in the marks the tag or its style gives, and in a link when its href is safe.
+function marked(doc, node, tag, nodes) {
   const wrap = (el) => { el.append(...nodes); nodes = [el]; };
   const st = node.style, deco = st?.textDecoration || '';
   if (tag === 'S' || tag === 'STRIKE' || tag === 'DEL' || deco.includes('line-through')) { const s = doc.createElement('span'); s.setAttribute('style', STRIKE); wrap(s); }
@@ -31,13 +53,14 @@ function inline(doc, node, out) {
   if (st?.fontStyle ? st.fontStyle === 'italic' : tag === 'I' || tag === 'EM') wrap(doc.createElement('em'));
   if (st?.fontWeight ? WEIGHT.test(st.fontWeight) : tag === 'B' || tag === 'STRONG') wrap(doc.createElement('strong'));
   if (tag === 'MARK') { const m = doc.createElement('mark'); m.setAttribute('style', MARK); wrap(m); }
-  if (tag === 'A') {
+  const href = tag === 'A' ? node.getAttribute('href') : null;
+  if (href && safeUrl(href)) {
     const a = doc.createElement('a');
     if (node.getAttribute('target')) a.setAttribute('target', node.getAttribute('target'));
-    if (node.getAttribute('href') && safeUrl(node.getAttribute('href'))) a.setAttribute('href', node.getAttribute('href'));
+    a.setAttribute('href', href);
     wrap(a);
   }
-  out.push(...nodes);
+  return nodes;
 }
 
 // Trim a block's edges and drop the space left where two spaces met across tags.
@@ -64,35 +87,88 @@ function block(doc, tag, nodes) {
   return tidy(el);
 }
 
-// Turn the children of `root` into a list of top-level blocks.
-function blocks(doc, root) {
+// An inline tag (not a link) with a block inside it, as Google Docs wraps a whole copy in one <b>.
+// A loop, not a call per level, so a deep nest of spans cannot run out of stack.
+function holdsBlock(node) {
+  const todo = [...node.childNodes];
+  while (todo.length) {
+    const c = todo.pop();
+    if (c.nodeType !== 1 || dropped(c)) continue;
+    if (BLOCK_TAGS.has(c.tagName.toUpperCase())) return true;
+    todo.push(...c.childNodes);
+  }
+  return false;
+}
+const wrapper = (node, tag) => node.nodeType === 1 && tag !== 'A' && !BLOCK_TAGS.has(tag) && !dropped(node) && holdsBlock(node);
+// A wrapper's own marks go on the words of each paragraph, heading, list item and quote it holds; a pre keeps its text bare.
+function carryMarks(doc, node, tag, out) {
+  const homes = (b) => (b.matches('p, h1, h2, h3, h4') ? [b] : b.matches('ul, ol, blockquote, li') ? [...b.children].flatMap(homes) : []);
+  for (const home of out.flatMap(homes)) if (home.childNodes.length) home.append(...marked(doc, node, tag, [...home.childNodes]));
+  return out;
+}
+// A Word list paragraph: its list and level from the style, and whether its marker reads as a number or letter.
+const wordItem = (node, tag) => {
+  if (tag !== 'P') return null;
+  const m = (node.getAttribute('style') || '').match(/mso-list:\s*(l\d+)\s+level\d+/i);
+  if (!m) return null;
+  let mark = '';
+  const seek = (n) => { for (const c of n.childNodes) { if (mark || c.nodeType !== 1) continue; if (WORD_MARKER.test(c.getAttribute('style') || '')) mark = c.textContent.trim(); else seek(c); } };
+  seek(node);
+  return { list: m[1].toLowerCase(), ordered: /^\(?(?:\d+|[a-z]|[ivxlcdm]+)[.)]/i.test(mark) };
+};
+const between = (node) => node.nodeType === 8 || (node.nodeType === 3 && !node.textContent.trim());
+
+// Turn the children of `root` into a list of top-level blocks. `wraps` counts the wrappers opened on the way here: past
+// MAX_WRAPS a wrapper's words run together as before, so a deep nest cannot run out of stack (Chrome's parser stops at 512).
+const MAX_WRAPS = 256;
+function blocks(doc, root, wraps = 0) {
   const out = [];
   let loose = [];
+  let word = null; // the Word list being filled: { key, el }
   const flush = () => { if (loose.length) { const p = block(doc, 'p', loose); if (p.textContent.trim() || p.querySelector('br')) out.push(p); loose = []; } };
   for (const node of root.childNodes) {
     const tag = node.nodeType === 1 ? node.tagName.toUpperCase() : '';
+    const item = wordItem(node, tag);
+    if (item) {
+      flush();
+      const key = `${item.list} ${item.ordered}`;
+      if (word?.key !== key) {
+        const el = doc.createElement(item.ordered ? 'ol' : 'ul');
+        el.setAttribute('data-rte-list', 'default');
+        out.push(el);
+        word = { key, el };
+      }
+      const li = doc.createElement('li');
+      const a = []; for (const c of node.childNodes) inline(doc, c, a);
+      li.append(block(doc, 'p', a));
+      word.el.append(li);
+      continue;
+    }
+    if (word && between(node)) continue;
+    word = null;
+    if (wraps < MAX_WRAPS && wrapper(node, tag)) { flush(); out.push(...carryMarks(doc, node, tag, blocks(doc, node, wraps + 1))); continue; }
     if (!BLOCK_TAGS.has(tag)) { inline(doc, node, loose); continue; }
     flush();
     if (/^H[1-4]$/.test(tag)) { const a = []; for (const c of node.childNodes) inline(doc, c, a); out.push(block(doc, tag.toLowerCase(), a)); continue; }
-    if (tag === 'PRE') { const pre = doc.createElement('pre'); const code = doc.createElement('code'); code.textContent = node.textContent; pre.append(code); out.push(pre); continue; }
-    if (tag === 'TABLE') { out.push(block(doc, 'p', [doc.createTextNode(node.textContent.replace(/\s+/g, ' ').trim())])); continue; }
+    if (tag === 'PRE') { const pre = doc.createElement('pre'); const code = doc.createElement('code'); code.textContent = textOf(node); pre.append(code); out.push(pre); continue; }
+    if (tag === 'TABLE') { out.push(block(doc, 'p', [doc.createTextNode(textOf(node).replace(/\s+/g, ' ').trim())])); continue; }
     if (tag === 'UL' || tag === 'OL') {
       const list = doc.createElement(tag.toLowerCase());
       list.setAttribute('data-rte-list', 'default');
       const marker = String(node.className || '').match(/\bfe-list-(?:check|arrow|dash|circled|accent)\b/g); // a list's marker class (list-markers.js) stays
       if (marker) list.className = marker.join(' ');
       for (const li of node.children) {
+        if (dropped(li)) continue; // a script or style inside a list is no item
         const item = doc.createElement('li');
         const inner = blocks(doc, li);
         item.append(...(inner.length ? inner : [block(doc, 'p', [])]));
         list.append(item);
       }
-      out.push(list);
+      if (list.childElementCount) out.push(list); // a list with no items gives nothing
       continue;
     }
     if (tag === 'BLOCKQUOTE') { const q = doc.createElement('blockquote'); q.append(...blocks(doc, node)); out.push(q); continue; }
-    const inner = [...node.childNodes].some((c) => c.nodeType === 1 && BLOCK_TAGS.has(c.tagName.toUpperCase()));
-    if (inner) { out.push(...blocks(doc, node)); continue; }
+    if (holdsBlock(node)) { out.push(...blocks(doc, node)); continue; }
     const a = []; for (const c of node.childNodes) inline(doc, c, a);
     const p = block(doc, 'p', a);
     out.push(p);
@@ -101,13 +177,14 @@ function blocks(doc, root) {
   return out;
 }
 
-// The cleaned blocks for a paste: HTML when the clipboard has it, else plain text.
+// The cleaned blocks for a paste: HTML when the clipboard has it and it holds words, else plain text.
 export function cleanPaste(doc, html, text) {
   if (html) {
     const parsed = new DOMParser().parseFromString(html, 'text/html');
-    return blocks(doc, parsed.body);
+    const out = blocks(doc, parsed.body);
+    if (out.some((n) => n.textContent.trim()) || !String(text || '').trim()) return out;
   }
-  return String(text || '').split(/\r?\n/).filter((line) => line.trim()).map((line) => block(doc, 'p', [doc.createTextNode(line.replace(/\s+/g, ' '))]));
+  return String(text || '').split(/\r\n?|\n/).filter((line) => line.trim()).map((line) => block(doc, 'p', [doc.createTextNode(line.replace(/\s+/g, ' '))]));
 }
 
 // Cmd+Shift+V (Ctrl+Shift+V elsewhere) pastes plain words, as Chrome does in plain fields: the paste event does not say
@@ -205,7 +282,7 @@ export function insertPaste(doc, root, sel, nodes, plain = '') {
   }
   if (whole || !root.textContent.trim()) {
     root.replaceChildren(...nodes);
-  } else if (insideParagraph(range, root) && nodes.every((n) => n.matches('p, h1, h2, h3, h4, ul, ol'))) {
+  } else if (insideParagraph(range, root) && nodes.every((n) => n.matches('p, h1, h2, h3, h4') || (n.matches('ul, ol') && n.firstElementChild))) {
     splitInto(doc, insideParagraph(range, root), range, nodes, sel);
     return;
   } else if (nodes.length === 1 && nodes[0].tagName === 'P') {
