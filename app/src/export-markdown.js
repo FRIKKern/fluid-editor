@@ -14,7 +14,7 @@ import { transcriptMarkdown } from './audio-transcript.js';
 import { chartMarkdown, menuMarkdown, socialMarkdown, mapMarkdown, frontMatter } from './md-export-blocks.js';
 import { hotListMarkdown } from './hotspots-list.js';
 import { calloutOf } from './text-callout.js';
-import { tableMarkdown, alertMarkdown, detailsMarkdown } from './md-export-text.js';
+import { tableMarkdown, alertMarkdown, detailsMarkdown, codeSpan } from './md-export-text.js';
 import { formMarkdown } from './md-export-form.js';
 import { linkMarkdown, markdownDestination } from './md-export-links.js';
 import { decodeHtmlText, HTML_PARTS, htmlAttribute } from './html-attributes.js';
@@ -41,8 +41,9 @@ export function htmlMarkdown(html, left = []) {
 // HTML as Markdown: h1-h6 as #, strong/b, em/i, s/del, code, links, nested ul/ol, blockquote, pre and br.
 function flowMarkdown(html) {
   const out = [], lists = [], links = [];
-  let line = '', lead = '', quote = 0, pre = null;
+  let line = '', lead = '', quote = 0, pre = null, code = null;
   const end = (gap) => {
+    if (code != null) { line += codeSpan(code); code = null; }
     const t = line.trim();
     if (t) out.push('> '.repeat(quote) + lead + t.replace(/\n/g, `\n${'> '.repeat(quote)}${' '.repeat(lead.length)}`));
     line = ''; if (t) lead = '';
@@ -51,6 +52,7 @@ function flowMarkdown(html) {
   for (const [, tag, text] of String(html || '').matchAll(HTML_PARTS)) {
     if (text != null) {
       if (pre != null) pre += decodeHtmlText(text);
+      else if (code != null) code += decodeHtmlText(text);
       else {
         const w = esc(decodeHtmlText(text).replace(/\s+/g, ' ')).replace(/^ /, line && !line.endsWith(' ') ? ' ' : '');
         line += !line || line.endsWith('\n') ? atStart(w) : w;
@@ -61,14 +63,17 @@ function flowMarkdown(html) {
     if (!m) continue;
     const close = !!m[1], name = m[2].toLowerCase();
     if (pre != null && name !== 'pre') continue;
+    if (code != null && /^(?:strong|b|em|i|s|del|strike|a)$/.test(name)) continue; // marks inside a code span would show as written
     if (/^h[1-6]$/.test(name)) { end(true); if (!close) line = `${'#'.repeat(Number(name[1]))} `; }
     else if (name === 'p' || name === 'div') end(true);
-    else if (name === 'br') line += '\\\n';
+    else if (name === 'br') { if (code != null) code += ' '; else line += '\\\n'; }
     else if (name === 'strong' || name === 'b') line += '**';
     else if (name === 'em' || name === 'i') line += '*';
     else if (name === 's' || name === 'del' || name === 'strike') line += '~~';
-    else if (name === 'code') line += '`';
-    else if (name === 'a') {
+    else if (name === 'code') {
+      if (!close) code ??= '';
+      else if (code != null) { line += codeSpan(code); code = null; }
+    } else if (name === 'a') {
       if (!close) links.push({ href: htmlAttribute(tag, 'href'), at: line.length });
       else {
         const l = links.pop();
