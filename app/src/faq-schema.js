@@ -7,8 +7,20 @@
 
 const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 const code = (n) => (n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : '');
-export const plainWords = (html) => String(html ?? '')
-  .replace(/<[^>]*>/g, ' ')
+// Each tag, a '<' to the first '>' after it, becomes a space; a '<' with no '>' after it stays. One pass: /<[^>]*>/g
+// scanned to the end again from every '<' with no '>' after it, so 100,000 of them took about 10 s.
+const tagsOut = (s) => {
+  let out = '';
+  let at = 0;
+  for (let lt = s.indexOf('<'); lt >= 0; lt = s.indexOf('<', at)) {
+    const gt = s.indexOf('>', lt + 1);
+    if (gt < 0) break;
+    out += `${s.slice(at, lt)} `;
+    at = gt + 1;
+  }
+  return out + s.slice(at);
+};
+export const plainWords = (html) => tagsOut(String(html ?? ''))
   .replace(/&(?:#(\d+)|#x([0-9a-f]+)|([a-z]+));/gi, (m, d, h, name) => (d ? code(Number(d)) : h ? code(parseInt(h, 16)) : NAMED[name.toLowerCase()] ?? m))
   .replace(/\s+/g, ' ').trim();
 
