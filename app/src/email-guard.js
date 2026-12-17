@@ -48,13 +48,17 @@ const guardPart = (html) => textsAndTags(html).map((p, i) => (i % 2
   ? (/^<a\b/i.test(p) ? p.replace(MAIL_HREF, (_, pre, d, s) => `${pre}"#" data-fe-mail="${encodeEmail(unescape(d ?? s))}"`) : p)
   : p.replace(EMAIL, textHtml))).join('');
 
-// Where each Code block's container ends: its own divs counted.
+// Where each Code block's container ends: its own divs counted. A div tag runs from <div or </div (any case) to the first >
+// after it, as /<(\/?)div\b[^>]*>/gi reads it; once no > is left, no tag is, so the rest is not scanned again per <div.
 function codeBoxEnd(html, from) {
-  const tag = /<(\/?)div\b[^>]*>/gi;
+  const tag = /<(\/?)div\b/gi;
   tag.lastIndex = from;
   for (let depth = 0, m; (m = tag.exec(html));) {
+    const gt = html.indexOf('>', tag.lastIndex);
+    if (gt < 0) break;
     depth += m[1] ? -1 : 1;
-    if (depth === 0) return tag.lastIndex;
+    if (depth === 0) return gt + 1;
+    tag.lastIndex = gt + 1;
   }
   return html.length;
 }
