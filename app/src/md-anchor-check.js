@@ -4,20 +4,51 @@
 // line, as the Outline does. Links to other pages and web addresses are not checked. Folded text counts: the check reads
 // the whole text. Nothing in the text changes and nothing is published.
 import { markdownHtml, markdownLineKinds } from './markdown.js';
+import { headingSlug } from './heading-links.js';
 
 // [words](#target) or [words](<#target> "title"); an image's ![…] is no link.
 const LINK = /(!?)\[((?:\\.|[^\]\\])*)\]\(\s*<?#([^)\s>]*)>?(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g;
 const unescape = (s) => s.replace(/&quot;/g, '"').replace(/&#0*39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const decode = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-// A heading's id, as most Markdown sites make it: lower case, marks dropped, spaces as '-'. 'Our Team!' is #our-team.
-export const slug = (t) => t.toLowerCase().trim().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s+/g, '-');
+// A heading's ids as the published page gives them (heading-links.js anchorHeadings, on this text alone): each H1 to H4 first
+// takes its older id in order, then every heading in order takes its id with its own older one set free, and keeps that one
+// too. An id is headingSlug's, numbered on (#intro, #intro-2) past the ids taken; next holds where each base's count got to,
+// so many repeated headings stay linear. Only a heading's own older id is ever free again, and it is checked first.
+function headingIds(found) {
+  const taken = new Set(), next = new Map(), out = new Set();
+  const take = (words, legacy, freed = null) => {
+    const base = headingSlug(words, new Set(), legacy);
+    let id = base;
+    if (taken.has(base)) {
+      const m = freed?.startsWith(`${base}-`) ? freed.slice(base.length + 1) : '';
+      let n = next.get(base) ?? 2;
+      if (/^[1-9]\d*$/.test(m) && +m >= 2 && +m < n && `${base}-${+m}` === freed) id = freed;
+      else {
+        while (taken.has(`${base}-${n}`)) n++;
+        id = `${base}-${n}`;
+        next.set(base, n + 1);
+      }
+    }
+    taken.add(id);
+    return id;
+  };
+  const legacy = found.map((h) => (h.level <= 4 ? take(h.words, true) : null));
+  found.forEach((h, i) => {
+    if (legacy[i]) taken.delete(legacy[i]);
+    const id = take(h.words, false, legacy[i]);
+    out.add(id);
+    if (legacy[i] && legacy[i] !== id) { taken.add(legacy[i]); out.add(legacy[i]); }
+  });
+  return out;
+}
 
 // What a '#' in this text can land on: its headings' ids and any id="" in its raw HTML, as the reader draws them, then
 // the page's own ids.
 function knownOf(text, pageIds) {
-  const html = markdownHtml(text), heads = new Set(), ids = new Set(pageIds);
-  for (const m of html.matchAll(/<h[1-6]>([\s\S]*?)<\/h[1-6]>/g)) heads.add(slug(unescape(m[1].replace(/<[^>]*>/g, ''))));
+  const html = markdownHtml(text), ids = new Set(pageIds);
+  const heads = headingIds([...html.matchAll(/<h([1-6])>([\s\S]*?)<\/h\1>/g)]
+    .map((m) => ({ level: +m[1], words: unescape(m[2].replace(/<[^>]*>/g, '')) })));
   for (const m of html.matchAll(/\sid="([^"]*)"/g)) ids.add(unescape(m[1]));
   return (t) => ids.has(t) || heads.has(t.toLowerCase());
 }
