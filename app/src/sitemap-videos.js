@@ -7,9 +7,11 @@
 // the page (no file of its own), so such a thumbnail is none, as for pictures (sitemap-images.js).
 import { videoBlocks, videoItem } from './video-schema.js';
 import { xmlText } from './sitemap-xml.js';
+import { pageDescription } from './render.js';
 
 export const VIDEO_NS = 'http://www.google.com/schemas/sitemap-video/1.1';
 const text = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
+const records = (list) => Array.isArray(list) ? list.filter((entry) => entry && typeof entry === 'object') : [];
 
 // A file or picture as a full address under the site; a data: one, or one that is no address, is null.
 function siteUrl(base, src) {
@@ -38,14 +40,28 @@ function addressed(base, b) {
   return b;
 }
 
+// s without its trailing slashes. /\/+$/ retried at each slash of a run not at the end, so a long run took quadratic time.
+function noEndSlashes(s) {
+  let end = s.length;
+  while (end > 0 && s.charCodeAt(end - 1) === 47) end--;
+  return s.slice(0, end);
+}
+
 // The page's videos for its sitemap entry, in page order: [{ title, description, thumb, content?, player?, duration? }].
 // A page hidden from search, a section hidden (or hidden on mobile and desktop) and a video with no thumbnail add none.
 export function pageVideos(base, model) {
   if (!model || model.noindex || model.hideFromSearch) return [];
-  const directory = typeof base === 'string' && base.trim() ? `${base.trim().replace(/\/+$/, '')}/` : undefined;
+  const directory = typeof base === 'string' && base.trim() ? `${noEndSlashes(base.trim())}/` : undefined;
+  // videoItem gives a video with no description of its own the page's, read from the whole page at each such video: a page
+  // of n videos read itself n times. It reads the page here once, at the first video that needs it (so a page that never
+  // needs it is never read), and pageDescription gives its own result back unchanged, so each video's description is the same.
+  let said;
+  const page = { title: model.title, get description() {
+    return (said ??= pageDescription({ ...model, sections: records(model.sections).map((section) => ({ ...section, blocks: records(section.blocks) })) }));
+  } };
   const out = [];
   for (const b of videoBlocks(model)) {
-    const v = videoItem(addressed(directory, b), model, out.length + 1);
+    const v = videoItem(addressed(directory, b), page, out.length + 1);
     if (!v?.thumbnailUrl) continue;
     const title = text(b.title) || text(model.title) || v.name;
     const duration = seconds(v.duration);
