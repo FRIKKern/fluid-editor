@@ -179,19 +179,19 @@ function backspace(v, s, e) {
 }
 
 // Code spans close only on a run of the same number of ticks, and hold no links (CAP-T10SCORE2.json, CAP-T10FIX2.json).
+// Each run of ticks knows the next run of its own length, so the line is read once.
 function maskCode(line) {
-  let out = line, at = 0;
-  for (;;) {
-    const open = /`+/g; open.lastIndex = at;
-    const m = open.exec(out);
-    if (!m) return out;
-    const close = new RegExp(`(?<!\`)\`{${m[0].length}}(?!\`)`, 'g'); close.lastIndex = m.index + m[0].length;
-    const c = close.exec(out);
-    if (!c) { at = m.index + m[0].length; continue; }
-    const end = c.index + m[0].length;
-    out = out.slice(0, m.index) + ' '.repeat(end - m.index) + out.slice(end);
-    at = end;
+  const runs = [...line.matchAll(/`+/g)], next = [], seen = new Map();
+  for (let i = runs.length - 1; i >= 0; i--) { next[i] = seen.get(runs[i][0].length) ?? -1; seen.set(runs[i][0].length, i); }
+  let out = '', from = 0;
+  for (let i = 0; i < runs.length; i++) {
+    const j = next[i];
+    if (j < 0) continue;
+    const a = runs[i].index, b = runs[j].index + runs[j][0].length;
+    out += line.slice(from, a) + ' '.repeat(b - a);
+    from = b; i = j;
   }
+  return out + line.slice(from);
 }
 // A definition's line, as the page reader reads it (markdown.js): url..urlEnd is its address, inside any <>.
 const LINK_DEF = /^[ \t]*\[[^\]\n]+\]:[ \t]*(?:<([^<>\n]*)>|(\S+))/;
@@ -204,7 +204,53 @@ const labelKey = refKey;
 // definition, or null when there is none (PRED-T10FIX.json).
 // [text](dest "title") as the page reader (markdown.js link()) takes it: dest in <>, or with backslash escapes and parentheses
 // balanced one deep; a title in "", '' or (). Else [text][label] or a bare [text].
-const INLINE_OR_REF = /(?<![!\\])\[(?:([^\]\n]*)\](?:\([ \t]*(<[^<>\n]*>|(?:[^\s()\\]|\\.|\((?:[^\s()\\]|\\.)*\))*)(?:[ \t]+("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?[ \t]*\)|\[([^\]\n]*)\])|([^\]\n]*[^\]\s][^\]\n]*)\])/g;
+// It is read in one pass (as one pattern, a line of 8,000 [ took two minutes): the text runs from [ to the first ] after
+// it, then the tail after that ] is (dest "title"), with spaces or tabs between, or [label].
+const DEST_ANGLE = /<[^<>\n]*>/y, DEST_BARE = /(?:[^\s()\\]|\\.|\((?:[^\s()\\]|\\.)*\))*/y, LABEL = /\[([^\]\n]*)\]/y;
+const stickyEnd = (re, s, at) => { re.lastIndex = at; return re.exec(s) ? re.lastIndex : -1; };
+const spacesFrom = (s, i) => { while (s[i] === ' ' || s[i] === '\t') i++; return i; };
+// Where a title opened at y ends (just past its close), or -1. A \ takes the next character (not a line break) with it.
+// Each kind of close is found for the whole line once, from its end back, so many titles left open read it once.
+const TITLE_CLOSE = { '"': '"', "'": "'", '(': ')' };
+function titleEnd(line, closes, y) {
+  const close = TITLE_CLOSE[line[y]];
+  if (!close) return -1;
+  let at = closes[close];
+  if (!at) {
+    at = closes[close] = new Int32Array(line.length + 2).fill(-1);
+    for (let i = line.length - 1; i >= 0; i--) at[i] = line[i] === close ? i : line[i] !== '\\' ? at[i + 1] : i + 1 < line.length && !/[\n\r\u2028\u2029]/.test(line[i + 1]) ? at[i + 2] : -1;
+  }
+  return at[y + 1] < 0 ? -1 : at[y + 1] + 1;
+}
+// The tail at x, in the order the one pattern tried it: a dest in <> first, then a bare one, then none with the title
+// straight after the spaces.
+function tailAt(line, x, closes) {
+  if (line[x] === '[') { const end = stickyEnd(LABEL, line, x); return end < 0 ? null : { end, label: line.slice(x + 1, end - 1) }; }
+  if (line[x] !== '(') return null;
+  const rest = (dest, d) => {
+    const y = spacesFrom(line, d), z = y > d ? titleEnd(line, closes, y) : -1, w = z < 0 ? -1 : spacesFrom(line, z);
+    if (w >= 0 && line[w] === ')') return { end: w + 1, dest, title: line.slice(y, z) };
+    return line[y] === ')' ? { end: y + 1, dest } : null;
+  };
+  const y0 = spacesFrom(line, x + 1), a = line[y0] === '<' ? stickyEnd(DEST_ANGLE, line, y0) : -1;
+  const b = stickyEnd(DEST_BARE, line, y0);
+  return (a >= 0 && rest(line.slice(y0, a), a)) || rest(line.slice(y0, b), b) || (y0 > x + 1 ? rest('', x + 1) : null);
+}
+// Each [ not after ! or \ that has a ] after it on the line: a link with its tail, or a bare [text] with words in it.
+// Every [ before one ] shares that ], and each ] has its tail read once.
+function* bracketsOf(line) {
+  const closes = {};
+  let close = -1;
+  for (let p = line.indexOf('['); p >= 0; p = line.indexOf('[', p + 1)) {
+    if (close <= p && (close = line.indexOf(']', p + 1)) < 0) return;
+    if (line[p - 1] === '!' || line[p - 1] === '\\') continue;
+    const t = tailAt(line, close + 1, closes);
+    if (t) { yield { index: p, end: t.end, text: line.slice(p + 1, close), dest: t.dest, title: t.title, label: t.label }; p = t.end - 1; continue; }
+    let q = p + 1;
+    while (q < close && /\s/.test(line[q])) q++;
+    if (q < close) { yield { index: p, end: close + 1, text: line.slice(p + 1, close) }; p = close; }
+  }
+}
 // Every link in the text, in order. label: the definition a reference or bare bracket goes by.
 function* linksOf(v) {
   const lines = v.split('\n'), kinds = kindsOf(lines);
@@ -213,10 +259,10 @@ function* linksOf(v) {
   let from = 0;
   for (const [i, line] of lines.entries()) {
     if (kinds[i] === null) {
-      for (const m of maskCode(line).matchAll(INLINE_OR_REF)) {
-        const start = from + m.index, text = m[1] ?? m[5], label = m[2] == null ? m[4] || text : null;
-        const href = m[2] == null ? (label == null ? undefined : defs.get(labelKey(label))) : m[2].replace(/^<|>$/g, '').replace(/\\(.)/g, '$1');
-        yield { start, end: start + m[0].length, text, label, href: href ?? null, title: m[3] ?? null };
+      for (const m of bracketsOf(maskCode(line))) {
+        const start = from + m.index, text = m.text, label = m.dest == null ? m.label || text : null;
+        const href = m.dest == null ? (label == null ? undefined : defs.get(labelKey(label))) : m.dest.replace(/^<|>$/g, '').replace(/\\(.)/g, '$1');
+        yield { start, end: from + m.end, text, label, href: href ?? null, title: m.title ?? null };
       }
     }
     from += line.length + 1;
