@@ -6,15 +6,17 @@
 import { markdownHtml, markdownLineKinds } from './markdown.js';
 import { headingSlug } from './heading-links.js';
 
-// [words](#target) or [words](<#target> "title"): what follows the ] up to the target, and from the target's end.
-const TO_TARGET = /\(\s*<?#/y, AFTER_TARGET = />?(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/y;
+// The reader's destination and title rules (parseInlineDestination in markdown.js): a \ escapes the next character
+// unless the line ends there, and a bare destination holds separate ( ) pairs one level deep.
+const SPACE = /\s/, LINE_END = /[\r\n\u2028\u2029]/, ESCAPED = /\\(.)/g, TITLE_OF = { '"': 2, "'": 3, '(': 4 }, CLOSE = [, , '"', "'", ')'];
 
-// A line's in-page links, { words, target }, its brackets read as the Markdown reader reads them (labelCloses in
-// markdown.js): a \ escapes the next character, so \[a](#x) is no link; a label keeps its own [ ] pairs, so
-// [a [b] c](#x) is one, and a link in a label counts too. An image's ![…] is no link, nor is a target holding a (, as the
-// reader draws neither. One pass pairs the brackets and one reads the links; a target's end and what follows it are read
-// once each. One pattern tried from every [ scanned on to the line's end from each unclosed one, in time the square of
-// the line: a line of 64,000 [ took seconds each time the Preview was drawn.
+// A line's in-page links, { words, target }, read as the Markdown reader reads them. Its brackets pair as labelCloses in
+// markdown.js pairs them: \[a](#x) is no link; a label keeps its own [ ] pairs, so [a [b] c](#x) is one, and a link in a
+// label counts too. A destination is <…> or bare with ( ) pairs one level deep ([a](#a(b)) goes to #a(b)), then a
+// "title", 'title' or (title). Each link, in-page or not, is read past as a whole; an image's ![…] is no link. One pass
+// pairs the brackets and one reads the links; each scan keeps its result for every place it passed, so no place is
+// scanned twice. One pattern tried from every [ scanned on to the line's end from each unclosed one, in time the square
+// of the line: a line of 64,000 [ took seconds each time the Preview was drawn.
 function inPageLinks(line) {
   const closes = new Map(), open = [], out = [];
   for (let j = 0; j < line.length; j++) {
@@ -23,23 +25,67 @@ function inPageLinks(line) {
     else if (line[j] === ']' && open.length) closes.set(open.pop(), j);
   }
   if (!closes.size) return out;
-  const ends = new Int32Array(line.length + 1).fill(line.length), after = new Map(), skip = new Map();
-  for (let j = line.length - 1; j >= 0; j--) ends[j] = /[()\s>]/.test(line[j]) ? j : ends[j + 1];
-  for (let j = 0, bang = -2; j < line.length; j++) {
+  const n = line.length, spaceEnd = new Int32Array(n + 1).fill(n), angleAt = new Int32Array(n + 1).fill(n), kept = [], skip = new Map();
+  for (let j = n - 1; j >= 0; j--) {
+    spaceEnd[j] = SPACE.test(line[j]) ? spaceEnd[j + 1] : j;
+    angleAt[j] = line[j] === '<' || line[j] === '>' ? j : angleAt[j + 1];
+  }
+  // From at, where a scan of this kind stops: a bare destination's end outside (0) or inside (1) a ( ), or a title's
+  // closing " ' ) (2, 3, 4). -1 where the reader finds none.
+  const scan = (kind, at) => {
+    const passed = [];
+    let k = kind, stop;
+    for (;;) {
+      const known = (kept[k] ??= new Int32Array(n + 1).fill(-2))[at];
+      if (known !== -2) { stop = known; break; }
+      passed.push(k, at);
+      if (at >= n) { stop = k === 0 ? n : -1; break; }
+      const c = line[at];
+      if (k > 1 ? c === CLOSE[k] : SPACE.test(c)) { stop = k === 1 ? -1 : at; break; }
+      if (c === '\\') {
+        if (at + 1 >= n || LINE_END.test(line[at + 1])) { stop = k === 0 ? at : -1; break; }
+        at += 2;
+        continue;
+      }
+      if (k < 2 && c === '(') { if (k) { stop = -1; break; } k = 1; }
+      else if (k < 2 && c === ')') { if (!k) { stop = at; break; } k = 0; }
+      at++;
+    }
+    for (let i = 0; i < passed.length; i += 2) kept[passed[i]][passed[i + 1]] = stop;
+    return stop;
+  };
+  // A title from its opening mark at, then the link's ): the link's end, or -1.
+  const title = (at) => {
+    const close = TITLE_OF[line[at]] ? scan(TITLE_OF[line[at]], at + 1) : -1, end = close < 0 ? n : spaceEnd[close + 1];
+    return end < n && line[end] === ')' ? end + 1 : -1;
+  };
+  const tail = (at) => {
+    const next = spaceEnd[at];
+    return next >= n ? -1 : line[next] === ')' ? next + 1 : next > at ? title(next) : -1;
+  };
+  // The ( at paren: { href, end } as the reader reads it, or null.
+  const destination = (paren) => {
+    const from = spaceEnd[paren + 1];
+    if (line[from] === '<' && line[angleAt[from + 1]] === '>') {
+      const end = tail(angleAt[from + 1] + 1);
+      if (end >= 0) return { href: line.slice(from + 1, angleAt[from + 1]).replace(ESCAPED, '$1'), end };
+    }
+    const to = scan(0, from), end = to < 0 ? -1 : tail(to);
+    if (end >= 0) return { href: line.slice(from, to).replace(/^<|>$/g, '').replace(ESCAPED, '$1'), end };
+    const titled = from > paren + 1 ? title(from) : -1;
+    return titled >= 0 ? { href: '', end: titled } : null;
+  };
+  for (let j = 0, bang = -2; j < n; j++) {
     const c = line[j];
-    if (skip.has(j)) { j = skip.get(j) - 1; continue; } // a link's ](#target), once its label is read
+    if (skip.has(j)) { j = skip.get(j) - 1; continue; } // a link's (destination), once its label is read
     if (c === '\\') { j++; continue; }
     if (c === '!') { bang = j; continue; }
     if (c !== '[' || !closes.has(j)) continue;
-    const close = closes.get(j);
-    TO_TARGET.lastIndex = close + 1;
-    if (!TO_TARGET.test(line)) continue;
-    const at = TO_TARGET.lastIndex, end = ends[at];
-    if (!after.has(end)) { AFTER_TARGET.lastIndex = end; after.set(end, AFTER_TARGET.test(line) ? AFTER_TARGET.lastIndex : -1); }
-    if (after.get(end) < 0) continue;
-    if (bang === j - 1) { j = after.get(end) - 1; continue; }
-    out.push({ words: line.slice(j + 1, close), target: line.slice(at, end) });
-    skip.set(close, after.get(end));
+    const close = closes.get(j), link = line[close + 1] === '(' ? destination(close + 1) : null;
+    if (!link) continue;
+    if (bang === j - 1) { j = link.end - 1; continue; }
+    if (link.href.startsWith('#')) out.push({ words: line.slice(j + 1, close), target: link.href.slice(1) });
+    skip.set(close, link.end);
   }
   return out;
 }
