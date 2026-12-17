@@ -14,7 +14,7 @@ import { transcriptMarkdown } from './audio-transcript.js';
 import { chartMarkdown, menuMarkdown, socialMarkdown, mapMarkdown, frontMatter } from './md-export-blocks.js';
 import { hotListMarkdown } from './hotspots-list.js';
 import { calloutOf } from './text-callout.js';
-import { tableMarkdown, alertMarkdown, detailsMarkdown, codeSpan } from './md-export-text.js';
+import { tableMarkdown, alertMarkdown, detailsMarkdown, codeSpan, edgeMarks, markOf } from './md-export-text.js';
 import { formMarkdown } from './md-export-form.js';
 import { linkMarkdown, markdownDestination } from './md-export-links.js';
 import { decodeHtmlText, HTML_PARTS, htmlAttribute } from './html-attributes.js';
@@ -40,7 +40,7 @@ export function htmlMarkdown(html, left = []) {
 
 // HTML as Markdown: h1-h6 as #, strong/b, em/i, s/del, code, links, nested ul/ol, blockquote, pre and br.
 function flowMarkdown(html) {
-  const out = [], lists = [], links = [];
+  const out = [], lists = [], links = [], marks = edgeMarks();
   let line = '', lead = '', quote = 0, pre = null, code = null;
   const end = (gap) => {
     if (code != null) { line += codeSpan(code); code = null; }
@@ -55,21 +55,21 @@ function flowMarkdown(html) {
       else if (code != null) code += decodeHtmlText(text);
       else {
         const w = esc(decodeHtmlText(text).replace(/\s+/g, ' ')).replace(/^ /, line && !line.endsWith(' ') ? ' ' : '');
-        line += !line || line.endsWith('\n') ? atStart(w) : w;
+        // Words after an opening mark are not at a line's start: the mark goes first.
+        line += (!line || line.endsWith('\n')) && !(marks.waiting() && /\S/.test(w)) ? atStart(w) : marks.words(w);
       }
       continue;
     }
     const m = /^<(\/?)([a-z][\w:.-]*)/i.exec(tag);
     if (!m) continue;
-    const close = !!m[1], name = m[2].toLowerCase();
+    const close = !!m[1], name = m[2].toLowerCase(), mark = markOf(name);
     if (pre != null && name !== 'pre') continue;
-    if (code != null && /^(?:strong|b|em|i|s|del|strike|a)$/.test(name)) continue; // marks inside a code span would show as written
+    if (code != null && (mark || name === 'a')) continue; // marks inside a code span would show as written
+    if (mark) { if (!close) marks.open(mark); else line = marks.close(line, mark); continue; }
+    if (/^(?:h[1-6]|p|div|br|code|a|ul|ol|li|blockquote|pre)$/.test(name)) line += marks.flush();
     if (/^h[1-6]$/.test(name)) { end(true); if (!close) line = `${'#'.repeat(Number(name[1]))} `; }
     else if (name === 'p' || name === 'div') end(true);
     else if (name === 'br') { if (code != null) code += ' '; else line += '\\\n'; }
-    else if (name === 'strong' || name === 'b') line += '**';
-    else if (name === 'em' || name === 'i') line += '*';
-    else if (name === 's' || name === 'del' || name === 'strike') line += '~~';
     else if (name === 'code') {
       if (!close) code ??= '';
       else if (code != null) { line += codeSpan(code); code = null; }

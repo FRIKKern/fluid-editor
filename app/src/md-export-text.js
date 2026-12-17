@@ -19,21 +19,48 @@ export const codeSpan = (text, cell = false) => {
 };
 const html = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+// Bold, italic and strike hug their words, as a rich paste writes them (md-html-paste.js): a reader takes '**word **' as
+// two stars, not bold, so a space at a mark's edge goes outside it, and a mark around nothing is none. An opened mark waits
+// for the next words and goes after the spaces they start with; flush writes the waiting marks where a link, code span,
+// line break or block starts.
+export function edgeMarks() {
+  const open = [];
+  const flush = () => { const m = open.join(''); open.length = 0; return m; };
+  return {
+    flush,
+    waiting: () => open.length > 0,
+    open: (mark) => { open.push(mark); },
+    words: (w) => {
+      if (!open.length || !/\S/.test(w)) return w;
+      let k = 0;
+      while (w[k] === ' ') k++;
+      return w.slice(0, k) + flush() + w.slice(k);
+    },
+    close: (s, mark) => {
+      if (open[open.length - 1] === mark) { open.pop(); return s; }
+      let k = s.length;
+      while (k && s[k - 1] === ' ') k--;
+      return s.slice(0, k) + mark + s.slice(k);
+    },
+  };
+}
+const MARKS = { strong: '**', b: '**', em: '*', i: '*', s: '~~', del: '~~', strike: '~~' };
+export const markOf = (name) => (Object.hasOwn(MARKS, name) ? MARKS[name] : null);
+
 // One cell's HTML on one line: bold, italic, strike, code and links kept, a line break as <br>, | escaped.
 function cellMarkdown(inner) {
   let s = '', code = null;
-  const links = [], endCode = () => { if (code != null) { s += codeSpan(code, true); code = null; } };
+  const links = [], marks = edgeMarks(), endCode = () => { if (code != null) { s += codeSpan(code, true); code = null; } };
   for (const [, tag, text] of String(inner).matchAll(HTML_PARTS)) {
-    if (text != null) { if (code != null) code += decodeHtmlText(text); else s += esc(decodeHtmlText(text).replace(/\s+/g, ' ')); continue; }
+    if (text != null) { if (code != null) code += decodeHtmlText(text); else s += marks.words(esc(decodeHtmlText(text).replace(/\s+/g, ' '))); continue; }
     const m = /^<(\/?)([a-z][\w:.-]*)/i.exec(tag);
     if (!m) continue;
-    const close = !!m[1], name = m[2].toLowerCase();
+    const close = !!m[1], name = m[2].toLowerCase(), mark = markOf(name);
     if (code != null && name !== 'code' && name !== 'br') continue; // marks inside a code span would show as written
+    if (mark) { if (!close) marks.open(mark); else s = marks.close(s, mark); continue; }
+    if (/^(?:code|br|p|div|li|a)$/.test(name)) s += marks.flush();
     if (name === 'code') { if (!close) code ??= ''; else endCode(); }
     else if (name === 'br') { if (code != null) code += ' '; else s += '<br>'; }
-    else if (name === 'strong' || name === 'b') s += '**';
-    else if (name === 'em' || name === 'i') s += '*';
-    else if (name === 's' || name === 'del' || name === 'strike') s += '~~';
     else if ((name === 'p' || name === 'div' || name === 'li') && close) s += '<br>';
     else if (name === 'a') {
       if (!close) links.push({ href: htmlAttribute(tag, 'href'), at: s.length });
