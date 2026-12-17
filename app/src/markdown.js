@@ -533,9 +533,16 @@ function lazyListLine(line, hasPreviousText) {
   return ITEM.test(line) || startsBlock(line) ? null : line.trim();
 }
 
+// A quote's or list item's body is read by a nested blocks call, one level per > or item inside another. Past this many
+// levels, a deeper quote or list stays plain text as written: 3,000 > nested in one another overflowed the stack, and
+// each level read every line below it again. Depth goes down by value, so quotes and lists side by side don't add up.
+const BLOCK_NESTING = 100;
+const asText = (lines, tight) => (tight ? code(lines.join('\n')) : `<p>${code(lines.join('\n'))}</p>\n`);
+
 // Every block ends in a new line, as the oracle's Code block keeps them. Tight is a list item's: no <p>.
-function blocks(lines, ctx, tight = false, offset = 0) {
+function blocks(lines, ctx, tight = false, offset = 0, depth = 0) {
   const out = [];
+  const nests = depth < BLOCK_NESTING;
   const markInline = (from, to) => ctx.scanInline?.(offset + from, lines.slice(from, to));
   const cells = (at, limit = Infinity) => {
     let n = 0;
@@ -573,9 +580,10 @@ function blocks(lines, ctx, tight = false, offset = 0) {
     if (QUOTE.test(line)) {
       const body = [];
       while (i < lines.length && lines[i].trim() && (QUOTE.test(lines[i]) || (!startsBlock(lines[i]) && !ITEM.test(lines[i])))) body.push(lines[i++].replace(/^ {0,3}> ?/, ''));
+      if (!nests) { if (!ctx.scanInline) out.push(asText(lines.slice(start, i), tight)); continue; }
       const alert = alertHead(body[0]); // > [!NOTE] and its kin draw as a callout (md-alerts.js), > [!TIP]- Title folded (md-alert-fold.js)
-      if (alert && body.slice(1).some((l) => l.trim())) { const inner = blocks(body.slice(1), ctx, false, offset + start + 1).join(''); out.push(alert.fold ? foldedAlertHtml(alert.kind, alert.title, alert.fold === 'open', inner) : alertHtml(alert.kind, inner, alert.title)); }
-      else out.push(`<blockquote>\n${blocks(body, ctx, false, offset + start).join('')}</blockquote>\n`);
+      if (alert && body.slice(1).some((l) => l.trim())) { const inner = blocks(body.slice(1), ctx, false, offset + start + 1, depth + 1).join(''); out.push(alert.fold ? foldedAlertHtml(alert.kind, alert.title, alert.fold === 'open', inner) : alertHtml(alert.kind, inner, alert.title)); }
+      else out.push(`<blockquote>\n${blocks(body, ctx, false, offset + start, depth + 1).join('')}</blockquote>\n`);
       continue;
     }
     const item = line.match(ITEM);
@@ -583,7 +591,7 @@ function blocks(lines, ctx, tight = false, offset = 0) {
     // (CAP-93MDEMBED.json). Other empty items are not read.
     const bare = item && /^[-+*]$/.test(item[2]) && item[3] && !line.slice(item[0].length).trim() && !(lines[i + 1] ?? '').trim() && !(lines[i - 1] ?? '').trim();
     if (bare) { markInline(i, i + 1); out.push(tight ? inline(line.replace(/^ {0,3}/, ''), ctx) : `<p>${inline(line.replace(/^ {0,3}/, ''), ctx)}</p>\n`); i++; continue; }
-    if (item) { const l = list(lines, i, ctx, offset); out.push(l.html); i = l.next; continue; }
+    if (item) { const l = list(lines, i, ctx, offset, depth, tight); out.push(l.html); i = l.next; continue; }
     if (htmlBlock(line)) {
       const end = rawBlockEnd(line), body = [];
       // A comment alone on a line comes out as text, with the mark raw HTML gets after its name (CAP-T10MD9.json).
@@ -626,7 +634,7 @@ function blocks(lines, ctx, tight = false, offset = 0) {
   }
   return out;
 }
-function list(lines, start, ctx, offset) {
+function list(lines, start, ctx, offset, depth, tight) {
   const first = lines[start].match(ITEM), ordered = /\d/.test(first[2]), mark = ordered ? first[2].at(-1) : first[2];
   const same = (m) => m && (ordered ? /\d/.test(m[2]) && m[2].at(-1) === mark : m[2] === mark);
   const items = [];
@@ -655,13 +663,14 @@ function list(lines, start, ctx, offset) {
     items.push({ body, at });
     if (body.some((l, n) => !l.trim() && n < body.length - 1)) loose = true;
   }
+  if (depth >= BLOCK_NESTING) return { html: ctx.scanInline ? '' : asText(lines.slice(start, i), tight), next: i };
   let html = '';
   for (const { body, at } of items) {
     const t = body.slice();
     const task = t[0].match(/^\[([ xX])\] +(.*)$/);
     const box = task ? `<input${/x/i.test(task[1]) ? ' checked=""' : ''} disabled="" type="checkbox"> ` : '';
     if (task) t[0] = task[2];
-    const inner = blocks(t, ctx, !loose, offset + at);
+    const inner = blocks(t, ctx, !loose, offset + at, depth + 1);
     if (box && inner.length) inner[0] = loose ? inner[0].replace(/^<p>/, `<p>${box}`) : box + inner[0];
     else if (box) inner.push(box);
     html += `<li>${inner.join('')}</li>\n`;
