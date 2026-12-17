@@ -12,8 +12,8 @@ import { clockIn, zoneTag } from './map-hours-zone.js';
 
 // A day's spans as minutes from its midnight, [from, to]; a span past midnight ends after 1440. Read in one pass (no two
 // spaces runs side by side, so a long run of spaces costs its length, not its square); a dash may be any of - – — − ‐ ‑ ‒.
-// A time out of range (25, 9:75, 13 pm, 0 am; 24 only as 24:00 at the end) or one inside a longer number ('Room 112-118')
-// is no span.
+// A time out of range (25, 9:75, 13 pm, 0 am; 24 only as 24:00 at the end) or one inside a longer number or time
+// ('Room 112-118', '9:5-17', '9-24:5', '9:00:30-17') is no span; 'Mon: 9-17' and '9-17: closed' still are.
 export function daySpans(line) {
   const s = String(line || ''), spans = [];
   const t = (h, mm, ap, end) => {
@@ -23,7 +23,8 @@ export function daySpans(line) {
   };
   for (const r of s.matchAll(/(\d{1,2})(?:[:.](\d{2}))?\s*(?:(am|pm)\s*)?[-\u2010-\u2014\u2212]\s*(\d{1,2})(?:[:.](\d{2}))?(?:\s*(am|pm))?/gi)) {
     const a = t(r[1], r[2], r[3]), z = t(r[4], r[5], r[6], 1), j = r.index + r[0].length;
-    if (Number.isNaN(a) || Number.isNaN(z) || /\d/.test(s[r.index - 1] || '') || /\d/.test(s[j] || '')) continue;
+    const part = (c, d) => /\d/.test(c || '') || (/[:.]/.test(c || '') && /\d/.test(d || ''));
+    if (Number.isNaN(a) || Number.isNaN(z) || part(s[r.index - 1], s[r.index - 2]) || part(s[j], s[j + 1])) continue;
     spans.push([a, z <= a ? z + 1440 : z]);
   }
   return spans;

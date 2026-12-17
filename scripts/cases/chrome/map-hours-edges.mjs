@@ -20,6 +20,8 @@ export default ({ errors }) => {
     ['punctuation', '9:.,;'.repeat(n / 5)],
     ['digits only', '9'.repeat(n)],
     ['words only', 'Closed '.repeat(n / 7)],
+    ['colons and digits', '9:5'.repeat(n / 3)],
+    ['part times and dashes', '9:5-'.repeat(n / 4)],
   ]) {
     const t0 = performance.now(); daySpans(line); const ms = performance.now() - t0;
     if (ms > 250) slow.push(`${what} ${ms.toFixed(0)} ms`);
@@ -48,6 +50,17 @@ export default ({ errors }) => {
   is('a date range', daySpans('Closed 24-26 Dec'), []);
   is('a room number', daySpans('Room 112-118'), []);
   is('a longer number after', daySpans('9-123'), []);
+  is('one minute digit at the end', daySpans('9-24:5'), []);
+  is('one minute digit at the end, 17', daySpans('9-17:5'), []);
+  is('one minute digit at the start', daySpans('9:5-17'), []);
+  is('one minute digit after a dot', daySpans('9.5-17'), []);
+  is('seconds at the start', daySpans('9:00:30-17'), []);
+  is('seconds at the end', daySpans('9-17:00:30'), []);
+  is('a colon after the day', daySpans('Mon: 9-17'), [[540, 1020]]);
+  is('a colon after the day, no space', daySpans('Mon:9-17'), [[540, 1020]]);
+  is('a colon after the span', daySpans('9-17: closed Sun'), [[540, 1020]]);
+  is('a colon at the end', daySpans('9-17:'), [[540, 1020]]);
+  is('a full stop at the end', daySpans('9-17.'), [[540, 1020]]);
   is('no span', daySpans('Closed'), []);
   is('empty', daySpans(''), []);
   is('not a string', daySpans(null), []);
