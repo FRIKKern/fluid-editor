@@ -2,15 +2,19 @@
 // page shows: link and image addresses, heading marks, list bullets, emphasis marks, table pipes and HTML tags are not
 // words; a fenced code block's words are. A number is a word, and well-known is one word.
 const WORD = /[\p{L}\p{N}]+(?:['’.,\-][\p{L}\p{N}]+)*/gu;
+// What the page does not show as text: an HTML tag (< then a tag name, or / and one), an autolink (<https://…>, <a@b.co>)
+// or a doctype. A lone < or > is text the page shows (x < 5 and y > 3, i < n in code), so the words between stay. No part
+// runs past the next <, so a line of many open < is read once.
+const TAG = /<\/?[A-Za-z][A-Za-z\d-]*(?:[\s/][^<>\n]*)?>|<[A-Za-z][A-Za-z\d+.-]{1,31}:[^\s<>]*>|<[^\s@<>]+@[^\s<>]+>|<![A-Za-z][^<>\n]*>/g;
 
 export function mdWordCount(text) {
   const shown = String(text ?? '')
     .replace(/<!--[\s\S]*?-->/g, ' ')
     .replace(/^[ \t]*(?:```|~~~).*$/gm, ' ')
     .replace(/^[ \t]*\[[^\]\n]+\]:.*$/gm, ' ')
-    .replace(/!?\[([^\]\n]*)\]\([^)\n]*\)/g, ' $1 ')
-    .replace(/\[([^\]\n]*)\]\[[^\]\n]*\]/g, ' $1 ')
-    .replace(/<[^>\n]*>/g, ' ')
+    .replace(/!?\[([^[\]\n]*)\]\([^)\n]*\)/g, ' $1 ')
+    .replace(/\[([^[\]\n]*)\]\[[^[\]\n]*\]/g, ' $1 ')
+    .replace(TAG, ' ')
     .replace(/&#?\w+;/g, ' ')
     .replace(/^[ \t>]*(?:#{1,6}|[-*+]|\d+[.)])[ \t]/gm, ' ')
     .replace(/[*_~`|]/g, (c) => (c === '|' ? ' ' : ''));
