@@ -11,8 +11,15 @@ export const pictureExt = (type) => {
 };
 
 // The file name: the Alternate Filename without its extension and without the characters a file name cannot hold.
+// The ends are trimmed of spaces, dots and dashes by a walk in from each side: /[\s.-]+$/ is retried by V8 at every
+// character of a run, so a name of 80,000 dashes or spaces between two letters took about 11 s.
+const EDGE = /[\s.-]/;
 export const pictureName = (filename, ext) => {
-  const base = String(filename || '').normalize('NFC').replace(/\.[a-z0-9]{1,5}$/i, '').replace(/[/\\:*?"<>|\u0000-\u001f]+/g, '-').replace(/^[\s.-]+|[\s.-]+$/g, '');
+  const name = String(filename || '').normalize('NFC').replace(/\.[a-z0-9]{1,5}$/i, '').replace(/[/\\:*?"<>|\u0000-\u001f]+/g, '-');
+  let i = 0, j = name.length;
+  while (i < j && EDGE.test(name[i])) i++;
+  while (j > i && EDGE.test(name[j - 1])) j--;
+  const base = name.slice(i, j);
   return `${base || 'image'}.${ext}`;
 };
 
@@ -20,7 +27,10 @@ export const pictureName = (filename, ext) => {
 // Returns the file name, or null when the picture cannot be read.
 export async function downloadPicture(src, filename) {
   let href = '', type = '', blob = null;
-  const m = /^data:([^,;]*)[^,]*,/i.exec(src || '');
+  // A data URL is one with a comma after its type. /^data:([^,;]*)[^,]*,/ backtracked over a URL with no comma, so 40,000
+  // letters took about 2 s. The comma is now checked first and the type read alone.
+  const url = `${src || ''}`;
+  const m = url.includes(',') ? /^data:([^,;]*)/i.exec(url) : null;
   if (m) { href = src; type = m[1]; }
   else if (src) {
     blob = await fetch(src).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
