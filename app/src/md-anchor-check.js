@@ -6,8 +6,43 @@
 import { markdownHtml, markdownLineKinds } from './markdown.js';
 import { headingSlug } from './heading-links.js';
 
-// [words](#target) or [words](<#target> "title"); an image's ![…] is no link.
-const LINK = /(!?)\[((?:\\.|[^\]\\])*)\]\(\s*<?#([^)\s>]*)>?(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g;
+// [words](#target) or [words](<#target> "title"): what follows the ] up to the target, and from the target's end.
+const TO_TARGET = /\(\s*<?#/y, AFTER_TARGET = />?(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/y;
+
+// A line's in-page links, { words, target }, its brackets read as the Markdown reader reads them (labelCloses in
+// markdown.js): a \ escapes the next character, so \[a](#x) is no link; a label keeps its own [ ] pairs, so
+// [a [b] c](#x) is one, and a link in a label counts too. An image's ![…] is no link, nor is a target holding a (, as the
+// reader draws neither. One pass pairs the brackets and one reads the links; a target's end and what follows it are read
+// once each. One pattern tried from every [ scanned on to the line's end from each unclosed one, in time the square of
+// the line: a line of 64,000 [ took seconds each time the Preview was drawn.
+function inPageLinks(line) {
+  const closes = new Map(), open = [], out = [];
+  for (let j = 0; j < line.length; j++) {
+    if (line[j] === '\\') j++;
+    else if (line[j] === '[') open.push(j);
+    else if (line[j] === ']' && open.length) closes.set(open.pop(), j);
+  }
+  if (!closes.size) return out;
+  const ends = new Int32Array(line.length + 1).fill(line.length), after = new Map(), skip = new Map();
+  for (let j = line.length - 1; j >= 0; j--) ends[j] = /[()\s>]/.test(line[j]) ? j : ends[j + 1];
+  for (let j = 0, bang = -2; j < line.length; j++) {
+    const c = line[j];
+    if (skip.has(j)) { j = skip.get(j) - 1; continue; } // a link's ](#target), once its label is read
+    if (c === '\\') { j++; continue; }
+    if (c === '!') { bang = j; continue; }
+    if (c !== '[' || !closes.has(j)) continue;
+    const close = closes.get(j);
+    TO_TARGET.lastIndex = close + 1;
+    if (!TO_TARGET.test(line)) continue;
+    const at = TO_TARGET.lastIndex, end = ends[at];
+    if (!after.has(end)) { AFTER_TARGET.lastIndex = end; after.set(end, AFTER_TARGET.test(line) ? AFTER_TARGET.lastIndex : -1); }
+    if (after.get(end) < 0) continue;
+    if (bang === j - 1) { j = after.get(end) - 1; continue; }
+    out.push({ words: line.slice(j + 1, close), target: line.slice(at, end) });
+    skip.set(close, after.get(end));
+  }
+  return out;
+}
 const unescape = (s) => s.replace(/&quot;/g, '"').replace(/&#0*39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const decode = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -62,9 +97,9 @@ export function mdBrokenAnchors(text, pageIds = []) {
   lines.forEach((l, i) => {
     if (kinds[i]) return;
     const plain = l.replace(/(`+)[\s\S]*?\1/g, (m) => ' '.repeat(m.length));
-    for (const m of plain.matchAll(LINK)) {
-      const target = decode(m[3]);
-      if (!m[1] && target && !known(target)) out.push({ line: i + 1, words: m[2].trim(), target });
+    for (const link of inPageLinks(plain)) {
+      const target = decode(link.target);
+      if (target && !known(target)) out.push({ line: i + 1, words: link.words.trim(), target });
     }
   });
   return out;
