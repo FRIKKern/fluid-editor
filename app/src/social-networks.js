@@ -1,6 +1,7 @@
 // Social links: which network an address belongs to, its glyph and its name. Ours: not read on the oracle.
 // Glyphs are our own drawings on a 24 grid, filled even-odd.
 import { safeUrl } from './markdown.js';
+import { linkValue } from './link-kinds.js';
 
 export const GLYPHS = {
   instagram: 'M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3H7zm5 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm5.5-3.2a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4z',
@@ -61,6 +62,18 @@ export function socialKind(url) {
   if (row) return { net: row[0], aria: row[1], name: u.pathname };
   if (web && /^\/@[^/]+/.test(u.pathname)) return { net: 'mastodon', aria: 'Mastodon', name: u.pathname };
   return { net: 'url', aria: host || 'URL', name: url };
+}
+
+// What Add Social Link and the Profile Link box keep for a typed address, or null (URL not found). An address
+// socialKind knows stays as typed. A bare domain gets https:// and an email address mailto:, as the text link editor
+// gives them (linkValue): the oracle's own Profile Link reads instagram.com/squarespace (T11.json social.detail), and
+// profileProblem reads an address typed without https:// as if it had it. A lone word such as hello is still no link.
+export function socialUrl(text) {
+  const t = String(text ?? '').trim();
+  if (!t) return null;
+  if (socialKind(t)) return t;
+  const v = linkValue(t);
+  return v && socialKind(v) ? v : null;
 }
 
 // The Social Links block's own list and icons name a link as the oracle does (T11.json social.typed): a site it does not

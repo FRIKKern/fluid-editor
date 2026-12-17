@@ -19,7 +19,7 @@ import { gradientBgHtml } from './section-bg-gradient.js';
 import { patternBgHtml } from './section-bg-pattern.js';
 import { shadowCss } from './shadow-rows.js';
 import { markdownHtml, markdownParts, richSafe, safeUrl, unwrapUnsafeLinks } from './markdown.js';
-import { GLYPHS, IN_PLACE, socialKind, socialLinkLabel } from './social-networks.js';
+import { GLYPHS, IN_PLACE, socialKind, socialLinkLabel, socialUrl } from './social-networks.js';
 import { socialNameHtml, socialNamesLook } from './social-names.js';
 import { formSendAttrs, formSendHtml } from './form-send-to.js';
 import { bindPhonePrefix, formFieldHtml, formLightboxHtml, formPostHtml, formRedirectAttr, formSubmitJs, formView, FIELD_PURPOSE, otherFieldIds, purposeAttr, phoneAlign, phoneStyle } from './form-fields.js';
@@ -377,18 +377,19 @@ export const SOCIAL_STYLES = { Knockout: 'knockout', Outline: 'border', Solid: '
 // A stored href the published page may write: a scheme safeUrl refuses, such as javascript:, becomes none.
 export const safeHref = (u) => (u && safeUrl(String(u)) ? String(u) : '');
 // Several addresses pasted at once into Add Social Link: split on line breaks, commas and spaces, in order.
-// A piece with no address socialKind knows stays whole, so 'not a link' is left as one piece, not three.
+// A bare domain is kept with https:// (socialUrl). A piece with no address socialUrl knows stays whole, so 'not a
+// link' is left as one piece, not three.
 export function splitSocialLinks(text) {
   const urls = [], left = [];
   for (const piece of String(text).split(/[\r\n,]+/)) {
     const words = piece.trim().split(/\s+/).filter(Boolean);
     if (!words.length) continue;
-    if (!words.some((w) => socialKind(w))) { left.push(words.join(' ')); continue; }
-    for (const w of words) (socialKind(w) ? urls : left).push(w);
+    if (!words.some((w) => socialUrl(w))) { left.push(words.join(' ')); continue; }
+    for (const w of words) { const u = socialUrl(w); if (u) urls.push(u); else left.push(w); }
   }
   return { urls, left };
 }
-export { GLYPHS, NETWORKS, socialKind, socialLinkLabel } from './social-networks.js';
+export { GLYPHS, NETWORKS, socialKind, socialLinkLabel, socialUrl } from './social-networks.js';
 export const socialGlyph = (net, size = 20) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="${GLYPHS[net]}"/></svg>`;
 // On a phone a block follows the desktop until a row is pressed there, then keeps that row's value
 // (T11.json, phone). The classes stay the desktop's, so the phone's values go in variables and attributes.
