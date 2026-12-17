@@ -32,15 +32,43 @@ export function itemLineAt(text, caret) {
 
 // A name line's words and the known marks in brackets at its end ('Soup (V) (GF)' and 'Soup (V, GF)' alike). A group
 // with a word that is no mark, '(add)', stays in the words; so does a group that is all the line holds.
-function splitName(line) {
-  let base = line.replace(/\s+$/, ''), marks = [];
-  for (let m; (m = base.match(/\s*\(([A-Za-z]{1,3}(?:\s*,\s*[A-Za-z]{1,3})*)\)$/));) {
-    const ks = m[1].split(/\s*,\s*/).map((k) => k.toUpperCase());
-    if (!ks.every((k) => MARK_NAMES[k]) || !base.slice(0, m.index).trim()) break;
-    marks = [...ks, ...marks];
-    base = base.slice(0, m.index);
+// Read from the end in one pass: a long run of spaces or many groups no longer makes each step read the whole line again.
+const SPACE = /\s/;
+const isLetter = (c) => (c >= 65 && c <= 90) || (c >= 97 && c <= 122);
+
+// The words of s between a and b as one bracket group's marks, upper case: one to three letters each, commas between
+// (spaces around a comma allowed, none at either end); null when it is not one.
+function groupMarks(s, a, b) {
+  const ks = [];
+  for (let i = a; ;) {
+    let j = i;
+    while (j < b && isLetter(s.charCodeAt(j))) j++;
+    if (j === i || j - i > 3) return null;
+    ks.push(s.slice(i, j).toUpperCase());
+    if (j === b) return ks;
+    while (j < b && SPACE.test(s[j])) j++;
+    if (j >= b || s[j] !== ',') return null;
+    j++;
+    while (j < b && SPACE.test(s[j])) j++;
+    i = j;
   }
-  return { base, marks: marks.filter((k, i) => marks.indexOf(k) === i) };
+}
+
+function splitName(line) {
+  let end = line.length;
+  while (end > 0 && SPACE.test(line[end - 1])) end--;
+  const groups = [];
+  while (line[end - 1] === ')') {
+    const open = line.lastIndexOf('(', end - 2);
+    const ks = open < 0 ? null : groupMarks(line, open + 1, end - 1);
+    if (!ks || !ks.every((k) => MARK_NAMES[k])) break;
+    let start = open;
+    while (start > 0 && SPACE.test(line[start - 1])) start--;
+    if (!start) break;
+    groups.push(ks);
+    end = start;
+  }
+  return { base: line.slice(0, end), marks: [...new Set(groups.reverse().flat())] };
 }
 
 // The marks of the caret's item, or null when the caret is not on an item.
