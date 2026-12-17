@@ -46,14 +46,16 @@ export function foldLine(line) {
 }
 
 // The site's Hours (seven lines, Monday first) as spans, days alike in a row joined: [{ days: 'Mon-Fri', open, close }].
+// A span that ends at midnight closes at 24:00, so a whole day reads 0-24 and 9-24 stays 9-24, not 0-0 or 9-0; one past
+// midnight closes at its hour the next day (22-6).
 export function weekHours(lines) {
   const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  const hm = (v) => { const x = v % 1440; return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; };
+  const hm = (v, end = false) => { const x = end && v === 1440 ? 1440 : v % 1440; return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; };
   const spans = DAYS.map((_, i) => daySpans((lines || [])[i])), out = [];
   for (let i = 0; i < 7;) {
     let j = i;
     while (j < 6 && JSON.stringify(spans[j + 1]) === JSON.stringify(spans[i])) j++;
-    for (const [a, z] of spans[i]) out.push({ days: i === j ? DAYS[i] : `${DAYS[i]}-${DAYS[j]}`, open: hm(a), close: hm(z) });
+    for (const [a, z] of spans[i]) out.push({ days: i === j ? DAYS[i] : `${DAYS[i]}-${DAYS[j]}`, open: hm(a), close: hm(z, true) });
     i = j + 1;
   }
   return out;
