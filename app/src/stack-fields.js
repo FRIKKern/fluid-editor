@@ -6,8 +6,10 @@
 //   Size     a child's W or H: Fill, Hug, a bare number in px, or px or % (S3.json children size: 200, 50%).
 // Ours, inferred, Padding and Size only: a number is written the way CSS reads one, so a lone dot or a second dot (., 1.2.3)
 // is words and keeps the last value instead of storing .px; so does a unit that is not a CSS length (5abc), as a style
-// would refuse it, and a number too large for a finite length (400 digits would write Infinitypx).
-const NUMBER = String.raw`(\d+\.?\d*|\.\d+)`;
+// would refuse it, and a number too large for a finite length (400 digits would write Infinitypx). The dot and the digits
+// after it are one optional group: as \d+\.?\d*, digits with no dot could split between \d+ and \d* every way, so a long
+// run of digits that is no value (40,000 then x) took seconds.
+const NUMBER = String.raw`(\d+(?:\.\d*)?|\.\d+)`;
 // Every length unit of CSS Values and Units Level 4, and %: absolute, font-relative, viewport (plain, s, l and d) and container.
 const VIEWPORT = ['', 's', 'l', 'd'].flatMap((p) => ['vw', 'vh', 'vi', 'vb', 'vmin', 'vmax'].map((u) => p + u));
 const LENGTH_UNITS = ['px', 'cm', 'mm', 'q', 'in', 'pt', 'pc', 'em', 'rem', 'ex', 'rex', 'cap', 'rcap', 'ch', 'rch', 'ic', 'ric', 'lh', 'rlh',
