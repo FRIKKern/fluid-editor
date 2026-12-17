@@ -9,16 +9,15 @@ item in parity/items.json ─► trace on the oracle (if unknown) ─► branch 
 ## How we work
 
 - **Milestones are issues.** Goal issue [#1](https://github.com/FRIKKern/fluid-editor/issues/1) holds M0–M6 as sub-issues. Label `status:in_progress` while one is underway; close it when its exit gate in [`docs/ROADMAP.md`](docs/ROADMAP.md) passes.
-- **Items live in [`parity/items.json`](parity/items.json).** Statuses are `done`, `partial`, `open` and `unknown`. A done item names its evidence: a gate report, a trace file or a screenshot.
+- **Items live in [`parity/items.json`](parity/items.json).** Statuses are `done`, `done-known-miss`, `partial`, `open` and `unknown`. Each item has one row. A done item names its evidence: a gate report, a trace file or a screenshot.
+- **Acceptance.** [Journeys J01–J14](JOURNEYS.md) → [gates A–C](QUALITY.md#the-gates) → [oracle setup and evidence](#compare-with-squarespace). See [decisions](docs/decisions/) for scope.
 - **One item per PR** where it fits. Name the item in the title: `G5: snap to other blocks' edges`.
-- **Evidence on close:** what ran, where to see it, screenshots for anything visible.
+- **Evidence on close:** what ran, where to see it, screenshots for anything visible. For journeys, follow the [sign-off rule](AGENTS.md#journey-sign-off).
 - **Fixtures arrive only through the scripts.** Run `npm run capture` (sites in `fixtures/sites.txt`) or save the raw page in `fixtures/raw/<host>.html`, then `node scripts/extract-fixtures.mjs`. Capture names an inner page `<host>--<path>.html` and writes a `.json` beside each page with its URL and date; an inner page saved by hand needs that `.json` too, or its host is read as `<host>--<path>` ([`fixtures/README.md`](fixtures/README.md)).
 
 ## Before you push
 
-```sh
-npm run check
-```
+Follow the [item loop](AGENTS.md#item-loop). For verified changes, update `parity/items.json` and run `npm run parity` to regenerate `docs/PARITY.md`. Run `npm run check` before every commit.
 
 ### README artwork
 
@@ -26,7 +25,10 @@ Run `npm run hero` after editing [the scene](scripts/generate-hero.mjs) or [the 
 
 ## Compare with Squarespace
 
-We use a Squarespace trial site as the reference, called the oracle. We record its behaviour by watching the editor. See the [black-box decision](docs/decisions/0001-black-box-oracle.md) and the [trial setup](QUALITY.md#a-new-trial) for `FLUID_ORACLE_SITE` and `ORACLE_SURFACE`.
+Observe the Squarespace trial (the oracle) as a [black box](docs/decisions/0001-black-box-oracle.md). Read [O1–O4](QUALITY.md#oracle-rules) before probing.
+
+- [A new trial](QUALITY.md#a-new-trial) covers `FLUID_ORACLE_SITE` ([config](scripts/lib/oracle-site.mjs)), `ORACLE_SURFACE`, [headless access](scripts/oracle-headless.mjs) and [setup checks](scripts/oracle-setup-check.mjs).
+- [oracle-capture.mjs](scripts/oracle-capture.mjs) stores answers in `parity/findings/<ID>.json`.
 
 Compare the published block positions at five widths (Gate B). Replace the example ports with the headless Chrome ports for our editor and the oracle. The oracle demo page is built by `scripts/oracle-build.mjs`. Our published version is `app/page.html`. See the [demo page and preview frame decision](docs/decisions/0004-oracle-page-and-preview-frame.md).
 
@@ -85,9 +87,11 @@ export default ({ errors }) => {
 
 ## After a merge
 
-The `browser-checks` workflow runs the headless checks on main after every push, one job per check. A run that has started is never cancelled; pushes while it runs leave one run waiting, for main's newest commit, so main gets a Linux result every few hours and a macOS one at most every 6 h (below). A red job means main is red: its summary gives the check's count in CI next to the count stored in `parity/`, and its log is attached. It never runs on, or blocks, a PR. A PR runs chrome-check and t11-check on Linux, and each check whose own script (or a module only it imports) the PR edits, up to 6 more jobs (`pr-browser-checks`, about 10 min a push for most): a red one holds the PR, so a row you add runs before it merges. chrome-check runs as 5 shard jobs (`chrome-check --shard 1-of-5 (ubuntu-24.04)` and so on, each a share of its parts, filled by time, as scrolling-check runs as 6 on main); the job named `chrome-check (ubuntu-24.04)` adds them up and is green only when every shard passed. A part of chrome-check starts where the check starts over anyway (`viewport`, `cleanStart`, `goto`), and each case file is a part of its own, so a case file needs nothing more. The plan job's summary says which ran and which stay on main (macOS-only checks, coverage-check, any over the 6). To run some by hand: `gh workflow run browser-checks -f checks=text-check,mid-check`.
+Run `gh run list --workflow browser-checks.yml --branch main`. A red job means main is red. Check for an open fix first. Only one person takes it.
 
-macOS runners are scarce: the account has 5, shared by all its repos, and main's macOS jobs (mid-check, text-check `--full`, marks-font-check, code-font-check, standin-font-check) take about 80 min a run. They stay on macOS because on Linux each differs from its stored rows (Helvetica Neue widths, Mac keys, mid-check's touch cases). marks-check, code-check `--full` and standin-check run on Linux: there the rows that Helvetica Neue text places (5, 17 and 1) are named known misses, and marks-font-check, code-font-check and standin-font-check (the same scripts with `--fonts`, about 2, 6 and 1 min) score those rows in full on macOS. A PR that changes those rows stores both files: `-f checks=code-check,code-font-check`. A run starts them one at a time, so it holds at most one macOS runner. And they run:
+The `browser-checks` workflow runs the headless checks on main after every push, one job per check. A run that has started is never cancelled; pushes while it runs leave one run waiting, for main's newest commit, so main gets a Linux result every few hours and a macOS one at most every 6 h (below). The job summary gives the check's count in CI next to the count stored in `parity/`, and its log is attached. It never runs on, or blocks, a PR. A PR runs chrome-check and t11-check on Linux, and each check whose own script (or a module only it imports) the PR edits, up to 6 more jobs (`pr-browser-checks`, about 10 min a push for most): a red one holds the PR, so a row you add runs before it merges. chrome-check runs as 5 shard jobs (`chrome-check --shard 1-of-5 (ubuntu-24.04)` and so on, each a share of its parts, filled by time, as scrolling-check runs as 6 on main); the job named `chrome-check (ubuntu-24.04)` adds them up and is green only when every shard passed. A part of chrome-check starts where the check starts over anyway (`viewport`, `cleanStart`, `goto`), and each case file is a part of its own, so a case file needs nothing more. The plan job's summary says which ran and which stay on main (macOS-only checks, coverage-check, any over the 6). To run some by hand: `gh workflow run browser-checks -f checks=text-check,mid-check`.
+
+macOS runners are scarce: the account has 5, shared by all its repos, and main's macOS jobs (mid-check, text-check `--full`, marks-font-check, code-font-check, standin-font-check) take about 80 min a run. They stay on macOS because on Linux each differs from its stored rows (Helvetica Neue widths, Mac keys, mid-check's touch cases). marks-check, code-check `--full` and standin-check run on Linux: there the rows that Helvetica Neue text places (5, 17 and 1) are named known misses, and marks-font-check, code-font-check and standin-font-check (the same scripts with `--fonts`, about 2, 6 and 1 min) score those rows in full on macos-15. For marks-font-check, that means the three parts containing the five rows. A PR that changes those rows stores both files: `-f checks=code-check,code-font-check`. A run starts them one at a time, so it holds at most one macOS runner. And they run:
 
 - on main at most once every 6 hours. A push to main runs them only when no main run started them in the last 6 h, green or red. Otherwise the run's summary says "macOS skipped, last run <sha> <time>", with a link to that run, and names the macOS jobs red there. Linux jobs still run on every push. A red macOS job stays red until the next macOS run: to see a fix sooner, run the check by hand (`-f checks=mid-check`) or `-f force_macos=true`. A cancelled macOS job, or a last run that can't be read, means they run again on the next push;
 - always on a push to main that merges a train (a `train/*` PR), on a tag, and on a run by hand with `-f force_macos=true`. Fluid has no release workflow yet: whoever ships a commit tags it, or runs `force_macos` on it, and waits for its macOS jobs to be green;
