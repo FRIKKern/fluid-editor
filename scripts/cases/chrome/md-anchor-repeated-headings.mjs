@@ -1,6 +1,7 @@
 // scripts/cases/chrome/md-anchor-repeated-headings.mjs: the Markdown Preview's broken-link check (md-anchor-check.js) knows
 // a heading by the id the published page gives it (heading-links.js): a repeated heading is numbered on (#intro, #intro-2),
-// H1 to H4 keep their older id too, and the words are read in NFC, so a link to any of those is not listed as broken.
+// H1 to H4 keep their older id too, the words are read in NFC, and an id="" in the text's raw HTML is taken first, so a link
+// to any of those is not listed as broken.
 import { mdBrokenAnchors } from '../../../app/src/md-anchor-check.js';
 
 export default function mdAnchorRepeatedHeadings({ errors }) {
@@ -29,6 +30,11 @@ export default function mdAnchorRepeatedHeadings({ errors }) {
   // An H5 has no older id, so it is numbered past the H2s' older ids; each H2 then takes its own older id back.
   const order = targets('##### Intro\n\n## Intro\n\n## Intro\n\n[a](#intro) [b](#intro-2) [c](#intro-3) [d](#intro-4)');
   if (!same(order, ['intro-4'])) say('an H5 Intro before two H2s is #intro-3, the H2s #intro and #intro-2', order);
+
+  // An id in the text's own HTML is taken before any heading, as the page takes it: two ## a after <div id="a"> are #a-2
+  // and #a-3, and their older ids are numbered past it the same way.
+  const raw = targets('<div id="a"></div>\n\n## a\n\n## a\n\n[w](#a) [x](#a-2) [y](#a-3) [z](#a-4)');
+  if (!same(raw, ['a-4'])) say('after <div id="a"> two ## a are #a-2 and #a-3, and only #a-4 is broken', raw);
 
   // Many repeats stay linear: the check runs on every Preview draw (counting on one by one took 17 s for these).
   const t0 = performance.now();

@@ -11,12 +11,13 @@ const LINK = /(!?)\[((?:\\.|[^\]\\])*)\]\(\s*<?#([^)\s>]*)>?(?:\s+(?:"[^"]*"|'[^
 const unescape = (s) => s.replace(/&quot;/g, '"').replace(/&#0*39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const decode = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-// A heading's ids as the published page gives them (heading-links.js anchorHeadings, on this text alone): each H1 to H4 first
-// takes its older id in order, then every heading in order takes its id with its own older one set free, and keeps that one
-// too. An id is headingSlug's, numbered on (#intro, #intro-2) past the ids taken; next holds where each base's count got to,
-// so many repeated headings stay linear. Only a heading's own older id is ever free again, and it is checked first.
-function headingIds(found) {
-  const taken = new Set(), next = new Map(), out = new Set();
+// A heading's ids as the published page gives them (heading-links.js anchorHeadings, on this text alone): every id="" in
+// the text's raw HTML is taken first, as the page takes every id it holds; then each H1 to H4 takes its older id in order,
+// then every heading in order takes its id with its own older one set free, and keeps that one too. An id is headingSlug's,
+// numbered on (#intro, #intro-2) past the ids taken; next holds where each base's count got to, so many repeated headings
+// stay linear. Only a heading's own older id is ever free again, and it is checked first.
+function headingIds(found, reserved) {
+  const taken = new Set(reserved), next = new Map(), out = new Set();
   const take = (words, legacy, freed = null) => {
     const base = headingSlug(words, new Set(), legacy);
     let id = base;
@@ -46,10 +47,10 @@ function headingIds(found) {
 // What a '#' in this text can land on: its headings' ids and any id="" in its raw HTML, as the reader draws them, then
 // the page's own ids.
 function knownOf(text, pageIds) {
-  const html = markdownHtml(text), ids = new Set(pageIds);
+  const html = markdownHtml(text), own = [...html.matchAll(/\sid="([^"]*)"/g)].map((m) => unescape(m[1]));
   const heads = headingIds([...html.matchAll(/<h([1-6])>([\s\S]*?)<\/h\1>/g)]
-    .map((m) => ({ level: +m[1], words: unescape(m[2].replace(/<[^>]*>/g, '')) })));
-  for (const m of html.matchAll(/\sid="([^"]*)"/g)) ids.add(unescape(m[1]));
+    .map((m) => ({ level: +m[1], words: unescape(m[2].replace(/<[^>]*>/g, '')) })), own);
+  const ids = new Set([...pageIds, ...own]);
   return (t) => ids.has(t) || heads.has(t.toLowerCase());
 }
 
