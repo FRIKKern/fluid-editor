@@ -292,7 +292,16 @@ export function embedVideo(url) {
     if (route === 'watch' || !route) return yt(u.searchParams.get('v'));
     return ['embed', 'shorts', 'live', 'v'].includes(route) ? yt(id) : null;
   }
-  if ((host === 'vimeo.com' && path[0] !== 'showcase') || host === 'player.vimeo.com') { const id = path.find((x) => /^\d+$/.test(x)); return id ? `https://player.vimeo.com/video/${id}` : null; }
+  if (host === 'vimeo.com' || host === 'player.vimeo.com') {
+    // The video is the number after /video/ (player.vimeo.com/video/1, vimeo.com/album/2/video/1, vimeo.com/showcase/3/video/1),
+    // else the first number in the path. A showcase with no video is its own playlist (embed-players.js).
+    const v = path.indexOf('video'), num = (x) => /^\d+$/.test(x || '');
+    const i = v >= 0 && num(path[v + 1]) ? v + 1 : host === 'vimeo.com' && path[0] === 'showcase' ? -1 : path.findIndex(num);
+    if (i < 0) return null;
+    // An unlisted video plays only with its key, vimeo.com/1/<key> or ?h=<key>: the player takes it as ?h=.
+    const key = [u.searchParams.get('h'), path[i + 1]].find((x) => /^[\da-f]{6,}$/i.test(x || ''));
+    return `https://player.vimeo.com/video/${path[i]}${key ? `?h=${key}` : ''}`;
+  }
   return null;
 }
 

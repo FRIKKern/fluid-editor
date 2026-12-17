@@ -21,9 +21,12 @@ export function bgVideoLink(url) {
   if (!player) return null;
   const u = new URL(String(url).trim());
   const at = seconds(u.searchParams.get('t') || u.searchParams.get('start') || new URLSearchParams(u.hash.slice(1)).get('t'));
-  if (player.startsWith('https://player.vimeo.com/')) return `${player}?background=1&autoplay=1&muted=1&loop=1&dnt=1${at ? `#t=${at}s` : ''}`;
-  const id = player.split('/').pop();
-  return `${player}?autoplay=1&mute=1&loop=1&playlist=${id}&controls=0&playsinline=1&rel=0&iv_load_policy=3&disablekb=1&enablejsapi=1${at ? `&start=${at}` : ''}`;
+  // A player address may hold a query already (an unlisted Vimeo's ?h= key, a YouTube playlist's ?list=): the rest joins it.
+  const join = player.includes('?') ? '&' : '?';
+  if (player.startsWith('https://player.vimeo.com/')) return `${player}${join}background=1&autoplay=1&muted=1&loop=1&dnt=1${at ? `#t=${at}s` : ''}`;
+  // One YouTube video loops as a playlist of itself; a playlist or a channel's live stream loops by its own list.
+  const one = join === '?' ? `&playlist=${player.split('/').pop()}` : '';
+  return `${player}${join}autoplay=1&mute=1&loop=1${one}&controls=0&playsinline=1&rel=0&iv_load_policy=3&disablekb=1&enablejsapi=1${at ? `&start=${at}` : ''}`;
 }
 
 // render.js bgMedia: the still, then the player waiting for bg-video.js (gated: for the cookie choice instead).
