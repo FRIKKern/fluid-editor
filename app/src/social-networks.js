@@ -64,12 +64,26 @@ export function socialKind(url) {
   return { net: 'url', aria: host || 'URL', name: url };
 }
 
+// An address pasted from a sentence or a list brings its marks: instagram.com/ada. or (instagram.com/ada) or
+// <https://x.com/ada>. They are not part of it, as a mail program's link finder reads them: opening marks before it,
+// and closing ones after it. A closing bracket the address opened stays (example.com/a_(b)). Ours, not read on the oracle.
+const OPENS = /^[(\[<"'“‘]+/u, CLOSES = /[.,;:!?"'”’]$/u, PAIRS = { ')': '(', ']': '[', '>': '<' };
+const count = (s, c) => s.split(c).length - 1;
+export function trimAddress(text) {
+  let t = String(text ?? '').trim().replace(OPENS, '');
+  for (;;) {
+    const c = t.slice(-1);
+    if (CLOSES.test(c) || (PAIRS[c] && count(t, PAIRS[c]) < count(t, c))) t = t.slice(0, -1);
+    else return t;
+  }
+}
+
 // What Add Social Link and the Profile Link box keep for a typed address, or null (URL not found). An address
 // socialKind knows stays as typed. A bare domain gets https:// and an email address mailto:, as the text link editor
 // gives them (linkValue): the oracle's own Profile Link reads instagram.com/squarespace (T11.json social.detail), and
 // profileProblem reads an address typed without https:// as if it had it. A lone word such as hello is still no link.
 export function socialUrl(text) {
-  const t = String(text ?? '').trim();
+  const t = trimAddress(text);
   if (!t) return null;
   if (socialKind(t)) return t;
   const v = linkValue(t);
