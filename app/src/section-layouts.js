@@ -11,7 +11,18 @@ const asText = (b) => (b.textHtml != null ? { ...b, type: 'text', html: b.textHt
 // A space where a paragraph, heading or list item ends, and at a line break, so a list's items, or an email and a phone
 // number on two lines of one paragraph, don't run together on its tile; inline tags (bold, italics, links) add none, so a
 // half-bold word stays one word. Save Section, Layers and Other Pages read it too.
-export const words = (x) => String(asText(x).html || '').replace(/<\/(p|h[1-6]|li)>|<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+// /<[^>]+>/g gone in one pass: a '<' goes up to the first '>' after it, when at least one character sits between them.
+// The regex read on to the end from every '<' with no '>' after it, so time grew with the square of such a run.
+const dropTags = (s) => {
+  let out = '', from = 0, i = s.indexOf('<');
+  while (i >= 0) {
+    const j = s.indexOf('>', i + 1);
+    if (j < 0) break;
+    if (j > i + 1) { out += s.slice(from, i); from = j + 1; i = s.indexOf('<', from); } else i = s.indexOf('<', j);
+  }
+  return out + s.slice(from);
+};
+export const words = (x) => dropTags(String(asText(x).html || '').replace(/<\/(p|h[1-6]|li)>|<br\s*\/?>/gi, ' ')).replace(/\s+/g, ' ').trim();
 const listFirst = (x) => /^\s*<(ul|ol|blockquote)[\s>]/.test(asText(x).html || '');
 const roleOf = (x) => {
   const b = asText(x);
@@ -201,7 +212,29 @@ export const layoutTheme = (theme) => THEME_TURN[(theme || '').replace(/^theme-/
 // middle (start line + end line = 28), left otherwise (CAP-U10ALIGN-A.json, 6 of 6 seen; CAP-U10ALIGNPREDICT.json,
 // 41 of 41 predicted in CAP-U10ALIGN-B, C and D). Its paragraphs and headings, those inside list items and quotes too
 // (CAP-U10TEXTMIXPREDICT.json, 160 of 160 lines); the lists, items and quotes themselves keep theirs, and code has none.
-const marqueeWords = (html) => String(html || '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').trim();
+const marqueeWords = (html) => dropTags(String(html || '')).replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').trim();
+// Each <pre> (and the <code> just inside it) as a <p>, its lines joined by a space: what
+// /<pre[^>]*>(?:<code[^>]*>)?([\s\S]*?)(?:<\/code>)?<\/pre>/g with t.replace(/\s*\n\s*/g, ' ').trim() gave, in one pass.
+// The regexes read on to the end from every '<pre' with no '>' or no '</pre>' after it, and from every space of a run
+// with no line break, so time grew with the square of such a run.
+function preToP(html) {
+  let out = '', from = 0, i = html.indexOf('<pre');
+  while (i >= 0) {
+    const j = html.indexOf('>', i + 4);
+    if (j < 0) break;
+    // The <code> tag when one follows and a '</pre>' comes after it; else the words start right after <pre>.
+    const k = html.startsWith('<code', j + 1) ? html.indexOf('>', j + 6) : -1;
+    let start = k + 1, p = k < 0 ? -1 : html.indexOf('</pre>', start);
+    if (p < 0) { start = j + 1; p = html.indexOf('</pre>', start); }
+    if (p < 0) break;
+    const end = p - 7 >= start && html.startsWith('</code>', p - 7) ? p - 7 : p;
+    const t = html.slice(start, end).replace(/\s+/g, (run) => (run.includes('\n') ? ' ' : run)).trim();
+    out += `${html.slice(from, i)}<p>${t}</p>`;
+    from = p + 6;
+    i = html.indexOf('<pre', from);
+  }
+  return out + html.slice(from);
+}
 // A Scrolling block's text size at a 1600 wide page (site.css's .marquee, its page width 1400).
 const marqueePx = (v) => Math.min((v - 1) * 19.2 + 16, Math.max((v - 1) * 16.8 + 16, v * 16));
 const centred = (desk) => { const [, c0, , c1] = area(desk); return c0 + c1 === 28; };
@@ -319,7 +352,7 @@ export function applyLayout(s, mix, n, base, lines, words, newId, priorLayout) {
       // Code becomes a paragraph at every pick (CAP-U10TEXTMIX-C.json: code alone takes the paragraph list as a P, and in
       // a mixed Text its code reads as a P too), its lines joined by a space (CAP-U10CD1.json). Inline code marks never
       // reach a pick there: the oracle's paste drops them (CAP-U10CD2.json).
-      if (r === 'h' || r === 'p') b.html = b.html.replace(/<pre[^>]*>(?:<code[^>]*>)?([\s\S]*?)(?:<\/code>)?<\/pre>/g, (_, t) => `<p>${t.replace(/\s*\n\s*/g, ' ').trim()}</p>`);
+      if (r === 'h' || r === 'p') b.html = preToP(b.html);
       // The tag: a heading's, or every paragraph's in a list or a quote (CAP-U10TEXTMIX-B.json: their P become H1).
       if (r === 'h' && L.tag) b.html = b.html.replace(listFirst(b) ? /<(\/?)(?:p|h[1-4])(?=[\s>])/g : /<(\/?)h[1-4]/g, `<$1${L.tag}`);
       // A list or a quote as the heading list's paragraph: its P become H4 at every pick (CAP-U10LF-LHA.json, LHB, QHA,
