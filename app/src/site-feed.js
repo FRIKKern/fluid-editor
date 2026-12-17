@@ -7,8 +7,11 @@ import { pageDescription } from './render.js';
 import { pageSeoTitle } from './page-seo-title.js';
 import { pageImages } from './sitemap-images.js';
 import { pageAddress, savedTime } from './export-sitemap.js';
+import { xmlText } from './sitemap-xml.js';
 
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]);
+// A character XML 1.0 forbids (a pasted control, U+FFFE, a lone surrogate) becomes U+FFFD, as in sitemap.xml, so the
+// feed stays well-formed and a feed reader still reads it.
+const esc = (s) => xmlText(s, '\uFFFD');
 const hidden = (text) => typeof text === 'string' && /<meta name="robots" content="[^"]*noindex/.test(text);
 const stamp = (t) => (typeof t === 'number' && Number.isFinite(t) ? new Date(t).toISOString() : typeof t === 'string' ? t : '');
 const when = (s) => Date.parse(s) || 0;
