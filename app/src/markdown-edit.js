@@ -208,43 +208,52 @@ const labelKey = refKey;
 // it, then the tail after that ] is (dest "title"), with spaces or tabs between, or [label].
 const DEST_ANGLE = /<[^<>\n]*>/y, DEST_BARE = /(?:[^\s()\\]|\\.|\((?:[^\s()\\]|\\.)*\))*/y, LABEL = /\[([^\]\n]*)\]/y;
 const stickyEnd = (re, s, at) => { re.lastIndex = at; return re.exec(s) ? re.lastIndex : -1; };
-const spacesFrom = (s, i) => { while (s[i] === ' ' || s[i] === '\t') i++; return i; };
+// Past the spaces and tabs from i. Where each run of them ends is found for the whole line once, from its end back, so
+// many titles that share one close read the spaces after it once.
+function spacesFrom(line, memo, i) {
+  let at = memo.spaces;
+  if (!at) {
+    at = memo.spaces = new Int32Array(line.length + 1).fill(line.length);
+    for (let k = line.length - 1; k >= 0; k--) at[k] = line[k] === ' ' || line[k] === '\t' ? at[k + 1] : k;
+  }
+  return i < line.length ? at[i] : i;
+}
 // Where a title opened at y ends (just past its close), or -1. A \ takes the next character (not a line break) with it.
 // Each kind of close is found for the whole line once, from its end back, so many titles left open read it once.
 const TITLE_CLOSE = { '"': '"', "'": "'", '(': ')' };
-function titleEnd(line, closes, y) {
+function titleEnd(line, memo, y) {
   const close = TITLE_CLOSE[line[y]];
   if (!close) return -1;
-  let at = closes[close];
+  let at = memo[close];
   if (!at) {
-    at = closes[close] = new Int32Array(line.length + 2).fill(-1);
+    at = memo[close] = new Int32Array(line.length + 2).fill(-1);
     for (let i = line.length - 1; i >= 0; i--) at[i] = line[i] === close ? i : line[i] !== '\\' ? at[i + 1] : i + 1 < line.length && !/[\n\r\u2028\u2029]/.test(line[i + 1]) ? at[i + 2] : -1;
   }
   return at[y + 1] < 0 ? -1 : at[y + 1] + 1;
 }
 // The tail at x, in the order the one pattern tried it: a dest in <> first, then a bare one, then none with the title
 // straight after the spaces.
-function tailAt(line, x, closes) {
+function tailAt(line, x, memo) {
   if (line[x] === '[') { const end = stickyEnd(LABEL, line, x); return end < 0 ? null : { end, label: line.slice(x + 1, end - 1) }; }
   if (line[x] !== '(') return null;
   const rest = (dest, d) => {
-    const y = spacesFrom(line, d), z = y > d ? titleEnd(line, closes, y) : -1, w = z < 0 ? -1 : spacesFrom(line, z);
+    const y = spacesFrom(line, memo, d), z = y > d ? titleEnd(line, memo, y) : -1, w = z < 0 ? -1 : spacesFrom(line, memo, z);
     if (w >= 0 && line[w] === ')') return { end: w + 1, dest, title: line.slice(y, z) };
     return line[y] === ')' ? { end: y + 1, dest } : null;
   };
-  const y0 = spacesFrom(line, x + 1), a = line[y0] === '<' ? stickyEnd(DEST_ANGLE, line, y0) : -1;
+  const y0 = spacesFrom(line, memo, x + 1), a = line[y0] === '<' ? stickyEnd(DEST_ANGLE, line, y0) : -1;
   const b = stickyEnd(DEST_BARE, line, y0);
   return (a >= 0 && rest(line.slice(y0, a), a)) || rest(line.slice(y0, b), b) || (y0 > x + 1 ? rest('', x + 1) : null);
 }
 // Each [ not after ! or \ that has a ] after it on the line: a link with its tail, or a bare [text] with words in it.
 // Every [ before one ] shares that ], and each ] has its tail read once.
 function* bracketsOf(line) {
-  const closes = {};
+  const memo = {};
   let close = -1;
   for (let p = line.indexOf('['); p >= 0; p = line.indexOf('[', p + 1)) {
     if (close <= p && (close = line.indexOf(']', p + 1)) < 0) return;
     if (line[p - 1] === '!' || line[p - 1] === '\\') continue;
-    const t = tailAt(line, close + 1, closes);
+    const t = tailAt(line, close + 1, memo);
     if (t) { yield { index: p, end: t.end, text: line.slice(p + 1, close), dest: t.dest, title: t.title, label: t.label }; p = t.end - 1; continue; }
     let q = p + 1;
     while (q < close && /\s/.test(line[q])) q++;
