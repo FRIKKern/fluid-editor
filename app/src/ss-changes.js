@@ -29,7 +29,9 @@ function nameOf(path, row) {
 function show(v, unit) {
   if (v === undefined || v === null || v === '') return 'default';
   if (typeof v === 'boolean') return v ? 'On' : 'Off';
-  if (typeof v === 'number' || (typeof v === 'string' && /^-?\d*\.?\d+$/.test(v.trim()))) return unit ? `${v} ${unit}` : String(v);
+  // A plain number: digits, or digits around one dot with at least one after it. Written as two branches so a long run of
+  // digits that is no number fails in one pass, not by splitting the digits every way between \d* and \d+.
+  if (typeof v === 'number' || (typeof v === 'string' && /^-?(?:\d+|\d*\.\d+)$/.test(v.trim()))) return unit ? `${v} ${unit}` : String(v);
   const s = typeof v === 'string' ? v : JSON.stringify(v);
   return s.length > 40 ? `${s.slice(0, 39)}…` : s;
 }
@@ -37,14 +39,16 @@ function show(v, unit) {
 // Every style whose value differs between before and after (the site's styles), one row each:
 // { key, name, words, from, to, colours: [from, to] | null, view, tier }. Put back to its first value, a style is not listed.
 export function styleChanges(before, after) {
-  const leaves = [];
-  const walk = (a, b, path) => {
+  // One path grows and shrinks as the walk goes down and back up; a changed leaf keeps its own copy, so a deep style costs
+  // its depth once, not once per level above it.
+  const leaves = [], path = [];
+  const walk = (a, b) => {
     if (plain(a) || plain(b)) {
       const x = plain(a) ? a : {}, y = plain(b) ? b : {};
-      for (const k of new Set([...Object.keys(y), ...Object.keys(x)])) walk(x[k], y[k], [...path, k]);
-    } else if (path.length && JSON.stringify(a) !== JSON.stringify(b)) leaves.push({ path, a, b });
+      for (const k of new Set([...Object.keys(y), ...Object.keys(x)])) { path.push(k); walk(x[k], y[k]); path.pop(); }
+    } else if (path.length && JSON.stringify(a) !== JSON.stringify(b)) leaves.push({ path: [...path], a, b });
   };
-  walk(before ?? {}, after ?? {}, []);
+  walk(before ?? {}, after ?? {});
   if (!leaves.length) return [];
   const index = styleRowIndex(), at = new Map();
   index.forEach((r, i) => { if (!at.has(r.key)) at.set(r.key, i); });
