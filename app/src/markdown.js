@@ -160,9 +160,14 @@ function autolinkLength(source, at, limit) {
   return end;
 }
 
+// A link's or emphasis's text is read by a nested inline call, one level per [ or * inside another. Past this many
+// levels, deeper links and emphasis stay plain text: 3,000 [ nested in one another overflowed the stack, and each
+// level reads its whole text again, so time grew with the square of the depth.
+const INLINE_NESTING = 100;
 function inline(s, ctx) {
   if (ctx.scanInline) return '';
-  ctx = { ...ctx, failedTitle: newFailedTitle() };
+  ctx = { ...ctx, failedTitle: newFailedTitle(), nesting: (ctx.nesting ?? 0) + 1 };
+  const nests = ctx.nesting <= INLINE_NESTING;
   let out = '';
   let scope, delimiters, closes;
   // Each [ is matched once for the whole text: scanning on from every unclosed [ took time in the square of its length.
@@ -204,11 +209,11 @@ function inline(s, ctx) {
         continue;
       }
     }
-    if (c === '[') {
+    if (c === '[' && nests) {
       const l = link(s, i, ctx, labelAt(i));
       if (l) { const inner = inline(s.slice(i + 1, l.close), ctx); out += safeUrl(l.href) ? `<a href="${attr(decode(l.href))}"${l.title == null ? '' : ` title="${attr(decode(l.title))}"`}>${inner}</a>` : inner; i = l.end; continue; }
     }
-    if (c === '*' || c === '_' || c === '~') {
+    if ((c === '*' || c === '_' || c === '~') && nests) {
       scope ??= { start: 0, close: s.length };
       delimiters ??= { exact: {}, candidates: {}, skip: {} };
       const run = runEnd(s, i, s.length), e = emphasis(s, i, run, scope, delimiters);
