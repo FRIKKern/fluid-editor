@@ -46,14 +46,19 @@ export function withSiteInfo(model, store = globalThis.localStorage) {
   return b && typeof b === 'object' ? { ...model, infoBar: b } : model;
 }
 
-// Whether a day's line ('Mon 9-17', '9:30am-5pm, 18-22') holds the time; Monday is hours[0]. Self-contained: the
+// Whether a day's line ('Mon 9-17', '9:30am-5pm, 18-22') holds the time; Monday is hours[0]. A span past midnight
+// ('18-02') holds the next day's early hours too, as the Map card reads it (map-hours.js). Self-contained: the
 // published page's script carries it as text.
 export function openNow(hours, at = new Date()) {
-  const line = String((hours || [])[(at.getDay() + 6) % 7] || ''), m = at.getHours() * 60 + at.getMinutes();
+  const day = (at.getDay() + 6) % 7, m = at.getHours() * 60 + at.getMinutes();
   const t = (h, mm, ap) => ((+h % (ap ? 12 : 24)) + (/p/i.test(ap || '') ? 12 : 0)) * 60 + (+mm || 0);
-  for (const r of line.matchAll(/(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?\s*[-–]\s*(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?/gi)) {
-    const a = t(r[1], r[2], r[3]), z = t(r[4], r[5], r[6]);
-    if (m >= a && m < (z <= a ? z + 1440 : z)) return true;
+  // Today's line at m, then yesterday's at m + 1440, where only a span past its midnight reaches. One space run between
+  // a time and its am/pm, so a long run of spaces is read once.
+  for (const [k, now] of [[day, m], [(day + 6) % 7, m + 1440]]) {
+    for (const r of String((hours || [])[k] || '').matchAll(/(\d{1,2})(?:[:.](\d{2}))?\s*(?:(am|pm)\s*)?[-–]\s*(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?/gi)) {
+      const a = t(r[1], r[2], r[3]), z = t(r[4], r[5], r[6]);
+      if (now >= a && now < (z <= a ? z + 1440 : z)) return true;
+    }
   }
   return false;
 }
