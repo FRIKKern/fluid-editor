@@ -26,6 +26,20 @@ export default ({ errors }) => {
   same('reads back as italic', markdownHtml(htmlMarkdown('<p>a<i> b </i>c</p>')), '<p>a <em>b</em> c</p>');
   same('a table cell', tableMarkdown('<table><tr><th>A</th></tr><tr><td><b>Tip: </b>go<em> now</em></td></tr></table>'), '| A |\n| --- |\n| **Tip:** go *now* |');
   same('an empty mark in a cell', tableMarkdown('<table><tr><th>A</th></tr><tr><td>a<b> </b>b</td></tr></table>'), '| A |\n| --- |\n| a b |');
+  // Breaks and spaces at a cell's ends go in one pass: a run of them with empty marks between ends fast and whole.
+  const cell = (inner) => tableMarkdown(`<table><tr><th>A</th></tr><tr><td>${inner}</td></tr></table>`).split('\n')[2];
+  for (const [what, inner] of [['empty marks', '<br><b> </b>'], ['spaces', '<br> ']]) {
+    const t1 = Date.now(), got = cell(inner.repeat(26) + 'x');
+    same(`breaks and ${what} before a word`, got, '| x |');
+    if (Date.now() - t1 > 500) errors.push(`md export mark spaces: 26 breaks and ${what} took ${Date.now() - t1} ms`);
+    const t2 = Date.now(), tail = cell('x' + inner.repeat(26));
+    same(`a word before breaks and ${what}`, tail, '| x |');
+    if (Date.now() - t2 > 500) errors.push(`md export mark spaces: x and 26 breaks and ${what} took ${Date.now() - t2} ms`);
+  }
+  same('breaks inside a cell stay', cell('<br>a<br><b> </b><br>b<br>'), '| a<br> <br>b |');
+  same('typed <br> at a cell\'s end stays words', cell('a &lt;br&gt;'), '| a \\<br> |');
+  same('a backslash before a break', cell('a\\<br>'), '| a\\\\ |');
+  same('a cell of breaks alone', cell('<br> <br><b> </b>'), '|  |');
   // A long run stays linear: many marks with edge spaces.
   const many = '<p>' + '<b>w </b>'.repeat(5000) + '</p>';
   const t0 = Date.now(), md = htmlMarkdown(many);

@@ -71,7 +71,26 @@ function cellMarkdown(inner) {
     }
   }
   endCode();
-  return s.replace(/(\s*<br>\s*)+$/, '').replace(/^(\s*<br>\s*)+/, '').trim();
+  return trimBreaks(s);
+}
+// A cell without the line breaks and spaces at its ends, in one pass from each end (a regex of nested \s* runs backtracks
+// exponentially on '<br> <br> … x'). A '\<br>' is typed words, not a break: an odd run of backslashes escapes its '<'.
+function trimBreaks(s) {
+  const space = (c) => /\s/.test(c);
+  let a = 0, b = s.length;
+  for (;;) {
+    while (a < b && space(s[a])) a++;
+    if (s.startsWith('<br>', a)) a += 4; else break;
+  }
+  for (;;) {
+    while (b > a && space(s[b - 1])) b--;
+    if (b - 4 < a || !s.startsWith('<br>', b - 4)) break;
+    let k = b - 4;
+    while (k > a && s[k - 1] === '\\') k--;
+    if ((b - 4 - k) % 2) break;
+    b -= 4;
+  }
+  return s.slice(a, b);
 }
 
 const ALIGN = { left: ':---', center: ':---:', right: '---:' };
