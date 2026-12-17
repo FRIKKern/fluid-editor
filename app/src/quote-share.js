@@ -7,21 +7,32 @@ import { GLYPHS } from './social-networks.js';
 import { textFragment } from './quote-link.js';
 
 // X's post box with '“quote” — source' and the page address. X counts the post as twitter-text v3 does: 280, the
-// address 23 and the space before it 1, a letter in Latin, Greek, Cyrillic and the like or general punctuation 1, any
-// other (Chinese, Japanese, emoji, the ellipsis itself) 2. The text is cut by that count with an ellipsis, so the post
-// X opens can be sent; an emoji made of several characters may count a little over, never under.
+// address 23 and the space before it 1, a link in the quote (with or without https://) at least 23, a letter in Latin,
+// Greek, Cyrillic and the like or general punctuation 1, any other (Chinese, Japanese, emoji, the ellipsis itself) 2.
+// The text is cut by that count with an ellipsis, so the post X opens can be sent; an emoji made of several characters
+// or a word that only looks like a domain (Node.js) may count a little over, never under. A blank address is no address.
 // Runs as page source too (QUOTE_SHARE_SCRIPT): it uses nothing outside itself.
 export function xIntent(quote, source, url) {
   const q = String(quote || '').replace(/\s+/g, ' ').trim(), s = String(source || '').replace(/\s+/g, ' ').trim();
+  const link = String(url ?? '').trim().toWellFormed();
   let text = `“${q}”${s ? ` — ${s}` : ''}`.toWellFormed();
-  const letters = Array.from(text), room = 280 - (url ? 24 : 0);
+  const letters = Array.from(text), room = 280 - (link ? 24 : 0);
   const weight = (ch) => { const c = ch.codePointAt(0); return c <= 4351 || (c >= 8192 && c <= 8205) || (c >= 8208 && c <= 8223) || (c >= 8242 && c <= 8247) ? 1 : 2; };
-  if (letters.reduce((n, ch) => n + weight(ch), 0) > room) {
+  // A link's ASCII part, its trailing punctuation left to count on its own, is at least 23.
+  const LINK = /https?:\/\/[\w\-.~:/?#[\]@!$&'()*+,;=%]+|(?<![\w@.-])(?:[a-z\d-]+\.)+[a-z]{2,}(?![\w.-]*@)(?:[/?#][\w\-.~:/?#[\]@!$&'()*+,;=%]*)?/gi;
+  const count = (t) => {
+    let n = Array.from(t).reduce((m, ch) => m + weight(ch), 0);
+    for (const [m] of t.matchAll(LINK)) { const core = m.replace(/[^a-z\d/]+$/i, '').length; if (core) n += Math.max(0, 23 - core); }
+    return n;
+  };
+  if (count(text) > room) {
     let n = 2, k = 0; // the ellipsis counts 2
     while (k < letters.length && n + weight(letters[k]) <= room) n += weight(letters[k++]);
-    text = `${letters.slice(0, k).join('').trimEnd()}…`;
+    const cut = (j) => `${letters.slice(0, j).join('').trimEnd()}…`;
+    while (k > 0 && count(cut(k)) > room) k--;
+    text = cut(k);
   }
-  return `https://x.com/intent/post?text=${encodeURIComponent(text)}${url ? `&url=${encodeURIComponent(String(url).toWellFormed())}` : ''}`;
+  return `https://x.com/intent/post?text=${encodeURIComponent(text)}${link ? `&url=${encodeURIComponent(link)}` : ''}`;
 }
 export const linkedinShare = (url) => `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(String(url || '').toWellFormed())}`;
 export const quoteLinkOf = (quote, url, fragmentOf = textFragment) => {
