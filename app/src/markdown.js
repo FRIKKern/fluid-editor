@@ -164,7 +164,12 @@ function inline(s, ctx) {
   if (ctx.scanInline) return '';
   ctx = { ...ctx, failedTitle: newFailedTitle() };
   let out = '';
-  let scope, delimiters;
+  let scope, delimiters, closes;
+  // Each [ is matched once for the whole text: scanning on from every unclosed [ took time in the square of its length.
+  const labelAt = (at) => {
+    closes ??= labelCloses(s);
+    return closes[at] === -2 ? labelEnd(s, at) : closes[at];
+  };
   for (let i = 0; i < s.length;) {
     const c = s[i], rest = s.slice(i);
     if (c === '\\' && s[i + 1] === '\n') { out += '<br>'; i += 2; continue; }
@@ -189,7 +194,7 @@ function inline(s, ctx) {
       out += '&lt;'; i++; continue;
     }
     if (c === '!' && s[i + 1] === '[') {
-      const l = link(s, i + 1, ctx);
+      const l = link(s, i + 1, ctx, labelAt(i + 1));
       if (l) {
         const label = s.slice(i + 2, l.close);
         if (safeUrl(l.href) || INLINE_IMAGE_DATA.test(l.href)) {
@@ -200,7 +205,7 @@ function inline(s, ctx) {
       }
     }
     if (c === '[') {
-      const l = link(s, i, ctx);
+      const l = link(s, i, ctx, labelAt(i));
       if (l) { const inner = inline(s.slice(i + 1, l.close), ctx); out += safeUrl(l.href) ? `<a href="${attr(decode(l.href))}"${l.title == null ? '' : ` title="${attr(decode(l.title))}"`}>${inner}</a>` : inner; i = l.end; continue; }
     }
     if (c === '*' || c === '_' || c === '~') {
@@ -447,6 +452,17 @@ function labelEnd(s, i) {
     if (s[j] === ']' && --depth === 0) return j;
   }
   return -1;
+}
+
+// Every ['s labelEnd from one pass: its ], -1 for an unclosed [, or -2 where an escape covers the [ when read from the start.
+function labelCloses(s) {
+  const open = [], closes = new Int32Array(s.length).fill(-2);
+  for (let j = 0; j < s.length; j++) {
+    if (s[j] === '\\') j++;
+    else if (s[j] === '[') { open.push(j); closes[j] = -1; }
+    else if (s[j] === ']' && open.length) closes[open.pop()] = j;
+  }
+  return closes;
 }
 
 // [text](dest "title"), [text][ref], [text][] or [text], from the [ at i.
