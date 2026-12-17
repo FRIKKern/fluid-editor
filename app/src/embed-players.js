@@ -49,9 +49,10 @@ export function embedPlayer(url) {
   if (host === 'loom.com' && (path[0] === 'share' || path[0] === 'embed') && ok(path[1])) {
     return { src: `https://www.loom.com/embed/${path[1]}`, kind: 'loom', height: null };
   }
-  // Google Maps: an embed link stays as it is; a place or search link plays as its query.
-  const region = /^maps\.google\.(.+)$/.exec(u.hostname)?.[1];
-  if ((host === 'google.com' && path[0] === 'maps') || mapsRegions.has(region)) {
+  // Google Maps: an embed link stays as it is; a place or search link plays as its query. Its Maps pages sit on
+  // google.com/maps, any regional google.<region>/maps (www.google.co.uk/maps) and maps.google.<region>.
+  const region = /^maps\.google\.(.+)$/.exec(u.hostname)?.[1], site = /^google\.(.+)$/.exec(host)?.[1];
+  if ((mapsRegions.has(site) && path[0] === 'maps') || mapsRegions.has(region)) {
     if (path[0] === 'maps' && path[1] === 'embed') return { src: u.href, kind: 'map', height: null };
     let place = q('q');
     if (path[0] === 'maps' && ['place', 'search'].includes(path[1]) && path[2]) {
