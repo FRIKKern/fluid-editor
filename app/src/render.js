@@ -19,7 +19,7 @@ import { gradientBgHtml } from './section-bg-gradient.js';
 import { patternBgHtml } from './section-bg-pattern.js';
 import { shadowCss } from './shadow-rows.js';
 import { markdownHtml, markdownParts, richSafe, safeUrl, unwrapUnsafeLinks } from './markdown.js';
-import { GLYPHS, IN_PLACE, socialKind, socialLinkLabel, socialUrl } from './social-networks.js';
+import { GLYPHS, IN_PLACE, socialKind, socialLinkLabel, socialUrl, trimAddress } from './social-networks.js';
 import { socialNameHtml, socialNamesLook } from './social-names.js';
 import { formSendAttrs, formSendHtml } from './form-send-to.js';
 import { bindPhonePrefix, formFieldHtml, formLightboxHtml, formPostHtml, formRedirectAttr, formSubmitJs, formView, FIELD_PURPOSE, otherFieldIds, purposeAttr, phoneAlign, phoneStyle } from './form-fields.js';
@@ -382,13 +382,14 @@ export const safeHref = (u) => (u && safeUrl(String(u)) ? String(u) : '');
 // its commas are its own, so data:text/html,evil.com is one refused piece, never a link to evil.com.
 export function splitSocialLinks(text) {
   const urls = [], left = [];
-  const refused = (p) => !safeUrl(p) && !socialUrl(p); // example.com:8080 reads as a scheme to safeUrl, but is a host
+  const read = (w) => socialUrl(trimAddress(w)); // a word's marks are not part of its address (trimAddress)
+  const refused = (p) => !safeUrl(p) && !read(p); // example.com:8080 reads as a scheme to safeUrl, but is a host
   for (const line of String(text).split(/[\r\n]+/)) {
     let words = [];
     const piece = () => {
       if (!words.length) return;
-      if (!words.some((w) => socialUrl(w))) left.push(words.join(' '));
-      else for (const w of words) { const u = socialUrl(w); if (u) urls.push(u); else left.push(w); }
+      if (!words.some(read)) left.push(words.join(' '));
+      else for (const w of words) { const u = read(w); if (u) urls.push(u); else left.push(w); }
       words = [];
     };
     for (const word of line.trim().split(/\s+/).filter(Boolean)) {
