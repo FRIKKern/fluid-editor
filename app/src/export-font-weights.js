@@ -41,12 +41,58 @@ function readDecls(text) {
 
 const decode = (s) => s.replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&');
 
+// Read in one pass each, as a regex that retries at every character would read on to the end from each: an unclosed <style>,
+// /* or { reads to the end once, not once per character after it.
+// The text of each <style ...>...</style>, as /<style\b[^>]*>([\s\S]*?)<\/style>/gi matches.
+function styleTexts(html) {
+  const out = [], open = /<style\b/gi, close = /<\/style>/gi;
+  for (let m; (m = open.exec(html));) {
+    const gt = html.indexOf('>', m.index + 6);
+    if (gt < 0) break;
+    close.lastIndex = gt + 1;
+    const end = close.exec(html);
+    if (!end) break;
+    out.push(html.slice(gt + 1, end.index));
+    open.lastIndex = close.lastIndex;
+  }
+  return out;
+}
+// The CSS without its /* */ comments, as .replace(/\/\*[\s\S]*?\*\//g, '') leaves it; an unclosed /* stays.
+function uncommented(css) {
+  let out = '', from = 0;
+  for (let at; (at = css.indexOf('/*', from)) >= 0;) {
+    const end = css.indexOf('*/', at + 2);
+    if (end < 0) break;
+    out += css.slice(from, at);
+    from = end + 2;
+  }
+  return out + css.slice(from);
+}
+// Each [prelude, declarations] of a rule with no brace inside, as /([^{}]*)\{([^{}]*)\}/g matches: from where the last one
+// ended, the brace-free text up to a {, then the brace-free text up to a }.
+function ruleBlocks(css) {
+  const out = [];
+  let from = 0, at = 0;
+  for (;;) {
+    while (at < css.length && css[at] !== '{' && css[at] !== '}') at++;
+    if (at >= css.length) break;
+    if (css[at] === '}') { from = ++at; continue; }
+    let end = at + 1;
+    while (end < css.length && css[end] !== '{' && css[end] !== '}') end++;
+    if (end >= css.length) break;
+    if (css[end] === '{') { from = at + 1; at = end; continue; }
+    out.push([css.slice(from, at), css.slice(at + 1, end)]);
+    from = at = end + 1;
+  }
+  return out;
+}
+
 // { Family: ['400', '400i', '500'] } for every family the page's CSS names, its regular 400 always among them. extraCss:
 // a shared stylesheet the page links instead of holding (Export Site's site.css).
 export function usedStyles(html, extraCss = '') {
   const blocks = [];
-  const css = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).concat(extraCss).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
-  for (const m of css.matchAll(/([^{}]*)\{([^{}]*)\}/g)) if (!/@font-face/i.test(m[1])) blocks.push(m[2]);
+  const css = uncommented(styleTexts(html).concat(extraCss).join('\n'));
+  for (const [prelude, decls] of ruleBlocks(css)) if (!/@font-face/i.test(prelude)) blocks.push(decls);
   for (const m of html.matchAll(/\sstyle\s*=\s*("([^"]*)"|'([^']*)')/gi)) blocks.push(decode(m[2] ?? m[3]));
   const named = new Map(), all = new Set(); // family (lower case) -> { name, keys }; keys from rules naming no family
   if (/<(b|strong)\b/i.test(html)) all.add('700');
@@ -69,21 +115,47 @@ const ruleFamily = (rule) => unq((/font-family\s*:\s*([^;}]+)/i.exec(rule) || []
 
 // Whether a service @font-face rule's weight (or weight range) and style is one the page uses. A rule for a family the
 // page does not name is kept.
-export function keepRule(rule, used) {
-  const fam = ruleFamily(rule);
-  const keys = Object.entries(used).find(([f]) => f.toLowerCase() === fam)?.[1];
+export const keepRule = (rule, used) => keeps(rule, ruleFamily(rule), usedByFamily(used), new Map());
+// used's keys by family in lower case, the first of a family kept, as Object.entries(used).find would take it.
+function usedByFamily(used) {
+  const out = new Map();
+  for (const [f, keys] of Object.entries(used)) if (!out.has(f.toLowerCase())) out.set(f.toLowerCase(), keys);
+  return out;
+}
+// A family's keys read once, as keys.some below tests each: the weights of its regular keys and of its italic keys
+// ('400i'), sorted, so a rule's weight or range is looked up, not compared with every key. null when a key is no string
+// (or keys no array): those are tested key by key as before.
+function weightsOf(keys) {
+  if (!Array.isArray(keys) || !keys.every((k) => typeof k === 'string')) return null;
+  const regular = [], italic = [];
+  keys.forEach((k) => { const w = Number(k.replace('i', '')); if (!Number.isNaN(w)) (k.endsWith('i') ? italic : regular).push(w); });
+  return [regular.sort((a, b) => a - b), italic.sort((a, b) => a - b)];
+}
+// Whether a sorted list holds a weight from lo to hi: the first at or over lo is at most hi.
+function anyIn(ws, lo, hi) {
+  let a = 0, b = ws.length;
+  while (a < b) { const m = (a + b) >> 1; if (ws[m] < lo) a = m + 1; else b = m; }
+  return a < ws.length && ws[a] <= hi;
+}
+function keeps(rule, fam, byFamily, read) {
+  const keys = byFamily.get(fam);
   if (!fam || !keys) return true;
   const italic = /font-style\s*:\s*(italic|oblique)/i.test(rule);
   const ws = ((/font-weight\s*:\s*([^;}]+)/i.exec(rule) || [])[1] || '400').trim().split(/\s+/).map((w) => Number(weightOf(w) || w));
   const lo = ws[0], hi = ws[1] ?? ws[0];
   if (!Number.isFinite(lo) || !Number.isFinite(hi)) return true;
+  if (!read.has(keys)) read.set(keys, weightsOf(keys));
+  const sorted = read.get(keys);
+  if (sorted) return anyIn(sorted[italic ? 1 : 0], lo, hi);
   return keys.some((k) => k.endsWith('i') === italic && Number(k.replace('i', '')) >= lo && Number(k.replace('i', '')) <= hi);
 }
 
 // The rules to put in: those the page uses, and every rule of a family none of whose rules it would otherwise keep.
 export function keptRules(rules, used) {
-  const keep = rules.map((r) => keepRule(r, used));
-  return rules.filter((r, i) => keep[i] || !rules.some((o, j) => keep[j] && ruleFamily(o) === ruleFamily(r)));
+  if (!rules.length) return []; // used is read only for a rule, as before
+  const byFamily = usedByFamily(used), read = new Map(), fams = rules.map(ruleFamily), keep = rules.map((r, i) => keeps(r, fams[i], byFamily, read));
+  const keptFams = new Set(fams.filter((f, i) => keep[i]));
+  return rules.filter((r, i) => keep[i] || !keptFams.has(fams[i]));
 }
 
 // The words for the note: ', fonts: 3 of 8 styles kept (412 KB less)'; nothing when every style went in.
