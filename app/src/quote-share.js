@@ -6,13 +6,21 @@
 import { GLYPHS } from './social-networks.js';
 import { textFragment } from './quote-link.js';
 
-// X's post box with '“quote” — source' and the page address. The text part is cut to 280 letters with an ellipsis.
+// X's post box with '“quote” — source' and the page address. X counts the post as twitter-text v3 does: 280, the
+// address 23 and the space before it 1, a letter in Latin, Greek, Cyrillic and the like or general punctuation 1, any
+// other (Chinese, Japanese, emoji, the ellipsis itself) 2. The text is cut by that count with an ellipsis, so the post
+// X opens can be sent; an emoji made of several characters may count a little over, never under.
 // Runs as page source too (QUOTE_SHARE_SCRIPT): it uses nothing outside itself.
 export function xIntent(quote, source, url) {
   const q = String(quote || '').replace(/\s+/g, ' ').trim(), s = String(source || '').replace(/\s+/g, ' ').trim();
   let text = `“${q}”${s ? ` — ${s}` : ''}`.toWellFormed();
-  const letters = Array.from(text);
-  if (letters.length > 280) text = `${letters.slice(0, 279).join('').trimEnd()}…`;
+  const letters = Array.from(text), room = 280 - (url ? 24 : 0);
+  const weight = (ch) => { const c = ch.codePointAt(0); return c <= 4351 || (c >= 8192 && c <= 8205) || (c >= 8208 && c <= 8223) || (c >= 8242 && c <= 8247) ? 1 : 2; };
+  if (letters.reduce((n, ch) => n + weight(ch), 0) > room) {
+    let n = 2, k = 0; // the ellipsis counts 2
+    while (k < letters.length && n + weight(letters[k]) <= room) n += weight(letters[k++]);
+    text = `${letters.slice(0, k).join('').trimEnd()}…`;
+  }
   return `https://x.com/intent/post?text=${encodeURIComponent(text)}${url ? `&url=${encodeURIComponent(String(url).toWellFormed())}` : ''}`;
 }
 export const linkedinShare = (url) => `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(String(url || '').toWellFormed())}`;
