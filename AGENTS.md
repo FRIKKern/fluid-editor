@@ -2,35 +2,28 @@
 
 Lead with a picture, then the fewest words that carry the point.
 
-## Where things live
+[Task map](CONTRIBUTING.md#how-we-work) → milestones, decisions and oracle setup.
 
-```
-milestone status ─► goal issue #1 and its sub-issues (M0–M6)
-item status      ─► parity/items.json (one row per item, evidence on done)
-what "works"     ─► JOURNEYS.md (J01–J14)
-how good         ─► QUALITY.md (gates A, B, C and oracle rules O1–O4)
-why              ─► docs/decisions/NNNN-*.md (supersede, never edit)
-the oracle       ─► FLUID_ORACLE_SITE (scripts/lib/oracle-site.mjs), headless: scripts/oracle-headless.mjs
-oracle answers   ─► parity/findings/<ID>.json (oracle-capture.mjs)
-a new trial      ─► QUALITY.md, "A new trial"; scripts/oracle-setup-check.mjs
-```
+## Item loop
 
-## Loop
+1. Take the next open item in [PARITY](docs/PARITY.md) for the current milestone. Work on a branch. Keep the main checkout on `main`.
+2. For unknown behaviour, record and store a permitted oracle trace before building (O1).
+3. Run the item’s check. For Social Links, `npm run t11-check` compares the local editor with stored reads.
+4. Update status and evidence in `parity/items.json` only for verified changes. Keep `outOfScope` rulings ([0005](docs/decisions/0005-out-of-scope.md)). Run `npm run parity`.
+5. Run `npm run check` before every commit. Prefix the commit message with the item ID (`X6: handles per block type`).
+6. [After merge](CONTRIBUTING.md#after-a-merge) run `gh run list --workflow browser-checks.yml --branch main`. A red job means red main. Check for an open fix first, then assign one fixer.
 
-1. Take the next open item of the current milestone in `docs/PARITY.md`.
-2. If it is unknown, record the trace on the oracle first (O1). Store it, then build.
-3. Work on a branch. The main checkout stays on `main`.
-4. Name the item in the commit: `X6: handles per block type`.
-5. `npm run check` before every commit.
-6. Set the item's status in `parity/items.json` with its evidence, then `npm run parity`. A part the repo will not build goes in the item's `outOfScope` list with the decision that says so (docs/decisions/0005).
-7. After a merge, read `gh run list --workflow browser-checks.yml --branch main`. A red job is a red main: one fixer, who first checks that nobody else has a fix open. marks-check runs there on Linux, with its 5 Helvetica Neue rows named as known misses, and marks-font-check (`--fonts`, the three parts that hold them) on macos-15, which scores those in full.
+## Journey sign-off
 
-## Rules
+- Match [JOURNEYS.md](JOURNEYS.md) to [QUALITY.md](QUALITY.md#the-gates). Gate B covers J02 (demo boxes at all five widths) and J13 (publish matches preview). Attach the report.
+- Builders cannot sign off their own work. An independent reviewer must sign off in an issue comment naming the commit SHA.
 
-- **Unrun means unrun.** Never report a check you did not run.
-- **Nobody signs off their own journey.**
-- **No skip-pass.** A check with nothing to check fails.
-- **Black box only** (O2). Watch Squarespace; never copy its code or assets.
-- **Never press Save on the trial site** unless the step says so (O1).
-- **No secrets** in prompts, files or output.
-- **Ask before pushing** or anything destructive.
+## Boundaries
+
+- [O1](QUALITY.md#oracle-rules) — Never press Save on the trial unless the milestone or new-trial step explicitly requires it.
+- Never probe Social Links Add, Display Social Icon or Delete (O1). They write site-wide without Save. Exit Without Saving cannot undo them. Keep the local list in the browser. No live writes.
+- O2 — Observe Squarespace as a black box. Never copy code or assets.
+- O3 — Commit only extracted fixture CSS data. Keep raw pages in ignored `fixtures/raw/`.
+- O4 — Record gate-breaking oracle changes as findings and recapture.
+- Supersede decisions with a new page. Never edit them. Report unrun checks as unrun. Empty checks fail.
+- No secrets in prompts, files or output. Ask before pushing or doing anything destructive.
