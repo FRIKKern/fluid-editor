@@ -108,14 +108,30 @@ export function htmlOutline(text) {
     k.re.lastIndex = from;
     return (k.at = k.re.exec(t)?.index ?? -1);
   };
+  const tags = [];
   for (const m of t.slice(0, upToLastGt(t)).matchAll(/<([a-zA-Z][\w-]*)\b([^>]*)>/g)) {
     const tag = m[1].toLowerCase(), id = /\bid\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(m[2]), idName = id ? (id[1] ?? id[2] ?? id[3]).trim() : '';
-    let name = idName ? `#${idName}` : '';
-    if (/^h[1-6]$/.test(tag)) {
-      const open = m.index + m[0].length, close = closeAfter(tag, open);
-      name = (close < 0 ? '' : words(t.slice(open, close))) || name;
-    }
-    if (name) out.push({ name, line: lineAt(m.index), depth: 0 });
+    const heading = /^h[1-6]$/.test(tag), open = m.index + m[0].length;
+    tags.push({ tag, at: m.index, open, close: heading ? closeAfter(tag, open) : -1, heading, idName, words: '' });
+  }
+  // Headings of one level opened before the same close share its text: each one's words are its own text up to the
+  // next one's open tag, then that one's words. Read from the last, each stretch is read once. An open tag is a whole
+  // tag when the text is read from an earlier open (a < left open before it runs to its >, which ends that tag), so this
+  // gives the words of the whole stretch; a < left open in a heading's own text drops the rest of it, as that tag would.
+  const next = new Map();
+  for (let i = tags.length - 1; i >= 0; i--) {
+    const h = tags[i];
+    if (!h.heading || h.close < 0) continue;
+    const n = next.get(h.tag);
+    if (n && n.close === h.close) {
+      const own = t.slice(h.open, n.at), lt = own.indexOf('<', upToLastGt(own));
+      h.words = [words(lt < 0 ? own : own.slice(0, lt)), n.words].filter(Boolean).join(' ');
+    } else h.words = words(t.slice(h.open, h.close));
+    next.set(h.tag, h);
+  }
+  for (const h of tags) {
+    const name = h.words || (h.idName ? `#${h.idName}` : '');
+    if (name) out.push({ name, line: lineAt(h.at), depth: 0 });
   }
   return out;
 }
