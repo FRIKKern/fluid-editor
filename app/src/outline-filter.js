@@ -5,7 +5,53 @@
 import { filterWords } from './layers-filter.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const fold = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+// A text as normalize('NFD') writes it, in linear time. V8's normalize reorders a run of combining marks one mark at a
+// time, so a long run took time with its square: 40,000 U+0F72 then 40,000 U+0F71 took about 2 s. NFD is each code point
+// decomposed, then each run of marks (combining class not 0) put in class order, marks of one class keeping theirs. A
+// code point's decomposition and whether it is a mark are asked of normalize alone; the classes are ordered by asking
+// normalize about pairs.
+const cache = new Map();
+const decomposed = (c) => { let d = cache.get(c); if (d === undefined) cache.set(c, d = c.normalize('NFD')); return d; };
+// A mark: a class above 1 goes after U+0334 (class 1), class 1 before U+0301 (class 230). A lone surrogate is no mark.
+const marks = new Map();
+const isMark = (c) => {
+  let k = marks.get(c);
+  if (k === undefined) marks.set(c, k = `${c}\u0334`.normalize('NFD') !== `${c}\u0334` || `\u0301${c}`.normalize('NFD') !== `\u0301${c}`);
+  return k;
+};
+// 1 when mark a's class is above b's, -1 when below, 0 when they are one class.
+const above = new Map();
+const order = (a, b) => {
+  const key = `${a}\u0000${b}`;
+  let o = above.get(key);
+  if (o === undefined) above.set(key, o = (a + b).normalize('NFD') !== a + b ? 1 : (b + a).normalize('NFD') !== b + a ? -1 : 0);
+  return o;
+};
+function nfd(s) {
+  let out = '', run = [];
+  const flush = () => {
+    if (run.length > 1) {
+      // The run's marks in class order, each with its class's place; then the run by buckets, one per class.
+      const kinds = [...new Set(run)].sort(order), rank = new Map([[kinds[0], 0]]);
+      for (let i = 1; i < kinds.length; i++) rank.set(kinds[i], rank.get(kinds[i - 1]) + (order(kinds[i - 1], kinds[i]) ? 1 : 0));
+      const buckets = [];
+      for (const m of run) (buckets[rank.get(m)] ??= []).push(m);
+      for (const b of buckets) if (b) out += b.join('');
+    } else if (run.length) out += run[0];
+    run = [];
+  };
+  for (const c of s) {
+    for (const d of decomposed(c)) {
+      if (isMark(d)) run.push(d);
+      else { flush(); out += d; }
+    }
+  }
+  flush();
+  return out;
+}
+// Text with no code point past U+02FF holds no combining mark, so its runs of marks (from decomposed letters) stay short
+// and normalize reads it in one pass.
+const fold = (s) => { const t = String(s || ''); return (/[^\u0000-\u02ff]/.test(t) ? nfd(t) : t.normalize('NFD')).replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", nbsp: ' ' };
 // A block's words without their tags, each tag one space, as /<[^>]+>/g cut them, in one pass: that pattern tried every
 // < against the rest of the text, so a long run of < with no > took time with its square (40,000 took about 0.6 s).

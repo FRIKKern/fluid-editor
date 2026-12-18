@@ -2,7 +2,9 @@
 // linear time. A block's tags went with /<[^>]+>/g, which V8 retries at every < of a run with no > after it: 80,000 < took
 // about 4 s. A row name's bold places went with one indexOf walk per typed word and per match, so a name of 80,000 q
 // against 300 words of q repeated took seconds. The tags now go in one pass and the words are read as one machine; the
-// rows and the bold read as before, checked against the old code on seeded texts.
+// rows and the bold read as before, checked against the old code on seeded texts. The accents fold read a long run of
+// combining marks of two classes with normalize('NFD'), which reorders them one mark at a time: 40,000 U+0F72 then 40,000
+// U+0F71 took about 4 s. Each code point is now decomposed alone and a run is put in class order by buckets.
 import { sectionMatches, markHtml, nextByLetter } from '../../../app/src/outline-filter.js';
 import { filterWords } from '../../../app/src/layers-filter.js';
 
@@ -30,6 +32,14 @@ export default ({ errors }) => {
   fast('a text of 200,000 q against 300 words', () => sectionMatches(one(`${'q '.repeat(100000)}${'q'.repeat(300)}`), read, qs), true);
   fast('a text of 200,000 q without the longest word', () => sectionMatches(one('q '.repeat(100000) + 'q'.repeat(299)), read, qs), false);
 
+  // Long runs of combining marks in two classes, out of order: normalize('NFD') put them in order one mark at a time.
+  for (const [what, run] of [['U+0301 and U+0323', '\u0301'.repeat(40000) + '\u0323'.repeat(40000)], ['U+0F72 and U+0F71', '\u0f72'.repeat(40000) + '\u0f71'.repeat(40000)]]) {
+    fast(`a name of 40,000 ${what} each`, () => sectionMatches({ name: `x${run}`, blocks: [] }, read, 'x'), true);
+    fast(`a block of 40,000 ${what} each`, () => sectionMatches(one(`y${run}`), read, 'zz'), false);
+    fast(`a row of 40,000 ${what} each by letter`, () => nextByLetter(['a', `b${run}`], 0, 'b'), 1);
+  }
+  if (nextByLetter(['a', '\u0f72\u0f71q'], 0, '\u0f71\u0f72') !== 1) say('nextByLetter lost the marks\' class order');
+
   // Known rows.
   for (const [f, want] of [
     [() => markHtml('Café crème', 'cafe'), '<b>Café</b> crème'],
@@ -45,7 +55,7 @@ export default ({ errors }) => {
 
   // The old code, for parity on seeded texts.
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  const fold = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const fold = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", nbsp: ' ' };
   const plain = (html) => String(html || '').replace(/<[^>]+>/g, ' ').replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (m, e) => ENT[e]);
   const oldMatches = (s, words, query) => {
@@ -72,7 +82,7 @@ export default ({ errors }) => {
   // Seeded mulberry32 texts of tags, entities, accents, letters that fold longer (İ) and lone surrogates; odd values too.
   let seed = 83;
   const rand = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const P = ['<', '>', '<b>', '</i>', '&amp;', '&lt;', '&#39;', '&nbsp;', 'a', 'A', 'b', 'ab', 'é', 'é', 'İ', 'ß', '😀', '\ud800', ' ', '\n', '\t', 'aa', '<a href="x">'];
+  const P = ['<', '>', '<b>', '</i>', '&amp;', '&lt;', '&#39;', '&nbsp;', 'a', 'A', 'b', 'ab', 'é', 'e\u0301', 'İ', 'ß', '😀', '\ud800', ' ', '\n', '\t', 'aa', '<a href="x">', '\u0f72', '\u0f71', '\u0323', '\u0344', '\u0f73', '\u05b0', '\u0334', '가'];
   const odd = [null, undefined, 0, 1, '', new String('a<b>c'), { toString: () => 'a<x>b' }, Symbol('s'), ['a', 'b'], true];
   const pick = (a) => a[Math.floor(rand() * a.length)];
   const str = (n) => Array.from({ length: Math.floor(rand() * n) }, () => pick(P)).join('');
