@@ -120,52 +120,72 @@ export default async ({ errors }) => {
       });
       const made = outcome(() => make(m, pages));
       const out = made.throws ? [] : hrefs.map((h) => outcome(() => made.ok(h)));
-      return { made: made.throws ?? 'ok', out, log };
+      // Which links are '#' names (a string '#' and more, spaces aside): only those count as found or missing.
+      const named = hrefs.map((h) => typeof h === 'string' && h.trim().length > 1 && h.trim()[0] === '#');
+      return { made: made.throws ?? 'ok', out, log, named };
     };
     const want = run(oldChecker), got = run(pageLinkIssues);
-    for (const o of want.out) {
+    want.out.forEach((o, i) => {
       if (o.throws) thrown++;
-      else if (o.ok?.startsWith('Link to #')) missing++;
-    }
+      else if (want.named[i] && o.ok === null) found++;
+      else if (want.named[i] && o.ok?.startsWith('Link to #')) missing++;
+    });
     if (want.made !== 'ok') thrown++;
-    found += want.out.filter((o) => o.ok === null).length;
     if (want.log.length) reads++;
     if (!isDeepStrictEqual(got, want)) { say(`drawn page ${k}: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); return; }
   }
-  if (found < 3000 || missing < 3000 || thrown < 200 || reads < 300) say(`the drawn pages met too few cases: ${found} fine, ${missing} missing, ${thrown} that throw, ${reads} with reads`);
+  if (found < 2000 || missing < 5000 || thrown < 200 || reads < 300) say(`the drawn pages met too few cases: ${found} fine, ${missing} missing, ${thrown} that throw, ${reads} with reads`);
 
-  // Array.prototype.includes and the prototypes changed, before and after check-links.js loads, each in its own Node so
-  // the change stays there: main's includes is asked, the same times with the same names, and its answer or error kept.
-  const child = (before, after) => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', `
+  // Array.prototype.includes, Set and the prototypes changed, before or after check-links.js loads, each in its own Node
+  // so the change stays there; check-links.js's own imports load first, so a change made before load meets only it.
+  // Both lists are made first, as pageIssues made its list before any link; then the change is made again before each
+  // run, so one that puts itself back is met by both. Rows, errors and every logged read
+  // (includes asked, Set adds, getters) must be main's.
+  const DEFAULT = { model: { sections: [{ id: 's', anchor: 'top', blocks: [{ id: 'b1', html: '<h2 id="h">x</h2>' }, { id: 0 }] }] },
+    hrefs: ['#top', '#h', '#block-b1', '#gone', '#', '#%E2', '/about', '#b1', '#0', '#late'] };
+  const child = (before, install, { model, hrefs } = DEFAULT) => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', `
     const { isDeepStrictEqual } = await import('node:util');
     const log = [], real = Array.prototype.includes;
+    for (const dep of ['page-list.js', 'link-kinds.js', 'html-attributes.js']) await import(new URL(dep, ${JSON.stringify(LINKS)}).href);
     ${before}
     const { pageLinkIssues, anchorsOf, linkIssues } = await import(${JSON.stringify(LINKS)});
-    const model = { sections: [{ id: 's', anchor: 'top', blocks: [{ id: 'b1', html: '<h2 id="h">x</h2>' }, { id: 0 }] }] };
-    const hrefs = ['#top', '#h', '#block-b1', '#gone', '#', '#%E2', '/about', '#b1', '#0'];
-    const fast = pageLinkIssues(model, ['about']);
-    ${after}
+    const model = ${JSON.stringify(model)}, hrefs = ${JSON.stringify(hrefs)}, pages = ['about'];
+    const install = () => { ${install} };
     const run = (f) => hrefs.map((h) => { try { return { ok: f(h) }; } catch (e) { return { throws: e?.constructor?.name + ': ' + e?.message }; } });
-    const at = log.length, got = run(fast), gotLog = log.splice(at);
-    const anchors = anchorsOf(model), links = { anchors, pages: ['about'] };
     log.length = 0;
+    const fast = pageLinkIssues(model, pages), gotMade = log.splice(0);
+    const links = { anchors: anchorsOf(model), pages }, wantMade = log.splice(0);
+    install();
+    const got = run(fast), gotLog = log.splice(0);
+    install();
     const want = run((h) => linkIssues(h, links)), wantLog = log.splice(0);
-    console.log(JSON.stringify({ same: isDeepStrictEqual([got, gotLog], [want, wantLog]), got, gotLog, want, wantLog }));
+    console.log(JSON.stringify({ same: isDeepStrictEqual([gotMade, got, gotLog], [wantMade, want, wantLog]), got: [gotMade, got, gotLog], want: [wantMade, want, wantLog] }));
   `], { encoding: 'utf8' }));
   const SWAP = 'Array.prototype.includes = function includes(x) { log.push("includes " + x); return x === "gone" ? true : real.call(this, x); };';
+  // [before load, after load, asks main's includes or Set, page]
   const cases = {
-    'includes swapped after load': ['', SWAP],
-    'includes swapped before load': [SWAP, ''],
-    'includes that throws': ['', 'Array.prototype.includes = function includes(x) { log.push("throw " + x); throw new RangeError("no " + x); };'],
-    'includes as a getter': ['', 'Object.defineProperty(Array.prototype, "includes", { get() { log.push("get"); return real; }, configurable: true });'],
-    'includes taken off': ['', 'delete Array.prototype.includes; Object.prototype.includes = function (x) { log.push("object " + x); return true; };'],
-    'a numbered key on Array.prototype': ['', 'Array.prototype[0] = "gone";'],
-    'a numbered key on Object.prototype': ['', 'Object.prototype[3] = "gone";'],
-    'nothing changed': ['', ''],
+    'includes swapped after load': ['', SWAP, true],
+    'includes swapped before load': [SWAP, '', true],
+    'includes that throws': ['', 'Array.prototype.includes = function includes(x) { log.push("throw " + x); throw new RangeError("no " + x); };', true],
+    'includes as a getter': ['', 'Object.defineProperty(Array.prototype, "includes", { get() { log.push("get"); return real; }, configurable: true });', true],
+    'includes taken off': ['', 'delete Array.prototype.includes; Object.prototype.includes = function (x) { log.push("object " + x); return true; };', true],
+    // A swapped includes that adds 'late' to the list it is asked of and puts the engine's own back: '#late' is then on it.
+    'includes that adds to the list and puts itself back': ['', 'Array.prototype.includes = function includes(x) { log.push("late " + x); this.push("late"); Array.prototype.includes = real; return real.call(this, x); };', true],
+    // String.prototype.includes reads as 'function includes() { [native code] }' too; on a list it searches its joined text.
+    'String.prototype.includes as the arrays\' includes': ['Array.prototype.includes = String.prototype.includes;', '', false,
+      { model: { sections: [{ id: 's', anchor: 'foobar', blocks: [] }] }, hrefs: ['#foo', '#foobar', '#x', '#ob', '#s'] }],
+    'the typed arrays\' includes as the arrays\' includes': ['Array.prototype.includes = Object.getPrototypeOf(Uint8Array.prototype).includes;', '', false],
+    'a Set that logs its adds, before load': ['globalThis.Set = class extends Set { add(v) { log.push("add " + v); return super.add(v); } };', '', true],
+    // A built-in this file reads at load gone or throwing: the file still loads, and asks the list.
+    'Object.hasOwn taken off, before load': ['delete Object.hasOwn;', '', false],
+    'Reflect.apply that throws, before load': ['Reflect.apply = () => { throw new Error("no apply"); };', '', false],
+    'a numbered key on Array.prototype': ['', 'Array.prototype[0] = "gone";', false],
+    'a numbered key on Object.prototype': ['', 'Object.prototype[3] = "gone";', false],
+    'nothing changed': ['', '', false],
   };
-  for (const [what, [before, after]] of Object.entries(cases)) {
-    const r = child(before, after);
-    if (!r.same) say(`${what}: got ${JSON.stringify([r.got, r.gotLog])}, want ${JSON.stringify([r.want, r.wantLog])}`);
-    if (what.startsWith('includes') && what !== 'includes taken off' && !r.wantLog.length) say(`${what}: main's includes was never asked`);
+  for (const [what, [before, install, asks, page]] of Object.entries(cases)) {
+    const r = child(before, install, page);
+    if (!r.same) say(`${what}: got ${JSON.stringify(r.got)}, want ${JSON.stringify(r.want)}`);
+    if (asks && !r.want[0].length && !r.want[2].length) say(`${what}: main logged no read`);
   }
 };
