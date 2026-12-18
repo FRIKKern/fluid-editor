@@ -145,9 +145,11 @@ export function staggerRows(blocks, row, step) {
 // A field shows thousands commas: 2000px shows 2,000px (CAP-T15CHEAP.json). The model keeps the bare number.
 export const commas = (v) => String(v).replace(/^(-?)(\d{4,})/, (_, s, d) => s + Number(d).toLocaleString('en-US'));
 // Text fields keep a unit. A bare number takes the field's unit; Offset takes px or %.
+// The number is digits, or digits, a point and digits: one way to split it, so a long run of digits before a letter
+// reads in linear time (\d*\.?\d+ tried every split of it).
 export function typed(raw, cur) {
   // A number typed after the shown value's unit joins it: 0° then 5 is 5° (CAP-L6RESET.json).
-  const m = String(raw).replace(/,/g, '').trim().replace(/^(-?[\d.]*)(?:%|px|°|s)(?=[\d.])/, '$1').match(/^(-?\d*\.?\d+)\s*(%|px|°|s)?$/);
+  const m = String(raw).replace(/,/g, '').trim().replace(/^(-?[\d.]*)(?:%|px|°|s)(?=[\d.])/, '$1').match(/^(-?(?:\d*\.\d+|\d+))\s*(%|px|°|s)?$/);
   if (!m) return null;
   const unit = String(cur).replace(/,/g, '').replace(/^-?[\d.]+/, '');
   const u = m[2] && (m[2] === unit || (m[2] === '%' && unit === 'px') || (m[2] === 'px' && unit === '%')) ? m[2] : unit;
