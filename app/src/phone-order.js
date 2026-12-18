@@ -199,17 +199,41 @@ export function followNewBlock(s, block) {
 // A block taken away: each block below it moves up by the rows the gone block held above that block's top which no
 // other block covers, so no higher than where the gone one started, and the gaps above the rest stay. With no
 // overlap that is its height. A tall block over it keeps those rows (CAP-A2ROUND2 f2 and f3).
+// Rows are counted once per gone block, not once per block below it: a block below starts under every row it
+// counts, so it never covers one of them itself, and the rows no block covers are the same for each.
 export function closeUp(s, gone) {
   for (const g of [...gone].sort((p, q) => q[0] - p[0])) {
-    const was = s.blocks.map((b) => b.layout.mobile.area);
+    const was = s.blocks.map((b) => b.layout.mobile.area), free = freeRows(was, g);
     s.blocks.forEach((b, k) => {
       const a = was[k];
       if (a[0] <= g[0]) return;
-      let up = 0;
-      for (let row = g[0]; row < Math.min(g[2], a[0]); row++) if (!was.some((o, j) => j !== k && o[0] <= row && row < o[2])) up++;
+      const up = free(Math.min(g[2], a[0]));
       b.layout.mobile.area = [a[0] - up, a[1], a[2] - up, a[3]];
     });
   }
+}
+
+// free(end): how many rows from g's top up to end no area in `was` covers. Whole rows (the grid's) count from one
+// running sum; any other row number walks the rows as before.
+function freeRows(was, g) {
+  const whole = (v) => Number.isInteger(v);
+  if (!whole(g[0]) || !whole(g[2]) || !was.every((o) => whole(o[0]) && whole(o[2]))) {
+    return (end) => {
+      let up = 0;
+      for (let row = g[0]; row < end; row++) if (!was.some((o) => o[0] <= row && row < o[2])) up++;
+      return up;
+    };
+  }
+  let low = g[0];
+  for (const o of was) if (o[0] > low) low = o[0];
+  const top = Math.min(g[2], low), n = Math.max(0, top - g[0]);
+  const edge = new Int32Array(n + 1), zeros = new Int32Array(n + 1);
+  for (const o of was) {
+    const lo = Math.max(o[0], g[0]), hi = Math.min(o[2], top);
+    if (lo < hi) { edge[lo - g[0]]++; edge[hi - g[0]]--; }
+  }
+  for (let i = 0, on = 0; i < n; i++) { on += edge[i]; zeros[i + 1] = zeros[i] + (on === 0 ? 1 : 0); }
+  return (end) => zeros[Math.min(n, Math.max(0, end - g[0]))];
 }
 
 // Blocks that overlap on the phone: from then on it no longer follows the desktop (CAP-A2EDITS2 o, CAP-A2ROUND1 b).
