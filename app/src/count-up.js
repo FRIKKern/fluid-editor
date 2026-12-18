@@ -72,8 +72,17 @@ export function bindCountUp(doc, findCounts, parseCount, countText) {
   for (const block of doc.querySelectorAll('.fe-block[data-count-up]')) {
     const box = block.querySelector('.sqs-html-content');
     if (!box) continue;
-    const walk = doc.createTreeWalker(box, 4), nodes = [];
-    for (let t = walk.nextNode(); t; t = walk.nextNode()) if (!t.parentElement?.closest(SKIP) && findCounts(t.data).length) nodes.push(t);
+    // The box's text in document order, leaving out text in or under a SKIP element. The box's own line up is asked once
+    // and a SKIP element is not gone into, where closest(SKIP) from each text walked every element above it.
+    const nodes = [];
+    if (!box.closest(SKIP)) {
+      for (let n = box.firstChild; n;) {
+        if (n.nodeType === 3 && findCounts(n.data).length) nodes.push(n);
+        if (n.nodeType === 1 && n.firstChild && !n.matches(SKIP)) { n = n.firstChild; continue; }
+        while (n !== box && !n.nextSibling) n = n.parentNode;
+        n = n === box ? null : n.nextSibling;
+      }
+    }
     const counts = [];
     for (const t of nodes) {
       const frag = doc.createDocumentFragment();
