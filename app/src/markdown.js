@@ -81,15 +81,45 @@ const INLINE_IMAGE_DATA = /^data:image\/(?:apng|avif|bmp|gif|jpe?g|png|webp|x-ic
 const ATTRS = /([^\s=/"'<>`]+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s"'=<>`]+))?/g;
 // Stored rich text as the page writes it: an <a> whose href safeUrl refuses (javascript:, data: and the like)
 // gives way to its words. Text saved before the link guards can still hold one.
-const LINK_TAG = /<a(?=[\s/>])((?:"[^"]*"|'[^']*'|[^"'>])*)>|<\/a\s*>/gi;
+// An opening <a (then a space, / or >) runs to the first > outside quotes, and is no tag when a quote is left open or the
+// text ends first; a closing </a> is </a, spaces and >. A < inside a tag is the tag's, so where each <a ends is read for
+// the whole text at once, from the right: a long run of unclosed <a is read once, not once for every <a.
+const LINK_CLOSE = /<\/a\s*>/iy;
+function tagEnds(s) {
+  const end = new Int32Array(s.length + 1).fill(-1);
+  for (let i = s.length - 1, dq = -1, sq = -1; i >= 0; i--) {
+    const c = s[i];
+    if (c === '>') end[i] = i;
+    else if (c === '"') { end[i] = dq < 0 ? -1 : end[dq + 1]; dq = i; }
+    else if (c === "'") { end[i] = sq < 0 ? -1 : end[sq + 1]; sq = i; }
+    else end[i] = end[i + 1];
+  }
+  return end;
+}
 export function unwrapUnsafeLinks(html) {
-  const open = [];
-  return String(html ?? '').replace(LINK_TAG, (m, attrs) => {
-    if (attrs === undefined) return open.pop() ? '' : m;
-    const bad = [...attrs.matchAll(ATTRS)].some(([, k, raw]) => k.toLowerCase() === 'href' && raw !== undefined && !safeUrl(raw.replace(/^["']|["']$/g, '')));
-    open.push(bad);
-    return bad ? '' : m;
-  });
+  const s = String(html ?? ''), open = [];
+  let out = '', from = 0, ends = null;
+  for (let p = s.indexOf('<'); p >= 0; p = s.indexOf('<', p)) {
+    let m = null, attrs;
+    if ((s[p + 1] === 'a' || s[p + 1] === 'A') && p + 2 < s.length && /[\s/>]/.test(s[p + 2])) {
+      ends ??= tagEnds(s);
+      const e = ends[p + 2];
+      if (e >= 0) { m = s.slice(p, e + 1); attrs = s.slice(p + 2, e); }
+    } else {
+      LINK_CLOSE.lastIndex = p;
+      m = LINK_CLOSE.exec(s)?.[0] ?? null;
+    }
+    if (m === null) { p++; continue; }
+    let bad;
+    if (attrs === undefined) bad = open.pop();
+    else {
+      bad = [...attrs.matchAll(ATTRS)].some(([, k, raw]) => k.toLowerCase() === 'href' && raw !== undefined && !safeUrl(raw.replace(/^["']|["']$/g, '')));
+      open.push(bad);
+    }
+    out += s.slice(from, p) + (bad ? '' : m);
+    from = p += m.length;
+  }
+  return out + s.slice(from);
 }
 const TAG = /^<(\/?)([a-z][a-z\d-]*)((?:\s+[^\s=/"'<>`]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*(\/?)>/i;
 const TAG_AT = new RegExp(TAG.source.slice(1), 'iy');
