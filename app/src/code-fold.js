@@ -137,19 +137,22 @@ const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input'
 const IMPLIED = { li: ['li'], dt: ['dt', 'dd'], dd: ['dt', 'dd'], tr: ['tr', 'td', 'th'], td: ['td', 'th'], th: ['td', 'th'], option: ['option'], p: ['p'] };
 // An element folds from the end of its opening tag to the start of whatever closes it, its own closing tag, the close of
 // what holds it, or the end. Script and style fold as their own language inside (CAP-T10FOLD7.json).
+// A close tag finds its open one by name (where each name sits in the stack), not by reading the whole stack, so many
+// opens and then many closes that match none stay linear.
 function scanHtml(s, add) {
-  const stack = [], tag = /<!--[\s\S]*?(?:-->|$)|<(\/?)([a-zA-Z][\w:-]*)((?:"[^"]*"|'[^']*'|[^>"'])*)(>?)/g;
+  const stack = [], where = new Map(), tag = /<!--[\s\S]*?(?:-->|$)|<(\/?)([a-zA-Z][\w:-]*)((?:"[^"]*"|'[^']*'|[^>"'])*)(>?)/g;
+  const pop = () => { const open = stack.pop(); where.get(open.name).pop(); return open; };
   for (let m = tag.exec(s); m; m = tag.exec(s)) {
     if (!m[2]) continue;
     const name = m[2].toLowerCase();
     if (m[1]) {
-      const at = stack.map((e) => e.name).lastIndexOf(name);
-      if (at >= 0) for (const open of stack.splice(at).reverse()) add(open.end, m.index);
+      const at = where.get(name)?.at(-1) ?? -1;
+      if (at >= 0) while (stack.length > at) add(pop().end, m.index);
       continue;
     }
     if (!m[4]) continue;
     const end = m.index + m[0].length;
-    while (IMPLIED[name]?.includes(stack.at(-1)?.name)) add(stack.pop().end, m.index);
+    while (IMPLIED[name]?.includes(stack.at(-1)?.name)) add(pop().end, m.index);
     if (VOID.has(name) || m[3].endsWith('/')) continue;
     if (name === 'script' || name === 'style') {
       const close = new RegExp(`</${name}`, 'i').exec(s.slice(end)), stop = close ? end + close.index : s.length;
@@ -158,6 +161,7 @@ function scanHtml(s, add) {
       tag.lastIndex = stop;
       continue;
     }
+    (where.get(name) ?? where.set(name, []).get(name)).push(stack.length);
     stack.push({ name, end });
   }
   for (const open of stack) add(open.end, s.length);
