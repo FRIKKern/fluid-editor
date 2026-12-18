@@ -135,7 +135,15 @@ function hasSearchField(html) {
 
 const ARRAY_INCLUDES = Array.prototype.includes, STRING_INCLUDES = String.prototype.includes;
 const ARRAY_FILTER = Array.prototype.filter, ARRAY_MAP = Array.prototype.map;
-const dataOnly = (o) => Object.values(Object.getOwnPropertyDescriptors(o)).every((d) => 'value' in d);
+const ARRAY_SPECIES = Object.getOwnPropertyDescriptor(Array, Symbol.species)?.get;
+// Every own property of o a value, string and symbol keys alike ({ ...f } reads both).
+const dataOnly = (o) => { const d = Object.getOwnPropertyDescriptors(o); return Reflect.ownKeys(d).every((k) => 'value' in d[k]); };
+// filter and map make their result through files.constructor and its Symbol.species: both as built in, so neither runs code.
+const plainSpecies = (files) => {
+  if (Object.hasOwn(files, 'constructor')) return false;
+  const c = Object.getOwnPropertyDescriptor(Array.prototype, 'constructor'), sp = Object.getOwnPropertyDescriptor(Array, Symbol.species);
+  return !!c && c.value === Array && !!sp && sp.get === ARRAY_SPECIES && ARRAY_SPECIES !== undefined;
+};
 
 // Whether text holds s (t.includes(s) for a string s), each ask in time of s's length: a suffix automaton of t, built
 // once in time of t's length. Its moves sit in one Map by state and code unit; each state's codes in a list for copying.
@@ -188,11 +196,11 @@ function nameLookup(names) {
   return (name) => (Array.prototype.includes === ARRAY_INCLUDES ? set.has(name) : names.includes(name));
 }
 
-// Whether files is a plain array of own values whose filter and map are the built-in ones: reading it runs no code that
-// could change names.
+// Whether files is a plain array of own values whose filter and map (and the constructor and species they make their
+// result with) are the built-in ones: reading it runs no code that could change names.
 function plainFiles(files) {
   if (!Array.isArray(files) || Object.getPrototypeOf(files) !== Array.prototype || Object.hasOwn(files, 'filter') || Object.hasOwn(files, 'map')
-    || Array.prototype.filter !== ARRAY_FILTER || Array.prototype.map !== ARRAY_MAP) return false;
+    || Array.prototype.filter !== ARRAY_FILTER || Array.prototype.map !== ARRAY_MAP || !plainSpecies(files)) return false;
   for (let k = 0, n = files.length; k < n; k++) {
     const d = Object.getOwnPropertyDescriptor(files, k);
     if (!d || !('value' in d)) return false;

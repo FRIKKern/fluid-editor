@@ -232,6 +232,19 @@ export default ({ errors }) => {
       Object.defineProperty(site, 1, { get() { names.push('late.html'); return { name: 'x.html', text: page(false) }; }, enumerable: true });
       return { names, models: [{ title: 'A', sections: [] }], site };
     }],
+    // filter and map read files.constructor (ArraySpeciesCreate) after the names are read.
+    ['a constructor getter on files that adds a name', () => {
+      const names = ['a.html'];
+      const site = [{ name: 'a.html', text: page(true) }, { name: 'late.html', text: page(true) }];
+      Object.defineProperty(site, 'constructor', { get() { names.push('late.html'); return Array; } });
+      return { names, models: [{ title: 'A', sections: [] }], site };
+    }],
+    // { ...f } in pass two reads symbol keys too.
+    ['a symbol getter on a file that adds a name', () => {
+      const names = ['a.html', 'b.html'];
+      const site = [{ name: 'a.html', text: page(true), get [Symbol('s')]() { names.push('late.html'); return 1; } }, { name: 'late.html', text: page(false) }, { name: 'b.html', text: page(false) }];
+      return { names, models: [{ title: 'A', sections: [] }, { title: 'B', sections: [] }], site };
+    }],
     ['a files list with a hole', () => {
       const site = [{ name: 'a.html', text: page(true) }];
       site[2] = { name: 'b.html', text: page(false) };
@@ -244,6 +257,23 @@ export default ({ errors }) => {
   ]) {
     const [got, want] = fresh(make);
     if (got !== want) say(`withSearchIndex with ${what} gives ${got.slice(0, 200)}, want ${want.slice(0, 200)}`);
+  }
+
+  // Array[Symbol.species] changed for the run (and put back): a getter there runs inside filter and map.
+  {
+    const was = Object.getOwnPropertyDescriptor(Array, Symbol.species);
+    let names;
+    const make = () => {
+      names = ['a.html'];
+      return { names, models: [{ title: 'A', sections: [] }], site: [{ name: 'a.html', text: page(true) }, { name: 'late.html', text: page(true) }] };
+    };
+    const one = (index) => {
+      const { site, models: ms } = make();
+      Object.defineProperty(Array, Symbol.species, { get() { names.push('late.html'); return this; }, configurable: true });
+      try { return `${whole(site, () => index(site, ms, names))} names ${j(names)}`; } finally { Object.defineProperty(Array, Symbol.species, was); }
+    };
+    const got = one(withSearchIndex), want = one(beforeIndex);
+    if (got !== want) say(`withSearchIndex with a changed Array[Symbol.species] gives ${got.slice(0, 200)}, want ${want.slice(0, 200)}`);
   }
 
   const N = 50000, M = N / 2;
