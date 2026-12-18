@@ -113,7 +113,7 @@ import { APPEAR_FROM, APPEAR_MS, APPEAR_EASE } from './quote-appear.js';
 import { usedLinks } from './link-used.js';
 import { FOCAL_SPOTS, markSpots } from './focal-presets.js';
 import { anchorPopHtml, APPEAR, anchorText, blockPanelHtml, panelTabs, blockPanelPosition, CODE_MODES, CODE_PANEL_WIDTH, codeGuessHtml, codeModalHtml, embedModalHtml, mdModalHtml, mdLinkSummaryHtml, linkBoxHtml, shapePickerHtml, shapeColorHtml, mapStylesHtml, DESIGN_FIELDS, designText, designRange, PAD_PCT, linkPopoverHtml, linkPopoverPosition, pinPopoverHtml, pinRangeValue , blendValue, clipLength, clipMeta, dataUrlBytes, picSize } from './block-panel.js';
-import { profileProblem, noteHtml } from './social-profile.js';
+import { profileProblem, noteHtml, pastedLinks } from './social-profile.js';
 import { soundcloudPlayer } from './soundcloud-block.js';
 import { dialogOf, dialogHtml, fitDialogRows, DIALOG_DEFAULTS, chartOf, chartCsv, parseCsv, bindChartGridSort, bindChartPaletteList } from './dialogs.js';
 import { bindLayersFilter } from './layers-filter.js';
@@ -4926,7 +4926,7 @@ blockPanel.addEventListener('paste', (e) => {
   const f = e.target.closest?.('[data-soc-add]'), text = e.clipboardData?.getData('text/plain') || '';
   if (!f || !/[\r\n]/.test(text)) return;
   e.preventDefault();
-  f.setRangeText(text.trim().split(/\s*[\r\n]+\s*/).join(', '), f.selectionStart, f.selectionEnd, 'end');
+  f.setRangeText(pastedLinks(text), f.selectionStart, f.selectionEnd, 'end');
 });
 blockPanel.addEventListener('keydown', (e) => {
   const f = e.target.closest?.('[data-soc-add]');
