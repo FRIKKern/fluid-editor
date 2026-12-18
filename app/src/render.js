@@ -380,6 +380,10 @@ export const safeHref = (u) => (u && safeUrl(String(u)) ? String(u) : '');
 // A bare domain is kept with https:// (socialUrl). A piece with no address socialUrl knows stays whole, so 'not a
 // link' is left as one piece, not three. A refused scheme (javascript:, data:, vbscript:) keeps the rest of its word:
 // its commas are its own, so data:text/html,evil.com is one refused piece, never a link to evil.com.
+// A refused piece's last commas are cut by a walk back from its end: /,+$/ was retried by V8 at every comma of a run that
+// does not end the piece, and read on to the run's end each time, so 'javascript:' then 40,000 commas and an x took
+// about 0.6 s, the square of the run.
+const noEndCommas = (s) => { let e = s.length; while (e && s.charCodeAt(e - 1) === 44) e--; return s.slice(0, e); };
 export function splitSocialLinks(text) {
   const urls = [], left = [];
   const read = (w) => socialUrl(trimAddress(w)); // a word's marks are not part of its address (trimAddress)
@@ -396,7 +400,7 @@ export function splitSocialLinks(text) {
       const parts = word.split(',');
       for (let i = 0; i < parts.length; i++) {
         if (i) piece();
-        if (refused(parts[i])) { words.push(parts.slice(i).join(',').replace(/,+$/, '')); if (/,$/.test(word)) piece(); break; }
+        if (refused(parts[i])) { words.push(noEndCommas(parts.slice(i).join(','))); if (/,$/.test(word)) piece(); break; }
         if (parts[i]) words.push(parts[i]);
       }
     }
