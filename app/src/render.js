@@ -1492,12 +1492,24 @@ export function renderFooter(model, pager = null) {
 // the guarded page reads. The cut counts whole characters, so an emoji is never halved. llms.txt reserves one for an ellipsis.
 const descAt = (b) => b.layout?.desktop?.area || [0, 0];
 const descOrder = (x, y) => descAt(x)[0] - descAt(y)[0] || descAt(x)[1] - descAt(y)[1];
+// The first /<p\b[^>]*>([\s\S]*?)<\/p>/i match, found in one pass. That regex read on to the text's end from every '<p'
+// with no '>' or no '</p>' after it, so a long run of them took time growing with its square. The first '<p\b' decides:
+// its tag ends at the next '>', and its text at the first '</p>' after that; if either is missing, no later '<p' has one.
+const firstParagraph = (html) => {
+  const open = /<p\b/i.exec(html);
+  const gt = open ? html.indexOf('>', open.index + 2) : -1;
+  if (gt < 0) return null;
+  const close = /<\/p>/gi;
+  close.lastIndex = gt + 1;
+  const end = close.exec(html);
+  return end ? [html.slice(open.index, end.index + 4), html.slice(gt + 1, end.index)] : null;
+};
 export function pageDescription(model, { ellipsis = false } = {}) {
   const own = String(model.description || '').replace(/\s+/g, ' ').trim();
   let text = own;
   if (!text) {
     for (const s of (model.sections || []).filter((x) => !x.hidden)) for (const b of [...(s.blocks || [])].sort(descOrder)) {
-      const p = !text && b.type === 'text' && shownAt(b) && /<p\b[^>]*>([\s\S]*?)<\/p>/i.exec(fillTokens(b.html || '', tokenCtx(model))); // text-tokens.js
+      const p = !text && b.type === 'text' && shownAt(b) && firstParagraph(fillTokens(b.html || '', tokenCtx(model))); // text-tokens.js
       if (!p) continue;
       // Each authored line break ends a phrase: '; ' joins the lines, unless a line already ends in punctuation.
       const lines = p[1].split(/<br\b[^>]*>/i).map((x) => decodeHtmlEntities(x.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim()).filter(Boolean);
