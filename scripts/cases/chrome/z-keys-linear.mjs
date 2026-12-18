@@ -34,11 +34,11 @@ export default ({ errors }) => {
   {
     const blocks = section(40000), even = blocks.filter((_, i) => i % 2 === 0).map((b) => b.id);
     const front = fast('Move to front, 20,000 picked of 40,000', 1000, () => zEndOrder(blocks, even, 'front', z));
-    same('front: 20,000 ids, backmost first', front.length === 20000 && front[0] === 'b0' && front[19999] === 'b39998', true);
+    same('front: the 20,000 ids, backmost first', JSON.stringify(front), JSON.stringify(even));
     const back = fast('Move to back, 20,000 picked of 40,000', 1000, () => zEndOrder(blocks, even, 'back', z));
-    same('back: 20,000 ids, frontmost first', back.length === 20000 && back[0] === 'b39998' && back[19999] === 'b0', true);
+    same('back: the 20,000 ids, frontmost first', JSON.stringify(back), JSON.stringify(even.slice().reverse()));
     const steps = fast('Arrange Move to front, 20,000 picked of 40,000', 1000, () => groupArrange(blocks, even, 'front', z));
-    same('Arrange front steps', steps.length === 20000 && steps[0].id === 'b0' && steps[0].how === 'front', true);
+    same('Arrange front: one step per id, backmost first', JSON.stringify(steps), JSON.stringify(even.map((id) => ({ id, how: 'front' }))));
     const ends = fast('Arrange rows grey state, 20,000 picked of 40,000', 1000, () => arrangeEnds(blocks, even, z));
     same('neither end greyed', JSON.stringify(ends), '{"top":false,"bottom":false}');
     const lower = blocks.slice(0, 20000).map((b) => b.id);
@@ -49,9 +49,27 @@ export default ({ errors }) => {
   }
 
   // As before: odd ids, a string or String of ids read by includes, and the errors the old reading threw.
-  const sym = Symbol('s');
-  const show = (v) => (typeof v === 'symbol' ? v.toString() : Object.is(v, -0) ? '-0' : typeof v === 'number' && Number.isNaN(v) ? 'NaN' : JSON.stringify(v) ?? String(v));
-  const run = (f) => { try { return `ok ${JSON.stringify(f(), (_, v) => (typeof v === 'symbol' || typeof v === 'number' || v === undefined ? show(v) : v))}`; } catch (e) { return `${e?.constructor?.name}: ${e?.message}`; } };
+  // Each value keeps its type in the comparison: 1 and '1', 0 and -0, a symbol and its name all differ. What the ids saw
+  // (getter reads, includes calls, iterator runs) is part of the result too.
+  const sym = Symbol('s'), seen = [];
+  const typed = (_, v) => (typeof v === 'number' ? `n:${Object.is(v, -0) ? '-0' : String(v)}` : typeof v === 'string' ? `s:${v}`
+    : typeof v === 'symbol' ? `y:${v.toString()}` : v === undefined ? 'u' : typeof v === 'boolean' ? `b:${v}` : v);
+  const run = (f) => {
+    seen.length = 0;
+    let out;
+    try { out = `ok ${JSON.stringify(f(), typed)}`; } catch (e) { out = `${e?.constructor?.name}: ${e?.message}`; }
+    return `${out} seen ${seen.join(',')}`;
+  };
+  // Arrays whose reads can be seen, made fresh for each run.
+  const odd = {
+    includesGetter: () => Object.defineProperty(['b'], 'includes', { get() { seen.push('includes'); throw new TypeError('includes read'); } }),
+    ownIncludes: () => Object.assign(['x'], { includes(id) { seen.push(`includes ${String(id)}`); return id === 'b'; } }),
+    iterator: () => Object.assign(['b'], { [Symbol.iterator]: function* () { seen.push('iterator'); yield 'x'; } }),
+    indexGetter: () => { let n = 0; return Object.defineProperty(['a', 'a'], 0, { get() { seen.push('index 0'); return n++ ? 'x' : 'b'; } }); },
+    subclass: () => { class Ids extends Array { includes(id) { seen.push(`sub ${String(id)}`); return super.includes(id); } } return Ids.from(['b']); },
+    otherProto: () => Object.setPrototypeOf([, 'a'], Object.assign(Object.create(Array.prototype), { 0: 'b' })),
+    lengthy: () => { const a = ['b']; a.length = 3; return a; },
+  };
   const pairs = [
     ['NaN matches NaN', [{ id: NaN, z: 2 }, { id: 'x', z: 1 }], [NaN], 'back'],
     ['-0 matches 0', [{ id: 0, z: 0 }, { id: 'x', z: 1 }], [-0], 'front'],
@@ -68,16 +86,25 @@ export default ({ errors }) => {
     ['a number for ids', [{ id: 'b', z: 0 }], 5, 'back'],
     ['an object with toString for ids', [{ id: 'b', z: 0 }], { toString: () => 'b' }, 'back'],
     ['null blocks', null, ['b'], 'front'],
+    ['an empty section never reads includes', [], odd.includesGetter, 'front'],
+    ['an includes getter that throws', [{ id: 'b', z: 0 }], odd.includesGetter, 'front'],
+    ['an array with its own includes is called per block', [{ id: 'b', z: 0 }, { id: 'x', z: 1 }, { id: 'y', z: 2 }], odd.ownIncludes, 'front'],
+    ['an array with its own iterator is read by index', [{ id: 'b', z: 0 }, { id: 'x', z: 1 }], odd.iterator, 'front'],
+    ['an id behind a getter is read per block', [{ id: 'b', z: 0 }, { id: 'x', z: 1 }, { id: 'b', z: 2 }], odd.indexGetter, 'back'],
+    ['an Array subclass keeps its includes', [{ id: 'b', z: 0 }, { id: 'x', z: 1 }], odd.subclass, 'front'],
+    ['a hole the prototype fills', [{ id: 'b', z: 0 }, { id: 'x', z: 1 }], odd.otherProto, 'front'],
+    ['holes past the end read as undefined', [{ z: 0 }, { id: 'x', z: 1 }], odd.lengthy, 'front'],
     ['undefined blocks', undefined, ['b'], 'front'],
   ];
+  const fresh = (ids) => (Object.values(odd).includes(ids) ? ids() : ids);
   for (const [what, blocks, ids, step] of pairs) {
-    same(what, run(() => zEndOrder(blocks, ids, step, z)), run(() => oldZEndOrder(blocks, ids, step, z)));
+    same(what, run(() => zEndOrder(blocks, fresh(ids), step, z)), run(() => oldZEndOrder(blocks, fresh(ids), step, z)));
   }
   same('a zOf that throws', run(() => zEndOrder([{ id: 'a' }, { id: 'b' }], ['a'], 'front', () => { throw new TypeError('no z'); })),
     run(() => oldZEndOrder([{ id: 'a' }, { id: 'b' }], ['a'], 'front', () => { throw new TypeError('no z'); })));
 
-  // Seeded fuzz (mulberry32): small sections and picks of mixed ids against the old reading; 0 differences in output or
-  // in the error thrown.
+  // Seeded fuzz (mulberry32): small sections and picks of mixed ids, the odd arrays above among them, against the old
+  // reading; 0 differences in output, in the error thrown or in what the ids saw.
   let seed = 0x5eed2;
   const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const pick = (list) => list[Math.floor(rnd() * list.length)];
@@ -93,13 +120,14 @@ export default ({ errors }) => {
       : kind < 0.8 ? 'abc0'.slice(Math.floor(rnd() * 3))
       : kind < 0.85 ? new String('ab1')
       : kind < 0.9 ? pick([null, undefined, 3, Symbol('k'), { toString: () => 'a' }])
-      : kind < 0.95 ? Object.assign(['a'], { includes: (id) => id === 'b' })
+      : kind < 0.93 ? Object.assign(['a'], { includes: (id) => id === 'b' })
+      : kind < 0.96 ? pick(Object.values(odd))
       : [, 'a', ,];
     const step = pick(stepsList), zOf = rnd() < 0.05 ? () => { throw new RangeError('z'); } : z;
     const checks = [
-      [() => zEndOrder(blocks, ids, step, zOf), () => oldZEndOrder(blocks, ids, step, zOf)],
-      [() => groupArrange(blocks, ids, step, zOf), () => oldGroupArrange(blocks, ids, step, zOf)],
-      [() => arrangeEnds(blocks, ids, zOf), () => oldArrangeEnds(blocks, ids, zOf)],
+      [() => zEndOrder(blocks, fresh(ids), step, zOf), () => oldZEndOrder(blocks, fresh(ids), step, zOf)],
+      [() => groupArrange(blocks, fresh(ids), step, zOf), () => oldGroupArrange(blocks, fresh(ids), step, zOf)],
+      [() => arrangeEnds(blocks, fresh(ids), zOf), () => oldArrangeEnds(blocks, fresh(ids), zOf)],
     ];
     for (const [now, was] of checks) {
       const got = run(now), want = run(was);

@@ -8,12 +8,28 @@ export function zKeyStep(e) {
   return e.key === 'ArrowUp' ? 'forward' : e.key === 'ArrowDown' ? 'backward' : null;
 }
 
+// zEndOrder's picked ids go in a Set once (each block asked ids.includes, so a long pick in a long section took the square
+// of its length). The Set is made at the first block, where includes was first read, so an empty section touches no ids. Only a
+// plain array takes it: Array.prototype its own prototype, no includes of its own, the built-in includes, and each id a
+// plain value read by index as includes reads it (a hole is undefined; no iterator runs). Anything else keeps its own
+// includes, read and called per block as before.
+const builtInIncludes = Array.prototype.includes;
+function pickedIds(ids) {
+  if (!Array.isArray(ids) || Object.getPrototypeOf(ids) !== Array.prototype || Object.getOwnPropertyDescriptor(ids, 'includes') || Array.prototype.includes !== builtInIncludes) return null;
+  const set = new Set();
+  for (let i = 0; i < ids.length; i++) {
+    const own = Object.getOwnPropertyDescriptor(ids, i);
+    if (own ? !('value' in own) : i in ids) return null; // a getter, or an index the prototype holds
+    set.add(own ? own.value : undefined);
+  }
+  return set;
+}
+
 // The ids to take to the front or back one by one, so a group keeps its own order: the backmost first to the front,
 // the frontmost first to the back. None when the selection is already there, as the Arrange menu greys those rows.
-// The ids go in a Set once (each block asked ids.includes, so a long pick in a long section took the square of its
-// length); anything but a plain array keeps its own includes, as before.
 export function zEndOrder(blocks, ids, step, zOf) {
-  const picked = Array.isArray(ids) && ids.includes === Array.prototype.includes ? ((set) => (id) => set.has(id))(new Set(ids)) : (id) => ids.includes(id);
+  let set;
+  const picked = (id) => ((set ??= pickedIds(ids) ?? false) ? set.has(id) : ids.includes(id));
   const mine = blocks.filter((b) => picked(b.id)), rest = blocks.filter((b) => !picked(b.id));
   const front = step === 'front';
   if (!rest.length || (front ? Math.min(...mine.map(zOf)) >= Math.max(...rest.map(zOf)) : Math.max(...mine.map(zOf)) <= Math.min(...rest.map(zOf)))) return [];
