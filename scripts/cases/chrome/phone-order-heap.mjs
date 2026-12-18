@@ -167,6 +167,7 @@ export default ({ errors }) => {
       cases[k] = (f) => { let sets = 0, gets = 0; Object.defineProperty(proto, 0, { configurable: true, set() { sets++; }, get() { gets++; return undefined; } }); try { return [order(f, blocks()), sets, gets]; } finally { delete proto[0]; } };
       cases[k + 'Only'] = (f) => { let sets = 0; Object.defineProperty(proto, 0, { configurable: true, set() { sets++; } }); try { return [order(f, blocks()), sets]; } finally { delete proto[0]; } };
     }
+    cases.midProtoSetter = (f) => { let sets = 0; const mid = Object.create(Object.prototype, { 3: { configurable: true, set() { sets++; throw new Error('set 3'); } } }); Object.setPrototypeOf(Array.prototype, mid); try { return [order(f, blocks()), sets]; } finally { Object.setPrototypeOf(Array.prototype, Object.prototype); } };
     cases.arrayIndexValue = (f) => { Object.defineProperty(Array.prototype, 5, { configurable: true, writable: true, value: 'x' }); try { return order(f, blocks()); } finally { delete Array.prototype[5]; } };
     cases.iterator = (f) => { const it = Object.getPrototypeOf([][Symbol.iterator]()), was = it.next; let calls = 0; const bs = blocks(); it.next = function () { calls++; return was.call(this); }; try { return [order(f, bs), calls]; } finally { it.next = was; } };
     const out = {};
@@ -174,7 +175,7 @@ export default ({ errors }) => {
     console.log(JSON.stringify(out));`;
   let got;
   try { got = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', child], { encoding: 'utf8' })); } catch (e) { say(`the child Node failed: ${e.message}`); return; }
-  const names = ['getter', 'areaGetter', 'proto', 'protoGetter', 'valueOfArea', 'species', 'ctor', 'plain', 'filter', 'slice', 'some', 'reduce', 'splice', 'indexOf', 'push', 'sort', 'map', 'pop', 'arrayIndexSetter', 'arrayIndexSetterOnly', 'objectIndexSetter', 'objectIndexSetterOnly', 'arrayIndexValue', 'iterator'];
+  const names = ['getter', 'areaGetter', 'proto', 'protoGetter', 'valueOfArea', 'species', 'ctor', 'plain', 'filter', 'slice', 'some', 'reduce', 'splice', 'indexOf', 'push', 'sort', 'map', 'pop', 'arrayIndexSetter', 'arrayIndexSetterOnly', 'objectIndexSetter', 'objectIndexSetterOnly', 'midProtoSetter', 'arrayIndexValue', 'iterator'];
   if (!isDeepStrictEqual(Object.keys(got), names)) say(`the child Node ran ${j(Object.keys(got))}, want ${j(names)}`);
   for (const k of names) if (!got[k] || !isDeepStrictEqual(got[k][0], got[k][1])) say(`with ${k}: ${j(got[k]?.[0])}, the old code ${j(got[k]?.[1])}`);
   if (got.plain?.[0] !== 'cab' || got.getter?.[1]?.[1] < 1) say(`the child Node's sections read ${j(got)}`);

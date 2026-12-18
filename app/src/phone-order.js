@@ -84,7 +84,8 @@ const builtinsAsLoaded = () => {
   }
   // Array.prototype's own length is left alone: an index once put on it and taken away leaves it at 1, and the new code
   // never reads it.
-  return !hasIndex(ARRAY_PROTO) && !hasIndex(OBJECT_PROTO);
+  // No prototype in between, whose index keys the checks above would not see.
+  return protoOf(ARRAY_PROTO) === OBJECT_PROTO && protoOf(OBJECT_PROTO) === null && !hasIndex(ARRAY_PROTO) && !hasIndex(OBJECT_PROTO);
 };
 // o[key] when reading it runs no code: an own value, or none on an object whose prototype is Object's (without that key)
 // or null. NO otherwise.
