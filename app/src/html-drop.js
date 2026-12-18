@@ -38,8 +38,11 @@ function readTag(source, match, at, scan) {
   const rawClose = close && RAW.test(name);
   const attrEnd = rawClose ? RAW_CLOSE_ATTR_END : ATTR_END;
   // A successful tag advances the matcher past all its marked positions. Reaching a mark again
-  // means this parser state already ran to EOF, even if the current tag started inside a prior value.
-  const states = rawClose && scan && (scan.rawCloseStates ??= new Uint8Array(source.length));
+  // means this parser state already failed, even if the current tag started inside a prior value:
+  // the walk from a position and state is the same for every tag of one kind, so each position is
+  // walked once and a long run of '<a x=' with no '>' reads in linear time.
+  const states = scan && (rawClose ? (scan.rawCloseStates ??= new Uint8Array(source.length))
+    : (scan.tagStates ??= new Uint8Array(source.length)));
   let html = prefix, removed = false;
   while (at < source.length) {
     if (alreadyScanned(states, at, AT_ATTRIBUTE)) return null;
