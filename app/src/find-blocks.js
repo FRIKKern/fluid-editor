@@ -34,24 +34,26 @@ export function findBlocks(model, q, words, shown = () => true, how = {}, places
   return out;
 }
 
-// Swaps every place needle starts in text (find-case.js matchAt, as the switches say) for put. The last match is swapped as
-// before, which turns a String or throws for a number title as it did; the rest are then written in one walk from the
-// front. Cutting the whole text again round each match, last match first, made a label of 80,000 matches take about 3 s.
-// The new words are still made last match first.
+// Swaps every place needle starts in text (find-case.js matchAt, as the switches say) for put. A string text and needle
+// are written in one walk from the front: cutting the whole text again round each match, last match first, made a label
+// of 80,000 matches take about 3 s. The new words are still made last match first. Anything else (a number title, an
+// object with its own slice, a needle whose words change as it is read, so its matches can overlap) takes the old walk,
+// so it reads or throws as before.
 function swap(text, needle, put, how) {
   const at = spansAt(text, needle, how);
-  let out = text;
-  if (!at.length) return [out, 0];
-  const last = at[at.length - 1];
-  out = out.slice(0, last.at) + putFor(put, last, how) + out.slice(last.at + last.len);
-  const puts = new Array(at.length - 1);
-  for (let i = at.length - 2; i >= 0; i--) puts[i] = '' + putFor(put, at[i], how);
-  let res = '', from = 0;
-  for (let i = 0; i < at.length - 1; i++) {
-    res += out.slice(from, at[i].at) + puts[i];
+  if (!at.length || typeof text !== 'string' || typeof needle !== 'string') {
+    let out = text;
+    for (const s of [...at].reverse()) out = out.slice(0, s.at) + putFor(put, s, how) + out.slice(s.at + s.len);
+    return [out, at.length];
+  }
+  const puts = new Array(at.length);
+  for (let i = at.length - 1; i >= 0; i--) puts[i] = '' + putFor(put, at[i], how);
+  let out = '', from = 0;
+  for (let i = 0; i < at.length; i++) {
+    out += text.slice(from, at[i].at) + puts[i];
     from = at[i].at + at[i].len;
   }
-  return [res + out.slice(from), at.length];
+  return [out + text.slice(from), at.length];
 }
 // The same in HTML, through its text nodes so the tags stay: a match over two nodes leaves its new words in the first.
 function swapHtml(html, needle, put, how) {
@@ -64,6 +66,20 @@ function swapHtml(html, needle, put, how) {
   for (const n of nodes) { starts.push(p); p += n.data.length; }
   const at = spansAt(nodes.map((n) => n.data).join(''), needle, how);
   if (!at.length) return [html, 0];
+  // A needle that is no string can change its words as it is read, so its matches can overlap: the old walk, as before.
+  if (typeof needle !== 'string') {
+    for (const m of [...at].reverse()) {
+      const s = m.at, e = s + m.len, p = putFor(put, m, how);
+      let first = true;
+      nodes.forEach((n, k) => {
+        const a = starts[k];
+        if (a >= e || a + n.data.length <= s) return;
+        n.data = n.data.slice(0, Math.max(s, a) - a) + (first ? p : '') + n.data.slice(Math.min(e, a + n.data.length) - a);
+        first = false;
+      });
+    }
+    return [t.innerHTML, at.length];
+  }
   // Each node is rewritten once with every match over it, nodes and matches walked side by side: going through every node
   // for every match made a long Text quadratic. The new words are still made last match first, as before.
   const puts = new Array(at.length);
@@ -102,21 +118,47 @@ const blockOf = (model, h) => {
   for (const b of model.sections.find((s) => s.id === h.sid)?.blocks || []) for (const x of [b, ...(b.children || [])]) if (x.id === h.bid) return x;
   return null;
 };
-// blockOf for many matches in one model: the sections and each section's blocks are walked once, as far as a match needs,
-// keeping the first of each id. blockOf per match walked the page again each time. An id that is NaN, never equal to
-// itself, and a page that is no list, go to blockOf, so they read as before.
+// Whether a page is plain data: objects (of Object.prototype or none) and arrays holding only values, no getters, setters
+// or functions. Read with property descriptors, so no code of the page runs; a Proxy's traps still do.
+const plainData = (root) => {
+  const seen = new Set(), stack = [root];
+  while (stack.length) {
+    const v = stack.pop();
+    if (typeof v === 'function') return false;
+    if (v === null || typeof v !== 'object' || seen.has(v)) continue;
+    seen.add(v);
+    const proto = Object.getPrototypeOf(v);
+    if (Array.isArray(v) ? proto !== Array.prototype : proto !== Object.prototype && proto !== null) return false;
+    for (const k of Reflect.ownKeys(v)) {
+      const d = Object.getOwnPropertyDescriptor(v, k);
+      if (!('value' in d)) return false;
+      stack.push(d.value);
+    }
+  }
+  return true;
+};
+// blockOf for Replace All's matches in one model: the sections and each section's blocks are walked once, as far as a
+// match needs, keeping the first of each id. blockOf per match walked the page again each time. It holds only while no
+// id, section or block list changes between lookups: Replace writes words, labels, titles, quotes, links and alt text,
+// never those, and on plain data no code of the page can run between them. A page that is not plain data, an id that is
+// NaN (never equal to itself) and sections that are no list go to blockOf, so they read and throw as before.
 const blockFinder = (model) => {
+  if (!plainData(model)) return (h) => blockOf(model, h);
   const sections = new Map(), walks = new Map();
-  let all, i = 0;
+  const all = model?.sections;
+  let i = 0;
   return (h) => {
-    if (all === undefined) all = model.sections;
-    if (!Array.isArray(all) || h.sid !== h.sid || h.bid !== h.bid) return blockOf(model, h);
-    while (!sections.has(h.sid) && i < all.length) { const s = all[i++]; if (!sections.has(s.id)) sections.set(s.id, s); }
-    const sec = sections.get(h.sid);
+    const sid = h.sid, bid = h.bid;
+    if (!Array.isArray(all) || sid !== sid || bid !== bid) return blockOf(model, h);
+    while (!sections.has(sid) && i < all.length) {
+      const s = all[i++], id = s.id;
+      if (!sections.has(id)) sections.set(id, s);
+    }
+    const sec = sections.get(sid);
     if (!sec) return null;
     let w = walks.get(sec);
     if (!w) walks.set(sec, w = { ids: new Map(), blocks: (sec.blocks || [])[Symbol.iterator](), list: [], k: 0 });
-    while (!w.ids.has(h.bid)) {
+    while (!w.ids.has(bid)) {
       if (w.k === w.list.length) {
         const r = w.blocks.next();
         if (r.done) break;
@@ -124,10 +166,10 @@ const blockFinder = (model) => {
         w.k = 0;
         continue;
       }
-      const x = w.list[w.k++];
-      if (!w.ids.has(x.id)) w.ids.set(x.id, x);
+      const x = w.list[w.k++], id = x.id;
+      if (!w.ids.has(id)) w.ids.set(id, x);
     }
-    return w.ids.has(h.bid) ? w.ids.get(h.bid) : null;
+    return w.ids.has(bid) ? w.ids.get(bid) : null;
   };
 };
 

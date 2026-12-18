@@ -129,7 +129,7 @@ function run(say) {
 
   // Long texts: one walk each.
   fast('80,000 a in a Button label', () => ({ type: 'button', label: 'ab'.repeat(n) }), (b) => b.label, 'a', 'xy', {}, 'xyb'.repeat(n), n);
-  fast('80,000 A in an Accordion title, any case', () => ({ type: 'accordion', items: [{ title: 'A '.repeat(n) }] }), (b) => b.items[0].title, 'a', '', {}, ' '.repeat(n), n);
+  fast('160,000 A in an Accordion title, any case', () => ({ type: 'accordion', items: [{ title: 'A '.repeat(n * 2) }] }), (b) => b.items[0].title, 'a', '', {}, ' '.repeat(n * 2), n * 2);
   fast('80,000 words in a Quote, Whole Word', () => ({ standin: 'quote', quote: 'ab '.repeat(n), source: 'ab' }), (b) => `${b.quote}|${b.source}`, 'ab', 'Z', { wordOn: true }, `${'Z '.repeat(n)}|Z`, n + 1);
   fast('80,000 pattern matches with $1 in a Button label', () => ({ type: 'button', label: 'k1;'.repeat(n) }), (b) => b.label, '(\\d);', '[$1$&$$]', { regexOn: true }, 'k[11;$]'.repeat(n), n);
   fast('80,000 a in one text node of a Text', () => ({ type: 'text', html: `<p>${'ab'.repeat(n)}</p>` }), (b) => b.html, 'a', 'c', {}, `<p>${'cb'.repeat(n)}</p>`, n);
@@ -209,6 +209,70 @@ function run(say) {
     if (g !== w) say(`${what}: got ${g.slice(0, 160)}, want ${w.slice(0, 160)}`);
   };
   for (const [b, needle, put, how] of cases) same(`${show(b)} ${JSON.stringify(needle)}`, () => ({ ...b, ...(b.items ? { items: b.items.map((it) => ({ ...it })) } : {}) }), needle, put, how);
+
+  // Review counterexamples, each made fresh for the old code and the new, so state held in a needle, a put or a page
+  // starts the same for both.
+  const sameMade = (what, make) => {
+    const [a, na, pa, ha] = make(), [b, nb, pb, hb] = make();
+    const got = read(() => replaceIn(a, na, pa, ha)), want = read(() => oldReplaceIn(b, nb, pb, hb));
+    const g = `${got.e ?? got.v} ${show(a)}`, w = `${want.e ?? want.v} ${show(b)}`;
+    if (g !== w) say(`${what}: got ${g.slice(0, 160)}, want ${w.slice(0, 160)}`);
+    return a;
+  };
+  // A label that is an object with its own slice: main gives 1 + 2 + 1, the number 4.
+  const sliced = sameMade('a label object with its own slice', () => [{ type: 'button', label: { toString: () => 'a', slice: () => 1 } }, 'a', 2, {}]);
+  if (sliced.label !== 4) say(`a label object with its own slice: got ${show(sliced.label)}, want 4`);
+  // A needle read as 'aa' first and 'a' after: its matches overlap, and main writes 'aaa' as 'x'.
+  const shifting = () => { let k = 0; return { toString: () => (k++ ? 'a' : 'aa') }; };
+  const over = sameMade('a needle whose words change, in a label', () => [{ type: 'button', label: 'aaa' }, shifting(), 'x', {}]);
+  if (over.label !== 'x') say(`a needle whose words change, in a label: got ${show(over.label)}, want "x"`);
+  sameMade('a needle whose words change, in a Text', () => [{ type: 'text', html: 'a<i>aa</i>a' }, shifting(), 'x', {}]);
+  sameMade('a needle whose words change, in a Quote', () => [{ standin: 'quote', quote: 'aaaa', source: 'aa' }, shifting(), 'x', {}]);
+  sameMade('a needle whose words change, Pattern', () => [{ type: 'button', label: 'aaa' }, shifting(), 'x', { regexOn: true }]);
+  // A put whose words change each time it is read: made last match first, as before.
+  const counting = () => { let k = 0; return { toString: () => `<${k++}>` }; };
+  sameMade('a put that counts, in a label', () => [{ type: 'button', label: 'a-a-a' }, 'a', counting(), {}]);
+  sameMade('a put that counts, in a Text', () => [{ type: 'text', html: 'a<b>a</b>a' }, 'a', counting(), {}]);
+
+  // Replace All as blockFind runs it: each match's block looked up, then its words replaced, old code against new.
+  const replaceAll = (model, hits, finder, rep) => {
+    const out = [];
+    try {
+      const find = finder(model);
+      for (const h of hits) {
+        const b = find(h);
+        out.push(b?.tag ?? null);
+        if (b) rep(b, 'a', 'b', {});
+      }
+    } catch (e) { out.push(`${e?.constructor?.name}: ${e?.message}`); }
+    return out.join(',');
+  };
+  const sameAll = (what, make, want) => {
+    const [ma, ha] = make(), [mb, hb] = make();
+    const got = read(() => replaceAll(ma, ha, blockFinder, replaceIn)), old = read(() => replaceAll(mb, hb, (m) => (h) => blockOf(m, h), oldReplaceIn));
+    const g = got.e ?? got.v, w = old.e ?? old.v;
+    if (g !== w) say(`${what}: got ${g}, want ${w}`);
+    if (want !== undefined && w !== want) say(`${what}: the old code gave ${w}, the row expects ${want}`);
+  };
+  // A section id read twice throws: main reads it once per lookup, so the second lookup throws.
+  sameAll('a section id that throws when read again', () => {
+    let n = 0;
+    return [{ sections: [{ get id() { if (n++) throw new Error('read again'); return 's'; }, blocks: [{ id: 'b', tag: 1 }] }] }, [{ sid: 's', bid: 'b' }, { sid: 's', bid: 'b' }]];
+  }, '1,Error: read again');
+  // A label whose words, when read, move a section's id: main's next lookup finds the other section's block.
+  sameAll('a label that changes a section id between lookups', () => {
+    const model = { sections: [{ id: 's', blocks: [{ id: 'b1', tag: 1, type: 'button' }, { id: 'b2', tag: 2, type: 'button', label: 'a' }] }, { id: 's', blocks: [{ id: 'b2', tag: 3, type: 'button', label: 'a' }] }] };
+    model.sections[0].blocks[0].label = { toString: () => { model.sections[0].id = 'gone'; return 'a'; }, slice: (i, j) => 'a'.slice(i, j) };
+    return [model, [{ sid: 's', bid: 'b1' }, { sid: 's', bid: 'b2' }]];
+  }, '1,3');
+  // A block id behind a getter that moves: each lookup reads it again, as before.
+  sameAll('a block id behind a getter', () => {
+    let n = 0;
+    return [{ sections: [{ id: 's', blocks: [{ get id() { return n++ ? 'b2' : 'b1'; }, tag: 1 }, { id: 'b2', tag: 2 }] }] }, [{ sid: 's', bid: 'b1' }, { sid: 's', bid: 'b2' }, { sid: 's', bid: 'b2' }]];
+  });
+  // Plain pages: the same blocks and words as before, a stack's child and a repeated section among them.
+  sameAll('a plain page', () => [{ sections: [{ id: 's', blocks: [{ id: 'b', tag: 1, type: 'button', label: 'aa', children: [{ id: 'c', tag: 2, type: 'button', label: 'a' }] }] }, { id: 's', blocks: [{ id: 'c', tag: 3 }] }] },
+    [{ sid: 's', bid: 'c' }, { sid: 's', bid: 'b' }, { sid: 't', bid: 'b' }, { sid: 's', bid: 'z' }]], '2,1,,');
 
   // Seeded fuzz against the code as it was: the same words, counts and errors.
   const rand = mulberry32(0x5eed2d0c);
