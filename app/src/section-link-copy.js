@@ -9,11 +9,39 @@ export const COPY_LINK_ROW = '<button type="button" class="cm-item" role="menuit
 
 const slug = (t) => String(t || '').toLowerCase().replace(/&[a-z#0-9]+;/gi, ' ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
+// Each scan reads on from where the last one stopped, so a long run of <h1 with no >, of <h1> with no </h1>, of < with no
+// > in a heading or of / in the address costs its length, not its square: /<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/i and
+// /<[^>]*>/g read to the end of the text again from every such start, as /\/+$/ did from every / in a run.
+const OPEN = /<h[1-6]/gi, CLOSE = /<\/h[1-6]>/gi;
+const at = (re, s, from) => { re.lastIndex = from; const m = re.exec(s); return m ? m.index : -1; };
+// The first heading's inner html: from the first > after the first <h1..<h6 to the first </h1..</h6> after that, as the
+// regex reads it (a later <h start has its > no sooner and so no closing tag either); null for none.
+function innerOfFirstHeading(html) {
+  const open = at(OPEN, html, 0);
+  if (open < 0) return null;
+  const gt = html.indexOf('>', open + 3);
+  if (gt < 0) return null;
+  const close = at(CLOSE, html, gt + 1);
+  return close < 0 ? null : html.slice(gt + 1, close);
+}
+// Every <...> as one space, a < with no > after it kept as written.
+function tagsAsSpaces(s) {
+  let out = '', i = 0;
+  for (;;) {
+    const lt = s.indexOf('<', i), gt = lt < 0 ? -1 : s.indexOf('>', lt + 1);
+    if (gt < 0) return out + s.slice(i);
+    out += s.slice(i, lt) + ' ';
+    i = gt + 1;
+  }
+}
+// The address without the slashes at its end.
+const trimSlashes = (s) => { let e = s.length; while (e > 0 && s.charCodeAt(e - 1) === 47) e--; return s.slice(0, e); };
+
 // The words of the first heading in the section's blocks, '' for none.
 export function headingOf(section) {
   for (const b of section?.blocks || []) {
-    const h = String(b.html || '').match(/<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/i);
-    const words = h && h[1].replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+    const h = innerOfFirstHeading(String(b.html || ''));
+    const words = h !== null && tagsAsSpaces(h).replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
     if (words) return words;
   }
   return '';
@@ -28,7 +56,7 @@ export function sectionLinkOf({ address = '', page = null, anchor = '', heading 
     a = base;
     for (let n = 2; used.has(a); n++) a = `${base}-${n}`;
   }
-  const url = address ? `${address.replace(/\/+$/, '')}/${page || ''}#${a}` : `${page || 'index'}.html#${a}`;
+  const url = address ? `${trimSlashes(address)}/${page || ''}#${a}` : `${page || 'index'}.html#${a}`;
   return { anchor: a, url, made: a !== anchor };
 }
 
