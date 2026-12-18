@@ -490,6 +490,39 @@ function link(s, i, ctx, j = labelEnd(s, i), limit = s.length, canMatchLabel = t
 const HR = /^ {0,3}([-*_])(?: *\1){2,} *$/;
 const FENCE = /^ {0,3}(`{3,}|~{3,})[ ]*([^\s`]*)([^`]*)$/;
 const HEADING = /^ {0,3}(#{1,6})(?:[ ]+(.*?))??(?:[ ]+#+)?[ ]*$/d;
+// HEADING read in one pass: the pattern backtracks over a long run of spaces (quadratic, and cubic before a \r or
+// U+2028 its . can't cross). A string gets the same match: [line, marks, text] with indices[2]; anything else runs the pattern.
+const LINE_BREAK = /[\n\r\u2028\u2029]/;
+function headingMatch(line) {
+  if (typeof line !== 'string') return line.match(HEADING);
+  let p = 0;
+  while (p < 4 && line[p] === ' ') p++;
+  if (p > 3) return null;
+  let r = p;
+  while (r < line.length && r - p < 7 && line[r] === '#') r++;
+  if (r === p || r - p > 6) return null;
+  const n = line.length, spacesFrom = (i) => { while (i < n && line[i] === ' ') i++; return i; };
+  const hashesFrom = (i) => { while (i < n && line[i] === '#') i++; return i; };
+  const found = (from, to) => {
+    const m = [line, line.slice(p, r), from < 0 ? undefined : line.slice(from, to)];
+    m.index = 0; m.input = line; m.groups = undefined;
+    m.indices = [[0, n], [p, r], from < 0 ? undefined : [from, to]];
+    m.indices.groups = undefined;
+    return m;
+  };
+  // No text: spaces, or spaces then closing #s then spaces.
+  const k = spacesFrom(r);
+  if (k === n || (k > r && spacesFrom(hashesFrom(k)) === n && hashesFrom(k) > k)) return found(-1);
+  if (k === r || LINE_BREAK.test(line.slice(k))) return null;
+  // Text from k: drop trailing spaces, then a closing run of #s that has a space before it.
+  let e = n;
+  while (line[e - 1] === ' ') e--;
+  let h = e;
+  while (h > k && line[h - 1] === '#') h--;
+  if (h < e && h > k && line[h - 1] === ' ') { let s = h; while (line[s - 1] === ' ') s--; return found(k, s); }
+  return found(k, e);
+}
+const isHeading = (line) => (typeof line === 'string' ? headingMatch(line) !== null : HEADING.test(line));
 const QUOTE = /^ {0,3}>/;
 const ITEM = /^( {0,3})([-+*]|\d{1,9}[.)])( +|$)/;
 const ITEM_AT = new RegExp(ITEM.source.slice(1), 'y');
@@ -525,7 +558,7 @@ const splitRow = (line, scanCell) => {
   });
 };
 export const isTable = (lines, i) => lines[i].includes('|') && i + 1 < lines.length && DELIM.test(lines[i + 1]) && lines[i + 1].includes('-') && splitRow(lines[i]).length === splitRow(lines[i + 1]).length;
-export const startsBlock = (line) => HEADING.test(line) || FENCE.test(line) || HR.test(line) || QUOTE.test(line) || htmlBlock(line);
+export const startsBlock = (line) => isHeading(line) || FENCE.test(line) || HR.test(line) || QUOTE.test(line) || htmlBlock(line);
 
 function lazyListLine(line, hasPreviousText) {
   if (!hasPreviousText) return null;
@@ -571,7 +604,7 @@ function blocks(lines, ctx, tight = false, offset = 0, depth = 0) {
       out.push(`<pre><code${fence[2] ? ` class="language-${attr(fence[2])}"` : ''}${file ? ` data-file="${attr(file)}"` : ''}>${body.length ? `${code(body.join('\n'))}\n` : ''}</code></pre>\n`);
       continue;
     }
-    const h = HR.test(line) ? null : line.match(HEADING);
+    const h = HR.test(line) ? null : headingMatch(line);
     if (h) {
       if (h.indices[2]) ctx.scanInline?.(offset + i, [line], ...h.indices[2]);
       out.push(`<h${h[1].length}>${inline(h[2] || '', ctx)}</h${h[1].length}>\n`); i++; continue;
@@ -730,7 +763,7 @@ export function markdownLineKinds(lines, literalItems) {
     }
     // A definition can't interrupt a paragraph (CAP-T10MD9.json).
     const ref = raw.match(REF);
-    if (ref && (!above?.trim() || HEADING.test(above) || HR.test(above))) {
+    if (ref && (!above?.trim() || isHeading(above) || HR.test(above))) {
       kinds.push({ label: ref[1], href: ref[2].replace(/^<|>$/g, ''), title: ref[3] ? ref[3].slice(1, -1) : null });
       continue;
     }
