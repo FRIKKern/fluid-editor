@@ -163,14 +163,33 @@ export default ({ errors }) => {
     for (const m of ['filter', 'slice', 'some', 'reduce', 'splice', 'indexOf', 'push', 'sort', 'map', 'pop']) {
       cases[m] = (f) => { const was = Array.prototype[m]; let calls = 0; Array.prototype[m] = function (...a) { calls++; return was.apply(this, a); }; try { return [order(f, blocks()), calls]; } finally { Array.prototype[m] = was; } };
     }
+    for (const [k, proto] of [['arrayIndexSetter', Array.prototype], ['objectIndexSetter', Object.prototype]]) {
+      cases[k] = (f) => { let sets = 0, gets = 0; Object.defineProperty(proto, 0, { configurable: true, set() { sets++; }, get() { gets++; return undefined; } }); try { return [order(f, blocks()), sets, gets]; } finally { delete proto[0]; } };
+      cases[k + 'Only'] = (f) => { let sets = 0; Object.defineProperty(proto, 0, { configurable: true, set() { sets++; } }); try { return [order(f, blocks()), sets]; } finally { delete proto[0]; } };
+    }
+    cases.arrayIndexValue = (f) => { Object.defineProperty(Array.prototype, 5, { configurable: true, writable: true, value: 'x' }); try { return order(f, blocks()); } finally { delete Array.prototype[5]; } };
     cases.iterator = (f) => { const it = Object.getPrototypeOf([][Symbol.iterator]()), was = it.next; let calls = 0; const bs = blocks(); it.next = function () { calls++; return was.call(this); }; try { return [order(f, bs), calls]; } finally { it.next = was; } };
     const out = {};
     for (const [k, c] of Object.entries(cases)) out[k] = [c(phoneOrder), c(oldPhoneOrder)];
     console.log(JSON.stringify(out));`;
   let got;
   try { got = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', child], { encoding: 'utf8' })); } catch (e) { say(`the child Node failed: ${e.message}`); return; }
-  const names = ['getter', 'areaGetter', 'proto', 'protoGetter', 'valueOfArea', 'species', 'ctor', 'plain', 'filter', 'slice', 'some', 'reduce', 'splice', 'indexOf', 'push', 'sort', 'map', 'pop', 'iterator'];
+  const names = ['getter', 'areaGetter', 'proto', 'protoGetter', 'valueOfArea', 'species', 'ctor', 'plain', 'filter', 'slice', 'some', 'reduce', 'splice', 'indexOf', 'push', 'sort', 'map', 'pop', 'arrayIndexSetter', 'arrayIndexSetterOnly', 'objectIndexSetter', 'objectIndexSetterOnly', 'arrayIndexValue', 'iterator'];
   if (!isDeepStrictEqual(Object.keys(got), names)) say(`the child Node ran ${j(Object.keys(got))}, want ${j(names)}`);
   for (const k of names) if (!got[k] || !isDeepStrictEqual(got[k][0], got[k][1])) say(`with ${k}: ${j(got[k]?.[0])}, the old code ${j(got[k]?.[1])}`);
   if (got.plain?.[0] !== 'cab' || got.getter?.[1]?.[1] < 1) say(`the child Node's sections read ${j(got)}`);
+
+  // Setters on index 0 of Array.prototype and Object.prototype while the module loads do not keep it from its own
+  // functions: with them taken away, 800 blocks still order by the sweep and the heap.
+  const early = `
+    let sets = 0;
+    for (const proto of [Array.prototype, Object.prototype]) Object.defineProperty(proto, 0, { configurable: true, set() { sets++; } });
+    const { phoneOrder } = await import(${JSON.stringify(self)});
+    delete Array.prototype[0]; delete Object.prototype[0];
+    const n = 800, bs = Array.from({ length: n }, (_, i) => ({ id: i, layout: { desktop: { area: [1 + i, 1, 2 + i, 5], z: 1 }, mobile: { area: [n - i, 2, n - i + 1, 10], z: 1 } } }));
+    const t = performance.now(), ids = phoneOrder(bs).map((b) => b.id), ms = performance.now() - t;
+    console.log(JSON.stringify({ sets, right: ids.every((id, k) => id === n - 1 - k) && ids.length === n, ms }));`;
+  let late;
+  try { late = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', early], { encoding: 'utf8' })); } catch (e) { say(`the second child Node failed: ${e.message}`); return; }
+  if (late.sets !== 0 || !late.right || late.ms > 500) say(`loaded under index setters: ${j(late)}, want no set, the right order, under 500 ms`);
 };

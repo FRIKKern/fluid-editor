@@ -48,7 +48,7 @@ function walkOrder(left, names) {
 // The language's own functions, read once without running code, to see at each call that the old walk would run no
 // other: a getter or a replaced method of Array.prototype, Array or its species takes the old walk instead. The new
 // code calls none but push and sort (checked too), and no iterator.
-const { getOwnPropertyDescriptor: ownOf, getPrototypeOf: protoOf, hasOwn } = Object;
+const { getOwnPropertyDescriptor: ownOf, getPrototypeOf: protoOf, hasOwn, getOwnPropertyNames: namesOf, create } = Object;
 const OBJECT_PROTO = protoOf({}), ARRAY_PROTO = protoOf([]), FUNCTION_PROTO = protoOf(ownOf);
 const dataOf = (o, key) => { const d = o == null ? undefined : ownOf(o, key); return d && hasOwn(d, 'value') ? d.value : undefined; };
 const ARRAY_C = dataOf(ARRAY_PROTO, 'constructor'), IS_ARRAY = dataOf(ARRAY_C, 'isArray'), SPECIES = Symbol.species;
@@ -64,17 +64,27 @@ const isNative = (f, name) => {
   } catch { return false; }
 };
 const METHODS = ['filter', 'slice', 'some', 'reduce', 'splice', 'indexOf', 'push', 'sort'];
-const NATIVE = [];
-for (let k = 0; k < METHODS.length; k++) { const f = dataOf(ARRAY_PROTO, METHODS[k]); NATIVE[k] = isNative(f, METHODS[k]) ? f : null; }
+// Kept by name on an object with no prototype, so no setter on a number key of Array.prototype or Object.prototype runs.
+const NATIVE = create(null);
+for (let k = 0; k < METHODS.length; k++) { const m = METHODS[k], f = dataOf(ARRAY_PROTO, m); NATIVE[m] = isNative(f, m) ? f : null; }
+// Whether o has an own array index (a key '0' to '4294967294'): the new code writes its own arrays by index and by push,
+// which would run a setter there, or read a value there through a hole.
+const hasIndex = (o) => {
+  const keys = namesOf(o);
+  for (let k = 0; k < keys.length; k++) { const key = keys[k]; if (`${+key >>> 0}` === key && key !== '4294967295') return true; }
+  return false;
+};
 const builtinsAsLoaded = () => {
   if (!isNative(ARRAY_C, 'Array') || !isNative(IS_ARRAY, 'isArray') || !isNative(SPECIES_GET, 'get [Symbol.species]')) return false;
   const c = ownOf(ARRAY_PROTO, 'constructor'), sp = ownOf(ARRAY_C, SPECIES);
   if (!c || !hasOwn(c, 'value') || c.value !== ARRAY_C || !sp || hasOwn(sp, 'value') || sp.get !== SPECIES_GET) return false;
   for (let k = 0; k < METHODS.length; k++) {
-    const d = ownOf(ARRAY_PROTO, METHODS[k]);
-    if (!NATIVE[k] || !d || !hasOwn(d, 'value') || d.value !== NATIVE[k]) return false;
+    const m = METHODS[k], d = ownOf(ARRAY_PROTO, m);
+    if (!NATIVE[m] || !d || !hasOwn(d, 'value') || d.value !== NATIVE[m]) return false;
   }
-  return true;
+  // Array.prototype's own length is left alone: an index once put on it and taken away leaves it at 1, and the new code
+  // never reads it.
+  return !hasIndex(ARRAY_PROTO) && !hasIndex(OBJECT_PROTO);
 };
 // o[key] when reading it runs no code: an own value, or none on an object whose prototype is Object's (without that key)
 // or null. NO otherwise.
