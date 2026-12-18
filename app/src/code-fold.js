@@ -99,20 +99,34 @@ function scanMd(rows, mark) {
   });
 }
 
+// find(what, p) is s.indexOf(what, p), kept until p passes what it found: every script and style of an HTML text asks
+// from further on, so a comment that runs past its end is not looked for again from each of them.
+const finder = (s) => {
+  const kept = new Map();
+  return (what, p) => {
+    const k = kept.get(what);
+    if (k && p >= k.p && (k.at < 0 || p <= k.at)) return k.at;
+    const at = s.indexOf(what, p);
+    kept.set(what, { p, at });
+    return at;
+  };
+};
 // Braces and brackets, skipping strings and comments. Only JavaScript reads [ and folds a comment of several lines, and
 // only CSS folds a brace with no partner, to the end (CAP-T10FOLD7.json, CAP-T10FOLD8.json).
-function scanBrackets(s, from, to, js, add) {
+// A regex that finds no end on its line is read once: seen marks each place it read and whether it was inside [ ], and a
+// later / that reaches a marked place in the same state ends the same way, so it stops there.
+function scanBrackets(s, from, to, js, add, find = finder(s)) {
   const stack = [];
-  let i = from, last = '';
+  let i = from, last = '', seen = null;
   while (i < to) {
     const c = s[i];
     if (c === '/' && s[i + 1] === '*') {
-      const e = s.indexOf('*/', i + 2), stop = e < 0 || e + 2 > to ? to : e + 2;
+      const e = find('*/', i + 2), stop = e < 0 || e + 2 > to ? to : e + 2;
       if (js && e >= 0 && stop <= to) add(i + 2, e);
       i = stop;
       continue;
     }
-    if (js && c === '/' && s[i + 1] === '/') { const e = s.indexOf('\n', i); i = e < 0 ? to : e; continue; }
+    if (js && c === '/' && s[i + 1] === '/') { const e = find('\n', i); i = e < 0 ? to : e; continue; }
     if (c === '"' || c === "'" || (js && c === '`')) {
       let j = i + 1;
       while (j < to && s[j] !== c && (c === '`' || s[j] !== '\n')) j += s[j] === '\\' ? 2 : 1;
@@ -121,9 +135,15 @@ function scanBrackets(s, from, to, js, add) {
       continue;
     }
     if (js && c === '/' && /[=(,:[!&|?{};]|^$/.test(last)) {
-      let j = i + 1, inSet = false;
-      while (j < to && s[j] !== '\n' && (inSet || s[j] !== '/')) { if (s[j] === '[') inSet = true; if (s[j] === ']') inSet = false; j += s[j] === '\\' ? 2 : 1; }
-      if (s[j] === '/') { i = j + 1; last = '/'; continue; }
+      let j = i + 1, inSet = false, ended = false;
+      seen ??= new Uint8Array(to - from);
+      while (j < to && s[j] !== '\n' && (inSet || s[j] !== '/')) {
+        const bit = inSet ? 2 : 1;
+        if (seen[j - from] & bit) { ended = true; break; }
+        seen[j - from] |= bit;
+        if (s[j] === '[') inSet = true; if (s[j] === ']') inSet = false; j += s[j] === '\\' ? 2 : 1;
+      }
+      if (!ended && s[j] === '/') { i = j + 1; last = '/'; continue; }
     }
     if (c === '{' || (js && c === '[')) stack.push({ c, at: i });
     else if ((c === '}' || (js && c === ']')) && stack.at(-1)?.c === (c === '}' ? '{' : '[')) add(stack.pop().at + 1, i);
@@ -140,7 +160,7 @@ const IMPLIED = { li: ['li'], dt: ['dt', 'dd'], dd: ['dt', 'dd'], tr: ['tr', 'td
 // A close tag finds its open one by name (where each name sits in the stack), not by reading the whole stack, so many
 // opens and then many closes that match none stay linear.
 function scanHtml(s, add) {
-  const stack = [], where = new Map(), tag = /<!--[\s\S]*?(?:-->|$)|<(\/?)([a-zA-Z][\w:-]*)((?:"[^"]*"|'[^']*'|[^>"'])*)(>?)/g;
+  const stack = [], where = new Map(), find = finder(s), tag = /<!--[\s\S]*?(?:-->|$)|<(\/?)([a-zA-Z][\w:-]*)((?:"[^"]*"|'[^']*'|[^>"'])*)(>?)/g;
   const pop = () => { const open = stack.pop(); where.get(open.name).pop(); return open; };
   for (let m = tag.exec(s); m; m = tag.exec(s)) {
     if (!m[2]) continue;
@@ -156,7 +176,7 @@ function scanHtml(s, add) {
     if (VOID.has(name) || m[3].endsWith('/')) continue;
     if (name === 'script' || name === 'style') {
       const close = new RegExp(`</${name}`, 'i').exec(s.slice(end)), stop = close ? end + close.index : s.length;
-      scanBrackets(s, end, stop, name === 'script', add);
+      scanBrackets(s, end, stop, name === 'script', add, find);
       add(end, stop);
       tag.lastIndex = stop;
       continue;
