@@ -70,18 +70,21 @@ function go(step) {
 // overlap and end inside the text, as matchesOf gives them, join as the last-to-first slicing left them; any other list
 // is still sliced that way.
 export function swapMatches(value, list, n, put) {
-  let ordered = typeof value === 'string' && typeof put === 'string' && Array.isArray(list) && Number.isSafeInteger(n) && n >= 0;
-  for (let i = 0, last = 0; ordered && i < list.length; i++) {
-    const h = list[i];
+  // One read of the places, as the old [...list] took: a getter or an iterator is not asked twice.
+  const at = [...list];
+  let ordered = typeof value === 'string' && typeof put === 'string' && Number.isSafeInteger(n) && n >= 0;
+  for (let i = 0, last = 0; ordered && i < at.length; i++) {
+    const h = at[i];
+    // Only plain numbers are added to, so no valueOf or toString runs before the old loop takes over.
     ordered = Number.isSafeInteger(h) && h >= last && h + n <= value.length;
-    last = h + n;
+    if (ordered) last = h + n;
   }
   if (!ordered) {
-    for (const h of [...list].reverse()) value = value.slice(0, h) + put + value.slice(h + n);
+    for (const h of at.reverse()) value = value.slice(0, h) + put + value.slice(h + n);
     return value;
   }
   let out = '', from = 0;
-  for (const h of list) {
+  for (const h of at) {
     out += value.slice(from, h) + put;
     from = h + n;
   }

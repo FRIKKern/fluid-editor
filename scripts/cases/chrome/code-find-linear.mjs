@@ -58,6 +58,19 @@ export default ({ errors }) => {
   const a = counted(), b = counted();
   const got = outcome(() => swapMatches('abab', [0, 2], 1, a.put)), want = outcome(() => oldSwap('abab', [0, 2], 1, b.put));
   if (got !== want || a.reads() !== b.reads()) say(`a counted put: got ${got} (${a.reads()} reads), want ${want} (${b.reads()} reads)`);
+  // The places are read once, as main's [...list] read them: a getter at a place answers once, the same answer.
+  const ticking = () => { let i = 0; return Object.defineProperty([0], 0, { get: () => i++ }); };
+  for (const [value, n] of [['ab', 1], ['abc', 1], ['ab', 0]]) {
+    const g = outcome(() => swapMatches(value, ticking(), n, 'X')), w = outcome(() => oldSwap(value, ticking(), n, 'X'));
+    if (g !== w) say(`a place read by a getter in ${JSON.stringify(value)}: got ${g}, want ${w}`);
+  }
+  // A place that is not a plain number is turned into one only as main turns it: the same valueOf calls, in order.
+  const watched = (log, v) => ({ valueOf: () => { log.push(v); return v; }, toString: () => { log.push(`s${v}`); return String(v); } });
+  for (const make of [(log) => [0, watched(log, 2)], (log) => [watched(log, 0)], (log) => [watched(log, 1), 0], (log) => [0, 2, watched(log, 3)]]) {
+    const gl = [], wl = [], list = make(gl);
+    const g = outcome(() => swapMatches('abcd', list, 1, 'X')), w = outcome(() => oldSwap('abcd', make(wl), 1, 'X'));
+    if (g !== w || JSON.stringify(gl) !== JSON.stringify(wl)) say(`a place with valueOf: got ${g} after ${JSON.stringify(gl)}, want ${w} after ${JSON.stringify(wl)}`);
+  }
   for (const [what, value, list] of [['no list', 'ab', undefined], ['a Set', 'abab', new Set([0, 2])], ['a string list', 'abab', '02'], ['a number value', 1234, [0]]]) {
     const g = outcome(() => swapMatches(value, list, 1, 'X')), w = outcome(() => oldSwap(value, list, 1, 'X'));
     if (g !== w) say(`${what}: got ${g}, want ${w}`);
