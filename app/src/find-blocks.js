@@ -34,12 +34,24 @@ export function findBlocks(model, q, words, shown = () => true, how = {}, places
   return out;
 }
 
-// Swaps every place needle starts in text (find-case.js matchAt, as the switches say) for put.
+// Swaps every place needle starts in text (find-case.js matchAt, as the switches say) for put. The last match is swapped as
+// before, which turns a String or throws for a number title as it did; the rest are then written in one walk from the
+// front. Cutting the whole text again round each match, last match first, made a label of 80,000 matches take about 3 s.
+// The new words are still made last match first.
 function swap(text, needle, put, how) {
   const at = spansAt(text, needle, how);
   let out = text;
-  for (const s of [...at].reverse()) out = out.slice(0, s.at) + putFor(put, s, how) + out.slice(s.at + s.len);
-  return [out, at.length];
+  if (!at.length) return [out, 0];
+  const last = at[at.length - 1];
+  out = out.slice(0, last.at) + putFor(put, last, how) + out.slice(last.at + last.len);
+  const puts = new Array(at.length - 1);
+  for (let i = at.length - 2; i >= 0; i--) puts[i] = '' + putFor(put, at[i], how);
+  let res = '', from = 0;
+  for (let i = 0; i < at.length - 1; i++) {
+    res += out.slice(from, at[i].at) + puts[i];
+    from = at[i].at + at[i].len;
+  }
+  return [res + out.slice(from), at.length];
 }
 // The same in HTML, through its text nodes so the tags stay: a match over two nodes leaves its new words in the first.
 function swapHtml(html, needle, put, how) {
@@ -52,16 +64,24 @@ function swapHtml(html, needle, put, how) {
   for (const n of nodes) { starts.push(p); p += n.data.length; }
   const at = spansAt(nodes.map((n) => n.data).join(''), needle, how);
   if (!at.length) return [html, 0];
-  for (const m of [...at].reverse()) {
-    const s = m.at, e = s + m.len, p = putFor(put, m, how);
-    let first = true;
-    nodes.forEach((n, k) => {
-      const a = starts[k];
-      if (a >= e || a + n.data.length <= s) return;
-      n.data = n.data.slice(0, Math.max(s, a) - a) + (first ? p : '') + n.data.slice(Math.min(e, a + n.data.length) - a);
-      first = false;
-    });
-  }
+  // Each node is rewritten once with every match over it, nodes and matches walked side by side: going through every node
+  // for every match made a long Text quadratic. The new words are still made last match first, as before.
+  const puts = new Array(at.length);
+  for (let i = at.length - 1; i >= 0; i--) puts[i] = '' + putFor(put, at[i], how);
+  let j = 0, given = 0;
+  nodes.forEach((n, k) => {
+    const a = starts[k], data = n.data, end = a + data.length;
+    while (j < at.length && at[j].at + at[j].len <= a) j++;
+    if (j === at.length || at[j].at >= end) return;
+    let out = '', from = 0;
+    for (let i = j; i < at.length && at[i].at < end; i++) {
+      const s = at[i].at, e = s + at[i].len;
+      out += data.slice(from, Math.max(s, a) - a);
+      if (i >= given) { out += puts[i]; given = i + 1; }
+      from = Math.min(e, end) - a;
+    }
+    n.data = out + data.slice(from);
+  });
   return [t.innerHTML, at.length];
 }
 // Swaps needle for put in block b's words; the count swapped, or -1 for a block Replace leaves as it is.
@@ -81,6 +101,34 @@ export function replaceIn(b, needle, put, how = {}) {
 const blockOf = (model, h) => {
   for (const b of model.sections.find((s) => s.id === h.sid)?.blocks || []) for (const x of [b, ...(b.children || [])]) if (x.id === h.bid) return x;
   return null;
+};
+// blockOf for many matches in one model: the sections and each section's blocks are walked once, as far as a match needs,
+// keeping the first of each id. blockOf per match walked the page again each time. An id that is NaN, never equal to
+// itself, and a page that is no list, go to blockOf, so they read as before.
+const blockFinder = (model) => {
+  const sections = new Map(), walks = new Map();
+  let all, i = 0;
+  return (h) => {
+    if (all === undefined) all = model.sections;
+    if (!Array.isArray(all) || h.sid !== h.sid || h.bid !== h.bid) return blockOf(model, h);
+    while (!sections.has(h.sid) && i < all.length) { const s = all[i++]; if (!sections.has(s.id)) sections.set(s.id, s); }
+    const sec = sections.get(h.sid);
+    if (!sec) return null;
+    let w = walks.get(sec);
+    if (!w) walks.set(sec, w = { ids: new Map(), blocks: (sec.blocks || [])[Symbol.iterator](), list: [], k: 0 });
+    while (!w.ids.has(h.bid)) {
+      if (w.k === w.list.length) {
+        const r = w.blocks.next();
+        if (r.done) break;
+        w.list = [r.value, ...(r.value.children || [])];
+        w.k = 0;
+        continue;
+      }
+      const x = w.list[w.k++];
+      if (!w.ids.has(x.id)) w.ids.set(x.id, x);
+    }
+    return w.ids.has(h.bid) ? w.ids.get(h.bid) : null;
+  };
 };
 
 export const isFindKey = (e) => (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.code === 'KeyF';
@@ -149,8 +197,9 @@ export function blockFind(stage, ed) {
     const list = all ? findBlocks(ed.model(), needle, ed.words, (sid) => ed.shown(sid), how, places) : [hits[at]], was = hits[at];
     let done = 0, skipped = 0;
     ed.change((model) => {
+      const find = blockFinder(model);
       for (const h of list) {
-        const b = blockOf(model, h);
+        const b = find(h);
         if (!b) continue;
         const w = places.includes('words') ? replaceIn(b, needle, put, how) : 0, n = replaceInPlaces(b, needle, put, places, how);
         if (w < 0 && !n) skipped++; else done += Math.max(w, 0) + n;
