@@ -17,6 +17,11 @@ const oldMatchAt = (text, needle, { caseOn = false, wordOn = false } = {}) => {
   }
   return out;
 };
+// spansAt as it was, reading text again for every match.
+const oldSpansAt = (text, needle, how = {}) => {
+  const len = String(needle ?? '').length;
+  return oldMatchAt(text, needle, how).map((at) => ({ at, len, groups: [], text: String(text ?? '').slice(at, at + len) }));
+};
 
 // Seeded, so a failing row names the same text on every run.
 const mulberry32 = (a) => () => {
@@ -47,6 +52,10 @@ export default ({ errors }) => {
   const ab = `${'ab'.repeat(100000)} ${'ab'.repeat(50000)}`;
   fast('100,000 ab then a word of 50,000, Whole Word', () => matchAt(ab, 'ab'.repeat(50000), { wordOn: true }), '[200001]');
   fast('the same as spans', () => spansAt(ab, 'AB'.repeat(50000), { wordOn: true }).map((s) => [s.at, s.len, s.text.length]), '[[200001,100000,100000]]');
+  // An array of words read as one text once, not again for every match.
+  const many = Array(20000).fill('a');
+  fast('20,000 a in an array, spans of a', () => spansAt(many, 'a', { wordOn: true }).length, '20000');
+  fast('20,000 a in an array, spans of A', () => spansAt(many, 'A').length, '20000');
   fast('200,000 a, half of them, no switches', () => matchAt(a, a.slice(100000)), '[0,100000]');
   fast('200,000 a, a single a, Whole Word', () => matchAt(a, 'a', { wordOn: true }), '[]');
 
@@ -79,6 +88,15 @@ export default ({ errors }) => {
       for (const how of [{}, { wordOn: true }, { caseOn: true, wordOn: true }]) {
         const got = outcome(() => matchAt(text, needle, how)), want = outcome(() => oldMatchAt(text, needle, how));
         if (got !== want) say(`odd text ${ti}, needle ${ni}, ${JSON.stringify(how)}: got ${got}, want ${want}`);
+      }
+    }
+  }
+  // spansAt the same, its spans and its errors: no match, a throwing toString, Symbol(), an array of words.
+  for (const [ti, text] of [...odd, 'a a aa', Array(5).fill('a')].entries()) {
+    for (const [ni, needle] of [...odd, 'a', 'A', 'b'].entries()) {
+      for (const how of [{}, { wordOn: true }, { caseOn: true }]) {
+        const got = outcome(() => spansAt(text, needle, how)), want = outcome(() => oldSpansAt(text, needle, how));
+        if (got !== want) say(`spans of odd text ${ti}, needle ${ni}, ${JSON.stringify(how)}: got ${got}, want ${want}`);
       }
     }
   }

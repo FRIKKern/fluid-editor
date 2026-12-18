@@ -45,8 +45,11 @@ export function matchAt(text, needle, { caseOn = false, wordOn = false, regexOn 
 // Each match as { at, len, groups, text }: a pattern's own length with how.regexOn, else the needle's.
 export function spansAt(text, needle, how = {}) {
   if (how.regexOn) return matchSpans(text, needle, how);
-  const len = String(needle ?? '').length;
-  return matchAt(text, needle, how).map((at) => ({ at, len, groups: [], text: String(text ?? '').slice(at, at + len) }));
+  const len = String(needle ?? '').length, places = matchAt(text, needle, how);
+  if (!places.length) return [];
+  // The text read once for all its matches (not once per match, which made a long array of words quadratic).
+  const t = String(text ?? '');
+  return places.map((at) => ({ at, len, groups: [], text: t.slice(at, at + len) }));
 }
 // The words a match is swapped for: with how.regexOn, $1, $2 and $& filled from it; else put as typed.
 export const putFor = (put, span, how = {}) => (how.regexOn ? fillWith(put, span) : put);
