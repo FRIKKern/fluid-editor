@@ -22,9 +22,11 @@ export function xIntent(quote, source, url) {
   // ((?=(…))\1, which never gives back): a shorter one reads the same run up to an @, so it could only fail again, once
   // per letter of a long 'aa.aa.…@'.
   const LINK = /https?:\/\/[\w\-.~:/?#[\]@!$&'()*+,;=%]+|(?<![\w@.-])(?=((?:[a-z\d-]+\.)+[a-z]{2,}))\1(?![\w.-]*@)(?:[/?#][\w\-.~:/?#[\]@!$&'()*+,;=%]*)?/gi;
+  // A link's core ends at its last ASCII letter, digit or /: read back to it, not a trailing run from each start.
+  const coreOf = (m) => { let i = m.length; while (i > 0 && !/[a-z\d/]/i.test(m[i - 1])) i--; return i; };
   const count = (t) => {
     let n = Array.from(t).reduce((m, ch) => m + weight(ch), 0);
-    for (const [m] of t.matchAll(LINK)) { const core = m.replace(/[^a-z\d/]+$/i, '').length; if (core) n += Math.max(0, 23 - core); }
+    for (const [m] of t.matchAll(LINK)) { const core = coreOf(m); if (core) n += Math.max(0, 23 - core); }
     return n;
   };
   if (count(text) > room) {
