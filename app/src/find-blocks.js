@@ -39,9 +39,19 @@ export function findBlocks(model, q, words, shown = () => true, how = {}, places
 // of 80,000 matches take about 3 s. The new words are still made last match first. Anything else (a number title, an
 // object with its own slice, a needle whose words change as it is read, so its matches can overlap) takes the old walk,
 // so it reads or throws as before.
+// Whether spans are in order and apart, each a whole number of code units inside a text n long: what writing in one walk
+// needs. A needle, or a how whose switches, change as they are read can give spans that overlap, which the old walk reads.
+const apart = (at, n) => {
+  let end = 0;
+  for (const s of at) {
+    if (!Number.isInteger(s.at) || !Number.isInteger(s.len) || s.len < 1 || s.at < end || s.at + s.len > n) return false;
+    end = s.at + s.len;
+  }
+  return true;
+};
 function swap(text, needle, put, how) {
   const at = spansAt(text, needle, how);
-  if (!at.length || typeof text !== 'string' || typeof needle !== 'string') {
+  if (!at.length || typeof text !== 'string' || typeof needle !== 'string' || !apart(at, text.length)) {
     let out = text;
     for (const s of [...at].reverse()) out = out.slice(0, s.at) + putFor(put, s, how) + out.slice(s.at + s.len);
     return [out, at.length];
@@ -66,8 +76,9 @@ function swapHtml(html, needle, put, how) {
   for (const n of nodes) { starts.push(p); p += n.data.length; }
   const at = spansAt(nodes.map((n) => n.data).join(''), needle, how);
   if (!at.length) return [html, 0];
-  // A needle that is no string can change its words as it is read, so its matches can overlap: the old walk, as before.
-  if (typeof needle !== 'string') {
+  // A needle that is no string, or a how whose switches change as they are read, can give matches that overlap: the old
+  // walk, as before.
+  if (typeof needle !== 'string' || !apart(at, p)) {
     for (const m of [...at].reverse()) {
       const s = m.at, e = s + m.len, p = putFor(put, m, how);
       let first = true;

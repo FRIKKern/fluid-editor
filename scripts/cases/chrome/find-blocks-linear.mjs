@@ -233,6 +233,13 @@ function run(say) {
   const counting = () => { let k = 0; return { toString: () => `<${k++}>` }; };
   sameMade('a put that counts, in a label', () => [{ type: 'button', label: 'a-a-a' }, 'a', counting(), {}]);
   sameMade('a put that counts, in a Text', () => [{ type: 'text', html: 'a<b>a</b>a' }, 'a', counting(), {}]);
+  // A how whose Pattern switch reads off first and on after: 'aa?' is 3 long, its matches at 0 and 2 overlap, and main
+  // writes 'aaa' as 'x'.
+  const flipping = () => { let k = 0; return { get regexOn() { return k++ > 0; } }; };
+  const flipped = sameMade('a Pattern switch that flips, in a label', () => [{ type: 'button', label: 'aaa' }, 'aa?', 'x', flipping()]);
+  if (flipped.label !== 'x') say(`a Pattern switch that flips, in a label: got ${show(flipped.label)}, want "x"`);
+  const flippedText = sameMade('a Pattern switch that flips, in a Text', () => [{ type: 'text', html: '<p>aaa</p>' }, 'aa?', 'x', flipping()]);
+  if (flippedText.html !== '<p>x</p>') say(`a Pattern switch that flips, in a Text: got ${show(flippedText.html)}, want "<p>x</p>"`);
 
   // Replace All as blockFind runs it: each match's block looked up, then its words replaced, old code against new.
   const replaceAll = (model, hits, finder, rep) => {
