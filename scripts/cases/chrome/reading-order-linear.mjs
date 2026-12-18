@@ -3,7 +3,10 @@
 // jumps, the scan never stops early) took the square of its block count: 10,000 blocks took about 3 s, 16,000 about 7 s,
 // and Alt+Arrow (moveRead) paid the same. A block now jumps when the highest layout place read before it is past its own,
 // kept as the blocks are read, so every number and jump comes out as before.
-import { jumps, moveRead } from '../../../app/src/reading-order.js';
+// Drawing the numbers (bindReadingOrder's draw) then found each number's block with a scan of the section, again the square
+// of its block count: 32,000 blocks took about 2 s, 64,000 about 8 s, each time the switch went on or the section redrew.
+// Each block is now found by id in a map made once per section, the first block with the id as find gave.
+import { jumps, moveRead, bindReadingOrder } from '../../../app/src/reading-order.js';
 import { layoutOrder } from '../../../app/src/block-tab.js';
 
 // jumps before, as the oracle.
@@ -92,4 +95,49 @@ export default ({ errors }) => {
     if (!check(got)) say(`${what} reads wrong`);
     if (ms > 800) say(`${what} took ${Math.round(ms)} ms`);
   }
+
+  // draw: a fake page, each number's box against the old find, then a long section in time.
+  const el = () => {
+    const e = { dataset: {}, style: {}, kids: [], on: {}, classList: { toggle() {} }, setAttribute(k, v) { e[`@${k}`] = v; }, addEventListener(t, f) { e.on[t] = f; }, append(x) { e.kids.push(x); }, querySelectorAll: () => [] };
+    return e;
+  };
+  // The switch is kept in sessionStorage where the runtime has one (Node 25 does by default, Node 22 does not): each draw
+  // starts with the key cleared, so the click always turns the numbers on, and the key is put back as it was after.
+  const KEY = 'fe-reading-order';
+  const store = (() => { try { return typeof globalThis.sessionStorage !== 'undefined' ? globalThis.sessionStorage : null; } catch { return null; } })();
+  const drawn = (secs, v = 'desktop') => run(() => {
+    const was = store?.getItem(KEY);
+    store?.removeItem(KEY);
+    try {
+      const doc = { createElement: el }, hosts = new Map(), button = el();
+      const fe = (sid) => { if (!hosts.has(sid)) hosts.set(sid, Object.assign(el(), { ownerDocument: doc })); return hosts.get(sid); };
+      bindReadingOrder({ sections: () => secs, view: () => v, fe, button, reorder() {} });
+      button.on.click();
+      return [...hosts].map(([sid, h]) => `${sid}=` + h.kids.filter((k) => k.className === 'fe-read-num').map((k) => `${String(k.dataset.for)}@${k.style.gridArea}#${k.kids[0].textContent}${k.kids[0].className.includes('is-jump') ? '!' : ''}`).join()).join(';');
+    } finally {
+      if (store) { if (was == null) store.removeItem(KEY); else store.setItem(KEY, was); }
+    }
+  });
+  const oldDrawn = (secs, v = 'desktop') => run(() => secs.map((s) => `${s.id}=` + jumps(s.blocks, v).map(({ id, n, jump }) => `${String(id)}@${s.blocks.find((b) => b.id === id).layout[v].area.join(' / ')}#${n}${jump ? '!' : ''}`).join()).join(';'));
+  for (const [what, secs, v] of [
+    ['two sections', [{ id: 's1', blocks: [block('a', [2, 1, 3, 2]), block('b', [1, 1, 2, 2])] }, { id: 's2', blocks: [block('c', [1, 1, 2, 2])] }]],
+    ['one id twice, the first hidden', [{ id: 's', blocks: [block('a', [5, 1, 6, 2], true), block('a', [1, 1, 2, 2]), block('b', [2, 1, 3, 2])] }]],
+    ['one id twice, both shown', [{ id: 's', blocks: [block('a', [3, 1, 4, 2]), block('b', [2, 1, 3, 2]), block('a', [1, 1, 2, 2])] }]],
+    ['number ids', [{ id: 's', blocks: [block(0, [1, 1, 2, 2]), block(-0, [2, 1, 3, 2]), block(1, [3, 1, 4, 2])] }]],
+    ['the phone view', [{ id: 's', blocks: [block('a', [1, 5, 2, 6]), block('b', [2, 1, 3, 2])] }], 'mobile'],
+    ['no blocks', [{ id: 's', blocks: [] }]],
+    ['blocks undefined', [{ id: 's' }]],
+    ['a NaN id', [{ id: 's', blocks: [block('a', [1, 1, 2, 2]), block(NaN, [2, 1, 3, 2])] }]],
+  ]) {
+    const got = drawn(secs, v), was = oldDrawn(secs, v);
+    if (j(got) !== j(was)) say(`draw ${what}: ${j(got)}, before ${j(was)}`);
+  }
+  const M = 40000;
+  const long = [{ id: 's', blocks: Array.from({ length: M }, (_, i) => block(`b${i}`, [i + 1, 1, i + 2, 5])) }];
+  const t = performance.now();
+  const got = drawn(long);
+  const ms = performance.now() - t;
+  const parts = got.out?.split(',');
+  if (parts?.length !== M || parts[0] !== 's=b0@1 / 1 / 2 / 5#1' || parts[M - 1] !== `b${M - 1}@${M} / 1 / ${M + 1} / 5#${M}`) say(`draw of ${M} blocks reads wrong: ${got.threw ?? parts?.length}`);
+  if (ms > 1000) say(`draw of ${M} blocks took ${Math.round(ms)} ms`);
 };
