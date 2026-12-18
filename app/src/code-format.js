@@ -175,9 +175,12 @@ function layHtml(s, lead) {
           const lay = n.name === 'style' ? layCss : !type || /javascript|ecmascript|module/.test(type) ? layJs : null;
           if (!body.trim() || !lay) { push(open + body + close); continue; }
           push(open);
-          const inner = lay(body.replace(/^[ \t\r]*\n/, '').replace(/\s+$/, ''), ind + STEP);
-          while (inner.length && !inner[0]) inner.shift();
-          out.push(...inner);
+          // trimEnd() drops what /\s+$/ dropped (both read \s as the spaces and line breaks of the spec), without trying
+          // every space run to the end; the empty lines at the start are counted, not shift()ed one by one.
+          const inner = lay(body.replace(/^[ \t\r]*\n/, '').trimEnd(), ind + STEP);
+          let first = 0;
+          while (first < inner.length && !inner[first]) first++;
+          out.push(...inner.slice(first));
           if (close) out.push(ind + close);
           continue;
         }

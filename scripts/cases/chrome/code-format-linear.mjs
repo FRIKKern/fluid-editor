@@ -1,7 +1,10 @@
-// scripts/cases/chrome/code-format-linear.mjs: Format code (code-format.js formatCode) keeps a text's last line break in
-// linear time. It asked /\n\s*$/.test(text), which from every line break read the spaces after it to the end, so a text
-// of 40,000 blank lines and a letter took about 0.8 s and 80,000 about 3 s. It now walks back from the end over the
-// spaces /\s/ knows, and a line break among them keeps one; a text that throws or lays out empty is as before.
+// scripts/cases/chrome/code-format-linear.mjs: Format code (code-format.js formatCode) reads a text of many blank lines in
+// linear time. It asked /\n\s*$/.test(text), which from every line break read the spaces after it to the end, and dropped
+// the leading blank lines with shift(), which moved every line once per blank line: 60,000 blank lines and a letter took
+// about 1.7 s, 60,000 ' \n' about 3 s. It now walks back from the end over the spaces /\s/ knows, a line break among them
+// keeping one, and counts the blank lines at each end; a text that throws or lays out empty is as before. A <script> in
+// HTML had the same two, /\s+$/ on its body and shift() of its empty first lines (1.6-6.5 s at 60,000); now trimEnd(),
+// which drops the same spaces, and a count.
 import { formatCode } from '../../../app/src/code-format.js';
 
 const mulberry32 = (a) => () => {
@@ -80,6 +83,19 @@ export default ({ errors }) => {
     if (got !== want && differ++ < 5) say(`${lang} formatCode(${short(lead + body)}) is ${j(got)}, want ${j(want)}`);
   }
 
+  // A <script> or <style> inside HTML: its body's trailing spaces (\s as the regex read it, U+200B kept) and its leading
+  // empty lines dropped as /\s+$/ and shift() dropped them.
+  for (const [html, want] of [
+    ['<div><script>\n\n\nlet a = 1;\n\u00a0\u2028\t \n</script></div>', '<div>\n  <script>\n    let a = 1;\n  </script>\n</div>'],
+    ['<div><script>\r\n \n\nif (a) { b(); }\ufeff\u3000\v</script></div>', '<div>\n  <script>\n    if (a) { b(); }\n  </script>\n</div>'],
+    ['<section><style>\n\n a { color: red }\n\n\u2029 </style></section>', '<section>\n  <style>\n    a {\n      color: red;\n    }\n  </style>\n</section>'],
+    ['<div><script type="module">  \n\n\nx  \n\n y\u00a0</script></div>', '<div>\n  <script type="module">\n    x\n\n    y\n  </script>\n</div>'],
+    ['<div><script>\u200b\n\nx\n\u200b</script></div>', '<div>\n  <script>\n    \u200b\n\n    x\n    \u200b\n  </script>\n</div>'],
+  ]) {
+    const got = run(html, 'html');
+    if (got.out !== want) say(`html formatCode(${short(html)}) is ${j(got)}, want ${j(want)}`);
+  }
+
   const N = 60000;
   for (const lang of LANGS) {
     for (const [what, text, want] of [
@@ -93,5 +109,18 @@ export default ({ errors }) => {
       if (got !== want) say(`${lang} formatCode of ${what} is ${short(got)}, want ${j(want)}`);
       if (ms > 800) say(`${lang} formatCode of ${what} took ${Math.round(ms)} ms`);
     }
+  }
+
+  const script = (body) => `<div><script>${body}</script></div>`, laid = (body) => `<div>\n  <script>\n    ${body}\n  </script>\n</div>`;
+  for (const [what, html, want] of [
+    ['a <script> of 60,000 blank lines and a letter', script(`${'\n'.repeat(N)}x`), laid('x')],
+    ['a <script> of 60,000 \' \\n\' and a letter', script(`${' \n'.repeat(N)}x`), laid('x')],
+    ['a <script> of a letter, 60,000 spaces and a letter', script(`x${' '.repeat(N)}y`), laid(`x${' '.repeat(N)}y`)],
+  ]) {
+    const t = performance.now();
+    const got = formatCode(html, 'html');
+    const ms = performance.now() - t;
+    if (got !== want) say(`html formatCode of ${what} is ${short(got)}, want ${short(want)}`);
+    if (ms > 800) say(`html formatCode of ${what} took ${Math.round(ms)} ms`);
   }
 };
