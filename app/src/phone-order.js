@@ -213,10 +213,11 @@ export function closeUp(s, gone) {
   }
 }
 
-// free(end): how many rows from g's top up to end no area in `was` covers. Whole rows (the grid's) count from one
-// running sum; any other row number walks the rows as before.
+// free(end): how many rows from g's top up to end no area in `was` covers. Whole rows (the grid's) are counted from the
+// covered runs, merged in order, so time and memory follow the blocks, not how far down the rows go; any other row
+// number walks the rows as before.
 function freeRows(was, g) {
-  const whole = (v) => Number.isInteger(v);
+  const whole = (v) => Number.isSafeInteger(v);
   if (!whole(g[0]) || !whole(g[2]) || !was.every((o) => whole(o[0]) && whole(o[2]))) {
     return (end) => {
       let up = 0;
@@ -226,14 +227,26 @@ function freeRows(was, g) {
   }
   let low = g[0];
   for (const o of was) if (o[0] > low) low = o[0];
-  const top = Math.min(g[2], low), n = Math.max(0, top - g[0]);
-  const edge = new Int32Array(n + 1), zeros = new Int32Array(n + 1);
+  const top = Math.min(g[2], low), cut = [];
   for (const o of was) {
     const lo = Math.max(o[0], g[0]), hi = Math.min(o[2], top);
-    if (lo < hi) { edge[lo - g[0]]++; edge[hi - g[0]]--; }
+    if (lo < hi) cut.push([lo, hi]);
   }
-  for (let i = 0, on = 0; i < n; i++) { on += edge[i]; zeros[i + 1] = zeros[i] + (on === 0 ? 1 : 0); }
-  return (end) => zeros[Math.min(n, Math.max(0, end - g[0]))];
+  cut.sort((p, q) => p[0] - q[0]);
+  // Covered runs from[i] to to[i], and the rows the runs before run i cover.
+  const from = [], to = [], before = [];
+  let covered = 0;
+  for (const [lo, hi] of cut) {
+    const k = to.length - 1;
+    if (k >= 0 && lo <= to[k]) { if (hi > to[k]) { covered += hi - to[k]; to[k] = hi; } } else { from.push(lo); to.push(hi); before.push(covered); covered += hi - lo; }
+  }
+  return (end) => {
+    end = Math.min(end, top);
+    if (!(end > g[0])) return 0;
+    let a = 0, b = from.length;
+    while (a < b) { const m = (a + b) >> 1; if (from[m] < end) a = m + 1; else b = m; }
+    return end - g[0] - (a === 0 ? 0 : before[a - 1] + Math.min(to[a - 1], end) - from[a - 1]);
+  };
 }
 
 // Blocks that overlap on the phone: from then on it no longer follows the desktop (CAP-A2EDITS2 o, CAP-A2ROUND1 b).
