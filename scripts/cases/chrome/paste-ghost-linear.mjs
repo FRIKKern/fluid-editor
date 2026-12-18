@@ -52,6 +52,31 @@ for (const name of ['join', 'some']) {
 }
 process.stdout.write(JSON.stringify(out));
 `;
+
+// Array.prototype's join or some made a getter (one that throws when read off Array.prototype itself), or patched
+// before paste-ghost.js loads: the steps run as main's did, with the same calls, areas or error.
+const CHILD_EARLY = (beforeSrc) => `
+const [, modUrl, cellUrl, mode] = process.argv;
+const blk = (area) => ({ layout: { desktop: { area } } });
+const real = { join: Array.prototype.join, some: Array.prototype.some };
+let calls = 0;
+const patch = () => {
+  if (mode === 'nan-join') Array.prototype.join = function () { calls++; return NaN; };
+  else if (mode === 'early-some') Array.prototype.some = function (...a) { calls++; return real.some.apply(this, a); };
+  else {
+    const name = mode === 'getter-join' ? 'join' : 'some';
+    Object.defineProperty(Array.prototype, name, { configurable: true, get() { calls++; if (this === Array.prototype) throw new TypeError('read off the prototype'); return real[name]; } });
+  }
+};
+if (mode === 'nan-join' || mode === 'early-some') patch();
+const { pasteAreas } = await import(modUrl);
+const { cellShift } = await import(cellUrl);
+${beforeSrc}
+if (!(mode === 'nan-join' || mode === 'early-some')) patch();
+const run = (fn) => { calls = 0; let r; try { r = { ok: fn([blk([1, 1, 2, 2])], [blk([1, 1, 2, 2]), blk([2, 2, 3, 3]), blk([9, 9, 10, 10])], null, { lastLine: 30 }) }; } catch (e) { r = { threw: e?.constructor?.name, message: e?.message }; } return { ...r, calls }; };
+const now = run(pasteAreas), main = run(before);
+process.stdout.write(JSON.stringify({ now, main }, (k, v) => (typeof v === 'number' && !Number.isFinite(v) ? String(v) : v)));
+`;
 export default ({ errors }) => {
   const say = (what) => errors.push(`paste ghost linear: ${what}`);
   const same = (what, args) => {
@@ -106,6 +131,10 @@ export default ({ errors }) => {
     ['an area of three places', [blk([1, 1, 2])]],
     ['an area of five places', [blk([1, 1, 2, 2, 9])]],
     ['a nested area', [blk([[1], 1, 2, 2])]],
+    ['a Proxy whose layout trap throws, after a match', [blk(A), new Proxy(blk([5, 5, 6, 6]), { get: (t, k) => { if (k === 'layout') throw new RangeError('trap'); return t[k]; } })]],
+    ['a Proxy whose layout trap throws, before a match', [new Proxy(blk([5, 5, 6, 6]), { get: (t, k) => { if (k === 'layout') throw new RangeError('trap'); return t[k]; } }), blk(A)]],
+    ['a Proxy whose layout trap gives another area', [new Proxy(blk([5, 5, 6, 6]), { get: (t, k) => (k === 'layout' ? { desktop: { area: [1, 1, 2, 2] } } : t[k]) })]],
+    ['a Proxy area whose place trap throws', [blk(new Proxy([2, 2, 3, 3], { get: (t, k) => { if (k === '0') throw new RangeError('place'); return t[k]; } })), blk(A)]],
   ];
   for (const [what, blocks] of rowsOdd) same(what, () => [[blk(A)], blocks, null, { lastLine: 30 }]);
   for (const [what, clip] of [['a clip with no layout', [{}]], ['an empty clip', []], ['a clip area of two places', [blk([1, 1])]], ['a clip area with a Symbol', [blk([Symbol('c'), 1, 2, 2])]], ['a clip area with a BigInt', [blk([1n, 1n, 2n, 2n])]]]) {
@@ -149,5 +178,13 @@ export default ({ errors }) => {
       if (now.calls !== main.calls || !isDeepStrictEqual(now.got, main.got)) say(`a patched Array.prototype.${name}: ${now.calls} calls giving ${JSON.stringify(now.got)}, main ${main.calls} giving ${JSON.stringify(main.got)}`);
     }
     if (!isDeepStrictEqual(rowsC[0].main.got, [[3, 3, 4, 4]])) say(`the patched rows did not step twice: ${JSON.stringify(rowsC[0].main.got)}`);
+  }
+  for (const mode of ['getter-join', 'getter-some', 'nan-join', 'early-some']) {
+    const r = spawnSync(process.execPath, ['--input-type=module', '-e', CHILD_EARLY(before.toString()), src('paste-ghost.js'), src('section-menu.js'), mode], { encoding: 'utf8' });
+    let got = null;
+    try { got = JSON.parse(r.stdout); } catch {}
+    if (!got) { say(`${mode}: the child Node gave nothing: ${r.stderr.slice(0, 300)}`); continue; }
+    if (!got.main.calls) say(`${mode}: the patch never ran on main, so the row checks nothing`);
+    if (!isDeepStrictEqual(got.now, got.main)) say(`${mode}: got ${JSON.stringify(got.now)}, main gives ${JSON.stringify(got.main)}`);
   }
 };
