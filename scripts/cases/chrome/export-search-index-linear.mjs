@@ -211,6 +211,41 @@ export default ({ errors }) => {
     if (got !== want) say(`withSearchIndex with a name getter that changes names gives ${got.slice(0, 160)}, want ${want.slice(0, 160)}`);
   }
 
+  // Code that changes names partway through a pass, where the file check cannot see it: each run gets a fresh site and
+  // names, and the whole output (and the names it ends with) matches origin/main's.
+  const fresh = (make) => {
+    const one = (index) => { const { site, models: ms, names } = make(); return `${whole(site, () => index(site, ms, names))} names ${j(names)}`; };
+    return [one(withSearchIndex), one(beforeIndex)];
+  };
+  for (const [what, make] of [
+    // A model's title that is not a string stays the label; escapeHtml converts it in pass two, and its toString runs.
+    ['a title whose toString adds a name', () => {
+      const names = ['a.html', 'b.html'];
+      const title = { toString() { names.push('late.html'); return 'B'; } };
+      return { names, models: [{ title: 'A', sections: [] }, { title, sections: [] }],
+        site: [{ name: 'a.html', text: page(true) }, { name: 'late.html', text: page(false) }, { name: 'b.html', text: page(false) }] };
+    }],
+    // A getter on a place in the files list, which filter and map read.
+    ['a getter on files[1] that adds a name', () => {
+      const names = ['a.html'];
+      const site = [{ name: 'a.html', text: page(true) }, null, { name: 'late.html', text: page(true) }];
+      Object.defineProperty(site, 1, { get() { names.push('late.html'); return { name: 'x.html', text: page(false) }; }, enumerable: true });
+      return { names, models: [{ title: 'A', sections: [] }], site };
+    }],
+    ['a files list with a hole', () => {
+      const site = [{ name: 'a.html', text: page(true) }];
+      site[2] = { name: 'b.html', text: page(false) };
+      return { names: ['a.html', 'b.html'], models: [{ title: 'A', sections: [] }, { title: 'B', sections: [] }], site };
+    }],
+    // names as a string: a Symbol or a RegExp name throws in includes, a number or null converts, as before.
+    ['a Symbol name with names as a string', () => ({ names: 'a.html b.html', models: [], site: [{ name: 'a.html', text: page(true) }, { name: Symbol('s'), text: page(false) }] })],
+    ['a RegExp name with names as a string', () => ({ names: 'a.html b.html', models: [], site: [{ name: 'a.html', text: page(true) }, { name: /a/, text: page(false) }] })],
+    ['a number and null name with names as a string', () => ({ names: 'a.html 1 null', models: [], site: [{ name: 'a.html', text: page(true) }, { name: 1, text: page(false) }, { name: null, text: page(false) }] })],
+  ]) {
+    const [got, want] = fresh(make);
+    if (got !== want) say(`withSearchIndex with ${what} gives ${got.slice(0, 200)}, want ${want.slice(0, 200)}`);
+  }
+
   const N = 50000, M = N / 2;
   const times = (n, ...parts) => Array.from({ length: n }, () => parts).flat();
   for (const [what, html, want] of [

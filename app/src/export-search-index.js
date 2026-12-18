@@ -134,6 +134,7 @@ function hasSearchField(html) {
 }
 
 const ARRAY_INCLUDES = Array.prototype.includes, STRING_INCLUDES = String.prototype.includes;
+const ARRAY_FILTER = Array.prototype.filter, ARRAY_MAP = Array.prototype.map;
 const dataOnly = (o) => Object.values(Object.getOwnPropertyDescriptors(o)).every((d) => 'value' in d);
 
 // Whether text holds s (t.includes(s) for a string s), each ask in time of s's length: a suffix automaton of t, built
@@ -187,10 +188,24 @@ function nameLookup(names) {
   return (name) => (Array.prototype.includes === ARRAY_INCLUDES ? set.has(name) : names.includes(name));
 }
 
-// names.includes(f.name) for each file in turn. The lookup holds while every file so far is a plain object of values with
-// its own name and text: a getter on a file could change names, so from the first other file on, names is asked itself.
-function fileNames(names) {
-  let look = nameLookup(names);
+// Whether files is a plain array of own values whose filter and map are the built-in ones: reading it runs no code that
+// could change names.
+function plainFiles(files) {
+  if (!Array.isArray(files) || Object.getPrototypeOf(files) !== Array.prototype || Object.hasOwn(files, 'filter') || Object.hasOwn(files, 'map')
+    || Array.prototype.filter !== ARRAY_FILTER || Array.prototype.map !== ARRAY_MAP) return false;
+  for (let k = 0, n = files.length; k < n; k++) {
+    const d = Object.getOwnPropertyDescriptor(files, k);
+    if (!d || !('value' in d)) return false;
+  }
+  return true;
+}
+
+// names.includes(f.name) for each file of one pass over files, in turn. The lookup is a snapshot of names, so it is used
+// only when nothing in the pass can run code that changes names: files a plain array (plainFiles), the pass itself running
+// none (calm: no label that converts with its own toString), and every file so far a plain object of values with its own
+// name and text. From the first other file on, names is asked itself, as before.
+function fileNames(names, files, calm = true) {
+  let look = calm && plainFiles(files) ? nameLookup(names) : null;
   return (f) => {
     if (look && !(f !== null && typeof f === 'object' && Object.hasOwn(f, 'name') && Object.hasOwn(f, 'text') && dataOnly(f))) look = null;
     return look ? look(f.name) : names.includes(f.name);
@@ -202,11 +217,12 @@ function fileNames(names) {
 // no page has a Search Field.
 export function withSearchIndex(files, models, names) {
   // names asked once per file, read again after siteSearchIndex (a model's getter could change names).
-  let has = fileNames(names);
+  let has = fileNames(names, files);
   const searchPages = new Set(files.filter((f) => has(f) && hasSearchField(f.text)));
   if (!searchPages.size) return files;
   const index = siteSearchIndex(models, names), listedNames = Object.keys(index.pages);
-  has = fileNames(names);
+  // Pass two writes each label with escapeHtml, which converts one that is not a string with its own toString.
+  has = fileNames(names, files, listedNames.every((n) => typeof index.pages[n].label === 'string'));
   const before = (text, add) => { const at = text.lastIndexOf('</body>'); return at < 0 ? text + add : text.slice(0, at) + add + text.slice(at); };
   const out = files.map((f) => {
     if (!has(f) || typeof f.text !== 'string') return f;
