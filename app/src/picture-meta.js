@@ -47,8 +47,8 @@ function dropTags(s) {
 }
 
 // An XMP packet's dc:<name>: the x-default rdf:li, else the first one.
-function xmpField(xml, name) {
-  xml = String(xml);
+export function xmpField(xml, name) {
+  xml = `${xml}`; // ToString as RegExp#exec does: a Symbol throws its TypeError
   const m = element(xml, `<dc:${name}`, `</dc:${name}>`, 0);
   if (!m) return '';
   const lis = [];

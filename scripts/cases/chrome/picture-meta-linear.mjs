@@ -3,7 +3,7 @@
 // when no closing tag followed, and the tag strip /<[^>]*>/g retried every < with no > after it: 30,000 open
 // <dc:description> tags took about 2 s, 50,000 open <rdf:li> about 4 s, and time grew with the square of the count. Each
 // is now one indexOf walk; the descriptions read as before.
-import { pictureDescription } from '../../../app/src/picture-meta.js';
+import { pictureDescription, xmpField } from '../../../app/src/picture-meta.js';
 
 export default ({ errors }) => {
   const say = (what) => errors.push(`picture meta linear: ${what}`);
@@ -42,4 +42,18 @@ export default ({ errors }) => {
     ['entities and letters beyond ASCII', '<dc:description><rdf:li>Bl&#xE5; h&amp;tte 😀 &lt;ok&gt;</rdf:li></dc:description>', 'Blå h&tte 😀 <ok>'],
     ['camera filler is not a description', '<dc:description>OLYMPUS DIGITAL CAMERA</dc:description><dc:title>Harbour</dc:title>', 'Harbour'],
   ]) check(what, `<x:xmpmeta>${xmp}</x:xmpmeta>`, want);
+
+  // The packet is read as a string as RegExp#exec read it: a Symbol throws a TypeError, other values become their text.
+  let thrown = null;
+  try { xmpField(Symbol('x'), 'title'); } catch (e) { thrown = e; }
+  if (!(thrown instanceof TypeError)) say(`a Symbol packet: got ${thrown ? thrown.constructor.name : 'no error'}, want TypeError`);
+  for (const [what, xml, want] of [
+    ['undefined', undefined, ''],
+    ['null', null, ''],
+    ['a String object', new String('<dc:title>Boxed</dc:title>'), 'Boxed'],
+    ['an object with toString', { toString: () => '<dc:title>Own</dc:title>' }, 'Own'],
+  ]) {
+    const got = xmpField(xml, 'title');
+    if (got !== want) say(`${what} packet: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
+  }
 };
