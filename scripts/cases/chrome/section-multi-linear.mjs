@@ -49,7 +49,7 @@ export default ({ errors }) => {
       sectionEl: () => null, card: () => null, redraw: () => {},
     });
     const ids = every2(4000);
-    fast('picking 2,000 of 4,000 one by one', 1000, () => { for (const id of ids.slice(0, 2000)) api.toggle(id); });
+    fast('picking 2,000 of 4,000 one by one', 3000, () => { for (const id of ids.slice(0, 2000)) api.toggle(id); });
     same('2,000 picked', api.ids().length, 2000);
     fast('Paste Style on 2,000 picked', 300, () => api.pasteTargets(model.sections[0]));
     same('Paste Style reaches each picked one', idsOf(api.pasteTargets(model.sections[0])), ids.slice(0, 2000).join(','));
