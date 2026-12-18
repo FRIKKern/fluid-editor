@@ -450,17 +450,48 @@ export function foldKey(f, lang, open) {
   toggleFold(f, best.from, best.to);
   return true;
 }
+// Each range's depth: how many other ranges hold it (from at or before its from, to at or after its to). Sorted by from,
+// then the longer first, the ranges before one are those that may hold it, and a Fenwick tree over the ends counts the
+// ones among them that end at or after it; a range written twice holds its twin. Comparing every range with every other
+// took about 1.2 s for 8,000 CSS rules, and Fold all ran it on each press.
+function foldDepths(ranges) {
+  const n = ranges.length, out = new Array(n).fill(0);
+  const order = ranges.map((_, i) => i).sort((i, j) => ranges[i][0] - ranges[j][0] || ranges[j][1] - ranges[i][1]);
+  const ends = [...new Set(ranges.map((r) => r[1]))].sort((a, b) => a - b), rank = new Map(ends.map((v, i) => [v, i + 1]));
+  const tree = new Array(ends.length + 1).fill(0);
+  let added = 0;
+  const below = (k) => { let c = 0; for (; k > 0; k -= k & -k) c += tree[k]; return c; };
+  for (let a = 0; a < n; ) {
+    const [from, to] = ranges[order[a]];
+    let b = a + 1;
+    while (b < n && ranges[order[b]][0] === from && ranges[order[b]][1] === to) b++;
+    const holders = added - below(rank.get(to) - 1) + (b - a - 1);
+    for (let k = a; k < b; k++) out[order[k]] = holders;
+    for (let k = rank.get(to); k < tree.length; k += k & -k) tree[k] += b - a;
+    added += b - a;
+    a = b;
+  }
+  return out;
+}
+// The folds Fold all leaves: the shut ones it does not open, in their order, then each range at depth or deeper not
+// already shut. A shut fold matches a range by its from and to (===: a NaN end matches nothing, so none is filed).
+export function foldAllPick(ranges, was, depth) {
+  const deeps = foldDepths(ranges), filed = () => new Map(), has = (m, a, b) => m.get(a)?.has(b) === true;
+  const file = (m, a, b) => { if (a === a && b === b) (m.get(a) ?? m.set(a, new Set()).get(a)).add(b); };
+  const skip = filed();
+  ranges.forEach((r, i) => { if (deeps[i] < depth) file(skip, r[0], r[1]); });
+  const kept = was.filter((q) => !has(skip, q.from, q.to)), shut = filed();
+  for (const q of kept) file(shut, q.from, q.to);
+  return [...kept, ...ranges.filter((r, i) => deeps[i] >= depth && !has(shut, r[0], r[1])).map(([from, to]) => ({ from, to }))];
+}
 // Cmd+Alt+Shift+[ and ] (Ctrl elsewhere): shut every fold the text has, or open them all. Cmd+Alt+Shift+0 to 9 shut the folds
 // at that depth or deeper, 0 the top level, and open the shallower ones. The caret keeps its real letter, or goes to the near
 // side of a fold that hides it. Ours, not read on the oracle. False when nothing changed.
 export function foldAll(f, lang, depth = 0) {
   const full = fullOf(f), ranges = [...foldRanges(full, lang).values()];
-  const deep = (r) => ranges.filter((o) => o !== r && o[0] <= r[0] && r[1] <= o[1]).length;
-  const want = ranges.filter((r) => deep(r) >= depth), skip = ranges.filter((r) => deep(r) < depth);
   const st = states.get(f) ?? { full, folds: [], undo: noteEarly(f).undo, redo: [] }, was = st.folds;
   const [s, e, dir] = realSel(f);
-  const kept = was.filter((q) => !skip.some((r) => r[0] === q.from && r[1] === q.to));
-  st.folds = [...kept, ...want.filter((r) => !kept.some((q) => q.from === r[0] && q.to === r[1])).map(([from, to]) => ({ from, to }))];
+  st.folds = foldAllPick(ranges, was, depth);
   if (st.folds.length === was.length && st.folds.every((q, i) => q === was[i])) return false;
   states.set(f, st);
   reveal(st);
