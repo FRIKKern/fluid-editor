@@ -2,7 +2,9 @@
 // time. A word that looks like a domain counts as a link unless an @ follows it, and the domain gave back one letter or
 // one 'aa.' at a time to look for that @ again from each shorter end, so a quote of 'aa.' 50,000 times before an @ took
 // about 2 s and 'x.' before 120,000 letters and an @ about 4 s, each time the post was made (on the canvas, and in the
-// page as published). The domain is now taken whole; every quote reads as before.
+// page as published). The domain is now taken whole; every quote reads as before. A link's core, its trailing
+// punctuation left off, was cut with a regex anchored at the end that tried every start of a punctuation run, so
+// 'http://' and 100,000 dots before a letter took about 5 s; it is now read back from the end, and counts as before.
 import { xIntent } from '../../../app/src/quote-share.js';
 
 export default ({ errors }) => {
@@ -20,6 +22,10 @@ export default ({ errors }) => {
     ['see a.bc.de', 261], ['http://a.b@c', 266],
     ['aa.bb@c', null], ['ab.cd-ef.gh_ij@', null], ['x.y', null], ['_aa.bb', null], ['aa.bb.@', null], ['.aa.bb', null],
     ['a.ſſ', null], ['go.no@ x', null], ['e@aa.bb', null], ['aa.b-c.dd-@', null],
+    // The core ends at the last ASCII letter, digit or /: punctuation, ſ and the Kelvin sign after it are left off.
+    ['http://a.b/', 265], ['http://a.b.,!', 264], ['HTTP://AB.CD?!', 266], ['http://ab.cdſ', 266], ['http://ab.cd\u212A', 265],
+    ['http://...', 261], ['http://-._~', 261], ['http://x.co/))', 266], ['http://a.b%', 264], ['x.co/a.b,,', 262],
+    ['https://a.b/c.;', null],
   ]) {
     const q = `${word} ${'x'.repeat(267 - Array.from(word).length)}`, got = textOf(xIntent(q, '', ''));
     if (got !== want(q, k)) say(`${j(word)} reads ${j(short(got))}, want ${j(short(want(q, k)))}`);
@@ -35,6 +41,9 @@ export default ({ errors }) => {
     ["'aa.' 50,000 times before an @", `${'aa.'.repeat(50000)}aa@b.co`, 'Ada', 253],
     ["'x.' and 120,000 letters before an @", `x.${'a'.repeat(120000)}@`, '', 253],
     ['40 runs of 3,200 domain letters, each before an @', `${'a1-b.cd.'.repeat(400)}ef@ `.repeat(40), 'S', 253],
+    ["'http://' and 100,000 dots before a letter", `http://${'.'.repeat(100000)}a`, '', 237],
+    ["'http://' and 100,000 dots before a letter, with a source", `http://${'.'.repeat(100000)}a`, 'Ada', 237],
+    ["a link of 'a', 50,000 ',;' and 'b'", `see https://a${',;'.repeat(50000)}b x`, 'S', 239],
   ]) {
     const t = performance.now();
     const href = xIntent(q, s, page);
