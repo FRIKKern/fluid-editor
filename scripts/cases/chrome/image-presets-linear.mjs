@@ -12,6 +12,7 @@ const mulberry32 = (a) => () => {
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
+const SOME = Array.prototype.some;
 const run = (f, list) => { try { return { value: f(list) }; } catch (e) { return { error: `${e?.constructor?.name}: ${e?.message}` }; } };
 
 export default ({ errors }) => {
@@ -65,6 +66,23 @@ export default ({ errors }) => {
     ['undefined', undefined],
     ['a getter that throws', [{ name: 'Preset 2' }, { get name() { throw new RangeError('no name'); } }]],
   ]) same(what, list);
+
+  // Getters and some read as often, and in the same order, as by the old line: each side gets a fresh list.
+  const fresh = (what, make) => {
+    const a = make(), b = make();
+    const want = { ...run(before, a.list), reads: a.reads() }, got = { ...run(nextName, b.list), reads: b.reads() };
+    if (j(got) !== j(want)) say(`${what}: got ${j(got)}, want ${j(want)}`);
+  };
+  const counted = (build) => () => { const log = []; return { list: build(log), reads: () => log.join(' ') }; };
+  fresh('a name getter that throws on its second read', counted((log) => [{ get name() { log.push('name'); if (log.length > 1) throw new RangeError('read twice'); return 'Preset 2'; } }]));
+  fresh('a name getter that changes', counted((log) => [{ get name() { log.push('name'); return log.length < 4 ? `Preset ${log.length + 1}` : 'Other'; } }]));
+  fresh('a name getter on the prototype', counted((log) => { const proto = { get name() { log.push('proto'); return 'Preset 3'; } }; return [{ name: 'Preset 2' }, Object.create(proto)]; }));
+  fresh('an inherited plain name', counted(() => [Object.create({ name: 'Preset 2' }), { name: 'Preset 3' }]));
+  fresh('a some getter', counted((log) => Object.defineProperty([{ name: 'Preset 2' }, { name: 'Preset 3' }], 'some', { get() { log.push('some'); return SOME; } })));
+  fresh('an index getter', counted((log) => Object.defineProperty([{ name: 'Preset 3' }, null], 0, { get() { log.push('0'); return { name: 'Preset 3' }; } })));
+  // A Proxy cannot be told from a plain object without running one of its traps: its name and error are held, not its trap count.
+  same('a Proxy preset', [new Proxy({ name: 'Preset 2' }, {})]);
+  same('a Proxy preset that throws', [{ name: 'Preset 2' }, new Proxy({}, { getOwnPropertyDescriptor() { throw new RangeError('trap'); }, get() { throw new RangeError('trap'); } })]);
 
   // Seeded lists of names near the count, holes, nulls and other values.
   const rand = mulberry32(80);

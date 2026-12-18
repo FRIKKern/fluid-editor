@@ -34,26 +34,42 @@ export function writePresets(list, store = globalThis.localStorage) {
   try { store.setItem(KEY, JSON.stringify(list.slice(0, MOST))); } catch { /* kept nowhere */ }
 }
 // The first of Preset n+1, Preset n+2... not in the list of n. Asking list.some for each number walked the whole list
-// again for every name in use, so 20,000 presets named past the count took about 2 s. The names are read once, up to
-// the first missing preset, whose .name the walk would have read too: it throws there the same TypeError when no name
-// before it is the one asked for. A list that is no plain Array is asked as before.
+// again for every name in use, so 20,000 presets named past the count took about 1.4 s. A plain Array of presets whose
+// names are plain values (no getters, read here without calling any) is read once, up to the first missing preset, whose
+// .name the walk would have read too: it throws there the same TypeError when no name before it is the one asked for.
+// Any other list (no plain Array, its own or a changed some, a getter, a primitive preset) is asked as before.
+const SOME = Array.prototype.some;
+const { getOwnPropertyDescriptor: own, getPrototypeOf: protoOf } = Object;
+// The names before the first missing preset, and its index (-1: none), or null when a read could run a getter.
+function plainNames(list) {
+  if (!Array.isArray(list) || protoOf(list) !== Array.prototype || own(list, 'some') || own(Array.prototype, 'some')?.value !== SOME) return null;
+  const names = new Set(), length = own(list, 'length').value;
+  for (let k = 0; k < length; k++) {
+    const slot = own(list, k);
+    if (!slot) {
+      if (k in list) return null; // an index read from the prototype chain
+      continue;
+    }
+    if (!('value' in slot)) return null;
+    const p = slot.value;
+    if (p === null || p === undefined) return { names, stop: k };
+    if (typeof p !== 'object' && typeof p !== 'function') return null;
+    let field;
+    for (let o = p; o && !field; o = protoOf(o)) field = own(o, 'name');
+    if (field && !('value' in field)) return null;
+    if (typeof field?.value === 'string') names.add(field.value);
+  }
+  return { names, stop: -1 };
+}
 export const nextName = (list) => {
   let i = list.length + 1;
-  if (!Array.isArray(list) || list.some !== Array.prototype.some) {
+  const read = plainNames(list);
+  if (!read) {
     while (list.some((p) => p.name === `Preset ${i}`)) i++;
     return `Preset ${i}`;
   }
-  const names = new Set(), length = list.length;
-  let stop = -1;
-  for (let k = 0; k < length; k++) {
-    if (!(k in list)) continue;
-    const p = list[k];
-    if (p === null || p === undefined) { stop = k; break; }
-    const name = p.name;
-    if (typeof name === 'string') names.add(name);
-  }
-  while (names.has(`Preset ${i}`)) i++;
-  return stop < 0 ? `Preset ${i}` : list[stop].name;
+  while (read.names.has(`Preset ${i}`)) i++;
+  return read.stop < 0 ? `Preset ${i}` : list[read.stop].name;
 };
 
 // The Presets menu under its button in the panel. current() gives the editor's state; apply(preset) makes the undo step.
