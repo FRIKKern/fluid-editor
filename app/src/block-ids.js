@@ -10,10 +10,12 @@ export function renewIds(block, id) {
 // A copied section (Duplicate Section, a Saved section, one from Other Pages, Copy to Page) gets a new id, its blocks new
 // ids, and a free Anchor Link: 'about' on a page that has it becomes 'about-2', then 'about-3', so #about still reaches
 // the first section and the page never has two elements with one id (anchorClash, link-suggest.js).
-export function copySectionIds(section, sections, newId) {
+const renewSection = (section, newId) => {
   section.id = newId();
   delete section.locked; // a copy comes unlocked (section-lock.js)
   for (const b of section.blocks || []) renewIds(b, `yui_copy_${newId()}`);
+};
+function freeAnchor(section, sections) {
   if (section.anchor) {
     const taken = new Set(sections.map((s) => s.anchor).filter(Boolean));
     if (taken.has(section.anchor)) {
@@ -22,5 +24,90 @@ export function copySectionIds(section, sections, newId) {
       section.anchor = `${section.anchor}-${n}`;
     }
   }
+}
+export function copySectionIds(section, sections, newId) {
+  renewSection(section, newId);
+  freeAnchor(section, sections);
   return section;
+}
+
+// The built-ins freeAnchor calls, and those sectionCopies calls in its place, as found when this file loads: each a
+// data property holding the engine's own function of that name. A method changed before this file loads is not taken.
+// Only plain loops and indexes read them here, so no changed method runs on the way.
+const { getOwnPropertyDescriptor: own, getPrototypeOf, hasOwn } = Object, { apply } = Reflect;
+const fnText = Function.prototype.toString;
+// The text an engine gives its own function, its white space runs made one space (Firefox and Safari break it over
+// lines), or '' when Function.prototype.toString is not its own.
+const said = (f) => {
+  let t, out = '', gap = false;
+  try { t = apply(fnText, f, []); } catch { return ''; }
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (c === ' ' || c === '\n' || c === '\t' || c === '\r') gap = true;
+    else { if (gap) out += ' '; out += c; gap = false; }
+  }
+  return out;
+};
+const nativeNamed = (f, name) => typeof f === 'function' && said(fnText) === 'function toString() { [native code] }'
+  && said(f) === `function ${name}() { [native code] }`;
+const valueOf = (on, key) => { const d = on && own(on, key); return d && hasOwn(d, 'value') ? d.value : undefined; };
+const values = valueOf(Array.prototype, Symbol.iterator);
+const ITERATOR = nativeNamed(values, 'values') ? getPrototypeOf(apply(values, [], [])) : null;
+const NATIVES = [
+  [Array.prototype, 'map', 'map'], [Array.prototype, 'filter', 'filter'], [Array.prototype, Symbol.iterator, 'values'],
+  [ITERATOR, 'next', 'next'], [Array.prototype, 'constructor', 'Array'], [globalThis, 'Array', 'Array'],
+  [globalThis, 'Boolean', 'Boolean'], [globalThis, 'Set', 'Set'], [globalThis, 'Map', 'Map'],
+  [Set.prototype, 'add', 'add'], [Set.prototype, 'has', 'has'], [Map.prototype, 'get', 'get'], [Map.prototype, 'set', 'set'],
+];
+let found = true;
+for (let i = 0; i < NATIVES.length; i++) {
+  const row = NATIVES[i], v = valueOf(row[0], row[1]);
+  if (nativeNamed(v, row[2])) row[3] = v; else found = false;
+}
+const speciesDesc = own(Array, Symbol.species), species = speciesDesc && hasOwn(speciesDesc, 'get') ? speciesDesc.get : undefined;
+if (!nativeNamed(species, 'get [Symbol.species]')) found = false;
+// Whether those built-ins are still the ones found, and no section reads an Anchor Link from a prototype: then nothing
+// but the result tells sectionCopies from a loop of copySectionIds.
+const pristine = () => {
+  if (!found) return false;
+  for (let i = 0; i < NATIVES.length; i++) {
+    const row = NATIVES[i];
+    if (valueOf(row[0], row[1]) !== row[3]) return false;
+  }
+  const d = own(Array, Symbol.species);
+  return !!d && hasOwn(d, 'get') && d.get === species && !own(Object.prototype, 'anchor') && !own(Array.prototype, 'anchor');
+};
+
+// A deep copy of sections (as JSON reads them), each copied as copySectionIds(s, sections, newId) copies it and then put on
+// sections, in order: the new list. Each copy read every copy before it for the taken Anchor Links, and 'about' walked
+// from about-2 again, so many sections took the square of their count. The taken links are now one Set that only grows
+// (newId never reaches the fresh copies, and JSON gives no copy twice), and each link's next number is kept: every lower
+// about-n was taken when it was passed and stays taken, so the walk goes on there and picks the same link. Every section
+// from the first one where a built-in that walk calls was changed (newId may change one) is walked as before, so no call
+// it makes is skipped and none is added.
+export function sectionCopies(list, newId) {
+  const sections = [];
+  list = JSON.parse(JSON.stringify(list));
+  let fast = true, taken = null, next = null;
+  for (const s of list) {
+    renewSection(s, newId);
+    if (fast && !pristine()) fast = false;
+    if (!fast) freeAnchor(s, sections);
+    else {
+      if (!taken) { taken = new Set(); next = new Map(); }
+      // Only a string, number or boolean is ever taken: JSON gives every object anew.
+      if (s.anchor) {
+        if (taken.has(s.anchor)) {
+          const base = `${s.anchor}`;
+          let n = next.get(base) ?? 2;
+          while (taken.has(`${base}-${n}`)) n++;
+          next.set(base, n + 1);
+          s.anchor = `${base}-${n}`;
+        }
+        taken.add(s.anchor);
+      }
+    }
+    sections.push(s);
+  }
+  return sections;
 }
