@@ -38,5 +38,8 @@ export default ({ errors }) => {
   same('a heading of $ signs makes a slug from its letters', sectionLinkOf({ heading: '$& Team $`', place: 2 }).anchor, 'team');
   same('end slashes go, inner ones stay', sectionLinkOf({ address: 'https://e.com//a//', page: 'p', anchor: 'x' }).url, 'https://e.com//a/p#x');
   same('an address of slashes only', sectionLinkOf({ address: '///', anchor: 'x' }).url, '/#x');
+  const thrown = (run) => { try { return JSON.stringify(run()); } catch (e) { return e.constructor.name; } };
+  same('an address that is not a string throws as before', [[], 1, {}].map((address) => thrown(() => sectionLinkOf({ address, anchor: 'x' }))).join('|'), 'TypeError|TypeError|TypeError');
+  same('an address with its own replace is asked as before', thrown(() => sectionLinkOf({ address: { replace: (re, to) => `r:${re.source}:${to}` }, anchor: 'x' }).url), JSON.stringify('r:\\/+$:/#x'));
   same('an address with $ keeps it as written', sectionLinkOf({ address: "https://e.com/$&/$'/", page: 'p', anchor: 'x' }).url, "https://e.com/$&/$'/p#x");
 };

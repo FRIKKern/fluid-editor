@@ -34,8 +34,14 @@ function tagsAsSpaces(s) {
     i = gt + 1;
   }
 }
-// The address without the slashes at its end.
-const trimSlashes = (s) => { let e = s.length; while (e > 0 && s.charCodeAt(e - 1) === 47) e--; return s.slice(0, e); };
+// The address without the slashes at its end. Anything but a string goes to its own replace, as before: an array or a
+// number has none and throws.
+const trimSlashes = (s) => {
+  if (typeof s !== 'string') return s.replace(/\/+$/, '');
+  let e = s.length;
+  while (e > 0 && s.charCodeAt(e - 1) === 47) e--;
+  return s.slice(0, e);
+};
 
 // The words of the first heading in the section's blocks, '' for none.
 export function headingOf(section) {
