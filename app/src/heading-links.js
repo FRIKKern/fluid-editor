@@ -14,14 +14,26 @@
 // page-a11y.js appends HEADING_LINKS_SCRIPT, so the functions are written into the page as text: they import nothing.
 
 // A heading's id from its words, one not in taken (which then holds it): lower case, marks dropped, spaces as '-'.
-export function headingSlug(text, taken, legacy = false) {
+// next and free are anchorHeadings' alone: next maps a base to the number its count goes on from, so the 8,000th
+// 'Intro' is not tried as intro-2 to intro-8000 again (8,000 alike headings took over a second, growing with the square
+// of the count). It holds because anchorHeadings' taken only grows between calls, except free (the heading's own older
+// id, set free for this call), which is the answer when it is one of base's numbers below next.
+export function headingSlug(text, taken, legacy = false, next, free) {
   const source = String(text || '');
   // Previously, trimming before stripping punctuation left a dash at each edge of '— Our Team —'.
   let words = (legacy ? source.trim() : source.normalize('NFC')).toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '');
   if (!legacy) words = /[\p{L}\p{N}]/u.test(words) ? words.trim() : '';
   const base = words.replace(/\s+/g, '-') || 'section';
   let id = base;
-  for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
+  if (next && taken.has(id)) {
+    let n = next.get(base) || 2;
+    const k = typeof free === 'string' && free.startsWith(`${base}-`) ? free.slice(base.length + 1) : '';
+    if (/^[1-9][0-9]*$/.test(k) && Number(k) >= 2 && Number(k) < n && !taken.has(free)) id = free;
+    else {
+      for (id = `${base}-${n}`; taken.has(id);) id = `${base}-${++n}`;
+      next.set(base, n + 1);
+    }
+  } else for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
   taken.add(id);
   return id;
 }
@@ -36,11 +48,12 @@ export function anchorHeadings(doc, slugOf) {
   if (unnamed.length) {
     const taken = new Set([...doc.querySelectorAll('[id]')].map((el) => el.id));
     // Reserve the fragments shared by the old copy buttons first so none can move to a different heading.
-    const legacyIds = new Map(copyable.filter((h) => !h.id).map((h) => [h, slugOf(h.textContent, taken, true)]));
+    const next = new Map();
+    const legacyIds = new Map(copyable.filter((h) => !h.id).map((h) => [h, slugOf(h.textContent, taken, true, next)]));
     for (const h of unnamed) {
       const legacy = legacyIds.get(h);
       if (legacy) taken.delete(legacy);
-      h.id = slugOf(h.textContent, taken);
+      h.id = slugOf(h.textContent, taken, undefined, next, legacy);
       if (!legacy || legacy === h.id) continue;
       taken.add(legacy);
       const alias = (doc.ownerDocument || doc).createElement('span');
