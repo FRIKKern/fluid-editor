@@ -19,7 +19,13 @@ const layOf = (view) => (b) => {
 export function jumps(blocks, view) {
   const rank = new Map(layoutOrder(blocks, layOf(view)).map((id, k) => [id, k]));
   const shown = (blocks || []).filter((b) => rank.has(b.id));
-  return shown.map((b, k) => ({ id: b.id, n: k + 1, jump: shown.slice(0, k).some((o) => rank.get(o.id) > rank.get(b.id)) }));
+  // The highest layout place read so far: a block jumps when one read before it sits later, in one pass.
+  let most = -Infinity;
+  return shown.map((b, k) => {
+    const r = rank.get(b.id), jump = most > r;
+    if (r > most) most = r;
+    return { id: b.id, n: k + 1, jump };
+  });
 }
 
 // The blocks with the shown ones in layout order, each in a place a shown one held; hidden ones keep theirs.
