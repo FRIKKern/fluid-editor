@@ -193,9 +193,19 @@ function markJs(p, from, to) {
 const FENCE = /^( {0,3})(`{3,}|~{3,})(.*)$/;
 const HR = /^ {0,3}(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})$/;
 const MARKS = /^ {0,3}(?:>[ ]?|(?:[*+-]|\d{1,9}[.)])(?: +|$))/;
+// Each '[' from..to reads, at its place, its own ']' (-1: none); -2 where a '\\' read from 'from' passes over it, so
+// that '[' reads its ']' as markInline's walk does. One pass, so many '[' with no ']' no longer each read to the end.
+function closesOf(s, from, to) {
+  const close = new Int32Array(to - from).fill(-2), open = [];
+  for (let k = from; k < to; k++) {
+    if (s[k] === '\\') { k++; continue; }
+    if (s[k] === '[') { close[k - from] = -1; open.push(k); } else if (s[k] === ']' && open.length) close[open.pop() - from] = k;
+  }
+  return close;
+}
 function markInline(p, from, to, skipTags = false) {
   const s = p.text, runs = [];
-  let i = from;
+  let i = from, closes = null;
   while (i < to) {
     const c = s[i];
     if (c === '\\' && i + 1 < to && /[!-/:-@[-`{-~]/.test(s[i + 1])) { p.add(i, i + 2, 'c-str2'); i += 2; continue; }
@@ -222,11 +232,15 @@ function markInline(p, from, to, skipTags = false) {
     }
     if (c === '[' || (c === '!' && s[i + 1] === '[')) {
       const open = c === '!' ? 2 : 1;
-      let d = 0, e = -1;
-      for (let k = i + open - 1; k < to; k++) {
-        if (s[k] === '\\') { k++; continue; }
-        if (s[k] === '[') d++;
-        else if (s[k] === ']' && --d === 0) { e = k; break; }
+      const at = i + open - 1;
+      let d = 0, e = at < to ? (closes ??= closesOf(s, from, to))[at - from] : -1;
+      if (e === -2) {
+        e = -1;
+        for (let k = at; k < to; k++) {
+          if (s[k] === '\\') { k++; continue; }
+          if (s[k] === '[') d++;
+          else if (s[k] === ']' && --d === 0) { e = k; break; }
+        }
       }
       if (e > 0 && /\S/.test(s.slice(i + open, e))) {
         const rest = s.slice(e + 1, to);
