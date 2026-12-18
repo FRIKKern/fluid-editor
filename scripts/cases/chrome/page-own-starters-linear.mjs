@@ -151,6 +151,8 @@ export default ({ errors }) => {
   // its own: old and new must make the same calls to them, and give the same model.
   const ENTRY = `{ sections: Array.from({ length: 30 }, (_, i) => ({ id: 's', anchor: ['about', 'about-2', 7, '7', 'x', ''][i % 6], blocks: [{ id: 'b', children: [{}] }] })) }`;
   const THREE = `{ sections: [{ anchor: 'about' }, { anchor: 'x' }, { anchor: 'about' }] }`;
+  // The same with each section's own id and blocks, as real sections have, so the new walk would take its fast way.
+  const FULL = `{ sections: [{ id: 's', anchor: 'about', blocks: [] }, { id: 's', anchor: 'x', blocks: [] }, { id: 's', anchor: 'about', blocks: [] }] }`;
   const patches = {
     'map changed before the import': { before: `{ const m = Array.prototype.map; Array.prototype.map = function map(...a) { tally('map'); return m.apply(this, a); }; }` },
     'filter changed before the import, as a data property': { before: `{ const f = Array.prototype.filter; Object.defineProperty(Array.prototype, 'filter', { value: function filter(...a) { tally('filter'); return f.apply(this, a); }, writable: true, configurable: true }); }` },
@@ -171,6 +173,11 @@ export default ({ errors }) => {
     // Main loads with a setter at Object.prototype[3] that throws while the file loads: so must this file. Node's own
     // code may meet that setter too, so only the model is compared, not the calls.
     'a throwing setter at index 3 while the file loads': { entry: THREE, modelOnly: true, before: `globalThis.loading = true; Object.defineProperty(Object.prototype, 3, { set() { if (globalThis.loading) throw new Error('set 3'); }, get() {}, configurable: true });`, loaded: 'globalThis.loading = false;' },
+    // Array.prototype set on an object whose setter at 0 keeps the list (and still puts the value in), then newId turns
+    // the first copy's about into zzz.
+    'a setter at 0 under Array.prototype': { entry: FULL, during: `if (k === 1) Object.setPrototypeOf(Array.prototype, Object.create(Object.prototype, { 0: { set(v) { if (v && typeof v === 'object' && 'anchor' in v) { tally('set 0'); globalThis.held = this; } Object.defineProperty(this, 0, { value: v, writable: true, enumerable: true, configurable: true }); }, get() {}, configurable: true } })); if (k === 2 && globalThis.held) globalThis.held[0].anchor = 'zzz';` },
+    // A script's let Boolean shadows the global for main's filter(Boolean), while globalThis.Boolean stays the engine's.
+    'a script that shadows Boolean during the copy': { before: `const vm = await import('node:vm'); globalThis.tally = tally;`, during: `if (k === 4) vm.runInThisContext("let Boolean = function Boolean(v) { globalThis.tally('Boolean'); return !!v; };");` },
     'Map changed before the import': { quiet: true, before: `{ const g = Map.prototype.get; Map.prototype.get = function get(k) { tally('get'); return g.call(this, k); }; }` },
   };
   let met = 0;

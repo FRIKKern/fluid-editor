@@ -34,8 +34,9 @@ export function copySectionIds(section, sections, newId) {
 // The built-ins freeAnchor and the copy around it call, and those sectionCopies calls in its place, as found when this
 // file loads: each a data property holding a function whose own text names it and reads [native code]. Only plain loops
 // and indexes read them here, so no changed method runs on the way. What this cannot tell from in one realm, before the
-// file loads: another native of the same name put in its place (TypedArray's map on Array's), or a
-// Function.prototype.toString, Object.getOwnPropertyDescriptor or Object.hasOwn changed to lie.
+// file loads: another native of the same name put in its place (TypedArray's map on Array's), a
+// Function.prototype.toString, Object.getOwnPropertyDescriptor or Object.hasOwn changed to lie, or a script's Object,
+// Function or Reflect shadowed with look-alikes that pass the checks below.
 const { getOwnPropertyDescriptor: own, getPrototypeOf, hasOwn, defineProperty } = Object, { apply } = Reflect;
 const fnText = Function.prototype.toString;
 // The text an engine gives its own function, its white space runs made one space (Firefox and Safari break it over
@@ -75,17 +76,31 @@ const speciesDesc = own(Array, Symbol.species), species = speciesDesc && hasOwn(
 if (!nativeNamed(species, 'get [Symbol.species]')) found = false;
 // Whether those built-ins and the JSON object are still the ones found, and no prototype gives a section an Anchor
 // Link: then the walk below calls nothing main's walk would not, and skips no call it makes.
+// The globals as found (each checked above to be the engine's own), and their prototypes; the checks below read these,
+// not names a script could shadow. A bare name already shadowed when this file loads is refused here.
+const ARRAY = valueOf(globalThis, 'Array'), BOOLEAN = valueOf(globalThis, 'Boolean'), SET = valueOf(globalThis, 'Set');
+const MAP = valueOf(globalThis, 'Map'), OBJECT = valueOf(globalThis, 'Object');
+const ARRAY_PROTO = ARRAY && valueOf(ARRAY, 'prototype'), OBJECT_PROTO = OBJECT && valueOf(OBJECT, 'prototype');
+if (!nativeNamed(OBJECT, 'Object') || ARRAY_PROTO !== Array.prototype || OBJECT_PROTO !== Object.prototype) found = false;
+// The prototype chains a section and the list read through: Array.prototype on Object.prototype, then nothing.
+const chains = () => getPrototypeOf(ARRAY_PROTO) === OBJECT_PROTO && getPrototypeOf(OBJECT_PROTO) === null;
+// The bare names main's walk and this file call (a script's let Boolean or let JSON shadows the global for them, while
+// globalThis.Boolean stays the engine's): each must still be the one found. A name not yet set throws: not taken.
+const names = () => {
+  try { return Boolean === BOOLEAN && JSON === json && Set === SET && Map === MAP && Array === ARRAY && Object === OBJECT; } catch { return false; }
+};
+if (!names()) found = false;
 const pristine = () => {
-  if (!found || valueOf(globalThis, 'JSON') !== json) return false;
+  if (!found || valueOf(globalThis, 'JSON') !== json || !chains() || !names()) return false;
   for (let i = 0; i < NATIVES.length; i++) {
     const row = NATIVES[i];
     if (valueOf(row[0], row[1]) !== row[3]) return false;
   }
-  const d = own(Array, Symbol.species);
-  return !!d && hasOwn(d, 'get') && d.get === species && !own(Object.prototype, 'anchor') && !own(Array.prototype, 'anchor');
+  const d = own(ARRAY, Symbol.species);
+  return !!d && hasOwn(d, 'get') && d.get === species && !own(OBJECT_PROTO, 'anchor') && !own(ARRAY_PROTO, 'anchor');
 };
 // Whether putting a value at index at of a list asks a prototype, which would hand code outside the list.
-const hooked = (at) => { const k = `${at}`; return !!(own(Object.prototype, k) || own(Array.prototype, k)); };
+const hooked = (at) => { const k = `${at}`; return !chains() || !!(own(OBJECT_PROTO, k) || own(ARRAY_PROTO, k)); };
 
 // A deep copy of sections (as JSON reads them), each copied as copySectionIds(s, sections, newId) copies it and then put on
 // sections, in order: the new list. Each copy read every copy before it for the taken Anchor Links, and 'about' walked
