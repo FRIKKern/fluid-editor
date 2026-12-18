@@ -48,6 +48,34 @@ export function boxPressable(area, blocks, view) {
   return !(blocks || []).some((b) => { const a = b.layout?.[view]; return a && !a.hidden && Array.isArray(a.area) && area[0] < a.area[2] && a.area[0] < area[2] && area[1] < a.area[3] && a.area[1] < area[3]; });
 }
 
+// Each block's first place by id, read once: paint finds every ringed block with it, where a find per ring read the
+// section's blocks again each time, so a section of many added, moved or edited blocks took time with the square of its
+// blocks (16,000 added blocks: about 0.6 s; 40,000: about 6 s). find matches with ===, which a Map key matches but for
+// NaN, so a NaN id is left out (find never finds it). Only a section whose own blocks (as data) are a plain array of
+// objects, each with its own id as data, is read this way; anything else (a hole, a getter, a subclass, an own or changed
+// find, a non-object block) gives null and is read by find as before, so no getter runs more often or in another order.
+// (A Proxy cannot be told from a plain object here; the model is parsed JSON, so its blocks are plain.)
+const FIND = Array.prototype.find, ARRAY = Array.prototype;
+function firstById(s) {
+  const list = typeof s === 'object' && s !== null ? Object.getOwnPropertyDescriptor(s, 'blocks') : undefined;
+  if (!list || !('value' in list)) return null;
+  const blocks = list.value;
+  if (!Array.isArray(blocks) || Object.getPrototypeOf(blocks) !== ARRAY || Object.hasOwn(blocks, 'find')) return null;
+  if (Object.getOwnPropertyDescriptor(ARRAY, 'find')?.value !== FIND) return null;
+  const by = new Map(), n = blocks.length;
+  for (let i = 0; i < n; i++) {
+    const d = Object.getOwnPropertyDescriptor(blocks, i);
+    if (!d || !('value' in d)) return null;
+    const b = d.value;
+    if (typeof b !== 'object' || b === null) return null;
+    const own = Object.getOwnPropertyDescriptor(b, 'id');
+    if (!own || !('value' in own)) return null;
+    const id = own.value;
+    if (id === id && !by.has(id)) by.set(id, b);
+  }
+  return by;
+}
+
 export const changesWords = (d) => (d.count ? `${d.count} change${d.count === 1 ? '' : 's'}` : 'Changed');
 
 // saved(): the page's json at the last Save; sections(): the model's sections; view(): 'desktop' or 'mobile'; fe(sid): the
@@ -80,7 +108,9 @@ export function bindChanges({ saved, sections, view, fe, preview, button, change
         host.append(el);
         return el;
       };
-      const area = (id) => { const l = s.blocks.find((b) => b.id === id)?.layout?.[view()]; return l && !l.hidden ? l.area : null; };
+      let byId; // the section's blocks by id, read on the first lookup
+      const blockOf = (id) => { if (byId === undefined) byId = firstById(s); return byId ? byId.get(id) : s.blocks.find((b) => b.id === id); };
+      const area = (id) => { const l = blockOf(id)?.layout?.[view()]; return l && !l.hidden ? l.area : null; };
       for (const id of c.added) ring('fe-change-ring is-added', id, area(id));
       for (const id of c.moved) ring('fe-change-ring is-moved', id, area(id));
       for (const id of c.edited) ring('fe-change-ring is-edited', id, area(id));
