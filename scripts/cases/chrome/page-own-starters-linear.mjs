@@ -55,7 +55,10 @@ const childScript = (mode, patch) => `
 const counts = Object.create(null); // no inherited Anchor Link reaches the counts
 const tally = (k) => { counts[k] = (counts[k] || 0) + 1; };
 ${patch.before || ''}
-const { ownStarterModel } = await import(${JSON.stringify(new URL('../../../app/src/page-own-starters.js', import.meta.url).href)});
+// An import that throws makes the new walk throw that error, so it is compared, not lost.
+const { ownStarterModel } = await import(${JSON.stringify(new URL('../../../app/src/page-own-starters.js', import.meta.url).href)})
+  .catch((e) => ({ ownStarterModel: () => { throw e; } }));
+${patch.loaded || ''}
 ${OLD}
 const entry = ${patch.entry};
 let k = 0;
@@ -86,8 +89,8 @@ export default ({ errors }) => {
     Array.from({ length: N }, (_, i) => `part-${i}`));
   // about-2 ... about-10001 first, then 10,000 about: the walk starts past every one of them, and only once.
   timed('10,000 about-n then 10,000 about', [
-    ...Array.from({ length: H }, (_, i) => ({ id: 's', anchor: `about-${i + 2}` })),
-    ...Array.from({ length: H }, () => ({ id: 's', anchor: 'about' })),
+    ...Array.from({ length: H }, (_, i) => ({ id: 's', anchor: `about-${i + 2}`, blocks: [] })),
+    ...Array.from({ length: H }, () => ({ id: 's', anchor: 'about', blocks: [] })),
   ], [...Array.from({ length: H }, (_, i) => `about-${i + 2}`), 'about', ...Array.from({ length: H - 1 }, (_, i) => `about-${H + 2 + i}`)]);
   // 7 and '7' share the text 7: the walk is by the text, the Set by the value, as main's.
   const alike = Array.from({ length: 4 }, () => [{ anchor: 7 }, { anchor: '7' }, { anchor: '7-2' }]).flat();
@@ -163,6 +166,11 @@ export default ({ errors }) => {
     'an inherited blocks getter before the import': { entry: THREE, before: `{ const seen = []; let n = 0; Object.defineProperty(Object.prototype, 'blocks', { get() { tally('blocks'); if (n === 1) seen[0].anchor = 'zzz'; seen[n++] = this; return undefined; }, configurable: true }); }` },
     'an inherited id setter during the copy': { entry: THREE, during: `if (k === 1) { const seen = []; let n = 0; Object.defineProperty(Object.prototype, 'id', { set(v) { tally('id'); if (n === 1) seen[0].anchor = 'zzz'; seen[n++] = this; }, get() { return undefined; }, configurable: true }); }` },
     'a number section that Number.prototype answers for': { entry: `{ sections: [{ anchor: 'about' }, 5, { anchor: 'about' }] }`, before: `Object.defineProperties(Number.prototype, { id: { set() { tally('id'); }, get() {}, configurable: true }, blocks: { get() { tally('blocks'); }, configurable: true }, anchor: { get() { tally('anchor'); return 'about'; }, set() { tally('set anchor'); }, configurable: true } });` },
+    // A blocks getter that keeps the first copy and takes itself away before any later look, then newId changes that copy.
+    'a blocks getter that takes itself away': { entry: THREE, before: `Object.defineProperty(Object.prototype, 'blocks', { get() { tally('blocks'); delete Object.prototype.blocks; globalThis.held = this; }, configurable: true });`, during: `if (k === 2 && globalThis.held) globalThis.held.anchor = 'zzz';` },
+    // Main loads with a setter at Object.prototype[3] that throws while the file loads: so must this file. Node's own
+    // code may meet that setter too, so only the model is compared, not the calls.
+    'a throwing setter at index 3 while the file loads': { entry: THREE, modelOnly: true, before: `globalThis.loading = true; Object.defineProperty(Object.prototype, 3, { set() { if (globalThis.loading) throw new Error('set 3'); }, get() {}, configurable: true });`, loaded: 'globalThis.loading = false;' },
     'Map changed before the import': { quiet: true, before: `{ const g = Map.prototype.get; Map.prototype.get = function get(k) { tally('get'); return g.call(this, k); }; }` },
   };
   let met = 0;
@@ -170,8 +178,8 @@ export default ({ errors }) => {
     const full = { entry: ENTRY, ...patch };
     const run = (mode) => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', childScript(mode, full)], { encoding: 'utf8', timeout: 60000 }));
     const was = run('old'), now = run('new');
-    if (!isDeepStrictEqual(was, now)) say(`${what}: ${JSON.stringify(now).slice(0, 300)} against main's ${JSON.stringify(was).slice(0, 300)}`);
-    if (patch.quiet ? !Object.keys(now.counts).length : Object.keys(was.counts).length) met++;
+    if (patch.modelOnly ? !isDeepStrictEqual(was.out, now.out) || !was.out.ok : !isDeepStrictEqual(was, now)) say(`${what}: ${JSON.stringify(now).slice(0, 300)} against main's ${JSON.stringify(was).slice(0, 300)}`);
+    if (patch.modelOnly || (patch.quiet ? !Object.keys(now.counts).length : Object.keys(was.counts).length)) met++;
     else say(`${what}: met ${JSON.stringify(was.counts)} on main, ${JSON.stringify(now.counts)} now`);
   }
   // Every change main's walk calls must be met by it, or the counts above compare nothing; Map, which only the new walk
