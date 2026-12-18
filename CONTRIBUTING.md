@@ -72,7 +72,7 @@ npm run capture && npm run fixtures
 
 ## Adding a check case
 
-A case for `check-chrome`, `check-search` or `check-anim` (all in `npm run check`) goes in a new file of its own, never at the end of the check, so two PRs that add cases never touch the same lines:
+A case for `check-chrome`, `check-search`, `check-anim` or `check-chart` (all in `npm run check`) goes in a new file of its own, never at the end of the check, so two PRs that add cases never touch the same lines:
 
 ```js
 // scripts/cases/chrome/md-contents.mjs: [[contents]] in a Markdown block
@@ -83,7 +83,7 @@ export default ({ errors }) => {
 };
 ```
 
-`check-search` hands its files `{ errors, query(ok, what) }` and `check-anim` hands `{ is(what, ok) }`; [`scripts/lib/case-files.mjs`](scripts/lib/case-files.mjs) loads each folder in file-name order.
+`check-search` hands its files `{ errors, query(ok, what) }` and `check-anim` and `check-chart` hand `{ is(what, ok) }`; [`scripts/lib/case-files.mjs`](scripts/lib/case-files.mjs) loads each folder in file-name order.
 
 ## After a merge
 
