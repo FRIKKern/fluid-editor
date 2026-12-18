@@ -11,6 +11,7 @@ export function searchStem() {
     de: ['ungen', 'ern', 'ung', 'em', 'en', 'er', 'es', 'e', 's', 'n'],
   };
   const VOWEL = /[aeiouyæøåäöü]/;
+  const CLOSING = '.,!?;:…。！？、，；：';
   const fold = (s) => String(s ?? '').normalize().toLowerCase().normalize();
   const langOf = (lang) => {
     const l = String(lang || '').toLowerCase().split(/[-_]/)[0];
@@ -90,14 +91,39 @@ export function searchStem() {
       for (let k = low.indexOf(needle); k >= 0; k = low.indexOf(needle, k + needle.length)) addExact(k, needle.length);
     }
     if (!langOf(lang)) return hits;
-    const loose = quotedExact(query).loose.map((t) => t.replace(/^[¿¡]+|[.,!?;:…。！？、，；：]+$/g, '')).filter((t) => t.length >= 3);
+    // A typed word's opening ¿¡ and closing marks go by a walk from each end, not by /[.,!?…]+$/, which retries at every
+    // mark of a long run that does not end the word.
+    const bare = (t) => {
+      let a = 0, b = t.length;
+      while (a < b && (t[a] === '¿' || t[a] === '¡')) a++;
+      while (b > a && CLOSING.includes(t[b - 1])) b--;
+      return t.slice(a, b);
+    };
+    const loose = quotedExact(query).loose.map(bare).filter((t) => t.length >= 3);
     if (!loose.length) return hits;
+    // Each loose word's folded form and stem, once: a found word is another form when it folds to one or stems to one,
+    // as formsMatch() reads each pair.
+    const same = new Set(), stems = new Set();
+    for (const t of loose) {
+      const f = fold(t);
+      if (f.length < 3) continue;
+      same.add(f);
+      stems.add(stemOf(f, lang));
+    }
+    const isForm = (word) => {
+      const f = fold(word);
+      return f.length >= 3 && (same.has(f) || stems.has(stemOf(f, lang)));
+    };
+    // The exact hits are in order and never overlap, and the words come in order: one pointer walks past the exact hits
+    // that end before a word, so each word reads the one exact hit it could overlap, not all of them.
     const exact = hits.slice();
-    let stemEnd = 0;
+    let stemEnd = 0, j = 0;
     for (const m of low.matchAll(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*/gu)) {
-      if (!loose.some((t) => formsMatch(t, m[0], lang))) continue;
+      if (!isForm(m[0])) continue;
       const hit = hitAt(m.index, m[0].length, false), end = hit.at + hit.length;
-      if (hit.at < stemEnd || exact.some((h) => h.at < end && hit.at < h.at + h.length)) continue;
+      if (hit.at < stemEnd) continue;
+      while (j < exact.length && exact[j].at + exact[j].length <= hit.at) j++;
+      if (j < exact.length && exact[j].at < end && hit.at < exact[j].at + exact[j].length) continue;
       hits.push(hit);
       stemEnd = end;
     }
