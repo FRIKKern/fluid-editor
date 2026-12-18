@@ -125,14 +125,70 @@ function headingIds(found, reserved) {
   return out;
 }
 
+// The HTML's headings, { level, inner }, as /<h([1-6])>([\s\S]*?)<\/h\1>/g found them: from each <h1> to <h6> on to the
+// first </hN> of its own level after it, and on from there. Where each level's next </hN> is is kept, so no stretch is
+// searched twice; the pattern searched on to the end from every <hN> with no </hN> after it, in time the square of the HTML.
+function headingsOf(html) {
+  const out = [], close = [];
+  for (let p = html.indexOf('<h'); p >= 0;) {
+    const level = html.charCodeAt(p + 2) - 48;
+    if (level >= 1 && level <= 6 && html[p + 3] === '>') {
+      if (close[level] !== -1 && !(close[level] >= p + 4)) close[level] = html.indexOf(`</h${level}>`, p + 4);
+      if (close[level] >= 0) {
+        out.push({ level, inner: html.slice(p + 4, close[level]) });
+        p = html.indexOf('<h', close[level] + 5);
+        continue;
+      }
+    }
+    p = html.indexOf('<h', p + 1);
+  }
+  return out;
+}
+// s with every <…> taken out, as .replace(/<[^>]*>/g, '') took them: each < up to the first > after it. A < with no >
+// after it stays, as does everything after it, since no later < has one either; the pattern read on to the end from each.
+function untag(s) {
+  let out = '', from = 0;
+  for (let p = s.indexOf('<'); p >= 0; p = s.indexOf('<', from)) {
+    const q = s.indexOf('>', p + 1);
+    if (q < 0) break;
+    out += s.slice(from, p);
+    from = q + 1;
+  }
+  return out + s.slice(from);
+}
+
 // What a '#' in this text can land on: its headings' ids and any id="" in its raw HTML, as the reader draws them, then
 // the page's own ids.
 function knownOf(text, pageIds) {
   const html = markdownHtml(text), own = [...html.matchAll(/\sid="([^"]*)"/g)].map((m) => unescape(m[1]));
-  const heads = headingIds([...html.matchAll(/<h([1-6])>([\s\S]*?)<\/h\1>/g)]
-    .map((m) => ({ level: +m[1], words: unescape(m[2].replace(/<[^>]*>/g, '')) })), own);
+  const heads = headingIds(headingsOf(html).map((h) => ({ level: h.level, words: unescape(untag(h.inner)) })), own);
   const ids = new Set([...pageIds, ...own]);
   return (t) => ids.has(t) || heads.has(t.toLowerCase());
+}
+
+// A line with each code span turned to spaces of its length, as /(`+)[\s\S]*?\1/g turned it. From the first ` on, the
+// pattern took the longest run of k of the r backticks there that k backticks follow somewhere after: the rest of the
+// same run when r - k >= k, else the first later run of k or more. So k is r when a later run is that long, else the
+// longer of r / 2 (rounded down) and the longest later run; a ` with none after it is the line's last and stays. Each
+// place's run and the longest run from it on are read once, from the end; the pattern tried every k from r down, each
+// scanned on to the line's end, so a run of 2,000 backticks before 200,000 letters took half a second.
+function blankCodeSpans(l) {
+  if (!l.includes('`')) return l;
+  const n = l.length, run = new Int32Array(n + 1), most = new Int32Array(n + 1);
+  for (let j = n - 1; j >= 0; j--) {
+    run[j] = l.charCodeAt(j) === 96 ? run[j + 1] + 1 : 0;
+    most[j] = Math.max(run[j], most[j + 1]);
+  }
+  let out = '', from = 0;
+  for (let p = l.indexOf('`'); p >= 0; p = l.indexOf('`', from)) {
+    const r = run[p], k = Math.min(r, Math.max(r >> 1, most[p + r]));
+    if (!k) break;
+    let q = p + k;
+    if (r - k < k) for (q = p + r; run[q] < k;) q += run[q] || 1;
+    out += l.slice(from, p) + ' '.repeat(q + k - p);
+    from = q + k;
+  }
+  return out + l.slice(from);
 }
 
 // The in-page links of a Markdown text whose target is on neither it nor the page, in order: { line (1-based), words,
@@ -142,7 +198,7 @@ export function mdBrokenAnchors(text, pageIds = []) {
   const known = knownOf(text, pageIds), out = [];
   lines.forEach((l, i) => {
     if (kinds[i]) return;
-    const plain = l.replace(/(`+)[\s\S]*?\1/g, (m) => ' '.repeat(m.length));
+    const plain = blankCodeSpans(l);
     for (const link of inPageLinks(plain)) {
       const target = decode(link.target);
       if (target && !known(target)) out.push({ line: i + 1, words: link.words.trim(), target });
