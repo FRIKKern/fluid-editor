@@ -1071,7 +1071,12 @@ function kidDesign(b, c) {
 
 // A published link that opens a new window carries rel="noopener noreferrer", so the opened page cannot
 // reach window.opener. The editor's frame keeps the text as stored (target first, no rel; text-format.js).
-export const noopener = (html) => String(html ?? '').replace(/<a\b[^>]*>/gi, (tag) => (/\starget\s*=\s*["']?_blank\b/i.test(tag) && !/\srel\s*=/i.test(tag) ? tag.replace(/^<a\b/i, '<a rel="noopener noreferrer"') : tag));
+// A tag ends at a '>', so the text after the last '>' holds none: reading only up to it keeps every <a open
+// there from scanning on to the end, which made a long run of unclosed '<a' quadratic (80,000 took 4.7 s).
+export const noopener = (html) => {
+  const s = String(html ?? ''), end = s.lastIndexOf('>') + 1;
+  return s.slice(0, end).replace(/<a\b[^>]*>/gi, (tag) => (/\starget\s*=\s*["']?_blank\b/i.test(tag) && !/\srel\s*=/i.test(tag) ? tag.replace(/^<a\b/i, '<a rel="noopener noreferrer"') : tag)) + s.slice(end);
+};
 
 export function renderBlock(b, model) {
   const blend = blendCss(b, !!liveView);
