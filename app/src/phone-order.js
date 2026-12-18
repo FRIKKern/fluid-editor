@@ -199,17 +199,54 @@ export function followNewBlock(s, block) {
 // A block taken away: each block below it moves up by the rows the gone block held above that block's top which no
 // other block covers, so no higher than where the gone one started, and the gaps above the rest stay. With no
 // overlap that is its height. A tall block over it keeps those rows (CAP-A2ROUND2 f2 and f3).
+// Rows are counted once per gone block, not once per block below it: a block below starts under every row it
+// counts, so it never covers one of them itself, and the rows no block covers are the same for each.
 export function closeUp(s, gone) {
   for (const g of [...gone].sort((p, q) => q[0] - p[0])) {
-    const was = s.blocks.map((b) => b.layout.mobile.area);
+    const was = s.blocks.map((b) => b.layout.mobile.area), free = freeRows(was, g);
     s.blocks.forEach((b, k) => {
       const a = was[k];
       if (a[0] <= g[0]) return;
-      let up = 0;
-      for (let row = g[0]; row < Math.min(g[2], a[0]); row++) if (!was.some((o, j) => j !== k && o[0] <= row && row < o[2])) up++;
+      const up = free(Math.min(g[2], a[0]));
       b.layout.mobile.area = [a[0] - up, a[1], a[2] - up, a[3]];
     });
   }
+}
+
+// free(end): how many rows from g's top up to end no area in `was` covers. Whole rows (the grid's) are counted from the
+// covered runs, merged in order, so time and memory follow the blocks, not how far down the rows go; any other row
+// number walks the rows as before.
+function freeRows(was, g) {
+  const whole = (v) => Number.isSafeInteger(v);
+  if (!whole(g[0]) || !whole(g[2]) || !was.every((o) => whole(o[0]) && whole(o[2]))) {
+    return (end) => {
+      let up = 0;
+      for (let row = g[0]; row < end; row++) if (!was.some((o) => o[0] <= row && row < o[2])) up++;
+      return up;
+    };
+  }
+  let low = g[0];
+  for (const o of was) if (o[0] > low) low = o[0];
+  const top = Math.min(g[2], low), cut = [];
+  for (const o of was) {
+    const lo = Math.max(o[0], g[0]), hi = Math.min(o[2], top);
+    if (lo < hi) cut.push([lo, hi]);
+  }
+  cut.sort((p, q) => p[0] - q[0]);
+  // Covered runs from[i] to to[i], and the rows the runs before run i cover.
+  const from = [], to = [], before = [];
+  let covered = 0;
+  for (const [lo, hi] of cut) {
+    const k = to.length - 1;
+    if (k >= 0 && lo <= to[k]) { if (hi > to[k]) { covered += hi - to[k]; to[k] = hi; } } else { from.push(lo); to.push(hi); before.push(covered); covered += hi - lo; }
+  }
+  return (end) => {
+    end = Math.min(end, top);
+    if (!(end > g[0])) return 0;
+    let a = 0, b = from.length;
+    while (a < b) { const m = (a + b) >> 1; if (from[m] < end) a = m + 1; else b = m; }
+    return end - g[0] - (a === 0 ? 0 : before[a - 1] + (Math.min(to[a - 1], end) - from[a - 1]));
+  };
 }
 
 // Blocks that overlap on the phone: from then on it no longer follows the desktop (CAP-A2EDITS2 o, CAP-A2ROUND1 b).
