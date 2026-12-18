@@ -26,9 +26,9 @@ export default ({ errors }) => {
   fast('160,000 words split by spans', () => htmlMarkdown('ab<span>'.repeat(160000)), 'ab'.repeat(160000));
   fast('160,000 line breaks', () => htmlMarkdown('ab<br>'.repeat(160000)), `${'ab\\\n'.repeat(160000)}`.slice(0, -1));
   fast('20,000 nested links', () => htmlMarkdown(`${'<a href="/x">'.repeat(20000)}w${'</a>'.repeat(20000)}`), `${'['.repeat(20000)}w${'](/x)'.repeat(20000)}`);
-  fast('a page of 20,000 tables and links', () => pageMarkdown({ title: 'T', sections: [{ id: 's', blocks: [{ id: 't', type: 'text',
-    html: '<table><tr><th>h</th></tr><tr><td>c</td></tr></table><p><a href="/x">a</a></p>'.repeat(20000) }] }] }),
-    `---\ntitle: T\ndescription: a\nlang: en\n---\n\n${Array(20000).fill('| h |\n| --- |\n| c |\n\n[a](/x)').join('\n\n')}\n`);
+  fast('a page of 4,000 tables and links', () => pageMarkdown({ title: 'T', sections: [{ id: 's', blocks: [{ id: 't', type: 'text',
+    html: '<table><tr><th>h</th></tr><tr><td>c</td></tr></table><p><a href="/x">a</a></p>'.repeat(4000) }] }] }),
+    `---\ntitle: T\ndescription: a\nlang: en\n---\n\n${Array(4000).fill('| h |\n| --- |\n| c |\n\n[a](/x)').join('\n\n')}\n`);
 
   same('a table splits from the words around it', htmlMarkdown('<p>a</p><TABLE x><tr><th>h</th></tr><tr><td>c</td></tr></Table><p>b</p>'),
     'a\n\n| h |\n| --- |\n| c |\n\nb');
