@@ -60,20 +60,21 @@ const plainArray = (a) => {
 // array of at least four places, so the blocks cannot change from one step to the next. A read that throws says no.
 const quiet = (own, lastLine) => {
   try {
-    if (!NATIVE || !untouched() || !primitive(lastLine) || !Array.isArray(own) || Object.getPrototypeOf(own) !== ARRAY || hasOwn.call(own, 'some')) return false;
+    if (!NATIVE || !untouched() || !primitive(lastLine) || !Array.isArray(own) || Object.getPrototypeOf(own) !== ARRAY || hasOwn.call(own, 'some') || own.some !== SOME) return false;
     for (let i = 0; i < own.length; i++) { const a = dataOf(own, i)?.value; if (!plainArray(a) || a.length < 4) return false; }
     return true;
   } catch { return false; }
 };
 // The blocks' desktop areas joined, each once, as a Set of strings; null when blocks.some or any read on the way could
-// run code or throws, and the steps then read the blocks as main did.
+// run code or throws, and the steps then read the blocks as main did. blocks.some and each area's join are also read
+// the plain way, so a Proxy whose trap on them throws or answers another function sends the steps to main's scan.
 function areaKeys(blocks) {
   try {
-    if (!Array.isArray(blocks) || Object.getPrototypeOf(blocks) !== ARRAY || hasOwn.call(blocks, 'some')) return null;
+    if (!Array.isArray(blocks) || Object.getPrototypeOf(blocks) !== ARRAY || hasOwn.call(blocks, 'some') || blocks.some !== SOME) return null;
     const keys = new Set();
     for (let i = 0; i < blocks.length; i++) {
       const area = dataOf(dataOf(dataOf(dataOf(blocks, i)?.value, 'layout')?.value, 'desktop')?.value, 'area')?.value;
-      if (!plainArray(area)) return null;
+      if (!plainArray(area) || area.join !== JOIN) return null;
       const key = JOIN.call(area);
       if (typeof key !== 'string') return null;
       keys.add(key);

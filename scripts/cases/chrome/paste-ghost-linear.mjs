@@ -134,12 +134,18 @@ export default ({ errors }) => {
     ['a Proxy whose layout trap throws, after a match', [blk(A), new Proxy(blk([5, 5, 6, 6]), { get: (t, k) => { if (k === 'layout') throw new RangeError('trap'); return t[k]; } })]],
     ['a Proxy whose layout trap throws, before a match', [new Proxy(blk([5, 5, 6, 6]), { get: (t, k) => { if (k === 'layout') throw new RangeError('trap'); return t[k]; } }), blk(A)]],
     ['a Proxy whose layout trap gives another area', [new Proxy(blk([5, 5, 6, 6]), { get: (t, k) => (k === 'layout' ? { desktop: { area: [1, 1, 2, 2] } } : t[k]) })]],
+    ['a Proxy area whose join trap gives another join', [blk(new Proxy([1, 1, 2, 2], { get: (t, k) => (k === 'join' ? () => 'zzz' : t[k]) })), blk([2, 2, 3, 3])]],
+    ['a Proxy area whose join trap throws', [blk([2, 2, 3, 3]), blk(new Proxy([1, 1, 2, 2], { get: (t, k) => { if (k === 'join') throw new RangeError('join trap'); return t[k]; } }))]],
+    ['a Proxy area whose join trap throws, after a match', [blk(A), blk(new Proxy([5, 5, 6, 6], { get: (t, k) => { if (k === 'join') throw new RangeError('join trap'); return t[k]; } }))]],
+    ['a Proxy section whose some trap throws', new Proxy([blk(A)], { get: (t, k) => { if (k === 'some') throw new RangeError('some trap'); return t[k]; } })],
+    ['a Proxy section whose some trap gives another some', new Proxy([blk(A), blk([2, 2, 3, 3])], { get: (t, k) => (k === 'some' ? () => false : t[k]) })],
     ['a Proxy area whose place trap throws', [blk(new Proxy([2, 2, 3, 3], { get: (t, k) => { if (k === '0') throw new RangeError('place'); return t[k]; } })), blk(A)]],
   ];
   for (const [what, blocks] of rowsOdd) same(what, () => [[blk(A)], blocks, null, { lastLine: 30 }]);
   for (const [what, clip] of [['a clip with no layout', [{}]], ['an empty clip', []], ['a clip area of two places', [blk([1, 1])]], ['a clip area with a Symbol', [blk([Symbol('c'), 1, 2, 2])]], ['a clip area with a BigInt', [blk([1n, 1n, 2n, 2n])]]]) {
     same(what, () => [clip, [blk(A), blk([2, 2, 3, 3])], null, { lastLine: 30 }]);
   }
+  same('a clip whose map gives a Proxy list whose some trap throws', () => { const clip = [blk(A)]; clip.map = (f) => new Proxy([f(clip[0])], { get: (t, k) => { if (k === 'some') throw new RangeError('own some trap'); return t[k]; } }); return [clip, [blk(A)], null, { lastLine: 30 }]; });
   same('a section that is a Set', () => [[blk(A)], new Set([blk(A)]), null, { lastLine: 30 }]);
   same('a section with its own some', () => { const b = [blk(A)]; b.some = () => false; return [[blk(A)], b, null, { lastLine: 30 }]; });
   same('an area with its own join', () => { const a = [1, 1, 2, 2]; a.join = () => 'x'; return [[blk(A)], [blk(a)], null, { lastLine: 30 }]; });
