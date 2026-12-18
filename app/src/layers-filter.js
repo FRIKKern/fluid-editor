@@ -23,6 +23,29 @@ export function shownRows(rows, words) {
   return shown;
 }
 
+// The first row whose id is id, as rows.find((r) => r.id === id) gives it, for one row after another. Each li looked
+// through the rows from the top, so a Layers list of 40,000 blocks took 2 to 4 s a keystroke. The rows are now read
+// once, in order and only as far as an id asks, each first id kept: a hole ahead of the match throws where find threw.
+// Rows that are not a plain array, an own find, or a changed Array.prototype.find take rows.find as before.
+const FIND = Array.prototype.find;
+function rowFinder(rows) {
+  if (!Array.isArray(rows) || Object.getPrototypeOf(rows) !== Array.prototype || Object.hasOwn(rows, 'find') || Array.prototype.find !== FIND) {
+    return (id) => rows.find((r) => r.id === id);
+  }
+  const first = new Map();
+  let read = 0;
+  return (id) => {
+    if (typeof id !== 'string') return rows.find((r) => r.id === id);
+    if (first.has(id)) return first.get(id);
+    while (read < rows.length) {
+      const r = rows[read++], k = r.id;
+      if (typeof k === 'string' && !first.has(k)) first.set(k, r);
+      if (k === id) return r;
+    }
+    return undefined;
+  };
+}
+
 // The grey line under a row's name with the words its block holds marked; none when line is ''.
 function showHit(li, line) {
   let hit = li.querySelector('.lp-hit');
@@ -47,9 +70,10 @@ export function bindLayersFilter(panel, fold = null) {
   const apply = () => {
     const keep = chips.narrow(rows, fold ? fold.rowsShown(rows, filterWords(box.value)) : shownRows(rows, filterWords(box.value)));
     const words = filterWords(box.value);
+    const rowOf = rowFinder(rows);
     for (const li of panel.querySelectorAll('li[data-layer]')) {
       li.hidden = !keep.has(li.dataset.layer);
-      const row = rows.find((r) => r.id === li.dataset.layer);
+      const row = rowOf(li.dataset.layer);
       showHit(li, !li.hidden && words.length && row?.hay ? hitLine(row.hay, words) : '');
     }
     none.hidden = keep.size > 0;
