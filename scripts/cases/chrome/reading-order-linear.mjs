@@ -101,12 +101,22 @@ export default ({ errors }) => {
     const e = { dataset: {}, style: {}, kids: [], on: {}, classList: { toggle() {} }, setAttribute(k, v) { e[`@${k}`] = v; }, addEventListener(t, f) { e.on[t] = f; }, append(x) { e.kids.push(x); }, querySelectorAll: () => [] };
     return e;
   };
+  // The switch is kept in sessionStorage where the runtime has one (Node 25 does by default, Node 22 does not): each draw
+  // starts with the key cleared, so the click always turns the numbers on, and the key is put back as it was after.
+  const KEY = 'fe-reading-order';
+  const store = (() => { try { return typeof globalThis.sessionStorage !== 'undefined' ? globalThis.sessionStorage : null; } catch { return null; } })();
   const drawn = (secs, v = 'desktop') => run(() => {
-    const doc = { createElement: el }, hosts = new Map(), button = el();
-    const fe = (sid) => { if (!hosts.has(sid)) hosts.set(sid, Object.assign(el(), { ownerDocument: doc })); return hosts.get(sid); };
-    bindReadingOrder({ sections: () => secs, view: () => v, fe, button, reorder() {} });
-    button.on.click();
-    return [...hosts].map(([sid, h]) => `${sid}=` + h.kids.filter((k) => k.className === 'fe-read-num').map((k) => `${String(k.dataset.for)}@${k.style.gridArea}#${k.kids[0].textContent}${k.kids[0].className.includes('is-jump') ? '!' : ''}`).join()).join(';');
+    const was = store?.getItem(KEY);
+    store?.removeItem(KEY);
+    try {
+      const doc = { createElement: el }, hosts = new Map(), button = el();
+      const fe = (sid) => { if (!hosts.has(sid)) hosts.set(sid, Object.assign(el(), { ownerDocument: doc })); return hosts.get(sid); };
+      bindReadingOrder({ sections: () => secs, view: () => v, fe, button, reorder() {} });
+      button.on.click();
+      return [...hosts].map(([sid, h]) => `${sid}=` + h.kids.filter((k) => k.className === 'fe-read-num').map((k) => `${String(k.dataset.for)}@${k.style.gridArea}#${k.kids[0].textContent}${k.kids[0].className.includes('is-jump') ? '!' : ''}`).join()).join(';');
+    } finally {
+      if (store) { if (was == null) store.removeItem(KEY); else store.setItem(KEY, was); }
+    }
   });
   const oldDrawn = (secs, v = 'desktop') => run(() => secs.map((s) => `${s.id}=` + jumps(s.blocks, v).map(({ id, n, jump }) => `${String(id)}@${s.blocks.find((b) => b.id === id).layout[v].area.join(' / ')}#${n}${jump ? '!' : ''}`).join()).join(';'));
   for (const [what, secs, v] of [
