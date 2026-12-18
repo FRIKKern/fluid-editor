@@ -52,7 +52,7 @@ const PROTO = Object.getPrototypeOf, ARRAY = Array, ARRAY_PROTO = Array.prototyp
 const SPECIES = Symbol.species, F64 = Float64Array;
 const ownValue = (o, k) => { const d = GOPD(o, k); return d && HAS_OWN(d, 'value') ? d.value : undefined; };
 const SOME = ownValue(ARRAY_PROTO, 'some'), PUSH = ownValue(ARRAY_PROTO, 'push'), FILTER = ownValue(ARRAY_PROTO, 'filter');
-const SPECIES_GET = GOPD(ARRAY, SPECIES)?.get;
+const SPECIES_D = GOPD(ARRAY, SPECIES), SPECIES_GET = SPECIES_D && HAS_OWN(SPECIES_D, 'get') ? SPECIES_D.get : undefined;
 const kept = (o, k, v) => { const d = GOPD(o, k); return !!d && HAS_OWN(d, 'value') && d.value === v; };
 const noIndexKeys = (o) => {
   const keys = NAMES(o);
@@ -63,7 +63,7 @@ function pristine() {
   if (typeof SOME !== 'function' || typeof PUSH !== 'function' || typeof FILTER !== 'function' || typeof SPECIES_GET !== 'function') return false;
   if (!kept(ARRAY_PROTO, 'some', SOME) || !kept(ARRAY_PROTO, 'push', PUSH) || !kept(ARRAY_PROTO, 'filter', FILTER) || !kept(ARRAY_PROTO, 'constructor', ARRAY)) return false;
   const sp = GOPD(ARRAY, SPECIES);
-  if (!sp || sp.get !== SPECIES_GET || PROTO(ARRAY_PROTO) !== OBJECT_PROTO) return false;
+  if (!sp || !HAS_OWN(sp, 'get') || sp.get !== SPECIES_GET || PROTO(ARRAY_PROTO) !== OBJECT_PROTO) return false;
   return noIndexKeys(ARRAY_PROTO) && noIndexKeys(OBJECT_PROTO);
 }
 

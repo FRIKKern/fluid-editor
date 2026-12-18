@@ -205,6 +205,14 @@ export default ({ errors }) => {
       some: wrap('some'), push: wrap('push'), filter: wrap('filter'),
       someGetter: () => { const d = keep(P, 'some'); Object.defineProperty(P, 'some', { configurable: true, get() { log += 'get some,'; Object.defineProperty(P, 'some', d); return d.value; } }); return () => Object.defineProperty(P, 'some', d); },
       species: () => { const d = keep(Array, Symbol.species); Object.defineProperty(Array, Symbol.species, { configurable: true, get() { log += 'species,'; return Array; } }); return () => Object.defineProperty(Array, Symbol.species, d); },
+      // Array[Symbol.species] made a data property while Object.prototype.get holds the old getter: a descriptor read
+      // without its own get would still find the getter and take the fast way.
+      speciesData: () => {
+        const d = keep(Array, Symbol.species);
+        Object.defineProperty(Array, Symbol.species, { configurable: true, writable: true, value: function S(n) { log += 'species,'; return new Array(n); } });
+        O.get = d.get;
+        return () => { delete O.get; Object.defineProperty(Array, Symbol.species, d); };
+      },
       ctor: () => { const d = keep(P, 'constructor'); P.constructor = function C(n) { log += 'ctor,'; return new Array(n); }; return () => Object.defineProperty(P, 'constructor', d); },
       indexSetter: () => { Object.defineProperty(P, '3', { configurable: true, set(v) { log += 'set 3,'; Object.defineProperty(this, '3', { value: v, writable: true, enumerable: true, configurable: true }); } }); return () => delete P[3]; },
       objectIndex: () => { Object.defineProperty(O, '0', { configurable: true, get() { log += 'get 0,'; return undefined; }, set(v) { log += 'set 0,'; Object.defineProperty(this, '0', { value: v, writable: true, enumerable: true, configurable: true }); } }); return () => delete O[0]; },
@@ -220,7 +228,7 @@ export default ({ errors }) => {
     }
     process.stdout.write(bad || (calls ? 'ok' : 'no calls seen'));
   `;
-  for (const p of ['some', 'someGetter', 'push', 'filter', 'species', 'indexSetter', 'objectIndex', 'ctor']) {
+  for (const p of ['some', 'someGetter', 'push', 'filter', 'species', 'speciesData', 'indexSetter', 'objectIndex', 'ctor']) {
     let out;
     try { out = execFileSync(process.execPath, ['--input-type=module', '-e', child, p], { encoding: 'utf8', timeout: 120000 }); } catch (e) { out = `child failed: ${e.message.slice(0, 300)}`; }
     if (out !== 'ok' && !(p === 'ctor' && out === 'no calls seen')) say(`with a patched ${p}: ${out}`);
