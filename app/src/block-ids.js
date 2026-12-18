@@ -32,13 +32,15 @@ export function copySectionIds(section, sections, newId) {
 }
 
 // The built-ins freeAnchor and the copy around it call, and those sectionCopies calls in its place, as found when this
-// file loads: each a data property holding a function whose own text names it and reads [native code]. Only plain loops
-// and indexes read them here, so no changed method runs on the way. What this cannot tell from in one realm, before the
-// file loads: another native of the same name put in its place (TypedArray's map on Array's), a
-// Function.prototype.toString, Object.getOwnPropertyDescriptor or Object.hasOwn changed to lie, or a script's Object,
-// Function or Reflect shadowed with look-alikes that pass the checks below.
-const { getOwnPropertyDescriptor: own, getPrototypeOf, hasOwn, defineProperty } = Object, { apply } = Reflect;
-const fnText = Function.prototype.toString;
+// file loads: each a data property holding a function whose own text names it and reads [native code]. Every global is
+// read from globalThis as a data property, not by its bare name, and only plain loops and indexes read them, so no
+// changed method or getter runs on the way, and a script's let Map = undefined cannot stop the file loading: anything
+// that throws here leaves found false, and every copy then goes main's way. Read as they are, unchecked: globalThis,
+// Object, Object.getOwnPropertyDescriptor and Object.hasOwn, which reach the rest. What this cannot tell from in one
+// realm, before the file loads: another native of the same name put in its place (TypedArray's map on Array's), one of
+// those four, Function.prototype.toString or Reflect.apply changed to lie, or a getter put at one of those four.
+let found = false, own, hasOwn, getPrototypeOf, apply, fnText, json, ARRAY, BOOLEAN, SET, MAP, OBJECT, ARRAY_PROTO,
+  OBJECT_PROTO, SPECIES, species, NATIVES = [];
 // The text an engine gives its own function, its white space runs made one space (Firefox and Safari break it over
 // lines), or '' when Function.prototype.toString is not its own.
 const said = (f) => {
@@ -53,50 +55,70 @@ const said = (f) => {
 };
 const nativeNamed = (f, name) => typeof f === 'function' && said(fnText) === 'function toString() { [native code] }'
   && said(f) === `function ${name}() { [native code] }`;
-const valueOf = (on, key) => { const d = on && own(on, key); return d && hasOwn(d, 'value') ? d.value : undefined; };
-const values = valueOf(Array.prototype, Symbol.iterator);
-const ITERATOR = nativeNamed(values, 'values') ? getPrototypeOf(apply(values, [], [])) : null;
-const json = valueOf(globalThis, 'JSON'), JSON_OK = !!json && typeof json === 'object' && valueOf(json, Symbol.toStringTag) === 'JSON';
-const NATIVES = [
-  [Array.prototype, 'map', 'map'], [Array.prototype, 'filter', 'filter'], [Array.prototype, 'push', 'push'],
-  [Array.prototype, Symbol.iterator, 'values'], [ITERATOR, 'next', 'next'], [Array.prototype, 'constructor', 'Array'],
-  [globalThis, 'Array', 'Array'], [globalThis, 'Boolean', 'Boolean'], [globalThis, 'Set', 'Set'], [globalThis, 'Map', 'Map'],
-  [Set.prototype, 'add', 'add'], [Set.prototype, 'has', 'has'], [Map.prototype, 'get', 'get'], [Map.prototype, 'set', 'set'],
-  [JSON_OK ? json : null, 'parse', 'parse'], [JSON_OK ? json : null, 'stringify', 'stringify'],
-];
-let found = JSON_OK;
-for (let i = 0; i < NATIVES.length; i++) {
-  const row = NATIVES[i], v = valueOf(row[0], row[1]);
-  if (!nativeNamed(v, row[2])) found = false;
-  // A row's fourth place is defined, not set: setting it would ask a prototype's [3], which code outside could hold. The
-  // descriptor has no prototype, so no inherited get or set is read from it.
-  defineProperty(row, 3, { __proto__: null, value: v, writable: true, enumerable: true, configurable: true });
-}
-const speciesDesc = own(Array, Symbol.species), species = speciesDesc && hasOwn(speciesDesc, 'get') ? speciesDesc.get : undefined;
-if (!nativeNamed(species, 'get [Symbol.species]')) found = false;
-// Whether those built-ins and the JSON object are still the ones found, and no prototype gives a section an Anchor
-// Link: then the walk below calls nothing main's walk would not, and skips no call it makes.
-// The globals as found (each checked above to be the engine's own), and their prototypes; the checks below read these,
-// not names a script could shadow. A bare name already shadowed when this file loads is refused here.
-const ARRAY = valueOf(globalThis, 'Array'), BOOLEAN = valueOf(globalThis, 'Boolean'), SET = valueOf(globalThis, 'Set');
-const MAP = valueOf(globalThis, 'Map'), OBJECT = valueOf(globalThis, 'Object');
-const ARRAY_PROTO = ARRAY && valueOf(ARRAY, 'prototype'), OBJECT_PROTO = OBJECT && valueOf(OBJECT, 'prototype');
-if (!nativeNamed(OBJECT, 'Object') || ARRAY_PROTO !== Array.prototype || OBJECT_PROTO !== Object.prototype) found = false;
+const valueOf = (on, key) => {
+  if (on === null || (typeof on !== 'object' && typeof on !== 'function')) return undefined;
+  const d = own(on, key);
+  return d && hasOwn(d, 'value') ? d.value : undefined;
+};
+try {
+  const g = globalThis, O = Object;
+  own = O.getOwnPropertyDescriptor;
+  hasOwn = O.hasOwn;
+  OBJECT = valueOf(g, 'Object');
+  getPrototypeOf = valueOf(OBJECT, 'getPrototypeOf');
+  const defineProperty = valueOf(OBJECT, 'defineProperty'), FUNCTION = valueOf(g, 'Function'), SYMBOL = valueOf(g, 'Symbol');
+  apply = valueOf(valueOf(g, 'Reflect'), 'apply');
+  fnText = valueOf(valueOf(FUNCTION, 'prototype'), 'toString');
+  const ITER = valueOf(SYMBOL, 'iterator'), TAG = valueOf(SYMBOL, 'toStringTag');
+  SPECIES = valueOf(SYMBOL, 'species');
+  ARRAY = valueOf(g, 'Array'); BOOLEAN = valueOf(g, 'Boolean'); SET = valueOf(g, 'Set'); MAP = valueOf(g, 'Map');
+  json = valueOf(g, 'JSON');
+  ARRAY_PROTO = valueOf(ARRAY, 'prototype'); OBJECT_PROTO = valueOf(OBJECT, 'prototype');
+  const SET_PROTO = valueOf(SET, 'prototype'), MAP_PROTO = valueOf(MAP, 'prototype');
+  const values = valueOf(ARRAY_PROTO, ITER);
+  const ok = O === OBJECT && typeof apply === 'function' && typeof getPrototypeOf === 'function' && typeof ITER === 'symbol'
+    && typeof SPECIES === 'symbol' && typeof TAG === 'symbol' && nativeNamed(OBJECT, 'Object') && nativeNamed(apply, 'apply')
+    && nativeNamed(getPrototypeOf, 'getPrototypeOf') && nativeNamed(defineProperty, 'defineProperty') && nativeNamed(values, 'values')
+    && !!json && typeof json === 'object' && valueOf(json, TAG) === 'JSON';
+  const ITERATOR = ok ? getPrototypeOf(apply(values, [], [])) : null;
+  NATIVES = [
+    [ARRAY_PROTO, 'map', 'map'], [ARRAY_PROTO, 'filter', 'filter'], [ARRAY_PROTO, 'push', 'push'], [ARRAY_PROTO, ITER, 'values'],
+    [ITERATOR, 'next', 'next'], [ARRAY_PROTO, 'constructor', 'Array'], [g, 'Array', 'Array'], [g, 'Boolean', 'Boolean'],
+    [g, 'Set', 'Set'], [g, 'Map', 'Map'], [g, 'Object', 'Object'], [SET_PROTO, 'add', 'add'], [SET_PROTO, 'has', 'has'],
+    [MAP_PROTO, 'get', 'get'], [MAP_PROTO, 'set', 'set'], [json, 'parse', 'parse'], [json, 'stringify', 'stringify'],
+  ];
+  let all = ok;
+  for (let i = 0; i < NATIVES.length; i++) {
+    const row = NATIVES[i], v = valueOf(row[0], row[1]);
+    if (!nativeNamed(v, row[2])) all = false;
+    // A row's fourth place is defined, not set: setting it would ask a prototype's [3], which code outside could hold.
+    // The descriptor has no prototype, so no inherited get or set is read from it.
+    if (ok) defineProperty(row, 3, { __proto__: null, value: v, writable: true, enumerable: true, configurable: true });
+  }
+  const sd = ok ? own(ARRAY, SPECIES) : undefined;
+  species = sd && hasOwn(sd, 'get') ? sd.get : undefined;
+  found = all && nativeNamed(species, 'get [Symbol.species]');
+} catch { found = false; }
 // The prototype chains a section and the list read through: Array.prototype on Object.prototype, then nothing.
 const chains = () => getPrototypeOf(ARRAY_PROTO) === OBJECT_PROTO && getPrototypeOf(OBJECT_PROTO) === null;
 // The bare names main's walk and this file call (a script's let Boolean or let JSON shadows the global for them, while
-// globalThis.Boolean stays the engine's): each must still be the one found. A name not yet set throws: not taken.
+// globalThis.Boolean stays the engine's): each must still be the one found. Read only once globalThis holds each as the
+// data property found, so no getter there runs; a name not yet set throws, and is not taken.
 const names = () => {
   try { return Boolean === BOOLEAN && JSON === json && Set === SET && Map === MAP && Array === ARRAY && Object === OBJECT; } catch { return false; }
 };
-if (!names()) found = false;
+if (found && !names()) found = false;
+// Whether those built-ins, the JSON object and the bare names are still the ones found, the chains are as they were,
+// and no prototype gives a section an Anchor Link: then the walk below calls nothing main's walk would not, and skips
+// no call it makes.
 const pristine = () => {
-  if (!found || valueOf(globalThis, 'JSON') !== json || !chains() || !names()) return false;
+  if (!found || valueOf(globalThis, 'JSON') !== json) return false;
   for (let i = 0; i < NATIVES.length; i++) {
     const row = NATIVES[i];
     if (valueOf(row[0], row[1]) !== row[3]) return false;
   }
-  const d = own(ARRAY, Symbol.species);
+  if (!chains() || !names()) return false;
+  const d = own(ARRAY, SPECIES);
   return !!d && hasOwn(d, 'get') && d.get === species && !own(OBJECT_PROTO, 'anchor') && !own(ARRAY_PROTO, 'anchor');
 };
 // Whether putting a value at index at of a list asks a prototype, which would hand code outside the list.

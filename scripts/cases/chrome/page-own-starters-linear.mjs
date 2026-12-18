@@ -178,6 +178,11 @@ export default ({ errors }) => {
     'a setter at 0 under Array.prototype': { entry: FULL, during: `if (k === 1) Object.setPrototypeOf(Array.prototype, Object.create(Object.prototype, { 0: { set(v) { if (v && typeof v === 'object' && 'anchor' in v) { tally('set 0'); globalThis.held = this; } Object.defineProperty(this, 0, { value: v, writable: true, enumerable: true, configurable: true }); }, get() {}, configurable: true } })); if (k === 2 && globalThis.held) globalThis.held[0].anchor = 'zzz';` },
     // A script's let Boolean shadows the global for main's filter(Boolean), while globalThis.Boolean stays the engine's.
     'a script that shadows Boolean during the copy': { before: `const vm = await import('node:vm'); globalThis.tally = tally;`, during: `if (k === 4) vm.runInThisContext("let Boolean = function Boolean(v) { globalThis.tally('Boolean'); return !!v; };");` },
+    // A getter at globalThis.Boolean that gives () => false once and puts the engine's Boolean back: main's filter reads
+    // it at the seventh section (the second about), frees every link and keeps about; the check must not read it first.
+    'a Boolean getter that puts itself back': { during: `if (k === 13) { const B = Boolean; Object.defineProperty(globalThis, 'Boolean', { get() { tally('get Boolean'); Object.defineProperty(globalThis, 'Boolean', { value: B, writable: true, enumerable: false, configurable: true }); return () => false; }, configurable: true }); }` },
+    // A script's let Map = undefined before the import: main loads and copies; so must this file.
+    'a script that sets let Map = undefined before the import': { modelOnly: true, before: `(await import('node:vm')).runInThisContext('let Map = undefined;');` },
     'Map changed before the import': { quiet: true, before: `{ const g = Map.prototype.get; Map.prototype.get = function get(k) { tally('get'); return g.call(this, k); }; }` },
   };
   let met = 0;
