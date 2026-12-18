@@ -245,7 +245,7 @@ function freeRows(was, g) {
     if (!(end > g[0])) return 0;
     let a = 0, b = from.length;
     while (a < b) { const m = (a + b) >> 1; if (from[m] < end) a = m + 1; else b = m; }
-    return end - g[0] - (a === 0 ? 0 : before[a - 1] + Math.min(to[a - 1], end) - from[a - 1]);
+    return end - g[0] - (a === 0 ? 0 : before[a - 1] + (Math.min(to[a - 1], end) - from[a - 1]));
   };
 }
 

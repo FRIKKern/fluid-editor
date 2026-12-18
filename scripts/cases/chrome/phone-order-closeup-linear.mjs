@@ -6,6 +6,7 @@ import { closeUp } from '../../../app/src/phone-order.js';
 export default ({ errors }) => {
   const say = (what) => errors.push(`phone closeUp linear: ${what}`);
   const j = (v) => JSON.stringify(v);
+  const M = Number.MAX_SAFE_INTEGER;
   const run = (areas, gone) => {
     const s = { blocks: areas.map((area, id) => ({ id, layout: { mobile: { area: [...area] } } })) };
     closeUp(s, gone);
@@ -23,6 +24,8 @@ export default ({ errors }) => {
     [[[1, 2, 2, 10], [6, 2, 7, 10]], [[2, 2, 2, 10]], [[1, 2, 2, 10], [6, 2, 7, 10]]],
     [[[1, 2, 2, 10], [6, 2, 7, 10]], [[2, 2, Infinity, 10]], [[1, 2, 2, 10], [2, 2, 3, 10]]],
     [[], [[1, 2, 3, 10]], []],
+    // Near the last safe whole number a covered run's length is taken before it is added, so no sum rounds.
+    [[[M - 8, 2, M - 4, 10], [M - 3, 2, M - 2, 10], [M - 1, 2, M, 10]], [[M - 8, 2, M - 1, 10]], [[M - 8, 2, M - 4, 10], [M - 4, 2, M - 3, 10], [M - 3, 2, M - 2, 10]]],
   ]) {
     const got = run(areas, gone);
     if (j(got) !== j(want)) say(`closeUp(${j(areas)}, ${j(gone)}) is ${j(got)}, want ${j(want)}`);
