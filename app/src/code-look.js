@@ -116,6 +116,16 @@ function markJs(p, from, to) {
   let i = from, prev = '', declaring = null, depth = 0, paramsAt = -1;
   const classBodies = [];
   let classNext = false;
+  // Whether s.slice(a, b) has the word class after its last { or }, as /\bclass\b[^{}]*$/ read it. That regex read the
+  // text from a at every {, so a long script of many { took the square of its length (80,000 lines of x={}; about 3 s);
+  // the walk back stops at the nearest brace, so each part of the text is read about once.
+  const classOpen = (a, b) => {
+    let k = b;
+    while (k > a && s[k - 1] !== '{' && s[k - 1] !== '}') k--;
+    const t = s.slice(k, b), word = (ch) => ch !== undefined && /\w/.test(ch);
+    for (let j = t.indexOf('class'); j >= 0; j = t.indexOf('class', j + 1)) if (!word(t[j - 1]) && !word(t[j + 5])) return true;
+    return false;
+  };
   const valueEnd = () => /[\w$)\]]$/.test(prev) && !['return', 'typeof', 'of', 'in', 'case', 'delete', 'void'].includes(prev);
   const template = () => {
     let start = i;
@@ -175,7 +185,7 @@ function markJs(p, from, to) {
     }
     if (c === '{' || c === '(' || c === '[') {
       depth++;
-      if (c === '{' && prev !== ')' && s.slice(from, i).match(/\bclass\b[^{}]*$/)) classBodies.push(depth);
+      if (c === '{' && prev !== ')' && classOpen(from, i)) classBodies.push(depth);
       if (c === '(' && declaring === 'function') { declaring = null; paramsAt = depth - 1; }
     }
     if (c === '}' || c === ')' || c === ']') {
