@@ -54,22 +54,26 @@ export function boxPressable(area, blocks, view) {
 // NaN, so a NaN id is left out (find never finds it). Only a section whose own blocks (as data) are a plain array of
 // objects, each with its own id as data, is read this way; anything else (a hole, a getter, a subclass, an own or changed
 // find, a non-object block) gives null and is read by find as before, so no getter runs more often or in another order.
-// (A Proxy cannot be told from a plain object here; the model is parsed JSON, so its blocks are plain.)
-const FIND = Array.prototype.find, ARRAY = Array.prototype;
+// (A Proxy cannot be told from a plain object here; the model is parsed JSON, so its blocks are plain.) Every property is
+// read through its descriptor and an own 'value' on it, so no getter runs here (not even one on Array.prototype.find at
+// load) and a value on Object.prototype does not pass an accessor off as data.
+const ARRAY = Array.prototype, hasOwn = Object.hasOwn, descOf = Object.getOwnPropertyDescriptor;
+const dataOf = (o, k) => { const d = descOf(o, k); return d && hasOwn(d, 'value') ? d : null; };
+const FIND = dataOf(ARRAY, 'find')?.value; // undefined when find is a getter at load: then find is always used
 function firstById(s) {
-  const list = typeof s === 'object' && s !== null ? Object.getOwnPropertyDescriptor(s, 'blocks') : undefined;
-  if (!list || !('value' in list)) return null;
+  const list = typeof s === 'object' && s !== null ? dataOf(s, 'blocks') : null;
+  if (!list) return null;
   const blocks = list.value;
   if (!Array.isArray(blocks) || Object.getPrototypeOf(blocks) !== ARRAY || Object.hasOwn(blocks, 'find')) return null;
-  if (Object.getOwnPropertyDescriptor(ARRAY, 'find')?.value !== FIND) return null;
+  if (FIND === undefined || dataOf(ARRAY, 'find')?.value !== FIND) return null;
   const by = new Map(), n = blocks.length;
   for (let i = 0; i < n; i++) {
-    const d = Object.getOwnPropertyDescriptor(blocks, i);
-    if (!d || !('value' in d)) return null;
+    const d = dataOf(blocks, i);
+    if (!d) return null;
     const b = d.value;
     if (typeof b !== 'object' || b === null) return null;
-    const own = Object.getOwnPropertyDescriptor(b, 'id');
-    if (!own || !('value' in own)) return null;
+    const own = dataOf(b, 'id');
+    if (!own) return null;
     const id = own.value;
     if (id === id && !by.has(id)) by.set(id, b);
   }

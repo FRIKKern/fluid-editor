@@ -2,8 +2,9 @@
 // every added, moved or edited block with a find over the section's blocks, so a section of many such blocks took time
 // with the square of its blocks: 16,000 added blocks about 0.6 s, 40,000 about 6 s each time Changes drew. The blocks are
 // now read once into a map of each id's first block; anything unusual is read by find as before.
-// The checks run in a child Node process: Changes keeps its on/off state in the module, and one row patches
-// Array.prototype.find. The child compares the new paint with main's: main's is this same file with its one lookup line
+// The checks run in child Node processes: Changes keeps its on/off state in the module, one row patches
+// Array.prototype.find and one sets Object.prototype.value, and two children put a getter on Array.prototype.find
+// before changes-view.js is imported (one that returns find, one that throws): the import must not read it. The child compares the new paint with main's: main's is this same file with its one lookup line
 // put back as main wrote it, so both run the same diff, the same DOM calls and the same callbacks. Every DOM call, view()
 // call, getter read and thrown error is logged in order and the logs compared with isDeepStrictEqual (Object.is on ids).
 import { execFileSync } from 'node:child_process';
@@ -16,21 +17,36 @@ const SRC = new URL('../../../app/src/changes-view.js', import.meta.url);
 const MAIN_LINE = '      const area = (id) => { const l = s.blocks.find((b) => b.id === id)?.layout?.[view()]; return l && !l.hidden ? l.area : null; };';
 const NEW_LINE = '      const area = (id) => { const l = blockOf(id)?.layout?.[view()]; return l && !l.hidden ? l.area : null; };';
 
+// Modes: 'main' (every row below), 'find-getter' and 'find-getter-throws' (a getter on Array.prototype.find set before
+// changes-view.js is imported, each in a child of its own).
 export default ({ errors }) => {
-  let out;
-  try {
-    out = execFileSync(process.execPath, [ME], { env: { ...process.env, CHANGES_VIEW_RINGS_CHILD: '1' }, encoding: 'utf8', maxBuffer: 1 << 26, timeout: 120000 });
-  } catch (e) {
-    errors.push(`changes view rings linear: the child failed: ${String(e.stderr || e.message).slice(0, 600)}`);
-    return;
+  for (const mode of ['main', 'find-getter', 'find-getter-throws']) {
+    let out;
+    try {
+      out = execFileSync(process.execPath, [ME], { env: { ...process.env, CHANGES_VIEW_RINGS_CHILD: mode }, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', maxBuffer: 1 << 26, timeout: 120000 });
+    } catch (e) {
+      errors.push(`changes view rings linear (${mode}): the child failed: ${String(e.stderr || e.message).replace(/data:text\/javascript\S*/g, 'data:…').slice(0, 600)}`);
+      continue;
+    }
+    const got = JSON.parse(out.trim().split('\n').at(-1));
+    for (const m of got.errors) errors.push(`changes view rings linear (${mode}): ${m}`);
+    if (!got.done) errors.push(`changes view rings linear (${mode}): the child did not finish`);
   }
-  const got = JSON.parse(out.trim().split('\n').at(-1));
-  for (const m of got.errors) errors.push(`changes view rings linear: ${m}`);
-  if (!got.done) errors.push('changes view rings linear: the child did not finish');
 };
 
-async function child() {
+async function child(mode) {
   const errs = [], say = (m) => errs.push(m);
+  // A getter on Array.prototype.find, set before either module is imported. Each read is logged in the running row's log;
+  // in find-getter-throws every read throws. main reads it only at a lookup, so the import must not read it.
+  let sink = null;
+  if (mode !== 'main') {
+    const native = Array.prototype.find, throws = mode === 'find-getter-throws';
+    Object.defineProperty(Array.prototype, 'find', { configurable: true, get() {
+      sink?.push(['find getter', this === Array.prototype ? 'prototype' : 'array']);
+      if (throws) throw new Error('find getter');
+      return native;
+    } });
+  }
   const text = readFileSync(SRC, 'utf8');
   // main's module: this file with main's lookup line (on main itself, the file as it is).
   let mainText;
@@ -51,6 +67,7 @@ async function child() {
   const run = (mod, make, { restore = false, viewName = 'desktop' } = {}) => {
     off(mod);
     const log = [], { sections, saved } = make(log);
+    sink = log;
     const el = () => {
       const e = { dataset: {}, style: {}, attrs: {} };
       e.setAttribute = (k, v) => { log.push(['attr', e.dataset.for, k, v]); };
@@ -69,6 +86,7 @@ async function child() {
       api.redraw();
       log.push(['off', api.toggle()]);
     } catch (e) { log.push(['threw', e?.constructor?.name, String(e?.message)]); }
+    sink = null;
     return log;
   };
   const same = (what, make, opts) => {
@@ -82,6 +100,24 @@ async function child() {
   const appended = (log) => log.filter((x) => x[0] === 'append').map((x) => x.slice(1));
   const plain = (sections, saved = { sections: [] }) => () => ({ sections, saved: JSON.stringify(saved) });
   const area = (r, c = 1) => ({ area: [r, c, r + 1, c + 4] });
+
+  if (mode !== 'main') {
+    const getterId = (log, id, r) => { const b = { layout: { desktop: area(r) } }; Object.defineProperty(b, 'id', { get() { log.push(['id', id]); return id; }, enumerable: true }); return b; };
+    const rows = {
+      'all added': () => plain([{ id: 's1', blocks: [{ id: 'a', layout: { desktop: area(1) } }, { id: 'a', layout: { desktop: area(2) } }, { id: NaN, layout: { desktop: area(3) } }, { id: 'b', layout: { desktop: area(4) } }] }])(),
+      'moved and edited': () => plain([{ id: 's1', blocks: [{ id: 'm', layout: { desktop: area(5) } }, { id: 'e', text: 'new', layout: { desktop: area(2) } }] }],
+        { sections: [{ id: 's1', blocks: [{ id: 'm', layout: { desktop: area(1) } }, { id: 'e', text: 'old', layout: { desktop: area(2) } }, { id: 'r', layout: { desktop: area(9) } }] }] })(),
+      'id getters': (log) => plain([{ id: 's1', blocks: [getterId(log, 'g', 1), { id: 'p', layout: { desktop: area(2) } }] }])(),
+    };
+    let reads = 0;
+    for (const [what, make] of Object.entries(rows)) for (const restore of [false, true]) {
+      const log = same(`${what}${restore ? ', restore' : ''}`, make, { restore });
+      reads += log.filter((x) => x[0] === 'find getter').length;
+    }
+    if (!reads) say('the find getter was never read: the rows do not reach a lookup');
+    console.log(JSON.stringify({ errors: errs, done: true }));
+    return;
+  }
 
   // 1. Small sections with their rings written out.
   {
@@ -161,6 +197,20 @@ async function child() {
     } finally { Object.defineProperty(Array.prototype, 'find', had); }
     if (Array.prototype.find !== had.value) say('Array.prototype.find was not put back');
   }
+  // A value on Object.prototype: a getter's descriptor then answers 'value' in it, but the id is still a getter.
+  {
+    const make = (log) => {
+      const g = { layout: { desktop: area(2) } };
+      Object.defineProperty(g, 'id', { __proto__: null, get() { log.push(['id', 'g']); return 'g'; }, enumerable: true });
+      return plain([{ id: 's1', blocks: [{ id: 'x', layout: { desktop: area(1) } }, g, { id: 1, layout: { desktop: area(3) } }] }])();
+    };
+    Object.prototype.value = 1;
+    let log;
+    try { log = same('Object.prototype.value = 1 with an id getter', make); } finally { delete Object.prototype.value; }
+    if ('value' in {}) say('Object.prototype.value was not taken off');
+    const on = appended(log).slice(0, 3).map((r) => [r[1], r[2]]);
+    if (!isDeepStrictEqual(on, [['x', '1 / 1 / 2 / 5'], ['g', '2 / 1 / 3 / 5'], [1, '3 / 1 / 4 / 5']])) say(`Object.prototype.value rings: ${JSON.stringify(on)}`);
+  }
 
   // 3. Seeded random pages: duplicate, NaN, -0, number and string ids, hidden and missing layouts, odd areas, both views.
   let seed = 0x2468ace1;
@@ -202,4 +252,5 @@ async function child() {
   console.log(JSON.stringify({ errors: errs, done: true }));
 }
 
-if (process.env.CHANGES_VIEW_RINGS_CHILD === '1' && process.argv[1] === ME) await child();
+const MODE = process.env.CHANGES_VIEW_RINGS_CHILD;
+if (['main', 'find-getter', 'find-getter-throws'].includes(MODE) && process.argv[1] === ME) await child(MODE);
