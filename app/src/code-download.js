@@ -65,7 +65,12 @@ export function bindCodeDownload(doc, extOfMode, codeFileName) {
       btn.setAttribute('aria-label', `Download ${name}`);
       let timer = 0;
       btn.addEventListener('click', () => {
-        save(`${pre.textContent.replace(/\n+$/, '')}\n`, name);
+        // The last line breaks are cut by a walk back from the end: /\n+$/ was retried by V8 from every line break of a
+        // run that does not end the code, so 40,000 blank lines then a line took about 0.7 s, growing with the square.
+        const text = pre.textContent;
+        let end = text.length;
+        while (end && text[end - 1] === '\n') end--;
+        save(`${text.slice(0, end)}\n`, name);
         btn.textContent = 'Downloaded';
         win.clearTimeout(timer);
         timer = win.setTimeout(() => { btn.textContent = 'Download'; }, 2000);
