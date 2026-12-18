@@ -55,9 +55,9 @@ const GROUP = /^@(?:-[a-z]+-)?(?:media|supports|container|layer|document|scope|s
 // read to the end (50,000 [x="/*"] before a { took about 2 s). A /* with no */ after it ends the reading, as no later
 // one has a */ either. Anything not a string is handed to the regex as before, under the name its error message gives
 // (text.slice(...).replace is not a function).
-const COMMENT = /\/\*[\s\S]*?\*\//g;
+// A fresh regex each time, as before, so a replace that reads or moves its lastIndex sees what it saw.
 const uncomment = (s) => {
-  if (typeof s !== 'string') { const text = { slice: () => s }; return text.slice().replace(COMMENT, ' '); }
+  if (typeof s !== 'string') { const text = { slice: () => s }; return text.slice().replace(/\/\*[\s\S]*?\*\//g, ' '); }
   let out = '', from = 0;
   for (let i = s.indexOf('/*'); i >= 0; i = s.indexOf('/*', from)) {
     const e = s.indexOf('*/', i + 2);
@@ -67,11 +67,18 @@ const uncomment = (s) => {
   }
   return from ? out + s.slice(from) : s;
 };
+// A rule's head before its {, comments dropped and trimmed; anything not a string is trimmed under the name as before
+// (text.slice(...).replace(...).trim is not a function).
+const headOf = (s) => {
+  if (typeof s !== 'string') { const text = { slice: () => s }; return text.slice().replace(/\/\*[\s\S]*?\*\//g, ' ').trim(); }
+  return uncomment(s).trim();
+};
 // The letters, digits, _ and - that end a text, read back from its end: /[\w-]*$/, which from every such letter read to
-// the end of its run (a word of 80,000 letters before a space took about 2.5 s). Anything not a string goes to the regex.
+// the end of its run (a word of 80,000 letters before a space took about 2.5 s). Anything not a string is made one first
+// as exec made it (an object by its toString, a Symbol a TypeError), and read the same way.
 const isWord = (c) => (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c === 95 || c === 45;
 const trailingWord = (s) => {
-  if (typeof s !== 'string') return /[\w-]*$/.exec(s)[0];
+  if (typeof s !== 'string') s = `${s}`;
   let i = s.length;
   while (i > 0 && isWord(s.charCodeAt(i - 1))) i--;
   return s.slice(i);
@@ -94,7 +101,7 @@ export function cssContext(text = '', at = text.length) {
       while (j < at && text[j] !== c && text[j] !== '\n') j += text[j] === '\\' ? 2 : 1;
       if (j >= at) return null;
       i = j;
-    } else if (c === '{') { stack.push(GROUP.test(uncomment(text.slice(seg, i)).trim()) ? holds() : true); seg = i + 1; }
+    } else if (c === '{') { stack.push(GROUP.test(headOf(text.slice(seg, i))) ? holds() : true); seg = i + 1; }
     else if (c === '}') { stack.pop(); seg = i + 1; }
     else if (c === ';') seg = i + 1;
   }

@@ -110,6 +110,31 @@ export default ({ errors }) => {
     const got = threw(f);
     if (got !== want) say(`${what} throws ${j(got)}, want ${j(want)}`);
   }
+  // A text that is not a string reads as before: each comment regex is a fresh one (lastIndex 0), the word at the caret is
+  // read from what exec would make of it, and a head that is not a string is trimmed under the name it had.
+  const lazy = () => ({ 0: '{', length: 1, slice: () => ({ replace: (r) => String(r.lastIndex++) }) });
+  for (const [what, f, want] of [
+    ['cssContext whose replace reads lastIndex', () => cssContext(lazy()), { kind: 'property', typed: '0' }],
+    ['cssContext whose replace reads lastIndex, twice', () => [cssContext(lazy()), cssContext(lazy())], [{ kind: 'property', typed: '0' }, { kind: 'property', typed: '0' }]],
+    ['completeAt of an array of one word', () => completeAt(['aa!'], 1, 'x'), { text: 'aa!x', caret: 2, from: 1, to: 1, insert: 'x' }],
+    ['completeAt of an array of words', () => completeAt(['a', 'b-c'], 3, 'x'), { text: 'x', caret: 1, from: 0, to: 3, insert: 'x' }],
+    ['completeAt of a String object', () => completeAt(new String('a{co-l x'), 6, 'color'), { text: 'a{color:  x', caret: 9, from: 2, to: 6, insert: 'color: ' }],
+    ['completeAt whose slice has its own toString', () => completeAt({ length: 2, slice: () => ({ toString: () => 'ab-c', valueOf: () => 'zz' }), indexOf: () => -1 }, 1, 'x'), { text: 'zzxzz', caret: -2, from: -3, to: 5, insert: 'x' }],
+    ['cssContext of a Symbol', () => cssContext(Symbol('t')), null],
+  ]) {
+    const got = f();
+    if (j(got) !== j(want)) say(`${what} is ${j(got)}, want ${j(want)}`);
+  }
+  for (const [what, f, want] of [
+    ['completeAt whose slice is a Symbol', () => completeAt({ length: 2, slice: () => Symbol('s'), indexOf: () => -1 }, 1, 'x'), 'TypeError: Cannot convert a Symbol value to a string'],
+    ['completeAt whose slice has no prototype', () => completeAt({ length: 2, slice: () => Object.create(null), indexOf: () => -1 }, 1, 'x'), 'TypeError: Cannot convert object to primitive value'],
+    ['completeAt whose slice throws in toString', () => completeAt({ length: 2, slice: () => ({ toString() { throw new RangeError('boom'); } }), indexOf: () => -1 }, 1, 'x'), 'RangeError: boom'],
+    ['completeAt of a Symbol', () => completeAt(Symbol('t'), 0, 'x'), 'TypeError: text.slice is not a function'],
+    ['cssContext whose replace gives a Symbol', () => cssContext({ 0: '{', length: 1, slice: () => ({ replace: () => Symbol('z') }) }), 'TypeError: text.slice(...).replace(...).trim is not a function'],
+  ]) {
+    const got = threw(f);
+    if (got !== want) say(`${what} throws ${j(got)}, want ${j(want)}`);
+  }
   const boxed = cssContext(new String('a{/* x */col'));
   if (j(boxed) !== j({ kind: 'property', typed: 'col' })) say(`cssContext of a String object is ${j(boxed)}`);
 
@@ -137,6 +162,7 @@ export default ({ errors }) => {
     ['50,000 \'/*\' before a {', () => cssContext(`${"'/*'".repeat(M)}{b`), { kind: 'property', typed: 'b' }],
     ['50,000 [x="/*"] before a {', () => cssContext(`${'[x="/*"]'.repeat(M)}{b`), { kind: 'property', typed: 'b' }],
     ['completeAt after a word of 80,000 letters', () => completeAt(`a{${'b'.repeat(N)} `, N + 3, 'color').from, N + 3],
+    ['completeAt of an array of a word of 80,000 letters and a !', () => completeAt(['a'.repeat(N) + '!'], 1, 'x').from, 1],
     ['completeAt after a word of 80,000 letters and a . outside a rule', () => completeAt(`${'b'.repeat(N)}.`, N + 1, 'color').from, N + 1],
   ]) {
     const t = performance.now();
