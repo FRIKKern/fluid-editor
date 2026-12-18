@@ -20,11 +20,16 @@ const count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 // The empty rows to close, read from top down to bottom: of each run of rows no live block covers, every row but its
 // first, when a covered row follows the run and the run starts below lockTop. Gives how many (length) and up(line): the
-// line moved up by the closed rows above it. Whole rows from a whole top (the grid's) are read from the blocks' spans,
-// sorted and merged, so time and memory follow the blocks, not how many rows lie between them; any other row number
-// walks the rows as before.
+// line moved up by the closed rows above it. The rows are top, top + 1, top + 2, … (r++); while each of those sums is
+// exact in a double (whole rows up to 2^53, half rows up to 2^52, …), row k is top + k, and the rows are read from the
+// blocks' spans, sorted and merged, so time and memory follow the blocks, not how many rows lie between them. Any other
+// row number (not a number, endless, or a step that would round) walks the rows as before.
 function emptyRows(A, live, top, bottom, lockTop) {
-  if (!Number.isSafeInteger(top) || !(bottom <= Number.MAX_SAFE_INTEGER) || !live.every((i) => typeof A[i][0] === 'number' && typeof A[i][2] === 'number')) {
+  // q: the smallest power of two top is a whole multiple of (1 for a whole top); top + k is then exact while |top + k| <= 2^53 q.
+  let q = 1;
+  if (Number.isFinite(top)) while (!Number.isInteger(top / q)) q /= 2;
+  if (!Number.isFinite(top) || !(Math.max(Math.abs(top), Math.abs(bottom) + 1) <= 2 ** 53 * q)
+    || !live.every((i) => typeof A[i][0] === 'number' && typeof A[i][2] === 'number')) {
     const cut = [];
     for (let r = top, run = []; r < bottom; r++) {
       if (!live.some((i) => A[i][0] <= r && r < A[i][2])) { run.push(r); continue; }
@@ -33,24 +38,33 @@ function emptyRows(A, live, top, bottom, lockTop) {
     }
     return { length: cut.length, up: (line) => line - cut.filter((r) => r < line).length };
   }
-  // A whole row r is covered by [a, b) when ceil(a) <= r < ceil(b); rows run from top up to (not at) ceil(bottom).
-  const end = Math.ceil(bottom), spans = [];
+  // K: how many rows the walk reads (the first k with top + k >= bottom). first(v): the first row k with top + k >= v, at
+  // most K. v - top is only a guess; the exact sums top + k settle it.
+  const settle = (k, v, most) => {
+    while (k > 0 && top + (k - 1) >= v) k--;
+    while (k < most && top + k < v) k++;
+    return k;
+  };
+  const K = top < bottom ? settle(Math.max(1, Math.ceil(bottom - top)), bottom, Infinity) : 0;
+  const first = (v) => (!(v > top) ? 0 : !(v < bottom) ? K : settle(Math.min(K, Math.max(0, Math.ceil(v - top))), v, K));
+  // Row k is covered by [a, b) when first(a) <= k < first(b).
+  const spans = [];
   for (const i of live) {
-    const lo = Math.max(Math.ceil(A[i][0]), top), hi = Math.min(Math.ceil(A[i][2]), end);
+    const lo = first(A[i][0]), hi = first(A[i][2]);
     if (lo < hi) spans.push([lo, hi]);
   }
-  spans.sort((p, q) => p[0] - q[0]);
-  // Closed runs from[k] to to[k], and the rows the runs before run k close.
+  spans.sort((p, r) => p[0] - r[0]);
+  // Closed runs of rows from[n] to to[n] (row numbers k), and the rows the runs before run n close.
   const from = [], to = [], before = [];
-  let at = top, length = 0; // at: the first row not read yet
+  let at = 0, length = 0; // at: the first row not read yet
   for (const [lo, hi] of spans) {
-    if (lo - at > 1 && at > lockTop) { from.push(at + 1); to.push(lo); before.push(length); length += lo - (at + 1); }
+    if (lo - at > 1 && top + at > lockTop) { from.push(at + 1); to.push(lo); before.push(length); length += lo - (at + 1); }
     if (hi > at) at = hi;
   }
   return {
     length,
     up: (line) => {
-      const last = Math.ceil(line); // a whole row r is above line when r < ceil(line)
+      const last = first(line); // row k is above line when k < first(line)
       let a = 0, b = from.length;
       while (a < b) { const m = (a + b) >> 1; if (from[m] < last) a = m + 1; else b = m; }
       return line - (a === 0 ? 0 : before[a - 1] + (Math.min(to[a - 1], last) - from[a - 1]));

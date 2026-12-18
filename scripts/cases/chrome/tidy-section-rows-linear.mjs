@@ -95,6 +95,9 @@ export default ({ errors }) => {
     ['a whole top, a half end', [block([1, 1, 2.5, 5]), block([6, 1, 7, 5])], { rows: 2, areas: [[1, 1, 2.5, 5], [4, 1, 5, 5]] }],
     ['a top at -0', [block([-0, 1, 1, 5]), block([4, 1, 5, 5])], { rows: 2, areas: [[-0, 1, 1, 5], [2, 1, 3, 5]] }],
     ['a hidden block in the gap', [block([1, 1, 2, 5]), block([3, 1, 4, 5], { hidden: true }), block([6, 1, 7, 5])], { rows: 3, areas: [[1, 1, 2, 5], [3, 1, 4, 5], [3, 1, 4, 5]] }],
+    ['third rows (the old walk)', [block([1 / 3, 1, 4 / 3, 5]), block([16 / 3, 1, 19 / 3, 5])], { rows: 3, areas: [[1 / 3, 1, 4 / 3, 5], [16 / 3 - 3, 1, 19 / 3 - 3, 5]] }],
+    ['quarter rows', [block([1.25, 1, 2.25, 5]), block([6.25, 1, 7.25, 5])], { rows: 3, areas: [[1.25, 1, 2.25, 5], [3.25, 1, 4.25, 5]] }],
+    ['a start at Infinity', [block([1, 1, 2, 5]), block([Infinity, 1, 3, 5]), block([6, 1, 7, 5])], { rows: 3, areas: [[1, 1, 2, 5], [Infinity, 1, 3, 5], [3, 1, 4, 5]] }],
     ['near the last safe row', [block([M - 10, 1, M - 9, 5]), block([M - 3, 1, M - 2, 5])], { rows: 5, areas: [[M - 10, 1, M - 9, 5], [M - 8, 1, M - 7, 5]] }],
     ['no blocks', [], { rows: 0, areas: [] }],
   ]) {
@@ -103,47 +106,57 @@ export default ({ errors }) => {
     if (!got.out || got.out.rows !== want.rows || !same(got.out.areas, want.areas)) say(`${what} tidies to ${j(got.out ?? got.threw)}, want ${j(want)}`);
   }
 
-  // Seeded random sections against the old code: whole and half rows, -0, NaN, Infinity, string and negative rows,
-  // upside-down areas, the same block twice, hidden and locked blocks, z, rows near ±MAX_SAFE_INTEGER, and blocks that throw.
+  // Seeded random sections against the old code. What they hold: whole, half, quarter, third and tenth rows and a mix of
+  // them; gaps of up to 9,000 rows; rows near MAX_SAFE_INTEGER, near 2^52 in halves, and near -MAX_SAFE_INTEGER; -0, NaN,
+  // 1e300, strings, null and undefined; a start at Infinity; upside-down areas; the same block twice; hidden and locked
+  // blocks; z; blocks that throw. What they leave out: only sections the old walk cannot finish or would take long on,
+  // that is an end at Infinity or a start at -Infinity (endless), a top whose r++ no longer moves, a bottom past
+  // MAX_SAFE_INTEGER, and more than 20,000 rows. Thirds, tenths, NaN and strings take the old walk in the new code too.
   let seed = 145;
-  const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
+  const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
   const pick = (list) => list[Math.floor(rnd() * list.length)];
-  let checked = 0, closed = 0;
-  for (let t = 0; t < 3000; t++) {
-    const mode = pick(['whole', 'whole', 'half', 'odd', 'near', 'nearNeg', 'zero']);
-    const base = mode === 'near' ? M - 40 : mode === 'nearNeg' ? -M : mode === 'zero' ? -3 : 1;
+  const UNIT = { whole: 1, half: 0.5, quarter: 0.25, third: 1 / 3, tenth: 0.1, near52: 0.5 };
+  const BASE = { near: M - 40, near52: 2 ** 52 - 20.5, nearNeg: -M, zero: -3, far: 1.5 };
+  let checked = 0, closed = 0, skipped = 0;
+  const seen = {};
+  for (let t = 0; t < 4000; t++) {
+    const mode = pick(['whole', 'whole', 'half', 'quarter', 'third', 'tenth', 'mixed', 'odd', 'near', 'near52', 'nearNeg', 'zero', 'far']);
+    const base = BASE[mode] ?? 1, unit = UNIT[mode] ?? 1;
     const row = () => {
       if (mode === 'odd' && rnd() < 0.3) return pick([NaN, -0, 0, '3', 2.5, -1, 1e300, null, undefined, Infinity]);
-      if (mode === 'half' && rnd() < 0.4) return base + Math.floor(rnd() * 30) + 0.5;
+      if (mode === 'mixed') return base + Math.floor(rnd() * 30) * pick([1, 0.5, 0.25, 1 / 3, 0.1]);
+      if (mode === 'far') return base + Math.floor(rnd() * 4) * 3000 + 0.5 * Math.floor(rnd() * 4);
       if (rnd() < 0.05 && (mode === 'whole' || mode === 'zero')) return -0;
-      return base + Math.floor(rnd() * 30);
+      return base + Math.floor(rnd() * 30) * unit;
     };
     const blocks = [];
     for (let n = Math.floor(rnd() * 9), i = 0; i < n; i++) {
       if (blocks.length && rnd() < 0.08) { blocks.push(pick(blocks)); continue; }
       if (rnd() < 0.01) { blocks.push(pick([null, {}, { layout: {} }])); continue; }
-      const r0 = row(), r1 = rnd() < 0.85 && Number.isFinite(r0) ? Math.min(r0 + 1 + Math.floor(rnd() * 4), mode === 'near' ? M : Infinity) : row();
+      const r0 = row(), r1 = rnd() < 0.85 && Number.isFinite(r0) ? Math.min(r0 + (1 + Math.floor(rnd() * 4)) * pick([1, unit]), mode === 'near' ? M : Infinity) : row();
       const c0 = 1 + Math.floor(rnd() * 20);
       blocks.push(block([r0, c0, r1, c0 + 1 + Math.floor(rnd() * 6)], { z: pick([1, 1, 2]), ...(rnd() < 0.1 ? { hidden: true } : {}) }));
     }
-    // Only sections the old code can finish: rows it walks in well under a second, and no endless ones.
-    const rows = blocks.filter((b) => b?.layout?.desktop && !b.layout.desktop.hidden)
-      .flatMap((b) => [Number(b.layout.desktop.area[0]), Number(b.layout.desktop.area[2])]).filter((v) => !Number.isNaN(v));
-    if (rows.length && (Math.max(...rows) > M || Math.max(...rows) - Math.min(...rows) > 1e4)) continue;
+    const live = blocks.filter((b) => b?.layout?.desktop && !b.layout.desktop.hidden);
+    const top = Math.min(...live.map((b) => Number(b.layout.desktop.area[0]))), bottom = Math.max(...live.map((b) => Number(b.layout.desktop.area[2])));
+    if (top < bottom && (!(bottom - top < 2e4) || top + 1 === top || bottom > M)) { skipped++; continue; }
     const held = new Set(blocks.filter(() => rnd() < 0.15));
     const got = run(tidy, blocks, (b) => held.has(b)), old = run(oldTidy, blocks, (b) => held.has(b));
     checked++;
-    if (old.out?.rows) closed++;
+    if (old.out?.rows) { closed++; seen[mode] = (seen[mode] ?? 0) + 1; }
     if (!same(got, old)) { say(`random section ${t} (${mode}) ${j(blocks.map((b) => b?.layout?.desktop?.area))} tidies to ${j(got).slice(0, 200)}, the old code to ${j(old).slice(0, 200)}`); break; }
   }
-  if (checked < 2000 || closed < 500) say(`only ${checked} random sections checked, ${closed} with rows closed`);
+  const thin = ['whole', 'half', 'quarter', 'mixed', 'near', 'near52', 'far'].filter((m) => !(seen[m] >= 20));
+  if (checked < 3000 || closed < 1000 || skipped > 400 || thin.length) say(`random sections: ${checked} checked, ${skipped} left out, ${closed} with rows closed (${j(seen)}), too few for ${j(thin)}`);
 
-  // Many blocks far apart, and one long gap: whole rows, read from the blocks.
+  // Many blocks far apart, and one long gap: whole, half and quarter rows, read from the blocks.
   const apart = (n, gap) => Array.from({ length: n }, (_, i) => block([1 + gap * i, 1 + (i % 2) * 10, 2 + gap * i, 5 + (i % 2) * 10]));
   for (const [what, blocks, want] of [
     ['1,000 blocks 100 rows apart', apart(1000, 100), { rows: 98 * 999, areas: apart(1000, 2).map((b) => b.layout.desktop.area) }],
     ['500 blocks 400 rows apart', apart(500, 400), { rows: 398 * 499, areas: apart(500, 2).map((b) => b.layout.desktop.area) }],
     ['two blocks 1,000,000 rows apart', [block([1, 1, 2, 5]), block([1e6, 1, 1e6 + 1, 5])], { rows: 1e6 - 3, areas: [[1, 1, 2, 5], [3, 1, 4, 5]] }],
+    ['two half-row blocks 1,000,000 rows apart', [block([1.5, 1, 2.5, 5]), block([1000001.5, 1, 1000002.5, 5])], { rows: 999998, areas: [[1.5, 1, 2.5, 5], [3.5, 1, 4.5, 5]] }],
+    ['500 quarter-row blocks 400 rows apart', apart(500, 400).map((b) => block(b.layout.desktop.area.map((v, k) => (k % 2 ? v : v + 0.25)))), { rows: 398 * 499, areas: apart(500, 2).map((b) => b.layout.desktop.area.map((v, k) => (k % 2 ? v : v + 0.25))) }],
   ]) {
     const t = performance.now();
     const got = run(tidy, blocks);
