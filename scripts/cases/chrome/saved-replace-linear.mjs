@@ -51,6 +51,20 @@ export default ({ errors }) => {
   try { nextName([{ name: 'A 2' }, { name: { toString() { throw new RangeError('no name'); } } }], 'A'); } catch (e) { threw = `${e.constructor.name}: ${e.message}`; }
   same('a name that throws still throws', threw, 'RangeError: no name');
 
+  // A name that reads differently each time is read once per number tried, as before: 'Hero 2' first, then a throw.
+  const outcome = (f, list) => { try { return `ok ${f(list, 'Hero')}`; } catch (e) { return `threw ${e.constructor.name}: ${e.message}`; } };
+  const twice = (make, what) => {
+    const got = outcome(nextName, make()), want = outcome(oldNext, make());
+    same(`${what}, as the old nextName`, got, want);
+    same(`${what} throws on its second read`, got, 'threw Error: read twice');
+  };
+  const reads = () => { let n = 0; return () => { if (n++) throw new Error('read twice'); return 'Hero 2'; }; };
+  twice(() => { const read = reads(); return [{ get name() { return read(); } }]; }, 'a name getter');
+  twice(() => { const read = reads(); return [{ name: { toString: read } }]; }, 'a name toString');
+  twice(() => { const read = reads(); return [{ id: 1 }, Object.defineProperty({}, 'name', { get: read, enumerable: true })]; }, 'a defined name getter after a plain entry');
+  twice(() => { const read = reads(); const list = [{ name: 'Hero 3' }]; Object.defineProperty(list, 1, { get: () => ({ name: read() }), enumerable: true }); return list; }, 'a getter for a list place');
+  twice(() => { const read = reads(); return [{ name: 'Hero 3' }, Object.create({ get name() { return read(); } })]; }, 'an inherited name getter');
+
   const r = mulberry32(88);
   const pick = (a) => a[Math.floor(r() * a.length)];
   const ws = ['', ' ', '  ', '\t', '\n', ' ', ' ', '﻿', '　'];
