@@ -93,7 +93,9 @@ function colorTokens(s) {
 export function paletteFromText(text) {
   const found = [];
   for (const [token, bare] of colorTokens(String(text))) {
-    const rgb = bare ? hexToRgb(`#${bare}`) || namedColor(bare) : paletteRgb(token);
+    // paletteRgb splits on /\s*\/\s*/ and /\s*,\s*/, which retry at each space of a long run with no '/' or ','. One space
+    // reads as the run did: it parts the same pieces, and a piece with space inside is no number either way.
+    const rgb = bare ? hexToRgb(`#${bare}`) || namedColor(bare) : paletteRgb(token.replace(/\s+/g, ' '));
     if (rgb) found.push(rgb);
   }
   if (found.length < 2 || found.length > 5) return null;

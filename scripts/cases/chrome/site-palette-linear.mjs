@@ -2,7 +2,9 @@
 // text in linear time. It found the colours with one regex whose rgb(...) and hsl(...) branch read [^)]* to the end of the
 // text at each 'rgb(' or 'hsl(' with no ')' after it, so 200,000 characters of 'rgb(' took seconds. It now walks the
 // text once and finds the same colours, in the same order, as the regex did: checked here against that regex on seeded
-// random text, and on values that are not strings.
+// random text, and on values that are not strings. And paletteRgb split an rgb(...) on /\s*\/\s*/, which retried at
+// each space of a long run: 'rgb(1' and 100,000 spaces before '2 3)' took seconds. Each run of white space now reaches it
+// as one space, which reads the same.
 import { paletteFromText } from '../../../app/src/site-palette.js';
 import { hexToRgb, rgbToHsl, rgbToHslParts } from '../../../app/src/color-math.js';
 import { namedColor } from '../../../app/src/color-names.js';
@@ -52,12 +54,13 @@ export default ({ errors }) => {
     if (j(got) !== j(want)) say(`${j(text)} reads ${j(got)}, want ${j(want)}`);
   }
 
-  // Not a string: read as String() reads it, and a Symbol or a throwing toString throws as before.
+  // Not a string: read as String() reads it (a Symbol reads as 'Symbol(red)'); an object with no toString, or one that
+  // throws, throws as before.
   for (const x of [null, undefined, 0, 1, true, {}, [], ['#fff', '#000'], new String('#264653 #2a9d8f #e9c46a'),
     { toString: () => 'white navy tomato' }, { [Symbol.toPrimitive]: () => 'red blue' }, Symbol('red'), Object.create(null),
     { toString() { throw new RangeError('no text'); } }]) {
     const got = run(paletteFromText, x), want = run(before, x);
-    if (got !== want) say(`${String(typeof x === 'symbol' ? 'a Symbol' : want)} input reads ${got}, want ${want}`);
+    if (got !== want) say(`a ${typeof x} input reads ${got}, want ${want}`);
   }
 
   // Seeded random text of colour pieces and the characters around them: the same palette (or null) as the regex.
@@ -83,6 +86,9 @@ export default ({ errors }) => {
     ['200,000 characters of " hsla(" with three colours at the end', `${' hsla('.repeat(N / 6)} white navy tomato`, paletteFromText('white navy tomato')],
     ['an rgb( and 200,000 letters a, with no )', `#fff rgb(${'a'.repeat(N)} #000`, before('#fff #000')],
     ['200,000 characters of #', '#'.repeat(N), null],
+    ['rgb(1, 100,000 spaces, then 2 3)', `#fff rgb(1${' '.repeat(N / 2)}2 3)`, before('#fff rgb(1 2 3)')],
+    ['hsl(1, 100,000 tabs and line breaks, then 2 3)', `#fff hsl(1${'\t\n'.repeat(N / 4)}2 3)`, before('#fff hsl(1 2 3)')],
+    ['rgb(1 2 3, 100,000 spaces, then / 1)', `#fff rgb(1 2 3${' '.repeat(N / 2)}/ 1)`, before('#fff rgb(1 2 3 / 1)')],
     ['50,000 colour names', 'red '.repeat(N / 4), null],
   ]) {
     const t = performance.now();
