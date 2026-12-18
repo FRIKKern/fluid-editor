@@ -88,16 +88,22 @@ export function findTimes(text) {
     if (d && !used.has(d) && /^(?:,?\s+(?:at\s+|kl\.?\s+)?|T)$/i.test(s.slice(d.end, hit.start))) { used.add(d); hit.start = d.start; hit.text = s.slice(d.start, hit.end); hit.date = d.date; }
     hits.push(hit);
   }
-  // A date written 2026-12-24T counts only with its time: '2026-12-24T18:00Z' is no hit at all. A date inside a time's span
-  // is dropped: the times sorted by start, with the furthest end so far, answer that by a binary search each.
-  const spans = [...hits].sort((a, b) => a.start - b.start), reach = [];
-  for (const h of spans) reach.push(Math.max(reach.length ? reach[reach.length - 1] : -Infinity, h.end));
-  const clear = (d) => {
-    let lo = 0, hi = spans.length;
-    while (lo < hi) { const mid = (lo + hi) >> 1; if (spans[mid].start < d.end) lo = mid + 1; else hi = mid; }
-    return lo === 0 || reach[lo - 1] <= d.start;
-  };
-  return [...hits, ...dates.filter((d) => !used.has(d) && s[d.end] !== 'T' && clear(d))].sort((a, b) => a.start - b.start);
+  // A date written 2026-12-24T counts only with its time: '2026-12-24T18:00Z' is no hit at all, and a date inside a time's
+  // span goes. The times come in order of start: each is a match after the one before, and one that takes a date starts at
+  // that date, which ends after the last digit of the time before it with nothing but a gap between (no zone or month
+  // name lies inside a date). So one walk over the dates in order of start, with the times that start before each date's
+  // end and the furthest end they reach, keeps the dates and puts the times between them in the order a sort by start gave.
+  const out = [];
+  let j = 0, k = 0, reach = -Infinity;
+  for (const d of sorted) {
+    if (used.has(d) || s[d.end] === 'T') continue;
+    for (; j < hits.length && hits[j].start < d.end; j++) reach = Math.max(reach, hits[j].end);
+    if (reach > d.start) continue;
+    while (k < hits.length && hits[k].start <= d.start) out.push(hits[k++]);
+    out.push(d);
+  }
+  while (k < hits.length) out.push(hits[k++]);
+  return out;
 }
 
 // A named zone's offset in minutes at an instant.
@@ -198,7 +204,12 @@ export function bindLocalTimes(doc, p) {
   };
   const wrap = (n) => {
     const el = n.parentElement;
-    if (!el || !el.closest(BLOCKS) || el.closest(NO) || !/\d/.test(n.nodeValue)) return;
+    if (!el || !el.closest(BLOCKS) || el.closest(NO)) return;
+    wrapIn(n);
+  };
+  // A text node's times, wrapped; the caller has found it inside a text block and outside NO.
+  const wrapIn = (n) => {
+    if (!/\d/.test(n.nodeValue)) return;
     for (const f of p.findTimes(n.nodeValue).reverse()) { // last first, so the earlier offsets hold
       let note = '';
       try { note = noteOf(f); } catch { note = ''; }
@@ -223,9 +234,15 @@ export function bindLocalTimes(doc, p) {
   const findIn = (root) => {
     if (root.nodeType === 3) { wrap(root); return; }
     if (root.nodeType !== 1 || root.closest?.(NO)) return;
-    const nodes = [], walk = doc.createTreeWalker(root, 4);
-    for (let n = walk.nextNode(); n; n = walk.nextNode()) nodes.push(n);
-    nodes.forEach(wrap);
+    // One walk: each element is in a text block when its parent is or it is one, and in NO the same way (closest from every
+    // text node climbed the whole tree each time). Root is outside NO, and in a block when it or one above it is.
+    const flags = new Map([[root, root.closest(BLOCKS) ? 1 : 0]]), nodes = [], walk = doc.createTreeWalker(root, 5);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      const up = flags.get(n.parentNode);
+      if (n.nodeType === 1) flags.set(n, up | (n.matches(BLOCKS) ? 1 : 0) | (n.matches(NO) ? 2 : 0));
+      else if (up === 1) nodes.push(n);
+    }
+    nodes.forEach(wrapIn);
   };
   // A tap opens the note and a tap anywhere else closes it; Escape hides it (localTimeKeys).
   doc.addEventListener('click', (e) => {
