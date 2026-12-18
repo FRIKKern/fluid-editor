@@ -10,6 +10,7 @@
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
+import { runInThisContext } from 'node:vm';
 
 const ME = fileURLToPath(import.meta.url);
 const SRC = new URL('../../../app/src/page-check-fix.js', import.meta.url).href;
@@ -17,7 +18,8 @@ const ENV = 'PAGE_CHECK_FIX_ALL_CHILD';
 // Children: 'main' runs every plain row, the fuzz and the timings; each other one patches a built-in, before or after
 // page-check-fix.js is imported, and compares rows and fuzz call for call.
 const MODES = ['main', 'find-after', 'find-getter-before', 'find-getter-throws-before', 'iterator-before', 'next-after',
-  'object-id-getter', 'array-index-setter', 'object-index-getter', 'exec-renames', 'add-renames', 'map-after', 'flatmap-after'];
+  'object-id-getter', 'array-index-setter', 'object-index-getter', 'exec-renames', 'add-renames', 'map-after', 'flatmap-after',
+  'apply-throws-before', 'lexical-map', 'descriptor-get', 'shared-lists'];
 
 export default ({ errors }) => {
   for (const mode of MODES) {
@@ -47,19 +49,19 @@ const mainApply = (fixHeadingHtml) => function applyHeadingFixes(model, plan) {
   return [...changed];
 };
 
-const nativeFind = Array.prototype.find;
+const nativeFind = Array.prototype.find, NativeMap = Map;
 // A seeded random source (mulberry32).
 const rng = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
 // Every own property of what a call touched, read by descriptor (a getter is not run): the state after a call.
-function snap(v, seen = new Map()) {
+function snap(v, seen = new NativeMap()) {
   if ((typeof v !== 'object' && typeof v !== 'function') || v === null) return v;
   if (seen.has(v)) return ['seen', seen.get(v)];
   seen.set(v, seen.size);
   const out = { proto: Object.getPrototypeOf(v) === Object.prototype ? 'O' : Object.getPrototypeOf(v) === Array.prototype ? 'A' : Object.getPrototypeOf(v) === null ? 'null' : 'other' };
   for (const k of Reflect.ownKeys(v)) {
     const d = Object.getOwnPropertyDescriptor(v, k);
-    Object.defineProperty(out, String(k), { value: 'value' in d ? snap(d.value, seen) : ['accessor', !!d.get, !!d.set], enumerable: true });
+    Object.defineProperty(out, String(k), { value: Object.hasOwn(d, 'value') ? snap(d.value, seen) : ['accessor', !!d.get, !!d.set], enumerable: true });
   }
   return out;
 }
@@ -177,6 +179,11 @@ function writtenRows() {
     ['blocks that are an array-like object', () => ({ model: { sections: [{ id: 's', blocks: { length: 1, 0: t('a', '<h1>A</h1><h1>B</h1>') } }] }, plan: [{ sid: 's', bid: 'a', index: 1, to: 2 }] })],
     ['children that are an array-like object', () => ({ model: { sections: [{ id: 's', blocks: [{ id: 'k', children: { length: 1, 0: t('a', '<h1>A</h1><h1>B</h1>') } }] }] }, plan: [{ sid: 's', bid: 'a', index: 1, to: 2 }] })],
     ['a plan that is an array-like object', () => ({ model: { sections: [{ id: 's', blocks: two() }] }, plan: { length: 1, 0: { sid: 's', bid: 'a', index: 1, to: 2 } } })],
+    ['shared blocks keep the section id and the first matching child', () => {
+      const children = two(), blocks = [{ id: 'k', children }, ...two(), { id: 'k2', children }];
+      return { model: { sections: [{ id: 's', blocks }, { id: 't', blocks }] },
+        plan: [{ sid: 's', bid: 'a', index: 1, from: 1, to: 2 }, { sid: 't', bid: 'a', index: 1, from: 2, to: 3 }] };
+    }],
     ['a block that is also the section', () => { const s = { id: 's', type: 'text', html: '<h1>A</h1><h1>B</h1>' }; s.blocks = [s]; return { model: { sections: [s] }, plan: [{ sid: 's', bid: 's', index: 1, to: 2 }] }; }],
   ];
 }
@@ -187,7 +194,7 @@ async function child(mode) {
   let noting = false; // an index setter on Array.prototype runs on the log's own push: it is not logged again
   const note = (...x) => { if (noting || !sink) return; noting = true; try { sink.push(x); } finally { noting = false; } };
   const restore = [];
-  const patch = (o, k, d) => { const was = Object.getOwnPropertyDescriptor(o, k); restore.push(() => (was ? Object.defineProperty(o, k, was) : delete o[k])); Object.defineProperty(o, k, 'value' in d ? { configurable: true, writable: true, ...d } : { configurable: true, ...d }); };
+  const patch = (o, k, d) => { const was = Object.getOwnPropertyDescriptor(o, k); restore.push(() => (was ? Object.defineProperty(o, k, was) : delete o[k])); Object.defineProperty(o, k, Object.hasOwn(d, 'value') ? { configurable: true, writable: true, ...d } : { configurable: true, ...d }); };
   const ITER_PROTO = Object.getPrototypeOf([][Symbol.iterator]());
   const nativeNext = ITER_PROTO.next, nativeValues = Array.prototype[Symbol.iterator];
   const nativeExec = RegExp.prototype.exec, nativeAdd = Set.prototype.add, nativeFlatMap = Array.prototype.flatMap;
@@ -196,7 +203,26 @@ async function child(mode) {
     if (renameAt-- !== 0 || !renameModel) return;
     for (const s of renameModel?.sections || []) for (const b of s?.blocks || []) if (b && typeof b === 'object' && 'id' in b) { b.id = 'renamed'; s.id = 'renamed'; return; }
   };
+  const descriptor = Object.getOwnPropertyDescriptor;
+  let watched, reads = 0, dataFlag = false;
   const before = () => {
+    if (mode === 'apply-throws-before') patch(Reflect, 'apply', { value() { throw new Error('patched Reflect.apply'); } });
+    if (mode === 'descriptor-get') {
+      // A data descriptor has no get. Also simulate a descriptor provider omitting a getter altogether.
+      patch(Object, 'getOwnPropertyDescriptor', { value(o, k) {
+        const d = descriptor(o, k);
+        if (o === RegExp.prototype && k === 'flags') {
+          if (dataFlag) return { value: 'g', writable: true, enumerable: false, configurable: true };
+          delete d.get;
+        }
+        return d;
+      } });
+      patch(Object.prototype, 'get', { get() { note('inherited get'); throw new Error('inherited get'); } });
+    }
+    if (mode === 'shared-lists') patch(Object, 'getOwnPropertyDescriptor', { value(o, k) {
+      if (watched && watched.has(o)) reads++;
+      return descriptor(o, k);
+    } });
     if (mode === 'find-getter-before' || mode === 'find-getter-throws-before') {
       const throws = mode === 'find-getter-throws-before';
       Object.defineProperty(Array.prototype, 'find', { configurable: true, get() { note('find getter'); if (throws) throw new Error('find getter'); return nativeFind; } });
@@ -204,6 +230,8 @@ async function child(mode) {
     if (mode === 'iterator-before') patch(Array.prototype, Symbol.iterator, { value: function values() { note('iterator'); return nativeValues.call(this); } });
   };
   const after = () => {
+    if (mode === 'lexical-map') runInThisContext("let Map = class { constructor() { throw new Error('lexical Map'); } }");
+    if (mode === 'descriptor-get' || mode === 'apply-throws-before') while (restore.length) restore.pop()();
     if (mode === 'find-after') patch(Array.prototype, 'find', { value: function find(f, t) { note('find', this.length); return nativeFind.call(this, f, t); } });
     if (mode === 'flatmap-after') patch(Array.prototype, 'flatMap', { value: function flatMap(f, t) { note('flatMap', this.length); return nativeFlatMap.call(this, f, t); } });
     if (mode === 'next-after') patch(ITER_PROTO, 'next', { value: function next() { note('next'); return nativeNext.call(this); } });
@@ -219,7 +247,18 @@ async function child(mode) {
   let NEW;
   const importLog = [];
   sink = importLog;
-  try { NEW = await import(`${SRC}?${mode}`); } catch (e) { sink = null; say(`importing page-check-fix.js threw ${e?.message}`); console.log(JSON.stringify({ errors: errs, done: true })); return; }
+  try {
+    NEW = await import(`${SRC}?${mode}`);
+    if (mode === 'descriptor-get') {
+      dataFlag = true;
+      await import(`${SRC}?data-flag`);
+    }
+  } catch (e) {
+    sink = null;
+    say(`importing page-check-fix.js threw ${e?.message}`);
+    console.log(JSON.stringify({ errors: errs, done: true }));
+    return;
+  }
   sink = null;
   if (importLog.length) say(`the import ran ${JSON.stringify(importLog)}`);
   after();
@@ -247,8 +286,29 @@ async function child(mode) {
     return a;
   };
 
+  if (mode === 'shared-lists') {
+    // Count descriptor reads of the shared array and its items, including id reads while indexing.
+    // A fresh map per section, or flattening a repeated stack each time, costs n squared.
+    const n = 400;
+    for (const shape of ['empty', 'blocks', 'stacks', 'children across sections']) {
+      const items = Array.from({ length: n }, (_, id) => ({ id, type: 'text', html: '<h1>A</h1>' }));
+      const blocks = shape === 'stacks' ? items.map(() => ({ children: items })) : items;
+      const sections = shape === 'stacks' ? [{ id: 0, blocks }] : items.map(({ id }) => ({
+        id, blocks: shape === 'children across sections' ? [{ children: items }] : blocks,
+      }));
+      const plan = shape === 'empty' ? [] : items.map(({ id }) => ({ sid: shape === 'stacks' ? 0 : id, bid: id, index: 0, to: 2 }));
+      watched = new Set([sections, items, ...items]);
+      reads = 0;
+      const out = NEW.applyHeadingFixes({ sections }, plan);
+      watched = null;
+      const ids = [...new Set(plan.map((p) => p.sid))], html = plan.length ? '<h2>A</h2>' : '<h1>A</h1>';
+      if (!isDeepStrictEqual(out, ids) || !items.every((b) => b.html === html)) say(`${shape}: wrong result`);
+      if (plan.length ? reads < n || reads > 20 * n : reads !== 0) say(`${shape}: ${reads} reads for ${n} shared items`);
+    }
+  }
   const rows = writtenRows();
-  const want = { 'two H1s, the second fixed': ['s'], 'the first of two like-named blocks': ['s'], 'a NaN id never meets': [], '-0 meets 0': [0],
+  const want = { 'shared blocks keep the section id and the first matching child': ['s', 't'],
+    'two H1s, the second fixed': ['s'], 'the first of two like-named blocks': ['s'], 'a NaN id never meets': [], '-0 meets 0': [0],
     '1 and "1" are two ids': [1], 'a stack child of a stack child is not read': [], 'falsy lists': ['t'], 'no model, no plan, empty sections': [],
     'an image, a Scrolling text, a number html': [], 'a section changed twice is named once': ['s'] };
   for (const [what, build] of rows) {
@@ -267,7 +327,7 @@ async function child(mode) {
   if (mode === 'main' && threw < 50) say(`only ${threw} calls threw`);
 
   if (mode === 'main') {
-    // Timings: on main these took about 15 s, 8 s and 9 s.
+    // On main the first three shapes took about 15 s, 8 s and 9 s.
     const text = (id) => ({ id, type: 'text', html: '<h1>A</h1><p>x</p><h1>B</h1>' });
     const row = (sid, bid) => ({ sid, bid, index: 1, from: 1, to: 2 });
     const M = 20000;
@@ -275,6 +335,16 @@ async function child(mode) {
       ['20,000 rows on one section of 20,000 Text blocks', () => ({ model: { sections: [{ id: 's', blocks: Array.from({ length: M }, (_, i) => text(`b${i}`)) }] }, plan: Array.from({ length: M }, (_, i) => row('s', `b${i}`)) }), 1],
       ['40,000 rows on 40,000 sections of one Text block', () => ({ model: { sections: Array.from({ length: 2 * M }, (_, i) => ({ id: `s${i}`, blocks: [text('b')] })) }, plan: Array.from({ length: 2 * M }, (_, i) => row(`s${i}`, 'b')) }), 2 * M],
       ['20,000 rows on 2,000 stacks of 10 children', () => ({ model: { sections: [{ id: 's', blocks: Array.from({ length: M / 10 }, (_, i) => ({ id: `k${i}`, type: 'stack', children: Array.from({ length: 10 }, (_, j) => text(`c${i}-${j}`)) })) }] }, plan: Array.from({ length: M }, (_, i) => row('s', `c${Math.floor(i / 10)}-${i % 10}`)) }), 1],
+      // Each section has its own child with the same id. Scanning all matching stacks per row is quadratic.
+      ['40,000 sections with the same child id', () => ({
+        model: { sections: Array.from({ length: 2 * M }, (_, i) => ({ id: i, blocks: [{ type: 'stack', children: [text('b')] }] })) },
+        plan: Array.from({ length: 2 * M }, (_, i) => row(i, 'b')),
+      }), 2 * M],
+      // Conversely, one section can have many stacks. Each id here belongs to just one of them.
+      ['40,000 stacks with distinct child ids', () => ({
+        model: { sections: [{ id: 's', blocks: Array.from({ length: 2 * M }, (_, i) => ({ type: 'stack', children: [text(i)] })) }] },
+        plan: Array.from({ length: 2 * M }, (_, i) => row('s', i)),
+      }), 1],
     ]) {
       const { model, plan } = build();
       const t0 = performance.now();
