@@ -206,6 +206,10 @@ function inline(s, ctx) {
     closes ??= labelCloses(s);
     return closes[at] === -2 ? labelEnd(s, at) : closes[at];
   };
+  // Where the first --> at or after a comment's body stands (-1: none; -2: not looked yet). A <!-- is a comment up to the
+  // first --> from 4 on, as /^<!--[\s\S]*?-->/ read it, but that regex ran to the text's end from every unclosed <!--,
+  // so time grew with the square of a run of them. i only grows, so one --> answers every <!-- before it.
+  let shut = -2;
   for (let i = 0; i < s.length;) {
     const c = s[i], rest = s.slice(i);
     if (c === '\\' && s[i + 1] === '\n') { out += '<br>'; i += 2; continue; }
@@ -225,8 +229,10 @@ function inline(s, ctx) {
       LIKE_TAG.lastIndex = i;
       const like = LIKE_TAG.exec(s);
       if (like) { out += `&lt;${inline(like[1], ctx)} data-preserve-html-node="true"&gt;`; i += like[0].length; continue; }
-      const comment = rest.match(/^<!--[\s\S]*?-->/);
-      if (comment) { i += comment[0].length; continue; }
+      if (s.startsWith('<!--', i)) {
+        if (shut === -2 || (shut >= 0 && shut < i + 4)) shut = s.indexOf('-->', i + 4);
+        if (shut >= 0) { i = shut + 3; continue; }
+      }
       out += '&lt;'; i++; continue;
     }
     if (c === '!' && s[i + 1] === '[') {
