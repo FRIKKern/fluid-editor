@@ -71,7 +71,8 @@ export function fileLinks(html) {
     if (ownSite(unescape(href[2])) && !/\sdownload\b/i.test(tag)) {
       let name = pathOf(unescape(href[2])).split('/').pop();
       try { name = decodeURIComponent(name); } catch { /* keep it as written */ }
-      tag = tag.replace(/>$/, ` download="${attr(name)}">`);
+      // A function, so a $` or $& in the file's name stays as written (a string would read them as patterns).
+      tag = tag.replace(/>$/, () => ` download="${attr(name)}">`);
     }
     const said = label ? '' : `<span class="fe-sr">, ${kind} file</span>`;
     return `${tag}${body}<span class="fe-file-kind" aria-hidden="true"> ${kind}</span>${said}${close}`;

@@ -25,6 +25,9 @@ export default ({ errors }) => {
   fast('60,000 <a> with no </a> after a file link', `${link}${'<a>'.repeat(n)}`, `${pdf('<a href="/m.pdf" download="m.pdf">Menu')}</a>${'<a>'.repeat(n)}`);
   // A run of '<a' with no > ends at the first > after it: the tag of the file link that follows.
   fast('60,000 <a then a file link', `${'<a '.repeat(n)}${link}`, `${'<a '.repeat(n)}${pdf('<a href="/m.pdf" download="m.pdf">Menu')}</a>`);
+  // A file name with $` in it is written as it is: a replacement string read each $` as the page before the tag, so the
+  // download name grew with the square of the run.
+  fast('a file name of 60,000 $`', `<a href="/${'%24%60'.repeat(n)}.pdf">M</a>`, `${pdf(`<a href="/${'%24%60'.repeat(n)}.pdf" download="${'$`'.repeat(n)}.pdf">M`)}</a>`);
   fast('20,000 file links', link.repeat(20000), `${pdf('<a href="/m.pdf" download="m.pdf">Menu')}</a>`.repeat(20000));
 
   // Short links: the tag ends at its first >, the link at its first '</a>' in any case, and only '<a' then a non-word
@@ -36,6 +39,7 @@ export default ({ errors }) => {
     ['<A href="https://b.test/r.XLSX#x" aria-label="Report">R</a>', '<A href="https://b.test/r.XLSX#x" aria-label="Report, XLSX file">R<span class="fe-file-kind" aria-hidden="true"> XLSX</span></a>'],
     ['<ab href="/m.pdf">x</a>', '<ab href="/m.pdf">x</a>'],
     ['<a_ href="/m.pdf">x</a>', '<a_ href="/m.pdf">x</a>'],
+    ['<a href="/a%24%60b%24%26c%24%27d%241.pdf">M</a>', `${pdf('<a href="/a%24%60b%24%26c%24%27d%241.pdf" download="a$`b$&amp;c$\'d$1.pdf">M')}</a>`],
     ['<a href="/m.pdf">x</a >', '<a href="/m.pdf">x</a >'],
     ['', ''],
     [null, ''],
