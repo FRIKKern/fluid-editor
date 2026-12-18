@@ -43,15 +43,35 @@ export function findTimes(text) {
     [new RegExp(`(?<![\\w.:/-])(\\d{1,2})\\.? ${mon}\\.? (\\d{4})(?![\\w/])`, 'gi'), (m) => isoDay(m[3], mo(m[2]), m[1])],
     [new RegExp(`(?<![\\w.:/-])${mon}\\.? (\\d{1,2})(?:st|nd|rd|th)?,? (\\d{4})(?![\\w/])`, 'gi'), (m) => isoDay(m[3], mo(m[1]), m[2])],
   ];
+  // A date is kept when it overlaps none kept before it. One kind's matches never overlap each other and come in order, so
+  // each kind walks the earlier kinds' dates (kept sorted by start) once: comparing every date with every kept one took
+  // about 1 s for 20,000 dates.
+  let sorted = [];
   for (const [re, day] of kinds) {
+    const added = [];
+    let k = 0;
     for (const m of s.matchAll(re)) {
-      const date = day(m);
-      if (date && dates.every((d) => m.index >= d.end || m.index + m[0].length <= d.start)) dates.push({ start: m.index, end: m.index + m[0].length, text: m[0], date });
+      const date = day(m), start = m.index, end = start + m[0].length;
+      if (!date) continue;
+      while (k < sorted.length && sorted[k].end <= start) k++;
+      if (k < sorted.length && sorted[k].start < end) continue;
+      const d = { start, end, text: m[0], date };
+      dates.push(d);
+      added.push(d);
     }
+    const merged = [];
+    for (let i = 0, j = 0; i < sorted.length || j < added.length;) merged.push(j >= added.length || (i < sorted.length && sorted[i].start < added[j].start) ? sorted[i++] : added[j++]);
+    sorted = merged;
   }
+  // Every date ends in a digit and the words between a date and its time hold none, so a time's date can only be the one
+  // ending right after the last digit before it: looked up by its end, not by trying every date.
+  const byEnd = new Map(dates.map((d) => [d.end, d])), used = new Set();
+  let lastIndex = 0, lastDigit = -1;
   const abbr = Object.keys(ZONES).join('|');
   const time = new RegExp(`(?:(?<=\\d{4}-\\d{2}-\\d{2}T)|(?<![\\w.:,$€£¥]))(\\d{1,2})(?:[:.](\\d{2}))?\\s?([ap]\\.?m\\.?)?\\s(?:(UTC|GMT)([+-]\\d{1,2}(?::?\\d{2})?)|(${abbr})|([A-Z][a-z]+(?:/[A-Z][A-Za-z_-]+){1,2}))(?![\\w/+-])`, 'gi');
   for (const m of s.matchAll(time)) {
+    for (let i = m.index - 1; i >= lastIndex; i--) if (s[i] >= '0' && s[i] <= '9') { lastDigit = i; break; }
+    lastIndex = m.index;
     const zone = m[4] ? `${m[4].toUpperCase()}${m[5]}` : m[6] ? m[6].toUpperCase() : m[7];
     // Abbreviations count in capitals only: 'at 6 pm est.' is a word, not a zone.
     if (m[6] && m[6] !== m[6].toUpperCase()) continue;
@@ -64,12 +84,20 @@ export function findTimes(text) {
     if (min > 59) continue;
     if (ap) h = (h % 12) + (ap === 'p' ? 12 : 0);
     const hit = { start: m.index, end: m.index + m[0].length, text: m[0], h, m: min, zone };
-    const d = dates.find((x) => x.end <= hit.start && /^(?:,?\s+(?:at\s+|kl\.?\s+)?|T)$/i.test(s.slice(x.end, hit.start)));
-    if (d) { dates.splice(dates.indexOf(d), 1); hit.start = d.start; hit.text = s.slice(d.start, hit.end); hit.date = d.date; }
+    const d = lastDigit < 0 ? undefined : byEnd.get(lastDigit + 1);
+    if (d && !used.has(d) && /^(?:,?\s+(?:at\s+|kl\.?\s+)?|T)$/i.test(s.slice(d.end, hit.start))) { used.add(d); hit.start = d.start; hit.text = s.slice(d.start, hit.end); hit.date = d.date; }
     hits.push(hit);
   }
-  // A date written 2026-12-24T counts only with its time: '2026-12-24T18:00Z' is no hit at all.
-  return [...hits, ...dates.filter((d) => s[d.end] !== 'T' && hits.every((h) => d.end <= h.start || d.start >= h.end))].sort((a, b) => a.start - b.start);
+  // A date written 2026-12-24T counts only with its time: '2026-12-24T18:00Z' is no hit at all. A date inside a time's span
+  // is dropped: the times sorted by start, with the furthest end so far, answer that by a binary search each.
+  const spans = [...hits].sort((a, b) => a.start - b.start), reach = [];
+  for (const h of spans) reach.push(Math.max(reach.length ? reach[reach.length - 1] : -Infinity, h.end));
+  const clear = (d) => {
+    let lo = 0, hi = spans.length;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (spans[mid].start < d.end) lo = mid + 1; else hi = mid; }
+    return lo === 0 || reach[lo - 1] <= d.start;
+  };
+  return [...hits, ...dates.filter((d) => !used.has(d) && s[d.end] !== 'T' && clear(d))].sort((a, b) => a.start - b.start);
 }
 
 // A named zone's offset in minutes at an instant.
