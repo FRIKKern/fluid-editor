@@ -114,4 +114,67 @@ export default ({ errors }) => {
   check('words holding an object', base, (log) => [{ toString() { log.push('word'); return 'zz'; } }]);
   check('a folded set with its own has', base, ['zz'], (log) => ({ has(k) { log.push(`has ${String(k)}`); return k === 's'; } }));
   check('rows that are not an array', () => 'rows', []);
+
+  // Outside code that changes a row between two questions: main asked again and saw the change. Each side gets fresh
+  // rows, folds and words from setup(log), so a change on one side never reaches the other.
+  const checkWith = (what, setup) => {
+    const logA = [], logB = [];
+    const a = outcome(() => mainFolded(...setup(logA)));
+    const b = outcome(() => foldedRows(...setup(logB)));
+    same(`${what}: outcome`, b, a);
+    same(`${what}: reads`, logB, logA);
+    // The block selected midway keeps its row in main; one answer kept from before the change would hide it.
+    if (a[0] !== 'ok' || !a[1].includes('b') || a[1].includes('a')) say(`${what}: main shows ${JSON.stringify(a)}, want b shown and a hidden`);
+  };
+  const selectsB = (rows, log, at) => { let n = 0; return () => { n++; log.push(`call ${n}`); if (n === at) rows[2].on = true; }; };
+  checkWith('a folded.has that selects a block on its second call', (log) => {
+    const rows = base(), hit = selectsB(rows, log, 2);
+    return [rows, { has(k) { hit(); return k === 's'; } }, []];
+  });
+  checkWith('a Set subclass whose has selects a block', (log) => {
+    const rows = base(), hit = selectsB(rows, log, 2);
+    class Folds extends Set { has(k) { hit(); return super.has(k); } }
+    return [rows, new Folds(['s']), []];
+  });
+  checkWith('an id getter that selects a block', (log) => {
+    const rows = base(), hit = selectsB(rows, log, 2), a = rows[1];
+    Object.defineProperty(a, 'id', { get() { hit(); return 'a'; }, enumerable: true });
+    return [rows, new Set(['s']), []];
+  });
+
+  // Built-ins replaced or deleted while the rows are read: main's reads, and its error, are kept. Each is put back.
+  const patched = (target, key, desc, f) => {
+    const had = Object.getOwnPropertyDescriptor(target, key);
+    try {
+      if (desc) Object.defineProperty(target, key, desc); else delete target[key];
+      return f();
+    } finally { if (had) Object.defineProperty(target, key, had); else delete target[key]; }
+  };
+  patched(Array, Symbol.species, null, () => check('Array[Symbol.species] deleted', base, ['zz']));
+  patched(Array.prototype, 'some', { get() { throw new TypeError('some is not to be read'); }, configurable: true },
+    () => check('a throwing getter in place of Array.prototype.some', base, ['zz']));
+  const some = Array.prototype.some;
+  {
+    const logA = [], logB = [], counting = (log) => ({ value(...a) { log.push('some'); return some.apply(this, a); }, configurable: true, writable: true });
+    const a = patched(Array.prototype, 'some', counting(logA), () => outcome(() => mainFolded(base(), new Set(['s']), ['zz'])));
+    const b = patched(Array.prototype, 'some', counting(logB), () => outcome(() => foldedRows(base(), new Set(['s']), ['zz'])));
+    same('a counting Array.prototype.some: outcome', b, a);
+    same('a counting Array.prototype.some: calls', logB, logA);
+    if (!logA.length) say('a counting Array.prototype.some was never called by main, so it holds nothing');
+  }
+  {
+    const logA = [], logB = [], has = Set.prototype.has, counting = (log) => ({ value(k) { log.push(`has ${String(k)}`); return has.call(this, k); }, configurable: true, writable: true });
+    const a = patched(Set.prototype, 'has', counting(logA), () => outcome(() => mainFolded(base(), new Set(['s']), ['zz'])));
+    const b = patched(Set.prototype, 'has', counting(logB), () => outcome(() => foldedRows(base(), new Set(['s']), ['zz'])));
+    same('a counting Set.prototype.has: outcome', b, a);
+    same('a counting Set.prototype.has: calls', logB, logA);
+  }
+
+  // NaN is no stack in rowsShown: === never matched it, so a NaN row draws no arrow and counts no blocks.
+  {
+    const rows = [{ id: 's', label: 'Stack' }, { id: 'n1', kidOf: NaN }, { id: 'n2', kidOf: NaN }];
+    const nanPanel = fakePanel(['s', NaN]), nanApi = bindLayersFold(nanPanel, { redraw() {} });
+    same('rowsShown with NaN stack ids', [nanApi.rowsShown(rows, []).size, drawn(nanPanel)], [3, []]);
+    same('rowsShown with NaN stack ids and a word', [nanApi.rowsShown(rows, ['zz']).size, drawn(nanPanel)], [0, []]);
+  }
 };
