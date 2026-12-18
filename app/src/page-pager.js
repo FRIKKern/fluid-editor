@@ -13,10 +13,11 @@ const pageOf = (href) => { const m = /^\/([a-z0-9-]*)\/?$/.exec(href || ''); ret
 // description }] the site knows (a page it does not know takes its nav label); hrefOf(slug): its address in an export
 // (Export Site's file name), else the nav's own site path. Gives { prev, next }, each { slug, title, description, href } or null.
 export function pagerLinks(nav, current, pages = [], hrefOf = null) {
-  const order = [];
+  // The slugs kept so far in a Set: a scan of order per link took the square of the header's pages.
+  const order = [], kept = new Set();
   for (const n of nav || []) {
     const slug = pageOf(n?.href);
-    if (slug && !order.some((p) => p.slug === slug)) order.push({ slug, label: n.label, href: n.href });
+    if (slug && !kept.has(slug)) { kept.add(slug); order.push({ slug, label: n.label, href: n.href }); }
   }
   const at = current ? order.findIndex((p) => p.slug === current) : -1;
   if (at < 0) return { prev: null, next: null };
