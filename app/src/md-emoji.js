@@ -68,12 +68,14 @@ export function emojiMatches(query) {
 
 // The ':name' that ends at the caret: { start (at the colon), query }, or null. The colon has a space or a line's start
 // before it; a fenced line, a code span (an odd number of backticks before it on its line) or a link address is no place.
+// A link address is open when a ]( on the line has no ) after it: one look for the last ), one for a ]( past it.
 const NAME = /(^|\s):([a-z0-9_+-]+)$/i;
+const inAddress = (line) => line.indexOf('](', line.lastIndexOf(')') + 1) >= 0;
 export function emojiAt(text, caret) {
   const v = String(text), before = v.slice(0, caret), m = NAME.exec(before);
   if (!m) return null;
   const start = caret - m[2].length - 1, lineStart = before.lastIndexOf('\n') + 1, line = before.slice(lineStart, start);
-  if ((line.match(/`/g) || []).length % 2 || /\]\([^)]*$/.test(line)) return null;
+  if ((line.match(/`/g) || []).length % 2 || inAddress(line)) return null;
   const lines = v.slice(0, start).split('\n'), whole = v.split('\n').slice(0, lines.length);
   if (markdownLineKinds(whole)[lines.length - 1] === 'code') return null;
   return { start, query: m[2] };
