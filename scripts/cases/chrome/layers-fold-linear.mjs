@@ -4,6 +4,7 @@
 // Filter box took about 5 s (20,000: 70 s), and time grew with the square of the rows. Plain rows are now read once into
 // maps; anything unusual (getters, toString, holes, own methods, a subclass) is read row by row as before. The shown rows,
 // the fold arrows, the counts, the errors and the order of every read are held to main's.
+import { execFileSync } from 'node:child_process';
 import { foldedRows, bindLayersFold } from '../../../app/src/layers-fold.js';
 import { shownRows, matchRow } from '../../../app/src/layers-filter.js';
 
@@ -107,9 +108,6 @@ export default ({ errors }) => {
   check('a hole in rows', () => { const r = base(); delete r[3]; return r; }, ['zz']);
   check('a null row', () => { const r = base(); r[3] = null; return r; }, []);
   check('a getter at a place in rows', (log) => { const r = base(); const c = r[4]; Object.defineProperty(r, 4, { get() { log.push('row 4'); return c; } }); return r; }, ['zz']);
-  check('rows with their own some', (log) => { const r = base(); r.some = function (f) { log.push('some'); return Array.prototype.some.call(this, f); }; return r; }, ['zz']);
-  check('rows with their own iterator', (log) => { const r = base(); r[Symbol.iterator] = function* () { log.push('iterate'); yield* Array.prototype.values.call(this); }; return r; }, ['zz']);
-  check('rows of an Array subclass', (log) => { class Rows extends Array { some(f) { log.push('sub some'); return super.some(f); } } return Rows.from(base()); }, ['zz']);
   check('words with a getter', base, (log) => Object.defineProperty([], 0, { get() { log.push('word 0'); return 'zz'; }, enumerable: true }));
   check('words holding an object', base, (log) => [{ toString() { log.push('word'); return 'zz'; } }]);
   check('a folded set with its own has', base, ['zz'], (log) => ({ has(k) { log.push(`has ${String(k)}`); return k === 's'; } }));
@@ -142,32 +140,63 @@ export default ({ errors }) => {
     return [rows, new Set(['s']), []];
   });
 
-  // Built-ins replaced or deleted while the rows are read: main's reads, and its error, are kept. Each is put back.
-  const patched = (target, key, desc, f) => {
-    const had = Object.getOwnPropertyDescriptor(target, key);
-    try {
-      if (desc) Object.defineProperty(target, key, desc); else delete target[key];
-      return f();
-    } finally { if (had) Object.defineProperty(target, key, had); else delete target[key]; }
-  };
-  patched(Array, Symbol.species, null, () => check('Array[Symbol.species] deleted', base, ['zz']));
-  patched(Array.prototype, 'some', { get() { throw new TypeError('some is not to be read'); }, configurable: true },
-    () => check('a throwing getter in place of Array.prototype.some', base, ['zz']));
-  const some = Array.prototype.some;
-  {
-    const logA = [], logB = [], counting = (log) => ({ value(...a) { log.push('some'); return some.apply(this, a); }, configurable: true, writable: true });
-    const a = patched(Array.prototype, 'some', counting(logA), () => outcome(() => mainFolded(base(), new Set(['s']), ['zz'])));
-    const b = patched(Array.prototype, 'some', counting(logB), () => outcome(() => foldedRows(base(), new Set(['s']), ['zz'])));
-    same('a counting Array.prototype.some: outcome', b, a);
-    same('a counting Array.prototype.some: calls', logB, logA);
-    if (!logA.length) say('a counting Array.prototype.some was never called by main, so it holds nothing');
-  }
-  {
-    const logA = [], logB = [], has = Set.prototype.has, counting = (log) => ({ value(k) { log.push(`has ${String(k)}`); return has.call(this, k); }, configurable: true, writable: true });
-    const a = patched(Set.prototype, 'has', counting(logA), () => outcome(() => mainFolded(base(), new Set(['s']), ['zz'])));
-    const b = patched(Set.prototype, 'has', counting(logB), () => outcome(() => foldedRows(base(), new Set(['s']), ['zz'])));
-    same('a counting Set.prototype.has: outcome', b, a);
-    same('a counting Set.prototype.has: calls', logB, logA);
+  // Built-ins replaced or deleted while the rows are read: main's reads, and its error, are kept. These run in a child
+  // Node: deleting Array[Symbol.species] or replacing Array.prototype.some turns off V8's fast paths for the whole
+  // process even once put back, and the case files after this one then ran out of stack (md-html-paste-linear).
+  const child = `
+    import { foldedRows } from ${JSON.stringify(new URL('../../../app/src/layers-fold.js', import.meta.url).href)};
+    import { shownRows, matchRow } from ${JSON.stringify(new URL('../../../app/src/layers-filter.js', import.meta.url).href)};
+    const mainOpened = (rows, id, words) => rows.some((r) => r.kidOf === id && (r.on || (words.length && matchRow(r, words))));
+    const mainFolded = (rows, folded, words) => {
+      const keep = shownRows(rows, words);
+      for (const r of rows) if (r.kidOf && folded.has(r.kidOf) && !mainOpened(rows, r.kidOf, words)) keep.delete(r.id);
+      return keep;
+    };
+    const base = () => [
+      { id: 's', label: 'Stack', type: 'stack' }, { id: 'a', label: 'Text', type: 'text', hay: 'apple', kidOf: 's' },
+      { id: 'b', label: 'Button', type: 'button', kidOf: 's' }, { id: 't', label: 'Stack', type: 'stack' },
+      { id: 'c', label: 'Image', type: 'image', hay: 'pear', kidOf: 't' }, { id: 'd', label: 'Line', type: 'line' },
+    ];
+    const outcome = (f) => { try { return ['ok', [...f()].sort()]; } catch (e) { return ['throws', e?.constructor?.name, String(e?.message)]; } };
+    const patched = (target, key, desc, f) => {
+      const had = Object.getOwnPropertyDescriptor(target, key);
+      try { if (desc) Object.defineProperty(target, key, desc); else delete target[key]; return f(); }
+      finally { if (had) Object.defineProperty(target, key, had); else delete target[key]; }
+    };
+    const some = Array.prototype.some, has = Set.prototype.has, out = [];
+    const both = (what, target, key, descOf) => {
+      const logA = [], logB = [];
+      const a = patched(target, key, descOf(logA), () => outcome(() => mainFolded(base(), new Set(['s']), ['zz'])));
+      const b = patched(target, key, descOf(logB), () => outcome(() => foldedRows(base(), new Set(['s']), ['zz'])));
+      out.push({ what, a, b, logA, logB });
+    };
+    both('Array[Symbol.species] deleted', Array, Symbol.species, () => null);
+    both('a throwing getter in place of Array.prototype.some', Array.prototype, 'some', () => ({ get() { throw new TypeError('some is not to be read'); }, configurable: true }));
+    both('a counting Array.prototype.some', Array.prototype, 'some', (log) => ({ value(...a) { log.push('some'); return some.apply(this, a); }, configurable: true, writable: true }));
+    both('a counting Set.prototype.has', Set.prototype, 'has', (log) => ({ value(k) { log.push('has ' + String(k)); return has.call(this, k); }, configurable: true, writable: true }));
+    // Rows with their own some or iterator, or of an Array subclass, also turn a V8 fast path off for the process.
+    const rowCase = (what, make) => {
+      const logA = [], logB = [];
+      const a = outcome(() => mainFolded(make(logA), new Set(['s']), ['zz']));
+      const b = outcome(() => foldedRows(make(logB), new Set(['s']), ['zz']));
+      out.push({ what, a, b, logA, logB });
+    };
+    rowCase('rows with their own some', (log) => { const r = base(); r.some = function (f) { log.push('some'); return some.call(this, f); }; return r; });
+    rowCase('rows with their own iterator', (log) => { const r = base(); r[Symbol.iterator] = function* () { log.push('iterate'); yield* Array.prototype.values.call(this); }; return r; });
+    rowCase('rows of an Array subclass', (log) => { class Rows extends Array { some(f) { log.push('sub some'); return super.some(f); } } return Rows.from(base()); });
+    process.stdout.write(JSON.stringify(out));
+  `;
+  let results = [];
+  try {
+    results = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', child], { encoding: 'utf8', timeout: 60000 }));
+  } catch (e) { say(`the built-in cases' child Node failed: ${String(e?.message).slice(0, 300)}`); }
+  const want = { 'Array[Symbol.species] deleted': ['ok', []], 'a throwing getter in place of Array.prototype.some': ['throws', 'TypeError', 'some is not to be read'] };
+  if (results.length !== 7) say(`the built-in cases' child Node gave ${results.length} cases, want 7`);
+  for (const { what, a, b, logA, logB } of results) {
+    same(`${what}: outcome`, b, a);
+    same(`${what}: reads`, logB, logA);
+    if (want[what]) same(`${what}: main's outcome`, a, want[what]);
+    else if (!logA.length) say(`${what} was never called by main, so it holds nothing`);
   }
 
   // NaN is no stack in rowsShown: === never matched it, so a NaN row draws no arrow and counts no blocks.
