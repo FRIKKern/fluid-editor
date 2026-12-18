@@ -10,8 +10,11 @@ export function zKeyStep(e) {
 
 // The ids to take to the front or back one by one, so a group keeps its own order: the backmost first to the front,
 // the frontmost first to the back. None when the selection is already there, as the Arrange menu greys those rows.
+// The ids go in a Set once (each block asked ids.includes, so a long pick in a long section took the square of its
+// length); anything but a plain array keeps its own includes, as before.
 export function zEndOrder(blocks, ids, step, zOf) {
-  const mine = blocks.filter((b) => ids.includes(b.id)), rest = blocks.filter((b) => !ids.includes(b.id));
+  const picked = Array.isArray(ids) && ids.includes === Array.prototype.includes ? ((set) => (id) => set.has(id))(new Set(ids)) : (id) => ids.includes(id);
+  const mine = blocks.filter((b) => picked(b.id)), rest = blocks.filter((b) => !picked(b.id));
   const front = step === 'front';
   if (!rest.length || (front ? Math.min(...mine.map(zOf)) >= Math.max(...rest.map(zOf)) : Math.max(...mine.map(zOf)) <= Math.min(...rest.map(zOf)))) return [];
   return mine.sort((x, y) => (front ? zOf(x) - zOf(y) : zOf(y) - zOf(x))).map((b) => b.id);
