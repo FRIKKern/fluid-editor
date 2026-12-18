@@ -33,8 +33,28 @@ export function readPresets(store = globalThis.localStorage) {
 export function writePresets(list, store = globalThis.localStorage) {
   try { store.setItem(KEY, JSON.stringify(list.slice(0, MOST))); } catch { /* kept nowhere */ }
 }
-// The first of Preset 1, Preset 2... not in the list.
-export const nextName = (list) => { let i = list.length + 1; while (list.some((p) => p.name === `Preset ${i}`)) i++; return `Preset ${i}`; };
+// The first of Preset n+1, Preset n+2... not in the list of n. Asking list.some for each number walked the whole list
+// again for every name in use, so 20,000 presets named past the count took about 2 s. The names are read once, up to
+// the first missing preset, whose .name the walk would have read too: it throws there the same TypeError when no name
+// before it is the one asked for. A list that is no plain Array is asked as before.
+export const nextName = (list) => {
+  let i = list.length + 1;
+  if (!Array.isArray(list) || list.some !== Array.prototype.some) {
+    while (list.some((p) => p.name === `Preset ${i}`)) i++;
+    return `Preset ${i}`;
+  }
+  const names = new Set(), length = list.length;
+  let stop = -1;
+  for (let k = 0; k < length; k++) {
+    if (!(k in list)) continue;
+    const p = list[k];
+    if (p === null || p === undefined) { stop = k; break; }
+    const name = p.name;
+    if (typeof name === 'string') names.add(name);
+  }
+  while (names.has(`Preset ${i}`)) i++;
+  return stop < 0 ? `Preset ${i}` : list[stop].name;
+};
 
 // The Presets menu under its button in the panel. current() gives the editor's state; apply(preset) makes the undo step.
 // Gives back close(), which is true when a menu was open.
