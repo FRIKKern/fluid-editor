@@ -38,7 +38,7 @@ export function writePresets(list, store = globalThis.localStorage) {
 // names are plain values (no getters, read here without calling any) is read once, up to the first missing preset, whose
 // .name the walk would have read too: it throws there the same TypeError when no name before it is the one asked for.
 // Any other list (no plain Array, its own or a changed some, a getter, a primitive preset) is asked as before. A Proxy
-// preset cannot be told apart without running a trap: one whose get or has answers otherwise than its descriptors can
+// preset cannot be told apart without running a trap: one whose get answers otherwise than its descriptors can
 // name another preset here than before. readPresets gives plain JSON objects, so the app never passes one.
 const SOME = Array.prototype.some;
 const { getOwnPropertyDescriptor: own, getPrototypeOf: protoOf } = Object;

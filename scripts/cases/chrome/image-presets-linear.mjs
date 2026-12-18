@@ -82,7 +82,7 @@ export default ({ errors }) => {
   fresh('an index getter', counted((log) => Object.defineProperty([{ name: 'Preset 3' }, null], 0, { get() { log.push('0'); return { name: 'Preset 3' }; } })));
   // A Proxy cannot be told from a plain object without running one of its traps. One whose traps agree with its target
   // (no trap, or getOwnPropertyDescriptor and get that throw alike) gives the old name and error, though not the old trap
-  // count. One whose get or has answers otherwise than getOwnPropertyDescriptor can give another name: the one pass reads
+  // count. One whose get answers otherwise than getOwnPropertyDescriptor can give another name: the one pass reads
   // descriptors, so it never runs get. The app's presets come from readPresets as plain JSON objects, so none is a Proxy.
   {
     const got = run(nextName, [new Proxy({}, { get: () => 'Preset 2' })]), old = run(before, [new Proxy({}, { get: () => 'Preset 2' })]);
