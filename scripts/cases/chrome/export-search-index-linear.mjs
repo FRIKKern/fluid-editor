@@ -5,8 +5,9 @@
 // each closer. withSearchIndex asked names.includes once or twice per file. 50,000 '<a' took about 5 s, 50,000 '<a "'
 // about 10 s, 50,000 open <div> with a word each about 1.4 s, 25,000 open <div> and 25,000 </p> about 5.5 s, a site of
 // 60,000 pages about 2 s. Every page reads as before: the same words, the same '<' kept, the same skipped parts.
-import { pageWords, withSearchIndex } from '../../../app/src/export-search-index.js';
-import { decodeExportText, exportAttributes, exportRawEnd } from '../../../app/src/export-folders.js';
+import { pageWords, withSearchIndex, siteSearchIndex, INDEX_FILE, INDEX_SEARCH_SCRIPT, FIND_MARK_SCRIPT } from '../../../app/src/export-search-index.js';
+import { decodeExportText, encodeFilePath, exportAttributes, exportRawEnd, exportTags } from '../../../app/src/export-folders.js';
+import { escapeHtml } from '../../../app/src/render.js';
 
 // The reading this file replaced, as the oracle for small pages.
 const SKIP_TAGS = new Set(['script', 'style', 'textarea', 'select', 'template', 'noscript']);
@@ -38,6 +39,31 @@ function before(html) {
   }
   return out;
 }
+// withSearchIndex as origin/main wrote it, asking names.includes per file, as the oracle for whole outputs.
+function hasSearchField(html) {
+  if (typeof html !== 'string') return false;
+  for (const tag of exportTags(html)) if (!tag.close && classHasSearch(exportAttributes(tag))) return true;
+  return false;
+}
+function beforeIndex(files, models, names) {
+  const searchPages = new Set(files.filter((f) => names.includes(f.name) && hasSearchField(f.text)));
+  if (!searchPages.size) return files;
+  const index = siteSearchIndex(models, names), listedNames = Object.keys(index.pages);
+  const before = (text, add) => { const at = text.lastIndexOf('</body>'); return at < 0 ? text + add : text.slice(0, at) + add + text.slice(at); };
+  const out = files.map((f) => {
+    if (!names.includes(f.name) || typeof f.text !== 'string') return f;
+    let add = `<script>${FIND_MARK_SCRIPT}</script>\n`;
+    if (searchPages.has(f)) {
+      const links = listedNames.filter((n) => n !== f.name).map((n) => `<a href="${escapeHtml(encodeFilePath(n))}" data-page="${escapeHtml(n)}">${escapeHtml(index.pages[n].label)}</a>`).join('');
+      add = `<template class="search-index-pages">${links}</template>\n<script src="${INDEX_FILE}"></script>\n${add}`;
+    }
+    return { ...f, text: before(f.text, add) };
+  });
+  const at = out.findIndex((f) => f.name === 'site.css');
+  const file = { name: INDEX_FILE, text: `window.__searchIndex = ${JSON.stringify(index)};\n${INDEX_SEARCH_SCRIPT}\n` };
+  if (at < 0) out.push(file); else out.splice(at + 1, 0, file);
+  return out;
+}
 const mulberry32 = (a) => () => {
   a = (a + 0x6d2b79f5) | 0;
   let t = Math.imul(a ^ (a >>> 15), 1 | a);
@@ -50,6 +76,13 @@ export default ({ errors }) => {
   const j = (v) => JSON.stringify(v);
   const short = (s) => j(typeof s === 'string' && s.length > 60 ? `${s.slice(0, 24)}… (${s.length})` : s);
   const run = (f) => { try { return j(f()); } catch (e) { return `throws ${e?.constructor?.name}: ${e?.message}`; } };
+  // Whole outputs, NaN and undefined names kept apart, and whether the files came back as the same list.
+  const whole = (files, f) => {
+    try {
+      const out = f();
+      return `${out === files ? 'same list ' : ''}${JSON.stringify(out, (k, v) => (typeof v === 'number' && !Number.isFinite(v) ? `#${v}` : v === undefined ? '#undefined' : v))}`;
+    } catch (e) { return `throws ${e?.constructor?.name}: ${e?.message}`; }
+  };
 
   for (const [html, want] of [
     ['', []],
@@ -125,30 +158,88 @@ export default ({ errors }) => {
     let got;
     try { got = sum(withSearchIndex(files, models, names)); } catch (e) { got = `throws ${e?.constructor?.name}: ${e?.message}`; }
     if (got !== want) say(`withSearchIndex with names ${short(names)} is ${got}, want ${want}`);
+    const all = whole(files, () => withSearchIndex(files, models, names)), was = whole(files, () => beforeIndex(files, models, names));
+    if (all !== was) say(`withSearchIndex with names ${short(names)} gives ${all.slice(0, 120)}, origin/main gave ${was.slice(0, 120)}`);
+  }
+
+  // Random sites, names as a list or as one string (includes then finds any part of it), whole outputs as origin/main's.
+  const bits = ['a', 'b', 'ab', '.html', ' ', 'é', '😀', 'index.html', 'x'];
+  const word = (n) => { let w = ''; for (let m = Math.floor(rnd() * n); m > 0; m--) w += bits[Math.floor(rnd() * bits.length)]; return w; };
+  const odd = [1, null, undefined, NaN, { toString: () => 'ab' }];
+  let sites = 0;
+  for (let i = 0; i < 4000; i++) {
+    const list = Array.from({ length: Math.floor(rnd() * 5) }, () => word(3));
+    const names = rnd() < 0.5 ? list : word(12);
+    const site = Array.from({ length: 1 + Math.floor(rnd() * 5) }, () => ({ name: rnd() < 0.1 ? odd[Math.floor(rnd() * odd.length)] : word(4), text: page(rnd() < 0.5) }));
+    const sitesModels = list.map((_, k) => ({ title: `T${k}`, sections: [] }));
+    const got = whole(site, () => withSearchIndex(site, sitesModels, names)), want = whole(site, () => beforeIndex(site, sitesModels, names));
+    if (got !== want && sites++ < 5) say(`withSearchIndex of a random site with names ${short(names)} gives ${got.slice(0, 120)}, origin/main gave ${want.slice(0, 120)}`);
+  }
+
+  // A String whose toString throws at its k-th call throws where origin/main threw: it reads tags through the regex, which
+  // converts the String at every tag, as before.
+  for (let k = 1; k <= 60; k++) {
+    const log = (read) => {
+      let calls = 0;
+      const html = new String('<p>a</p><b x="1">b</b><a');
+      html.toString = () => { if (++calls === k) throw new RangeError(`call ${k}`); return String.prototype.toString.call(html); };
+      return `${run(() => read(html))} after ${calls} calls`;
+    };
+    const got = log(pageWords), want = log(before);
+    if (got !== want) say(`pageWords of a String throwing at call ${k} is ${got}, want ${want}`);
+  }
+
+  // A names list with a getter after the first match: includes stopped at the match, so it must never be read.
+  {
+    const names = ['index.html'];
+    Object.defineProperty(names, 1, { get() { throw new RangeError('read past the match'); }, enumerable: true });
+    const site = [{ name: 'index.html', text: page(true) }];
+    const got = whole(site, () => withSearchIndex(site, [{ title: 'Home', sections: [] }], names));
+    const want = whole(site, () => beforeIndex(site, [{ title: 'Home', sections: [] }], names));
+    if (got !== want || got.startsWith('throws')) say(`withSearchIndex with a getter after the match gives ${got.slice(0, 120)}, want ${want.slice(0, 120)}`);
+  }
+
+  // A file whose name getter changes names: every file after it asks names itself, as before.
+  {
+    const names = ['a.html'];
+    const site = [{ name: 'a.html', text: page(true) }, { get name() { names.push('b.html'); return 'x.html'; }, text: page(false) }, { name: 'b.html', text: page(false) }];
+    const twin = () => [{ ...site[0] }, Object.defineProperties({}, Object.getOwnPropertyDescriptors(site[1])), { ...site[2] }];
+    const got = whole(site, () => withSearchIndex(site, [{ title: 'A', sections: [] }], names));
+    names.length = 1;
+    const again = twin();
+    const want = whole(again, () => beforeIndex(again, [{ title: 'A', sections: [] }], names));
+    if (got !== want) say(`withSearchIndex with a name getter that changes names gives ${got.slice(0, 160)}, want ${want.slice(0, 160)}`);
   }
 
   const N = 50000, M = N / 2;
+  const times = (n, ...parts) => Array.from({ length: n }, () => parts).flat();
   for (const [what, html, want] of [
-    ['50,000 <a with no >', '<a'.repeat(N), N * 2],
-    ['50,000 <a " with no >', '<a "'.repeat(N), N * 2],
-    ["50,000 <a ' and one > (one tag)", `${"<a '".repeat(N)}>x`, 1],
-    ['50,000 open <div> with a word each', '<div>x'.repeat(N), N],
-    ['25,000 open <div> and 25,000 </p> with a word each', `${'<div>'.repeat(M)}${'</p>x'.repeat(M)}`, M],
-    ['25,000 open <div> closed one by one', `${'<div>x'.repeat(M)}${'</div>y'.repeat(M)}`, N],
-    ['25,000 hidden <p> with a word each', '<p hidden>x'.repeat(M), 0],
+    ['50,000 <a with no >', '<a'.repeat(N), times(N, '<', 'a')],
+    ['50,000 <a " with no >', '<a "'.repeat(N), times(N, '<', 'a "')],
+    ["50,000 <a ' and one > (one tag)", `${"<a '".repeat(N)}>x`, ['x']],
+    ['50,000 open <div> with a word each', '<div>x'.repeat(N), times(N, 'x')],
+    ['25,000 open <div> and 25,000 </p> with a word each', `${'<div>'.repeat(M)}${'</p>x'.repeat(M)}`, times(M, 'x')],
+    ['25,000 open <div> closed one by one', `${'<div>x'.repeat(M)}${'</div>y'.repeat(M)}`, [...times(M, 'x'), ...times(M, 'y')]],
+    ['25,000 hidden <p> with a word each', '<p hidden>x'.repeat(M), []],
   ]) {
     const t = performance.now();
-    const got = pageWords(html).length;
+    const got = pageWords(html);
     const ms = performance.now() - t;
-    if (got !== want) say(`pageWords of ${what} reads ${got} parts, want ${want}`);
+    if (j(got) !== j(want)) say(`pageWords of ${what} reads ${got.length} parts, not the ${want.length} expected`);
     if (ms > 800) say(`pageWords of ${what} took ${Math.round(ms)} ms`);
   }
 
   const P = 60000;
   const many = Array.from({ length: P }, (_, i) => `p${i}.html`);
-  const t = performance.now();
-  const got = withSearchIndex(many.map((name) => ({ name, text: '<p>x</p>' })), [], many);
-  const ms = performance.now() - t;
-  if (got.length !== P) say(`withSearchIndex of 60,000 pages gives ${got.length} files`);
-  if (ms > 1000) say(`withSearchIndex of 60,000 pages took ${Math.round(ms)} ms`);
+  for (const [what, site, names] of [
+    ['60,000 pages', many.map((name) => ({ name, text: '<p>x</p>' })), many],
+    // includes on a string finds any part of it; 200,000 'a' and names of up to 49 'a' and a 'b' each took about 4.6 s.
+    ['20,000 pages and names as one string of 200,000 a', Array.from({ length: 20000 }, (_, i) => ({ name: `${'a'.repeat(i % 50)}b`, text: '<p>x</p>' })), 'a'.repeat(200000)],
+  ]) {
+    const t = performance.now();
+    const got = withSearchIndex(site, [], names);
+    const ms = performance.now() - t;
+    if (got !== site) say(`withSearchIndex of ${what} did not give the files back as they were`);
+    if (ms > 1000) say(`withSearchIndex of ${what} took ${Math.round(ms)} ms`);
+  }
 };

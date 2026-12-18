@@ -15,13 +15,14 @@ export const INDEX_FILE = 'search-index.js';
 const SKIP_TAGS = new Set(['script', 'style', 'textarea', 'select', 'template', 'noscript']);
 const RAW_TAGS = new Set(['script', 'style', 'textarea', 'noscript']);
 const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
+const TAG = /<(\/?)([a-zA-Z][\w-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/y;
 const isLetter = (c) => (c >= 65 && c <= 90) || (c >= 97 && c <= 122);
 const isNameChar = (c) => isLetter(c) || (c >= 48 && c <= 57) || c === 95 || c === 45;
 
 // Where each tag's attributes end, for every place in s: the '>' that ends them, quoted values ("..." or '...', which may
 // hold a '>') skipped, or -1 when no '>' ends them. A tag is <, an optional /, a letter, letters, digits, _ or -, its
-// attributes and its '>', as /<(\/?)([a-zA-Z][\w-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/y read it; that regex scanned to the
-// end of the text from every '<' with no '>' after it. One pass from the end reads every place at once.
+// attributes and its '>', as TAG reads it; TAG scanned to the end of the text from every '<' with no '>' after it. One
+// pass from the end reads every place at once.
 function tagEnds(s) {
   const n = s.length, ends = new Int32Array(n + 1);
   ends[n] = -1;
@@ -37,6 +38,24 @@ function tagEnds(s) {
   }
   return ends;
 }
+
+// The tag at lt (html[lt] is '<'): { close, name, attrs, next } or null. A string reads from tagEnds; anything else (a
+// String object, or a value whose methods are its own) through TAG as before, which converts it at every tag.
+function tagAt(html, lt, ends) {
+  if (!ends) {
+    TAG.lastIndex = lt;
+    const m = TAG.exec(html);
+    return m && { close: m[1] !== '', name: m[2], attrs: m[3], next: TAG.lastIndex };
+  }
+  let p = lt + 1;
+  const close = html.charCodeAt(p) === 47;
+  if (close) p++;
+  const from = p;
+  if (!isLetter(html.charCodeAt(p))) return null;
+  while (isNameChar(html.charCodeAt(++p)));
+  const end = ends[p];
+  return end < 0 ? null : { close, name: html.slice(from, p), attrs: html.slice(p, end), next: end + 1 };
+}
 const classHasSearch = (attrs) => attrs.get('class')?.split(/[\t\n\f\r ]+/).includes('search-block');
 
 // The text nodes of html a visitor can read, as search-pages.js countOnPage walks them: scripts, styles, form lists,
@@ -46,24 +65,19 @@ export function pageWords(html) {
   // Where each open tag's name sits in stack, and how many open tags skip their words, so a closer and a text read the
   // stack in constant time instead of walking all of it.
   const at = new Map();
-  let i = 0, skips = 0, src, ends;
+  let i = 0, skips = 0, ends;
   const skipping = () => skips > 0;
   while (i < html.length) {
     const lt = html.indexOf('<', i), text = html.slice(i, lt < 0 ? html.length : lt);
     if (text.trim() && !skipping()) out.push(decodeExportText(text));
     if (lt < 0) break;
     if (html.startsWith('<!--', lt)) { const end = html.indexOf('-->', lt + 4); i = end < 0 ? html.length : end + 3; continue; }
-    if (src === undefined) { src = typeof html === 'string' ? html : `${html}`; ends = tagEnds(src); }
-    let p = lt + 1;
-    const close = src.charCodeAt(p) === 47;
-    if (close) p++;
-    const from = p;
-    if (isLetter(src.charCodeAt(p))) while (isNameChar(src.charCodeAt(++p)));
-    const end = p > from && p <= src.length ? ends[p] : -1;
-    if (end < 0) { if (!skipping()) out.push('<'); i = lt + 1; continue; }
-    i = end + 1;
-    const name = src.slice(from, p).toLowerCase(), attrs = src.slice(p, end);
-    if (close) {
+    if (ends === undefined) ends = typeof html === 'string' ? tagEnds(html) : null;
+    const tag = tagAt(html, lt, ends);
+    if (!tag) { if (!skipping()) out.push('<'); i = lt + 1; continue; }
+    i = tag.next;
+    const name = tag.name.toLowerCase(), attrs = tag.attrs;
+    if (tag.close) {
       const open = at.get(name);
       if (open?.length) {
         for (let k = open[open.length - 1]; stack.length > k;) {
@@ -119,25 +133,83 @@ function hasSearchField(html) {
   return false;
 }
 
-function namesSet(names) {
-  if (!Array.isArray(names) || names.includes !== Array.prototype.includes) return null;
+const ARRAY_INCLUDES = Array.prototype.includes, STRING_INCLUDES = String.prototype.includes;
+const dataOnly = (o) => Object.values(Object.getOwnPropertyDescriptors(o)).every((d) => 'value' in d);
+
+// Whether text holds s (t.includes(s) for a string s), each ask in time of s's length: a suffix automaton of t, built
+// once in time of t's length. Its moves sit in one Map by state and code unit; each state's codes in a list for copying.
+function substrings(t) {
+  const len = [0], link = [-1], first = [-1], codes = [], nextCode = [], move = new Map();
+  const K = 0x10000;
+  const add = (state, c, to) => { move.set(state * K + c, to); codes.push(c); nextCode.push(first[state]); first[state] = codes.length - 1; };
+  let last = 0;
+  for (let k = 0; k < t.length; k++) {
+    const c = t.charCodeAt(k), cur = len.length;
+    len.push(len[last] + 1); link.push(0); first.push(-1);
+    let p = last;
+    while (p !== -1 && !move.has(p * K + c)) { add(p, c, cur); p = link[p]; }
+    if (p !== -1) {
+      const q = move.get(p * K + c);
+      if (len[p] + 1 === len[q]) link[cur] = q;
+      else {
+        const clone = len.length;
+        len.push(len[p] + 1); link.push(link[q]); first.push(-1);
+        for (let e = first[q]; e !== -1; e = nextCode[e]) add(clone, codes[e], move.get(q * K + codes[e]));
+        while (p !== -1 && move.get(p * K + c) === q) { move.set(p * K + c, clone); p = link[p]; }
+        link[q] = link[cur] = clone;
+      }
+    }
+    last = cur;
+  }
+  return (s) => {
+    let state = 0;
+    for (let k = 0; k < s.length; k++) if ((state = move.get(state * K + s.charCodeAt(k))) === undefined) return false;
+    return true;
+  };
+}
+
+// names.includes(name) for many names, each in time of the name, or null when names is not a plain array of values or a
+// string (then names.includes is asked, as before). An array's values go into a Set (SameValueZero, as includes); one
+// with a hole, a getter, its own includes or another prototype is asked itself, so includes still stops at the first
+// match. A string's names are read from its suffix automaton; a name that is not a string is asked of names itself.
+function nameLookup(names) {
+  if (typeof names === 'string') {
+    let holds = null;
+    return (name) => (typeof name === 'string' && String.prototype.includes === STRING_INCLUDES ? (holds ??= substrings(names))(name) : names.includes(name));
+  }
+  if (!Array.isArray(names) || Object.getPrototypeOf(names) !== Array.prototype || Object.hasOwn(names, 'includes') || Array.prototype.includes !== ARRAY_INCLUDES) return null;
   const set = new Set();
-  for (let k = 0, n = names.length; k < n; k++) set.add(names[k]);
-  return set;
+  for (let k = 0, n = names.length; k < n; k++) {
+    const d = Object.getOwnPropertyDescriptor(names, k);
+    if (!d || !('value' in d)) return null;
+    set.add(d.value);
+  }
+  return (name) => (Array.prototype.includes === ARRAY_INCLUDES ? set.has(name) : names.includes(name));
+}
+
+// names.includes(f.name) for each file in turn. The lookup holds while every file so far is a plain object of values with
+// its own name and text: a getter on a file could change names, so from the first other file on, names is asked itself.
+function fileNames(names) {
+  let look = nameLookup(names);
+  return (f) => {
+    if (look && !(f !== null && typeof f === 'object' && Object.hasOwn(f, 'name') && Object.hasOwn(f, 'text') && dataOnly(f))) look = null;
+    return look ? look(f.name) : names.includes(f.name);
+  };
 }
 
 // Export Site's pages [{ name, text }] (shared files already split out) with the index: search-index.js after them, each
 // page with a Search Field loading it with its links to the other listed pages, every page marking ?find=. As given when
 // no page has a Search Field.
 export function withSearchIndex(files, models, names) {
-  // names asked once per file: an array's names go into a Set once (SameValueZero, as includes, holes read as undefined).
-  const named = namesSet(names), has = (name) => (named ? named.has(name) : names.includes(name));
-  const searchPages = new Set(files.filter((f) => has(f.name) && hasSearchField(f.text)));
+  // names asked once per file, read again after siteSearchIndex (a model's getter could change names).
+  let has = fileNames(names);
+  const searchPages = new Set(files.filter((f) => has(f) && hasSearchField(f.text)));
   if (!searchPages.size) return files;
   const index = siteSearchIndex(models, names), listedNames = Object.keys(index.pages);
+  has = fileNames(names);
   const before = (text, add) => { const at = text.lastIndexOf('</body>'); return at < 0 ? text + add : text.slice(0, at) + add + text.slice(at); };
   const out = files.map((f) => {
-    if (!has(f.name) || typeof f.text !== 'string') return f;
+    if (!has(f) || typeof f.text !== 'string') return f;
     let add = `<script>${FIND_MARK_SCRIPT}</script>\n`;
     if (searchPages.has(f)) {
       const links = listedNames.filter((n) => n !== f.name).map((n) => `<a href="${escapeHtml(encodeFilePath(n))}" data-page="${escapeHtml(n)}">${escapeHtml(index.pages[n].label)}</a>`).join('');
