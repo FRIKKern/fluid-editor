@@ -43,15 +43,35 @@ export function findTimes(text) {
     [new RegExp(`(?<![\\w.:/-])(\\d{1,2})\\.? ${mon}\\.? (\\d{4})(?![\\w/])`, 'gi'), (m) => isoDay(m[3], mo(m[2]), m[1])],
     [new RegExp(`(?<![\\w.:/-])${mon}\\.? (\\d{1,2})(?:st|nd|rd|th)?,? (\\d{4})(?![\\w/])`, 'gi'), (m) => isoDay(m[3], mo(m[1]), m[2])],
   ];
+  // A date is kept when it overlaps none kept before it. One kind's matches never overlap each other and come in order, so
+  // each kind walks the earlier kinds' dates (kept sorted by start) once: comparing every date with every kept one took
+  // about 1 s for 20,000 dates.
+  let sorted = [];
   for (const [re, day] of kinds) {
+    const added = [];
+    let k = 0;
     for (const m of s.matchAll(re)) {
-      const date = day(m);
-      if (date && dates.every((d) => m.index >= d.end || m.index + m[0].length <= d.start)) dates.push({ start: m.index, end: m.index + m[0].length, text: m[0], date });
+      const date = day(m), start = m.index, end = start + m[0].length;
+      if (!date) continue;
+      while (k < sorted.length && sorted[k].end <= start) k++;
+      if (k < sorted.length && sorted[k].start < end) continue;
+      const d = { start, end, text: m[0], date };
+      dates.push(d);
+      added.push(d);
     }
+    const merged = [];
+    for (let i = 0, j = 0; i < sorted.length || j < added.length;) merged.push(j >= added.length || (i < sorted.length && sorted[i].start < added[j].start) ? sorted[i++] : added[j++]);
+    sorted = merged;
   }
+  // Every date ends in a digit and the words between a date and its time hold none, so a time's date can only be the one
+  // ending right after the last digit before it: looked up by its end, not by trying every date.
+  const byEnd = new Map(dates.map((d) => [d.end, d])), used = new Set();
+  let lastIndex = 0, lastDigit = -1;
   const abbr = Object.keys(ZONES).join('|');
   const time = new RegExp(`(?:(?<=\\d{4}-\\d{2}-\\d{2}T)|(?<![\\w.:,$€£¥]))(\\d{1,2})(?:[:.](\\d{2}))?\\s?([ap]\\.?m\\.?)?\\s(?:(UTC|GMT)([+-]\\d{1,2}(?::?\\d{2})?)|(${abbr})|([A-Z][a-z]+(?:/[A-Z][A-Za-z_-]+){1,2}))(?![\\w/+-])`, 'gi');
   for (const m of s.matchAll(time)) {
+    for (let i = m.index - 1; i >= lastIndex; i--) if (s[i] >= '0' && s[i] <= '9') { lastDigit = i; break; }
+    lastIndex = m.index;
     const zone = m[4] ? `${m[4].toUpperCase()}${m[5]}` : m[6] ? m[6].toUpperCase() : m[7];
     // Abbreviations count in capitals only: 'at 6 pm est.' is a word, not a zone.
     if (m[6] && m[6] !== m[6].toUpperCase()) continue;
@@ -64,12 +84,26 @@ export function findTimes(text) {
     if (min > 59) continue;
     if (ap) h = (h % 12) + (ap === 'p' ? 12 : 0);
     const hit = { start: m.index, end: m.index + m[0].length, text: m[0], h, m: min, zone };
-    const d = dates.find((x) => x.end <= hit.start && /^(?:,?\s+(?:at\s+|kl\.?\s+)?|T)$/i.test(s.slice(x.end, hit.start)));
-    if (d) { dates.splice(dates.indexOf(d), 1); hit.start = d.start; hit.text = s.slice(d.start, hit.end); hit.date = d.date; }
+    const d = lastDigit < 0 ? undefined : byEnd.get(lastDigit + 1);
+    if (d && !used.has(d) && /^(?:,?\s+(?:at\s+|kl\.?\s+)?|T)$/i.test(s.slice(d.end, hit.start))) { used.add(d); hit.start = d.start; hit.text = s.slice(d.start, hit.end); hit.date = d.date; }
     hits.push(hit);
   }
-  // A date written 2026-12-24T counts only with its time: '2026-12-24T18:00Z' is no hit at all.
-  return [...hits, ...dates.filter((d) => s[d.end] !== 'T' && hits.every((h) => d.end <= h.start || d.start >= h.end))].sort((a, b) => a.start - b.start);
+  // A date written 2026-12-24T counts only with its time: '2026-12-24T18:00Z' is no hit at all, and a date inside a time's
+  // span goes. The times come in order of start: each is a match after the one before, and one that takes a date starts at
+  // that date, which ends after the last digit of the time before it with nothing but a gap between (no zone or month
+  // name lies inside a date). So one walk over the dates in order of start, with the times that start before each date's
+  // end and the furthest end they reach, keeps the dates and puts the times between them in the order a sort by start gave.
+  const out = [];
+  let j = 0, k = 0, reach = -Infinity;
+  for (const d of sorted) {
+    if (used.has(d) || s[d.end] === 'T') continue;
+    for (; j < hits.length && hits[j].start < d.end; j++) reach = Math.max(reach, hits[j].end);
+    if (reach > d.start) continue;
+    while (k < hits.length && hits[k].start <= d.start) out.push(hits[k++]);
+    out.push(d);
+  }
+  while (k < hits.length) out.push(hits[k++]);
+  return out;
 }
 
 // A named zone's offset in minutes at an instant.
@@ -170,7 +204,12 @@ export function bindLocalTimes(doc, p) {
   };
   const wrap = (n) => {
     const el = n.parentElement;
-    if (!el || !el.closest(BLOCKS) || el.closest(NO) || !/\d/.test(n.nodeValue)) return;
+    if (!el || !el.closest(BLOCKS) || el.closest(NO)) return;
+    wrapIn(n);
+  };
+  // A text node's times, wrapped; the caller has found it inside a text block and outside NO.
+  const wrapIn = (n) => {
+    if (!/\d/.test(n.nodeValue)) return;
     for (const f of p.findTimes(n.nodeValue).reverse()) { // last first, so the earlier offsets hold
       let note = '';
       try { note = noteOf(f); } catch { note = ''; }
@@ -195,9 +234,15 @@ export function bindLocalTimes(doc, p) {
   const findIn = (root) => {
     if (root.nodeType === 3) { wrap(root); return; }
     if (root.nodeType !== 1 || root.closest?.(NO)) return;
-    const nodes = [], walk = doc.createTreeWalker(root, 4);
-    for (let n = walk.nextNode(); n; n = walk.nextNode()) nodes.push(n);
-    nodes.forEach(wrap);
+    // One walk: each element is in a text block when its parent is or it is one, and in NO the same way (closest from every
+    // text node climbed the whole tree each time). Root is outside NO, and in a block when it or one above it is.
+    const flags = new Map([[root, root.closest(BLOCKS) ? 1 : 0]]), nodes = [], walk = doc.createTreeWalker(root, 5);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      const up = flags.get(n.parentNode);
+      if (n.nodeType === 1) flags.set(n, up | (n.matches(BLOCKS) ? 1 : 0) | (n.matches(NO) ? 2 : 0));
+      else if (up === 1) nodes.push(n);
+    }
+    nodes.forEach(wrapIn);
   };
   // A tap opens the note and a tap anywhere else closes it; Escape hides it (localTimeKeys).
   doc.addEventListener('click', (e) => {
