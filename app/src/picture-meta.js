@@ -22,13 +22,39 @@ export const isCameraFiller = (text) => {
 
 const unescapeXml = (s) => s.replace(/&(?:#x([0-9a-f]+)|#(\d+)|(lt|gt|amp|quot|apos));/gi, (_, h, d, n) => (h ? String.fromCodePoint(parseInt(h, 16)) : d ? String.fromCodePoint(+d) : { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" }[n.toLowerCase()]));
 
+// The first element <open...>body</close> in s from at, as /<open\b([^>]*)>([\s\S]*?)<\/close>/ finds it, in one pass:
+// [its attributes, its body, the index after it], or null. A later open has its > and its close no earlier, so when the
+// first open (a word end after its name) has no > or no close after it, none has: the regex retried every open to the end.
+const WORD_CHAR = /\w/;
+function element(s, open, close, at) {
+  let p = s.indexOf(open, at);
+  while (p >= 0 && WORD_CHAR.test(s.charAt(p + open.length))) p = s.indexOf(open, p + 1);
+  if (p < 0) return null;
+  const gt = s.indexOf('>', p + open.length);
+  if (gt < 0) return null;
+  const end = s.indexOf(close, gt + 1);
+  return end < 0 ? null : [s.slice(p + open.length, gt), s.slice(gt + 1, end), end + close.length];
+}
+// The text with its tags left out, as .replace(/<[^>]*>/g, '') does: a < with no > after it, and all after, stays.
+function dropTags(s) {
+  let out = '', i = 0;
+  for (;;) {
+    const lt = s.indexOf('<', i), gt = lt < 0 ? -1 : s.indexOf('>', lt + 1);
+    if (gt < 0) return out + s.slice(i);
+    out += s.slice(i, lt);
+    i = gt + 1;
+  }
+}
+
 // An XMP packet's dc:<name>: the x-default rdf:li, else the first one.
 function xmpField(xml, name) {
-  const m = new RegExp(`<dc:${name}\\b[^>]*>([\\s\\S]*?)</dc:${name}>`).exec(xml);
+  xml = String(xml);
+  const m = element(xml, `<dc:${name}`, `</dc:${name}>`, 0);
   if (!m) return '';
-  const lis = [...m[1].matchAll(/<rdf:li\b([^>]*)>([\s\S]*?)<\/rdf:li>/g)];
-  const li = lis.find((l) => /xml:lang=["']x-default["']/.test(l[1])) || lis[0];
-  return unescapeXml(li ? li[2] : m[1].replace(/<[^>]*>/g, ''));
+  const lis = [];
+  for (let li = element(m[1], '<rdf:li', '</rdf:li>', 0); li; li = element(m[1], '<rdf:li', '</rdf:li>', li[2])) lis.push(li);
+  const li = lis.find((l) => /xml:lang=["']x-default["']/.test(l[0])) || lis[0];
+  return unescapeXml(li ? li[1] : dropTags(m[1]));
 }
 function fromXmp(bytes) {
   const s = latin1(bytes);
