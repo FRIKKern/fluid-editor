@@ -8,7 +8,41 @@ import { mdWordCount, readingMinutes } from './md-count.js';
 import { quoteOf } from './render.js';
 import { visibleSections } from './section-hide.js';
 
-const plain = (html) => String(html || '').replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]*>/g, ' ');
+// A text's words with its <script>/<style> parts and its tags as spaces, in one pass each. A <script or <style (any case,
+// then a word end) runs to the first </script> or </style> of its name after it; one with none stays, and the parts after
+// it are read on. Then each < to the first > after it is a space; a < with no > after it stays. The old
+// /<(script|style)\b[\s\S]*?<\/\1>/gi and /<[^>]*>/g read to the end of the text from every unclosed <script and every
+// < with no > after it, so a long run of them took the square of its length.
+const OPEN = /<(script|style)\b/gi;
+const CLOSE = { script: /<\/script>/gi, style: /<\/style>/gi };
+function dropCode(s) {
+  const next = { script: -2, style: -2 }; // the first close at or after the last look; -2 not looked yet, -1 none left
+  let out = '', i = 0;
+  OPEN.lastIndex = 0;
+  for (let m; (m = OPEN.exec(s));) {
+    const name = m[1].toLowerCase(), from = m.index + m[0].length;
+    if (next[name] === -2 || (next[name] >= 0 && next[name] < from)) {
+      CLOSE[name].lastIndex = from;
+      const c = CLOSE[name].exec(s);
+      next[name] = c ? c.index : -1;
+    }
+    if (next[name] < 0) { OPEN.lastIndex = m.index + 1; continue; }
+    out += `${s.slice(i, m.index)} `;
+    i = next[name] + name.length + 3;
+    OPEN.lastIndex = i;
+  }
+  return out + s.slice(i);
+}
+function dropTags(s) {
+  let out = '', i = 0;
+  for (;;) {
+    const lt = s.indexOf('<', i), gt = lt < 0 ? -1 : s.indexOf('>', lt + 1);
+    if (gt < 0) return out + s.slice(i);
+    out += `${s.slice(i, lt)} `;
+    i = gt + 1;
+  }
+}
+const plain = (html) => dropTags(dropCode(String(html || '')));
 const linked = (href) => { const h = String(href || '').trim(); return !!h && !/^(copy|javascript):/i.test(h); };
 
 function blockWords(b) {
@@ -20,8 +54,28 @@ function blockWords(b) {
   if (b.type === 'code') return mdWordCount(b.html != null ? plain(b.html) : b.code || '');
   return 0;
 }
+// How many times /<a\b[^>]*\bhref\s*=\s*["']?[^"'\s>]/gi matches, in one pass. That pattern read from every <a to the
+// first > after it (or the end) and back, so a long run of <a with no > took the square of its length. An <a matches at
+// the last href with an address in its tag (before the first > after it); the next look starts after that address's
+// first character, or one character on when the tag has none.
+const A_OPEN = /<a\b/gi;
+const HREF = /\bhref(?=(\s*=\s*["']?[^"'\s>]))/gi;
+function linkCount(s) {
+  const at = [], end = [];
+  HREF.lastIndex = 0;
+  for (let m; (m = HREF.exec(s));) { at.push(m.index); end.push(m.index + 4 + m[1].length); }
+  let n = 0, k = 0, gt = -1;
+  A_OPEN.lastIndex = 0;
+  for (let m; (m = A_OPEN.exec(s));) {
+    const from = m.index + 2;
+    if (gt < from) { gt = s.indexOf('>', from); if (gt < 0) gt = s.length; }
+    while (k < at.length && at[k] < gt) k++;
+    if (k && at[k - 1] >= from) { n++; A_OPEN.lastIndex = end[k - 1]; } else A_OPEN.lastIndex = m.index + 1;
+  }
+  return n;
+}
 function blockLinks(b) {
-  if (b.type === 'text') return (String(b.html || '').match(/<a\b[^>]*\bhref\s*=\s*["']?[^"'\s>]/gi) || []).length;
+  if (b.type === 'text') return linkCount(String(b.html || ''));
   if (b.type === 'button') return linked(b.href) ? 1 : 0;
   return 0;
 }
