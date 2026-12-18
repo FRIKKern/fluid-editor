@@ -30,7 +30,7 @@ const fence = (text, mode) => { const f = '`'.repeat(Math.max(3, ...[...String(t
 // A Text block's HTML as Markdown: each table a pipe table (one with merged cells kept as HTML and named in left), the rest
 // as flowMarkdown writes it.
 export function htmlMarkdown(html, left = []) {
-  return String(html || '').split(/(<table\b[\s\S]*?<\/table>)/i).map((part, i) => {
+  return tableSplit(String(html || '')).map((part, i) => {
     if (i % 2 === 0) return flowMarkdown(part);
     const md = tableMarkdown(part);
     if (md == null) left.push('a table with merged cells (kept as HTML)');
@@ -38,15 +38,97 @@ export function htmlMarkdown(html, left = []) {
   }).filter(Boolean).join('\n\n');
 }
 
+// html.split(/(<table\b[\s\S]*?<\/table>)/i): the words between tables, each table at an odd index. The split read to the end
+// of the text from every <table with no </table> after it, so a long run of them took the square of its length; here a
+// <table with no </table> after it ends the search, since no later one has one either.
+function tableSplit(html) {
+  const open = /<table\b/gi, close = /<\/table>/gi, out = [];
+  let from = 0;
+  for (let m; (m = open.exec(html));) {
+    close.lastIndex = m.index + 6;
+    if (!close.test(html)) break;
+    out.push(html.slice(from, m.index), html.slice(m.index, close.lastIndex));
+    from = open.lastIndex = close.lastIndex;
+  }
+  out.push(html.slice(from));
+  return out;
+}
+
+// The line flowMarkdown is writing, as parts, its trailing spaces counted apart (as cellText in md-export-text.js keeps a
+// cell): a mark closed late goes in before those spaces, a closed link takes only the parts after its start, and its
+// Markdown is read for its last letter only when that is asked. Inserting each late mark into the whole line, slicing the
+// line at each closed link, and asking a line built by += for its last letter (which copies it whole) took the square of
+// a line's length: 160,000 bold words took 12 s. tails[i] is how many spaces end parts[i], -1 for a link's Markdown.
+function lineText() {
+  const parts = [], tails = [];
+  let size = 0, spaces = 0;
+  const push = (t, tail) => { parts.push(t); tails.push(tail); size += t.length; };
+  const pushSpaces = () => { if (spaces) { push(' '.repeat(spaces), spaces); spaces = 0; } };
+  // The last part's spaces go to the count, so the count holds every space the line ends in.
+  const settle = () => {
+    while (parts.length) {
+      const i = parts.length - 1, p = parts[i];
+      let k = p.length - tails[i];
+      if (tails[i] < 0) for (k = p.length; k && p[k - 1] === ' ';) k--;
+      if (k === p.length) { tails[i] = 0; return; }
+      spaces += p.length - k;
+      size -= p.length - k;
+      if (k) { parts[i] = p.slice(0, k); tails[i] = 0; return; }
+      parts.pop();
+      tails.pop();
+    }
+  };
+  return {
+    get length() { return size + spaces; },
+    // Words, marks and code spans: what ends them in spaces waits in the count.
+    add(t) {
+      let k = t.length;
+      while (k && t[k - 1] === ' ') k--;
+      if (!k) { spaces += t.length; return; }
+      pushSpaces();
+      push(k === t.length ? t : t.slice(0, k), 0);
+      spaces = t.length - k;
+    },
+    endsSpace() { settle(); return spaces > 0; },
+    endsNewline() { settle(); return !spaces && parts.length > 0 && parts[parts.length - 1].endsWith('\n'); },
+    // A mark before the spaces at the end, where edgeMarks' close puts it.
+    mark(m) { settle(); push(m, 0); },
+    // line.slice(0, at) + linkMarkdown(line.slice(at), href), for at <= length.
+    link(at, href) {
+      let words = ' '.repeat(size + spaces - Math.max(at, size));
+      if (at >= size) spaces = at - size;
+      else {
+        spaces = 0;
+        while (size > at) {
+          const p = parts.pop();
+          tails.pop();
+          size -= p.length;
+          if (size >= at) words = p + words;
+          else {
+            const keep = at - size;
+            push(p.slice(0, keep), -1);
+            words = p.slice(keep) + words;
+          }
+        }
+      }
+      const t = linkMarkdown(words, href);
+      if (t) { pushSpaces(); push(t, -1); }
+    },
+    text: () => parts.join('') + ' '.repeat(spaces),
+    reset() { parts.length = tails.length = 0; size = spaces = 0; },
+  };
+}
+
 // HTML as Markdown: h1-h6 as #, strong/b, em/i, s/del, code, links, nested ul/ol, blockquote, pre and br.
 function flowMarkdown(html) {
   const out = [], lists = [], links = [], marks = edgeMarks();
-  let line = '', lead = '', quote = 0, pre = null, code = null;
+  const line = lineText();
+  let lead = '', quote = 0, pre = null, code = null;
   const end = (gap) => {
-    if (code != null) { line += codeSpan(code); code = null; }
-    const t = line.trim();
+    if (code != null) { line.add(codeSpan(code)); code = null; }
+    const t = line.text().trim();
     if (t) out.push('> '.repeat(quote) + lead + t.replace(/\n/g, `\n${'> '.repeat(quote)}${' '.repeat(lead.length)}`));
-    line = ''; if (t) lead = '';
+    line.reset(); if (t) lead = '';
     if (gap && !lists.length && out.length && out[out.length - 1] !== '') out.push('');
   };
   for (const [, tag, text] of String(html || '').matchAll(HTML_PARTS)) {
@@ -54,9 +136,9 @@ function flowMarkdown(html) {
       if (pre != null) pre += decodeHtmlText(text);
       else if (code != null) code += decodeHtmlText(text);
       else {
-        const w = esc(decodeHtmlText(text).replace(/\s+/g, ' ')).replace(/^ /, line && !line.endsWith(' ') ? ' ' : '');
+        const w = esc(decodeHtmlText(text).replace(/\s+/g, ' ')).replace(/^ /, line.length && !line.endsSpace() ? ' ' : '');
         // Words after an opening mark are not at a line's start: the mark goes first.
-        line += (!line || line.endsWith('\n')) && !(marks.waiting() && /\S/.test(w)) ? atStart(w) : marks.words(w);
+        line.add((!line.length || line.endsNewline()) && !(marks.waiting() && /\S/.test(w)) ? atStart(w) : marks.words(w));
       }
       continue;
     }
@@ -65,19 +147,20 @@ function flowMarkdown(html) {
     const close = !!m[1], name = m[2].toLowerCase(), mark = markOf(name);
     if (pre != null && name !== 'pre') continue;
     if (code != null && (mark || name === 'a')) continue; // marks inside a code span would show as written
-    if (mark) { if (!close) marks.open(mark); else line = marks.close(line, mark); continue; }
-    if (/^(?:h[1-6]|p|div|br|code|a|ul|ol|li|blockquote|pre)$/.test(name)) line += marks.flush();
-    if (/^h[1-6]$/.test(name)) { end(true); if (!close) line = `${'#'.repeat(Number(name[1]))} `; }
+    // Closed on no words, close gives '' for a mark still waiting to be written (none is written) and the mark otherwise.
+    if (mark) { if (!close) marks.open(mark); else if (marks.close('', mark)) line.mark(mark); continue; }
+    if (/^(?:h[1-6]|p|div|br|code|a|ul|ol|li|blockquote|pre)$/.test(name)) line.add(marks.flush());
+    if (/^h[1-6]$/.test(name)) { end(true); if (!close) { line.reset(); line.add(`${'#'.repeat(Number(name[1]))} `); } }
     else if (name === 'p' || name === 'div') end(true);
-    else if (name === 'br') { if (code != null) code += ' '; else line += '\\\n'; }
+    else if (name === 'br') { if (code != null) code += ' '; else line.add('\\\n'); }
     else if (name === 'code') {
       if (!close) code ??= '';
-      else if (code != null) { line += codeSpan(code); code = null; }
+      else if (code != null) { line.add(codeSpan(code)); code = null; }
     } else if (name === 'a') {
       if (!close) links.push({ href: htmlAttribute(tag, 'href'), at: line.length });
       else {
         const l = links.pop();
-        if (l?.href && line.length >= l.at) line = line.slice(0, l.at) + linkMarkdown(line.slice(l.at), l.href);
+        if (l?.href && line.length >= l.at) line.link(l.at, l.href);
       }
     } else if (name === 'ul' || name === 'ol') {
       end(false);
