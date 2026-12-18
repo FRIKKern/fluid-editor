@@ -21,8 +21,28 @@ export function wordAt(text, offset) {
 export function sameWordSpans(text, word, from) {
   const out = [];
   if (!word || [...word].length < 2 || ![...word].every(isWord)) return out;
-  for (let i = text.indexOf(word); i >= 0; i = text.indexOf(word, i + 1)) {
-    if (i !== from && !isWord(text[i - 1]) && !isWord(text[i + word.length])) out.push({ at: i, len: word.length });
+  const take = (i) => { if (i !== from && !isWord(text[i - 1]) && !isWord(text[i + word.length])) out.push({ at: i, len: word.length }); };
+  if (typeof text !== 'string' || typeof word !== 'string') {
+    for (let i = text.indexOf(word); i >= 0; i = text.indexOf(word, i + 1)) take(i);
+    return out;
+  }
+  for (const i of startsOf(text, word)) take(i);
+  return out;
+}
+// Every place word starts in text, overlaps and all (each i where text.indexOf(word, i) === i), in one pass (KMP):
+// stepping indexOf(word, i + 1) compared the word again at each of them, so a long word inside a longer run of its
+// letters took time of their lengths multiplied.
+function startsOf(text, word) {
+  const m = word.length, back = new Int32Array(m), out = [];
+  for (let i = 1, k = 0; i < m; i++) {
+    while (k && word.charCodeAt(i) !== word.charCodeAt(k)) k = back[k - 1];
+    if (word.charCodeAt(i) === word.charCodeAt(k)) k++;
+    back[i] = k;
+  }
+  for (let i = 0, k = 0; i < text.length; i++) {
+    while (k && text.charCodeAt(i) !== word.charCodeAt(k)) k = back[k - 1];
+    if (text.charCodeAt(i) === word.charCodeAt(k)) k++;
+    if (k === m) { out.push(i - m + 1); k = back[k - 1]; }
   }
   return out;
 }
