@@ -53,8 +53,19 @@ export function nearPages(name, pages) {
 }
 
 // A page's words as a visitor reads them: its Text blocks and Buttons, one line, addresses left out (the email guard
-// would rewrite them inside the row's data).
-const plain = (h) => String(h ?? '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+// would rewrite them inside the row's data). A tag (< then at least one character up to the next >) becomes a space, in one
+// walk that stops once no > is left: /<[^>]+>/g ran from every < with no > after it to the text's end.
+const untag = (s) => {
+  let out = '', i = 0, from = 0;
+  for (;;) {
+    const lt = s.indexOf('<', from), gt = lt < 0 ? -1 : s.indexOf('>', lt + 1);
+    if (gt < 0) return out + s.slice(i);
+    if (gt === lt + 1) { from = gt; continue; }
+    out += `${s.slice(i, lt)} `;
+    i = from = gt + 1;
+  }
+};
+const plain = (h) => untag(String(h ?? '')).replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
   .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 export function pageWords(model) {
   const out = [];
