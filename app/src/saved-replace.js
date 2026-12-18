@@ -15,10 +15,13 @@ export function replaceSaved(list, id, entry) {
   return i < 0 ? have : [...have.slice(0, i), entry, ...have.slice(i + 1)];
 }
 
-// Keep Both's name: 'Hero 2', else 'Hero 3', … the first no saved entry has.
+// Keep Both's name: 'Hero 2', else 'Hero 3', … the first no saved entry has. The saved names are tidied once into a set,
+// in list order, so each number tried is one lookup, not another read of the whole list. A tidied name joined to a number
+// is tidy already, but for an empty name: ' 2' reads as '2'.
 export function nextName(list, name) {
-  const n = tidy(name);
+  const n = tidy(name), have = Array.isArray(list) ? list : [], taken = new Set();
+  for (let i = 0; i < have.length; i++) { const x = have[i]; if (x) taken.add(tidy(x.name)); }
   let k = 2;
-  while (sameName(list, `${n} ${k}`)) k++;
+  while (taken.has(n ? `${n} ${k}` : `${k}`)) k++;
   return `${n} ${k}`;
 }
