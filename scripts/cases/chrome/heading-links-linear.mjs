@@ -4,7 +4,7 @@
 // growing with the square of the count. headingSlug now goes on from where the count for that base stopped; the ids read
 // as before. The page here is a small stand-in DOM: headings with their words, tag, id and whether they sit in an editor
 // or a header/footer/accordion. The ids before are the same headingSlug with anchorHeadings' memory left out.
-import { anchorHeadings, headingSlug } from '../../../app/src/heading-links.js';
+import { anchorHeadings, bindHeadingLinks, headingSlug } from '../../../app/src/heading-links.js';
 
 class H {
   constructor(tag, text, { id = '', editing = false, noCopy = false } = {}) {
@@ -27,7 +27,7 @@ const both = (make) => {
   return [ids(a.heads), ids(b.heads)];
 };
 
-export default ({ errors }) => {
+const slugCases = ({ errors }) => {
   const say = (what) => errors.push(`heading links linear: ${what}`);
   const timed = (what, n, make, want) => {
     const { heads, others } = make();
@@ -82,3 +82,136 @@ export default ({ errors }) => {
   try { headingSlug('Intro'); } catch (e) { threw = e.constructor.name; }
   if (threw !== 'TypeError') say(`headingSlug with no taken threw ${threw || 'nothing'}, want TypeError`);
 };
+
+// bindHeadingLinks raises a heading's block over a later block that covers its '#' (fe-hlink-lift). Each '#' read every
+// block in its grid, box and style: 8,000 headings in one grid read 64 million boxes and styles, growing with the square
+// of the count (4,000 in this stand-in DOM took over 3 s each on main, 16,000 about a minute; a browser's getComputedStyle per pair costs far more).
+// Each grid is now read once and a '#' asks two interval trees. The lifts must read as before: 'before' is bindHeadingLinks
+// with the old loop put back in its text, run on the same random grids (overlapping blocks, equal and 'auto' z-index,
+// several headings in one block, lifted blocks covering later ones, boxes of no width, NaN or endless, non-block children,
+// a block that is not among its parent's children, and boxes or styles that throw, some only once their block is lifted).
+class CL { constructor(c) { this.s = new Set(c); } add(...a) { for (const x of a) this.s.add(x); } remove(...a) { for (const x of a) this.s.delete(x); } contains(x) { return this.s.has(x); } }
+let boxes = 0, styles = 0;
+class El {
+  constructor(tag, cls = []) { Object.assign(this, { tag, classList: new CL(cls), children: [], parentElement: null, id: '', textContent: '', box: null }); this.style = { setProperty() {} }; }
+  append(...k) {
+    for (const c of k) {
+      c.parentElement = this; this.children.push(c);
+      if (c.tag === 'button' && this.pt) { const { x, y, w } = this.pt; c.box = { left: x - w / 2, right: x + w / 2, width: w, top: y - 5, bottom: y + 5, height: 10 }; }
+    }
+  }
+  prepend(c) { c.parentElement = this; this.children.unshift(c); }
+  setAttribute() {} addEventListener() {} querySelector() { return null; } matches() { return false; }
+  closest(sel) { if (sel !== '.fe-block') return null; for (let e = this; e; e = e.parentElement) if (e.classList.contains('fe-block')) return e; return null; }
+  getBoundingClientRect() { boxes++; if (this.boom) throw new RangeError(`box ${this.name} gone`); return { ...this.box }; }
+}
+const makeDoc = (grids, heads) => {
+  const btns = [];
+  const doc = {
+    head: new El('head'), body: new El('body', ['is-preview']), documentElement: Object.assign(new El('html'), { clientWidth: 1e9 }),
+    createElement: (t) => { const e = new El(t); if (t === 'button') btns.push(e); return e; },
+    querySelectorAll: (sel) => (sel === '.fe-hlink' ? btns : []), getElementById: () => null,
+  };
+  doc.defaultView = {
+    getComputedStyle: (e) => { styles++; return { get zIndex() { if (e.zBoom || (e.zLate && e.classList.contains('fe-hlink-lift'))) throw new SyntaxError(`z ${e.name} gone`); return e.style.zIndex ?? e.z; }, getPropertyValue: () => '', scrollPaddingTop: '0' }; },
+    location: { hash: '', href: 'x' }, requestAnimationFrame() {}, addEventListener() {}, MutationObserver: class { observe() {} }, navigator: {}, setTimeout() {}, clearTimeout() {},
+  };
+  return { doc, anchor: () => { for (const h of heads) h.id ||= 'h'; return { heads, copyable: heads }; }, grids };
+};
+const lifts = (grids) => grids.map((g) => (g.all ?? g.children).map((e) => `${e.classList.contains('fe-hlink-lift') ? 'L' : '-'}${e.style.zIndex ?? ''}`).join(',')).join(' | ');
+const src = bindHeadingLinks.toString();
+const from = src.indexOf('    const grids = new Map();'), to = src.indexOf('    // The ids are new');
+const OLD = `    for (const b of all) {
+      const blk = b.parentElement?.closest('.fe-block');
+      if (!blk?.parentElement) continue;
+      const q = b.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2, own = zOf(blk);
+      if (!q.width) continue;
+      let after = false, over = null;
+      for (const e of blk.parentElement.children) {
+        if (e === blk) { after = true; continue; }
+        if (!e.classList.contains('fe-block')) continue;
+        const r = e.getBoundingClientRect(), z = zOf(e);
+        if ((z > own || (z === own && after)) && x > r.left && x < r.right && y > r.top && y < r.bottom) over = Math.max(over ?? z, z);
+      }
+      if (over !== null) { blk.classList.add('fe-hlink-lift'); blk.style.zIndex = String(over + 1); }
+    }
+`;
+// On main the loop is still the old one, so the function is its own 'before'.
+const before = from >= 0 && to > from ? new Function(`return ${src.slice(0, from)}${OLD}${src.slice(to)}`)() : bindHeadingLinks;
+const run = (fn, page) => { const { doc, anchor, grids } = page(); let threw = ''; try { fn(doc, headingSlug, anchor); } catch (e) { threw = `${e.constructor.name}: ${e.message}`; } return `${lifts(grids)} ${threw}`; };
+
+const liftCases = ({ errors }) => {
+  const say = (what) => errors.push(`heading links lift: ${what}`);
+  if (before === bindHeadingLinks && from >= 0) say('could not put the old loop back in bindHeadingLinks');
+  // A tall column: each block reaches into the next, whose '#' then sits in the one after (all at z 0, so each is lifted
+  // to 1 but the last); and a wide row, so the other axis is the one that few blocks cross.
+  const stack = (n, row) => () => {
+    const g = new El('div'), heads = [];
+    for (let i = 0; i < n; i++) {
+      const b = new El('div', ['fe-block']); b.z = '0';
+      b.box = row ? { left: i * 100, right: i * 100 + 150, top: 0, bottom: 100 } : { left: 0, right: 100, top: i * 100, bottom: i * 100 + 150 };
+      const h = new El('h2'); h.pt = row ? { x: i * 100 + 120, y: 50, w: 24 } : { x: 50, y: i * 100 + 120, w: 24 };
+      b.append(h); g.append(b); heads.push(h);
+    }
+    return makeDoc([g], heads);
+  };
+  const N = 4000, want = `${Array.from({ length: N }, (_, i) => (i < N - 1 ? 'L1' : '-')).join(',')} `;
+  for (const row of [false, true]) {
+    boxes = 0; styles = 0;
+    const t = performance.now(), got = run(bindHeadingLinks, stack(N, row));
+    const ms = performance.now() - t;
+    if (ms > 1000) say(`${N} headings in a ${row ? 'row' : 'column'} took ${Math.round(ms)} ms`);
+    if (boxes > 3 * N || styles > 4 * N) say(`${N} headings in a ${row ? 'row' : 'column'} read ${boxes} boxes and ${styles} styles`);
+    if (got !== want) say(`${N} headings in a ${row ? 'row' : 'column'}: ${got.slice(0, 80)}…, want ${want.slice(0, 80)}…`);
+  }
+  // Random grids, read as before (lifts, z-index, and what is thrown).
+  let seed = 11;
+  const rand = (n) => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) % n; };
+  const Z = ['0', '1', '2', 'auto', '-1', '3px', '', undefined, '1e3'];
+  let lifted = 0, thrown = 0;
+  // Fixed pages first: a grid's first '#' does not read its own block (here its box throws), nor does a second '#' in it; and a lifted block's z-index
+  // (here throwing once lifted) is read only at the grid's next '#' in another block, so the next grid still lifts.
+  const B = (o) => ({ block: true, z: '0', box: { left: 0, right: 100, top: 0, bottom: 100 }, heads: [], ...o }), at = [{ x: 50, y: 50, w: 24 }];
+  const FIXED = [
+    { grids: [[B({ heads: at, boom: true }), B({})]] },
+    { grids: [[B({ heads: at, zLate: true }), B({})], [B({ heads: at }), B({})]] },
+    { grids: [[B({ heads: at, zLate: true }), B({ heads: at }), B({})]] },
+    { grids: [[B({ heads: [...at, ...at], boom: true }), B({})]] },
+  ];
+  for (let round = 0; round < 600 + FIXED.length; round++) {
+    const plan = round < FIXED.length ? FIXED[round] : { grids: Array.from({ length: 1 + rand(3) }, () => Array.from({ length: rand(14) }, () => ({
+      block: rand(7) > 0, z: Z[rand(Z.length)], inline: rand(6) ? undefined : Z[rand(4)],
+      box: rand(20) ? { left: rand(8) * 10, right: rand(8) * 10 + rand(5) * 10, top: rand(8) * 10, bottom: rand(8) * 10 + rand(5) * 10 }
+        : [{ left: NaN, right: 50, top: 0, bottom: 50 }, { left: -Infinity, right: Infinity, top: 0, bottom: 50 }, { left: 0, right: 50, top: 10, bottom: Infinity }][rand(3)],
+      heads: Array.from({ length: rand(3) }, () => ({ x: rand(9) * 10 - 5 + rand(3) * 5, y: rand(9) * 10 - 5 + rand(3) * 5, w: [24, 24, 24, 0, NaN][rand(5)] })),
+      boom: !rand(600), zBoom: !rand(600), ghost: !rand(20), zLate: !rand(25),
+    }))), loose: rand(5) === 0 };
+    const page = () => {
+      const grids = [], heads = [];
+      for (const kids of plan.grids) {
+        const g = Object.assign(new El('div'), { all: [] });
+        for (const k of kids) {
+          const b = new El('div', k.block ? ['fe-block'] : []); Object.assign(b, { z: k.z, box: k.box, boom: k.boom, zBoom: k.zBoom, zLate: k.zLate, name: `${grids.length}.${g.all.length}` });
+          if (k.inline !== undefined) b.style.zIndex = k.inline;
+          const w = new El('div'); b.append(w);
+          for (const pt of k.heads) { const h = new El('h3'); h.pt = pt; w.append(h); heads.push(h); }
+          // A ghost block names the grid as its parent but is not among its children.
+          if (k.ghost) b.parentElement = g; else g.append(b);
+          g.all.push(b);
+        }
+        grids.push(g);
+      }
+      if (plan.loose) { const b = new El('div', ['fe-block']); const h = new El('h2'); h.pt = { x: 1, y: 1, w: 24 }; b.append(h); heads.push(h); }
+      return makeDoc(grids, heads);
+    };
+    const got = run(bindHeadingLinks, page), old = run(before, page);
+    if (got !== old) { say(`${round < FIXED.length ? 'fixed' : 'random'} grid ${round}: got ${got}, want ${old}`); break; }
+    const wantFixed = ['L1,- ', 'L1,- | L1,- ', 'L1,-,- SyntaxError: z 0.0 gone', 'L1,- '][round];
+    if (wantFixed && got !== wantFixed) say(`fixed grid ${round}: got ${got}, want ${wantFixed}`);
+    if (got.includes('L')) lifted++;
+    if (/Error/.test(got)) thrown++;
+  }
+  if (lifted < 200 || thrown < 10) say(`random grids lifted on ${lifted} and threw on ${thrown}, too few to compare`);
+};
+
+export default (helpers) => { slugCases(helpers); liftCases(helpers); };
