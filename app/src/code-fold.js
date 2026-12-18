@@ -452,21 +452,25 @@ export function foldKey(f, lang, open) {
 }
 // Each range's depth: how many other ranges hold it (from at or before its from, to at or after its to). Sorted by from,
 // then the longer first, the ranges before one are those that may hold it, and a Fenwick tree over the ends counts the
-// ones among them that end at or after it; a range written twice holds its twin. Comparing every range with every other
-// took about 1.2 s for 8,000 CSS rules, and Fold all ran it on each press.
+// ones among them that end at or after it; a range written twice holds its twin, but the same array listed twice does not
+// hold itself (the old o !== r), and a range with a NaN end holds nothing and is held by nothing (<= on NaN is false).
+// Comparing every range with every other took about 1.2 s for 8,000 CSS rules, and Fold all ran it on each press.
 function foldDepths(ranges) {
-  const n = ranges.length, out = new Array(n).fill(0);
-  const order = ranges.map((_, i) => i).sort((i, j) => ranges[i][0] - ranges[j][0] || ranges[j][1] - ranges[i][1]);
-  const ends = [...new Set(ranges.map((r) => r[1]))].sort((a, b) => a - b), rank = new Map(ends.map((v, i) => [v, i + 1]));
-  const tree = new Array(ends.length + 1).fill(0);
+  const out = new Array(ranges.length).fill(0), seen = new Map();
+  const order = [];
+  ranges.forEach((r, i) => { if (r[0] === r[0] && r[1] === r[1]) { order.push(i); seen.set(r, (seen.get(r) ?? 0) + 1); } });
+  const cmp = (x, y) => (x < y ? -1 : x > y ? 1 : 0);
+  order.sort((i, j) => cmp(ranges[i][0], ranges[j][0]) || cmp(ranges[j][1], ranges[i][1]));
+  const ends = [...new Set(order.map((i) => ranges[i][1]))].sort(cmp), rank = new Map(ends.map((v, i) => [v, i + 1]));
+  const tree = new Array(ends.length + 1).fill(0), n = order.length;
   let added = 0;
   const below = (k) => { let c = 0; for (; k > 0; k -= k & -k) c += tree[k]; return c; };
   for (let a = 0; a < n; ) {
     const [from, to] = ranges[order[a]];
     let b = a + 1;
     while (b < n && ranges[order[b]][0] === from && ranges[order[b]][1] === to) b++;
-    const holders = added - below(rank.get(to) - 1) + (b - a - 1);
-    for (let k = a; k < b; k++) out[order[k]] = holders;
+    const holders = added - below(rank.get(to) - 1) + (b - a);
+    for (let k = a; k < b; k++) out[order[k]] = holders - seen.get(ranges[order[k]]);
     for (let k = rank.get(to); k < tree.length; k += k & -k) tree[k] += b - a;
     added += b - a;
     a = b;

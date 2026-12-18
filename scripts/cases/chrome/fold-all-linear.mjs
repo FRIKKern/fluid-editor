@@ -28,14 +28,16 @@ export default ({ errors }) => {
   // The same folds, in the same order, and a shut fold kept is the same object (foldAll compares them by identity).
   const same = (what, ranges, was, depth) => {
     const got = pick(ranges, was, depth), want = before(ranges, was, depth);
-    if (j(got) !== j(want) || got.length !== want.length || want.some((q, i) => was.includes(q) && got[i] !== q)) { say(`${what}: got ${j(got)}, want ${j(want)}`); return false; }
+    // Object.is, so a NaN or -0 end counts (JSON writes NaN as null and -0 as 0).
+    const differ = got.length !== want.length || want.some((q, i) => !Object.is(got[i]?.from, q.from) || !Object.is(got[i]?.to, q.to) || (was.includes(q) && got[i] !== q));
+    if (differ) { say(`${what}: got ${j(got)}, want ${j(want)}`); return false; }
     return true;
   };
 
   const src = readFileSync(new URL('../../../app/src/code-fold.js', import.meta.url), 'utf8');
   if (!src.includes('st.folds = foldAllPick(ranges, was, depth);')) say('foldAll does not pick its folds with foldAllPick');
 
-  const A = [[2, 30], [8, 20], [12, 18], [33, 40]];
+  const A = [[2, 30], [8, 20], [12, 18], [33, 40]], R = [3, 7];
   for (const [what, ranges, was, depth] of [
     ['nothing', [], [], 0],
     ['shut all of four', A, [], 0],
@@ -49,6 +51,14 @@ export default ({ errors }) => {
     ['same end', [[0, 10], [4, 10], [6, 10]], [], 1],
     ['touching ends do not hold', [[0, 5], [5, 9]], [], 1],
     ['all shut already', A, A.map(([from, to]) => ({ from, to })), 0],
+    ['a NaN start holds nothing, depth 0', [[0, 10], [NaN, 5]], [], 0],
+    ['a NaN start holds nothing, depth 1', [[0, 10], [NaN, 5]], [], 1],
+    ['a NaN end is held by nothing', [[0, 10], [2, NaN], [NaN, NaN]], [{ from: 2, to: NaN }], 1],
+    ['the same array twice does not hold itself, depth 1', [R, R], [], 1],
+    ['the same array twice, depth 0', [R, R], [], 0],
+    ['the same array twice and a twin', [R, R, [3, 7]], [], 1],
+    ['the same array twice and a twin, depth 2', [R, [3, 7], R, [0, 9]], [], 2],
+    ['infinite ends', [[-Infinity, Infinity], [0, Infinity], [-0, 5]], [], 1],
     ['ends near the largest safe integer', [[0, 9007199254740991], [9007199254740990, 9007199254740991], [9007199254740990, 9007199254740990]], [], 1],
   ]) same(what, ranges, was, depth);
 
@@ -56,7 +66,11 @@ export default ({ errors }) => {
   const rnd = mulberry32(0xf01da11);
   for (let k = 0; k < 20000; k++) {
     const span = 1 + Math.floor(rnd() * 30), ranges = [];
-    for (let n = Math.floor(rnd() * 14); n > 0; n--) { const a = Math.floor(rnd() * span), b = a + Math.floor(rnd() * span); ranges.push([a, b]); }
+    for (let n = Math.floor(rnd() * 14); n > 0; n--) {
+      const a = Math.floor(rnd() * span), b = a + Math.floor(rnd() * span), x = rnd();
+      // Now and then the same array again, or a NaN end.
+      ranges.push(ranges.length && x < 0.15 ? ranges[Math.floor(rnd() * ranges.length)] : x < 0.2 ? [NaN, b] : x < 0.25 ? [a, NaN] : [a, b]);
+    }
     const was = [];
     for (let n = Math.floor(rnd() * 6); n > 0; n--) {
       const r = ranges.length && rnd() < 0.7 ? ranges[Math.floor(rnd() * ranges.length)] : [Math.floor(rnd() * span), Math.floor(rnd() * span * 2)];
