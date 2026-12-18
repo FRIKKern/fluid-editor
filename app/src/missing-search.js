@@ -31,15 +31,87 @@ export { editDistance };
 export { wordsOf };
 
 // How far the address is from a page: its whole name or title, or 0.5 for a word in common (or one letter off a long one).
+// The whole name is measured only when its letters number within the limit of the address's (the distance is at least the
+// difference). A word in common is found without trying every pair: equal words through a Set, words one step apart
+// (editDistance 1: one letter wrong, missing, extra or two swapped) by hashes of each word with one letter left out or
+// two swapped, each hit checked letter by letter. The single file's script holds this text, so all it uses is inside it.
 function farness(said, page) {
   const names = [page.name, page.title].filter(Boolean).map((n) => wordsOf(n)).filter(Boolean);
-  let best = Infinity;
-  for (const n of names) {
-    const d = editDistance(said, n);
-    if (d <= Math.max(1, Math.floor(Math.max(said.length, n.length) / 3))) best = Math.min(best, d);
-    for (const w of said.split(' ')) for (const p of n.split(' ')) {
-      if (w.length >= 3 && (w === p || (Math.min(w.length, p.length) >= 5 && editDistance(w, p) === 1))) best = Math.min(best, 0.5);
+  const size = (s) => [...s.normalize()].length;
+  // Two words (code point lists) exactly one step apart, in one walk.
+  const one = (a, b) => {
+    if (a.length < b.length) [a, b] = [b, a];
+    if (a.length - b.length > 1) return false;
+    let i = 0, e = 0;
+    while (i < b.length && a[i] === b[i]) i++;
+    while (e < b.length - i && a[a.length - 1 - e] === b[b.length - 1 - e]) e++;
+    if (a.length > b.length) return i + e >= b.length;
+    const gap = b.length - i - e;
+    return gap === 1 || (gap === 2 && a[i] === b[i + 1] && a[i + 1] === b[i]);
+  };
+  const M1 = 67108859, M2 = 67108837, B1 = 1114129, B2 = 1114171;
+  // A word's hashes: whole, with letter i left out (del), with letters i and i + 1 swapped (swap).
+  const hashes = (c) => {
+    const n = c.length, h1 = [0], h2 = [0], p1 = [1], p2 = [1];
+    for (let i = 0; i < n; i++) {
+      h1.push((h1[i] * B1 + c[i]) % M1); h2.push((h2[i] * B2 + c[i]) % M2);
+      p1.push((p1[i] * B1) % M1); p2.push((p2[i] * B2) % M2);
     }
+    const tail = (h, p, m, i) => (h[n] - (h[i] * p[n - i]) % m + m) % m;
+    const del = (i) => `${n - 1}:${((h1[i] * p1[n - 1 - i]) % M1 + tail(h1, p1, M1, i + 1)) % M1},${((h2[i] * p2[n - 1 - i]) % M2 + tail(h2, p2, M2, i + 1)) % M2}`;
+    const swap = (i) => {
+      const d = c[i + 1] - c[i];
+      const s1 = (h1[n] + (d * p1[n - 1 - i]) % M1 - (d * p1[n - 2 - i]) % M1 + 2 * M1) % M1;
+      const s2 = (h2[n] + (d * p2[n - 1 - i]) % M2 - (d * p2[n - 2 - i]) % M2 + 2 * M2) % M2;
+      return `${n}:${s1},${s2}`;
+    };
+    return { whole: `${n}:${h1[n]},${h2[n]}`, del, swap, n };
+  };
+  // Is any word of ws equal to, or (both 5 or more long) one step from, a word of ps (each word at least 3 long)?
+  const near = (ws, ps) => {
+    const exact = new Set(ps);
+    if (ws.some((w) => w.length >= 3 && exact.has(w))) return true;
+    const ids = new Map(), words = [];
+    const list = (xs) => {
+      const out = new Map();
+      for (const x of xs) {
+        if (x.length < 5) continue;
+        const k = x.normalize();
+        if (!ids.has(k)) { ids.set(k, words.length); words.push([...k].map((ch) => ch.codePointAt(0))); }
+        out.set(ids.get(k), true);
+      }
+      return [...out.keys()];
+    };
+    const mine = list(ws), theirs = list(ps);
+    if (!mine.length || !theirs.length) return false;
+    const whole = new Map(), less = new Map(), same = new Map();
+    const put = (map, key, id) => { const at = map.get(key); if (!at) map.set(key, [id]); else if (at.length < 2 && at[0] !== id) at.push(id); };
+    for (const id of theirs) {
+      const h = hashes(words[id]);
+      put(whole, h.whole, id);
+      for (let i = 0; i < h.n; i++) { const k = h.del(i); put(less, k, id); put(same, `${i}|${k}`, id); }
+    }
+    const hit = (map, key, id) => (map.get(key) || []).some((o) => o !== id && one(words[id], words[o]));
+    for (const id of mine) {
+      const h = hashes(words[id]), c = words[id];
+      if (hit(less, h.whole, id)) return true;
+      for (let i = 0; i < h.n; i++) {
+        const k = h.del(i);
+        if (hit(whole, k, id) || hit(same, `${i}|${k}`, id)) return true;
+        if (i + 1 < h.n && c[i] !== c[i + 1] && hit(whole, h.swap(i), id)) return true;
+      }
+    }
+    return false;
+  };
+  let best = Infinity;
+  const mine = size(said);
+  for (const n of names) {
+    const most = Math.max(1, Math.floor(Math.max(said.length, n.length) / 3));
+    if (Math.abs(mine - size(n)) <= most) {
+      const d = editDistance(said, n);
+      if (d <= most) best = Math.min(best, d);
+    }
+    if (best > 0.5 && near(said.split(' '), n.split(' '))) best = 0.5;
   }
   return best;
 }
