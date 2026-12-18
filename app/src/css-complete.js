@@ -51,6 +51,31 @@ const COLOURS = 'currentColor transparent black white red green blue gray orange
 const GLOBAL = 'inherit initial unset revert';
 // Rules whose block holds what its parent holds (as css-lint.js reads them).
 const GROUP = /^@(?:-[a-z]+-)?(?:media|supports|container|layer|document|scope|starting-style|keyframes)\b/i;
+// A text with each /* … */ comment as one space, in one pass: /\/\*[\s\S]*?\*\//g, which from every /* with no */ after it
+// read to the end (50,000 [x="/*"] before a { took about 2 s). A /* with no */ after it ends the reading, as no later
+// one has a */ either. Anything not a string is handed to the regex as before, under the name its error message gives
+// (text.slice(...).replace is not a function).
+const COMMENT = /\/\*[\s\S]*?\*\//g;
+const uncomment = (s) => {
+  if (typeof s !== 'string') { const text = { slice: () => s }; return text.slice().replace(COMMENT, ' '); }
+  let out = '', from = 0;
+  for (let i = s.indexOf('/*'); i >= 0; i = s.indexOf('/*', from)) {
+    const e = s.indexOf('*/', i + 2);
+    if (e < 0) break;
+    out += `${s.slice(from, i)} `;
+    from = e + 2;
+  }
+  return from ? out + s.slice(from) : s;
+};
+// The letters, digits, _ and - that end a text, read back from its end: /[\w-]*$/, which from every such letter read to
+// the end of its run (a word of 80,000 letters before a space took about 2.5 s). Anything not a string goes to the regex.
+const isWord = (c) => (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c === 95 || c === 45;
+const trailingWord = (s) => {
+  if (typeof s !== 'string') return /[\w-]*$/.exec(s)[0];
+  let i = s.length;
+  while (i > 0 && isWord(s.charCodeAt(i - 1))) i--;
+  return s.slice(i);
+};
 
 // Where the caret is: { kind: 'property', typed } where a property goes, { kind: 'value', property, typed } after a
 // property's colon, or null (in a comment or a string, outside a rule's block, or anywhere else).
@@ -69,12 +94,12 @@ export function cssContext(text = '', at = text.length) {
       while (j < at && text[j] !== c && text[j] !== '\n') j += text[j] === '\\' ? 2 : 1;
       if (j >= at) return null;
       i = j;
-    } else if (c === '{') { stack.push(GROUP.test(text.slice(seg, i).replace(/\/\*[\s\S]*?\*\//g, ' ').trim()) ? holds() : true); seg = i + 1; }
+    } else if (c === '{') { stack.push(GROUP.test(uncomment(text.slice(seg, i)).trim()) ? holds() : true); seg = i + 1; }
     else if (c === '}') { stack.pop(); seg = i + 1; }
     else if (c === ';') seg = i + 1;
   }
   if (!holds()) return null;
-  const s = text.slice(seg, at).replace(/\/\*[\s\S]*?\*\//g, ' '), typed = /[\w-]*$/.exec(s)[0], head = s.slice(0, s.length - typed.length);
+  const s = uncomment(text.slice(seg, at)), typed = trailingWord(s), head = s.slice(0, s.length - typed.length);
   if (!head.trim()) return { kind: 'property', typed };
   const m = /^\s*(-{0,2}[a-z][\w-]*)\s*:([^:]*)$/i.exec(head);
   if (m && /[:\s,(]$/.test(head)) return { kind: 'value', property: m[1].toLowerCase(), typed };
@@ -92,15 +117,22 @@ export function cssSuggest(context, typed = context?.typed ?? '', palette = []) 
     words = [...(VALUES[p] || '').split(' '), ...(COLOURED.test(p) ? [...palette, ...COLOURS.split(' ')] : []), ...GLOBAL.split(' ')].filter(Boolean);
   }
   const q = String(typed).toLowerCase(), list = [...new Set(words)];
-  const starts = list.filter((w) => w.toLowerCase().startsWith(q)).sort((a, b) => (q ? a.length - b.length : 0));
-  const holds = q ? list.filter((w) => !w.toLowerCase().startsWith(q) && w.toLowerCase().includes(q)).sort((a, b) => a.toLowerCase().indexOf(q) - b.toLowerCase().indexOf(q) || a.length - b.length) : [];
+  // Each word made lower case once, not again in every comparison of the sort; a list with anything not a string reads as before.
+  if (!list.every((w) => typeof w === 'string')) {
+    const starts = list.filter((w) => w.toLowerCase().startsWith(q)).sort((a, b) => (q ? a.length - b.length : 0));
+    const holds = q ? list.filter((w) => !w.toLowerCase().startsWith(q) && w.toLowerCase().includes(q)).sort((a, b) => a.toLowerCase().indexOf(q) - b.toLowerCase().indexOf(q) || a.length - b.length) : [];
+    return [...starts, ...holds].slice(0, 8);
+  }
+  const low = new Map(list.map((w) => [w, w.toLowerCase()]));
+  const starts = list.filter((w) => low.get(w).startsWith(q)).sort((a, b) => (q ? a.length - b.length : 0));
+  const holds = q ? list.filter((w) => !low.get(w).startsWith(q) && low.get(w).includes(q)).sort((a, b) => low.get(a).indexOf(q) - low.get(b).indexOf(q) || a.length - b.length) : [];
   return [...starts, ...holds].slice(0, 8);
 }
 
 // The word at the caret given way to the pick: { text, caret, from, to, insert }. A property gets ': ' after it unless a
 // colon already follows; the caret goes after what was put in.
 export function completeAt(text, at, pick) {
-  const ctx = cssContext(text, at), from = at - /[\w-]*$/.exec(text.slice(0, at))[0].length, to = at + /^[\w-]*/.exec(text.slice(at))[0].length;
+  const ctx = cssContext(text, at), from = at - trailingWord(text.slice(0, at)).length, to = at + /^[\w-]*/.exec(text.slice(at))[0].length;
   const insert = ctx?.kind === 'property' && !/^\s*:/.test(text.slice(to)) ? `${pick}: ` : pick;
   return { text: text.slice(0, from) + insert + text.slice(to), caret: from + insert.length, from, to, insert };
 }
