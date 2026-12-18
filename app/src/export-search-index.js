@@ -15,26 +15,65 @@ export const INDEX_FILE = 'search-index.js';
 const SKIP_TAGS = new Set(['script', 'style', 'textarea', 'select', 'template', 'noscript']);
 const RAW_TAGS = new Set(['script', 'style', 'textarea', 'noscript']);
 const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
-const TAG = /<(\/?)([a-zA-Z][\w-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/y;
+const isLetter = (c) => (c >= 65 && c <= 90) || (c >= 97 && c <= 122);
+const isNameChar = (c) => isLetter(c) || (c >= 48 && c <= 57) || c === 95 || c === 45;
+
+// Where each tag's attributes end, for every place in s: the '>' that ends them, quoted values ("..." or '...', which may
+// hold a '>') skipped, or -1 when no '>' ends them. A tag is <, an optional /, a letter, letters, digits, _ or -, its
+// attributes and its '>', as /<(\/?)([a-zA-Z][\w-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/y read it; that regex scanned to the
+// end of the text from every '<' with no '>' after it. One pass from the end reads every place at once.
+function tagEnds(s) {
+  const n = s.length, ends = new Int32Array(n + 1);
+  ends[n] = -1;
+  let dq = -1, sq = -1;
+  for (let q = n - 1; q >= 0; q--) {
+    const c = s.charCodeAt(q);
+    if (c === 62) ends[q] = q;
+    else if (c === 34) ends[q] = dq < 0 ? -1 : ends[dq + 1];
+    else if (c === 39) ends[q] = sq < 0 ? -1 : ends[sq + 1];
+    else ends[q] = ends[q + 1];
+    if (c === 34) dq = q;
+    else if (c === 39) sq = q;
+  }
+  return ends;
+}
 const classHasSearch = (attrs) => attrs.get('class')?.split(/[\t\n\f\r ]+/).includes('search-block');
 
 // The text nodes of html a visitor can read, as search-pages.js countOnPage walks them: scripts, styles, form lists,
 // [hidden] parts and Search Fields left out. Plain string work, so it runs where Export Site runs and in Node.
 export function pageWords(html) {
   const out = [], stack = [];
-  let i = 0;
-  const skipping = () => stack.some((t) => t.skip);
+  // Where each open tag's name sits in stack, and how many open tags skip their words, so a closer and a text read the
+  // stack in constant time instead of walking all of it.
+  const at = new Map();
+  let i = 0, skips = 0, src, ends;
+  const skipping = () => skips > 0;
   while (i < html.length) {
     const lt = html.indexOf('<', i), text = html.slice(i, lt < 0 ? html.length : lt);
     if (text.trim() && !skipping()) out.push(decodeExportText(text));
     if (lt < 0) break;
     if (html.startsWith('<!--', lt)) { const end = html.indexOf('-->', lt + 4); i = end < 0 ? html.length : end + 3; continue; }
-    TAG.lastIndex = lt;
-    const m = TAG.exec(html);
-    if (!m) { if (!skipping()) out.push('<'); i = lt + 1; continue; }
-    i = TAG.lastIndex;
-    const name = m[2].toLowerCase(), attrs = m[3];
-    if (m[1]) { const at = stack.map((t) => t.name).lastIndexOf(name); if (at >= 0) stack.length = at; continue; }
+    if (src === undefined) { src = typeof html === 'string' ? html : `${html}`; ends = tagEnds(src); }
+    let p = lt + 1;
+    const close = src.charCodeAt(p) === 47;
+    if (close) p++;
+    const from = p;
+    if (isLetter(src.charCodeAt(p))) while (isNameChar(src.charCodeAt(++p)));
+    const end = p > from && p <= src.length ? ends[p] : -1;
+    if (end < 0) { if (!skipping()) out.push('<'); i = lt + 1; continue; }
+    i = end + 1;
+    const name = src.slice(from, p).toLowerCase(), attrs = src.slice(p, end);
+    if (close) {
+      const open = at.get(name);
+      if (open?.length) {
+        for (let k = open[open.length - 1]; stack.length > k;) {
+          const t = stack.pop();
+          at.get(t.name).pop();
+          if (t.skip) skips--;
+        }
+      }
+      continue;
+    }
     if (RAW_TAGS.has(name)) { i = exportRawEnd(html, name, i); continue; }
     const foreign = name === 'svg' || name === 'math' || stack.at(-1)?.foreign;
     if (VOID_TAGS.has(name) || (foreign && /\/\s*$/.test(attrs))) continue;
@@ -42,6 +81,8 @@ export function pageWords(html) {
     // title="Show hidden gems" or data-x="class=search-block", is never read as an attribute of its own.
     const named = exportAttributes({ attrs });
     const skip = SKIP_TAGS.has(name) || named.has('hidden') || classHasSearch(named);
+    (at.get(name) ?? at.set(name, []).get(name)).push(stack.length);
+    if (skip) skips++;
     stack.push({ name, skip, foreign });
   }
   return out;
@@ -78,16 +119,25 @@ function hasSearchField(html) {
   return false;
 }
 
+function namesSet(names) {
+  if (!Array.isArray(names) || names.includes !== Array.prototype.includes) return null;
+  const set = new Set();
+  for (let k = 0, n = names.length; k < n; k++) set.add(names[k]);
+  return set;
+}
+
 // Export Site's pages [{ name, text }] (shared files already split out) with the index: search-index.js after them, each
 // page with a Search Field loading it with its links to the other listed pages, every page marking ?find=. As given when
 // no page has a Search Field.
 export function withSearchIndex(files, models, names) {
-  const searchPages = new Set(files.filter((f) => names.includes(f.name) && hasSearchField(f.text)));
+  // names asked once per file: an array's names go into a Set once (SameValueZero, as includes, holes read as undefined).
+  const named = namesSet(names), has = (name) => (named ? named.has(name) : names.includes(name));
+  const searchPages = new Set(files.filter((f) => has(f.name) && hasSearchField(f.text)));
   if (!searchPages.size) return files;
   const index = siteSearchIndex(models, names), listedNames = Object.keys(index.pages);
   const before = (text, add) => { const at = text.lastIndexOf('</body>'); return at < 0 ? text + add : text.slice(0, at) + add + text.slice(at); };
   const out = files.map((f) => {
-    if (!names.includes(f.name) || typeof f.text !== 'string') return f;
+    if (!has(f.name) || typeof f.text !== 'string') return f;
     let add = `<script>${FIND_MARK_SCRIPT}</script>\n`;
     if (searchPages.has(f)) {
       const links = listedNames.filter((n) => n !== f.name).map((n) => `<a href="${escapeHtml(encodeFilePath(n))}" data-page="${escapeHtml(n)}">${escapeHtml(index.pages[n].label)}</a>`).join('');
