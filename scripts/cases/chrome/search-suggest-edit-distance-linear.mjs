@@ -1,12 +1,12 @@
 // scripts/cases/chrome/search-suggest-edit-distance-linear.mjs: a published Search's 'Did you mean' (search-suggest.js
 // editDistance) reads a long typed word against a long page word in linear memory. The full (a + 1) by (b + 1) grid was
-// held in memory, so a word of 20,000 letters against another of 20,000 took 400 million numbers in 20,001 inner arrays
-// (about 1.6 GB on Node, past the small heap of a published page's worker and over the OOM for check-chrome.mjs's own
-// run against `--max-old-space-size=64`); the three rolling rows the Damerau transposition needs now hold 3 * (min + 1)
-// numbers, and the row width is min(a, b) + 1 whichever side is longer (the two sides swap first). The answer is what
-// the grid read for the same inputs, so missing-search.js's farness and the published 'Did you mean' pick the same word
-// as before. A Symbol in either side still throws a TypeError, and null, undefined, numbers (NaN, -0, Infinity), boxed
-// strings and hole-arrays coerce the way String did.
+// held in memory, so a word of 6,000 letters against another of 6,000 held about 36 million numbers in 6,001 inner arrays
+// (past a 160 MiB V8 heap, as a child Node run below shows); the three rolling rows the Damerau transposition needs now
+// hold 3 * (min + 1) numbers, and the row width is min(a, b) + 1 whichever side is longer (the two sides swap first). The
+// answer is what the grid read for the same inputs, so missing-search.js's farness and the published 'Did you mean' pick
+// the same word as before. A toString that throws on either side still throws the same error (the grid's String(...) call
+// does too), a Symbol in either side reads as 'Symbol(desc)' through String (no throw), and null, undefined, numbers
+// (NaN, -0, Infinity), boxed strings and hole-arrays coerce the way String did.
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { editDistance } from '../../../app/src/search-suggest.js';
@@ -54,8 +54,8 @@ export default ({ errors }) => {
 
   // Edge values the old loop coerced through String(...).normalize() the same way: null, undefined, numbers (NaN, -0,
   // Infinity, -Infinity, 42), plain objects and arrays (toString via Array.prototype.join), hole-arrays (undefined at
-  // the hole), boxed strings and a Symbol in either side (the template String(Symbol()) throws). Compared with Object.is
-  // so -0 and NaN match the old grid exactly, and a throw gives the same error class and message.
+  // the hole), boxed strings, a BigInt and a Symbol (String(Symbol('x')) reads as 'Symbol(x)' and never throws).
+  // Compared with Object.is so -0 and NaN match the old grid exactly.
   for (const [a, b] of [
     [null, 'abc'], [undefined, 'abc'], [NaN, 'NaN'], [-0, '0'], [Infinity, 'Infinity'],
     [-Infinity, '-Infinity'], [42, '42'], [{}, '[object Object]'], [true, 'true'], [false, 'false'],
@@ -66,6 +66,22 @@ export default ({ errors }) => {
     const got = call(editDistance, a, b), want = call(before, a, b);
     if (got.err !== want.err) say(`editDistance(${show(a)}, ${show(b)}) threw ${label(got.err)}, want ${label(want.err)}`);
     else if (!Object.is(got.ok, want.ok)) say(`editDistance(${show(a)}, ${show(b)}) is ${label(got.ok)}, want ${label(want.ok)}`);
+  }
+
+  // Objects whose toString or valueOf throws, or that have neither (Object.create(null)): the old grid's String(...)
+  // call threw a TypeError, and the new function throws the same way; a throw on the other side is reached only once
+  // the first side's String call has already passed. Compared with Object.is on the error class and message.
+  const boomToString = { toString() { throw new TypeError('toString boom'); } };
+  const boomValueOf = { valueOf() { throw new RangeError('valueOf boom'); }, toString: null };
+  const noProto = Object.create(null);
+  for (const [a, b] of [
+    [boomToString, 'abc'], ['abc', boomToString],
+    [boomValueOf, 'abc'], ['abc', boomValueOf],
+    [noProto, 'abc'], ['abc', noProto],
+  ]) {
+    const got = call(editDistance, a, b), want = call(before, a, b);
+    if (got.err !== want.err) say(`editDistance(throwing input, ${show(b)}) threw ${label(got.err)}, want ${label(want.err)}`);
+    else if (!Object.is(got.ok, want.ok)) say(`editDistance(throwing input, ${show(b)}) is ${label(got.ok)}, want ${label(want.ok)}`);
   }
 
   // Random short pairs from a few letters, overlaps and astral halves included: the new code reads what the grid read
