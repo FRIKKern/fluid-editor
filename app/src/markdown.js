@@ -168,7 +168,8 @@ function inline(s, ctx) {
   if (ctx.scanInline) return '';
   ctx = { ...ctx, failedTitle: newFailedTitle(), nesting: (ctx.nesting ?? 0) + 1 };
   const nests = ctx.nesting <= INLINE_NESTING;
-  let out = '';
+  // done: the lines read so far, each with its break; out: the line being read. doneBr: done ends in <br>.
+  let done = '', doneBr = false, out = '';
   let scope, delimiters, closes;
   // Each [ is matched once for the whole text: scanning on from every unclosed [ took time in the square of its length.
   const labelAt = (at) => {
@@ -225,7 +226,17 @@ function inline(s, ctx) {
       }
       out += s.slice(i, run); i = run; continue;
     }
-    if (c === '\n') { out = out.replace(/ {2,}$/, '<br>').replace(/ $/, '') ; out += out.endsWith('<br>') ? '' : '\n'; i++; while (s[i] === ' ') i++; continue; }
+    if (c === '\n') {
+      // Two or more spaces before the line break make a <br>, one is dropped, and a line ending in <br> takes no \n.
+      // Only this line's end is read; the lines before it are kept apart in done and never read again: / {2,}$/ on
+      // all the text so far read it whole at every line, in time the square of a paragraph's lines.
+      let k = out.length;
+      while (k && out[k - 1] === ' ') k--;
+      if (k < out.length) out = out.slice(0, k) + (out.length - k > 1 ? '<br>' : '');
+      if (out) doneBr = out.endsWith('<br>');
+      done += doneBr ? out : `${out}\n`;
+      out = ''; i++; while (s[i] === ' ') i++; continue;
+    }
     if (!WORD_IN_ADDRESS.test(s[i - 1] || ' ')) {
       const length = autolinkLength(s, i, s.length);
       if (length) {
@@ -242,7 +253,7 @@ function inline(s, ctx) {
     const run = next < 0 ? rest : rest.slice(0, next + 1);
     out += text(run); i += run.length;
   }
-  return out;
+  return done + out;
 }
 function runEnd(source, at, limit) {
   const mark = source[at++];
