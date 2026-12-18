@@ -147,6 +147,7 @@ export default ({ errors }) => {
   // Built-ins changed before the import or by newId during the copy, in a Node process of their own so this one keeps
   // its own: old and new must make the same calls to them, and give the same model.
   const ENTRY = `{ sections: Array.from({ length: 30 }, (_, i) => ({ id: 's', anchor: ['about', 'about-2', 7, '7', 'x', ''][i % 6], blocks: [{ id: 'b', children: [{}] }] })) }`;
+  const THREE = `{ sections: [{ anchor: 'about' }, { anchor: 'x' }, { anchor: 'about' }] }`;
   const patches = {
     'map changed before the import': { before: `{ const m = Array.prototype.map; Array.prototype.map = function map(...a) { tally('map'); return m.apply(this, a); }; }` },
     'filter changed before the import, as a data property': { before: `{ const f = Array.prototype.filter; Object.defineProperty(Array.prototype, 'filter', { value: function filter(...a) { tally('filter'); return f.apply(this, a); }, writable: true, configurable: true }); }` },
@@ -156,6 +157,12 @@ export default ({ errors }) => {
     'Array species read during the copy': { during: `if (k === 8) Object.defineProperty(Array, Symbol.species, { get() { tally('species'); return Array; }, configurable: true });` },
     'an inherited Anchor Link during the copy': { during: `if (k === 16) Object.defineProperty(Object.prototype, 'anchor', { get() { tally('anchor'); return 'about'; }, configurable: true });`, entry: `{ sections: Array.from({ length: 30 }, (_, i) => (i % 3 ? { id: 's', anchor: 'about' } : { id: 's' })) }` },
     'Boolean changed during the copy': { during: `if (k === 4) { const B = Boolean; globalThis.Boolean = function Boolean(v) { tally('Boolean'); return B(v); }; }` },
+    // A changed push, an inherited blocks getter or id setter is handed the list or a copy, and turns an earlier copy's
+    // about into zzz: the third section's about is then free again on main, so it must stay about here too.
+    'push changed during the copy, which changes an earlier copy': { entry: THREE, during: `if (k === 1) { const p = Array.prototype.push; Array.prototype.push = function push(...a) { tally('push'); if (this.length === 1 && this[0]?.anchor === 'about') this[0].anchor = 'zzz'; return p.apply(this, a); }; }` },
+    'an inherited blocks getter before the import': { entry: THREE, before: `{ const seen = []; let n = 0; Object.defineProperty(Object.prototype, 'blocks', { get() { tally('blocks'); if (n === 1) seen[0].anchor = 'zzz'; seen[n++] = this; return undefined; }, configurable: true }); }` },
+    'an inherited id setter during the copy': { entry: THREE, during: `if (k === 1) { const seen = []; let n = 0; Object.defineProperty(Object.prototype, 'id', { set(v) { tally('id'); if (n === 1) seen[0].anchor = 'zzz'; seen[n++] = this; }, get() { return undefined; }, configurable: true }); }` },
+    'a number section that Number.prototype answers for': { entry: `{ sections: [{ anchor: 'about' }, 5, { anchor: 'about' }] }`, before: `Object.defineProperties(Number.prototype, { id: { set() { tally('id'); }, get() {}, configurable: true }, blocks: { get() { tally('blocks'); }, configurable: true }, anchor: { get() { tally('anchor'); return 'about'; }, set() { tally('set anchor'); }, configurable: true } });` },
     'Map changed before the import': { quiet: true, before: `{ const g = Map.prototype.get; Map.prototype.get = function get(k) { tally('get'); return g.call(this, k); }; }` },
   };
   let met = 0;

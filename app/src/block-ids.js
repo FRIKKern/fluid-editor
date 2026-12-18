@@ -31,9 +31,11 @@ export function copySectionIds(section, sections, newId) {
   return section;
 }
 
-// The built-ins freeAnchor calls, and those sectionCopies calls in its place, as found when this file loads: each a
-// data property holding the engine's own function of that name. A method changed before this file loads is not taken.
-// Only plain loops and indexes read them here, so no changed method runs on the way.
+// The built-ins freeAnchor and the copy around it call, and those sectionCopies calls in its place, as found when this
+// file loads: each a data property holding a function whose own text names it and reads [native code]. Only plain loops
+// and indexes read them here, so no changed method runs on the way. What this cannot tell from in one realm, before the
+// file loads: another native of the same name put in its place (TypedArray's map on Array's), or a
+// Function.prototype.toString, Object.getOwnPropertyDescriptor or Object.hasOwn changed to lie.
 const { getOwnPropertyDescriptor: own, getPrototypeOf, hasOwn } = Object, { apply } = Reflect;
 const fnText = Function.prototype.toString;
 // The text an engine gives its own function, its white space runs made one space (Firefox and Safari break it over
@@ -53,29 +55,38 @@ const nativeNamed = (f, name) => typeof f === 'function' && said(fnText) === 'fu
 const valueOf = (on, key) => { const d = on && own(on, key); return d && hasOwn(d, 'value') ? d.value : undefined; };
 const values = valueOf(Array.prototype, Symbol.iterator);
 const ITERATOR = nativeNamed(values, 'values') ? getPrototypeOf(apply(values, [], [])) : null;
+const json = valueOf(globalThis, 'JSON'), JSON_OK = !!json && typeof json === 'object' && valueOf(json, Symbol.toStringTag) === 'JSON';
 const NATIVES = [
-  [Array.prototype, 'map', 'map'], [Array.prototype, 'filter', 'filter'], [Array.prototype, Symbol.iterator, 'values'],
-  [ITERATOR, 'next', 'next'], [Array.prototype, 'constructor', 'Array'], [globalThis, 'Array', 'Array'],
-  [globalThis, 'Boolean', 'Boolean'], [globalThis, 'Set', 'Set'], [globalThis, 'Map', 'Map'],
+  [Array.prototype, 'map', 'map'], [Array.prototype, 'filter', 'filter'], [Array.prototype, 'push', 'push'],
+  [Array.prototype, Symbol.iterator, 'values'], [ITERATOR, 'next', 'next'], [Array.prototype, 'constructor', 'Array'],
+  [globalThis, 'Array', 'Array'], [globalThis, 'Boolean', 'Boolean'], [globalThis, 'Set', 'Set'], [globalThis, 'Map', 'Map'],
   [Set.prototype, 'add', 'add'], [Set.prototype, 'has', 'has'], [Map.prototype, 'get', 'get'], [Map.prototype, 'set', 'set'],
+  [JSON_OK ? json : null, 'parse', 'parse'], [JSON_OK ? json : null, 'stringify', 'stringify'],
 ];
-let found = true;
+let found = JSON_OK;
 for (let i = 0; i < NATIVES.length; i++) {
   const row = NATIVES[i], v = valueOf(row[0], row[1]);
   if (nativeNamed(v, row[2])) row[3] = v; else found = false;
 }
 const speciesDesc = own(Array, Symbol.species), species = speciesDesc && hasOwn(speciesDesc, 'get') ? speciesDesc.get : undefined;
 if (!nativeNamed(species, 'get [Symbol.species]')) found = false;
-// Whether those built-ins are still the ones found, and no section reads an Anchor Link from a prototype: then nothing
-// but the result tells sectionCopies from a loop of copySectionIds.
-const pristine = () => {
-  if (!found) return false;
+// What a section reads or writes that a prototype could answer: then code outside would be handed the copy.
+const INHERITED = ['id', 'blocks', 'anchor'];
+// Whether those built-ins are still the ones found, the JSON a copy uses is the one found, no section's id, blocks or
+// Anchor Link would come from a prototype, and putting the next section at index at sets no prototype's property: then
+// no code outside is handed a copy or the list, and nothing but the result tells sectionCopies from a loop of
+// copySectionIds.
+const pristine = (at) => {
+  if (!found || valueOf(globalThis, 'JSON') !== json) return false;
   for (let i = 0; i < NATIVES.length; i++) {
     const row = NATIVES[i];
     if (valueOf(row[0], row[1]) !== row[3]) return false;
   }
+  for (let i = 0; i < INHERITED.length; i++) if (own(Object.prototype, INHERITED[i]) || own(Array.prototype, INHERITED[i])) return false;
+  const index = `${at}`;
+  if (own(Object.prototype, index) || own(Array.prototype, index)) return false;
   const d = own(Array, Symbol.species);
-  return !!d && hasOwn(d, 'get') && d.get === species && !own(Object.prototype, 'anchor') && !own(Array.prototype, 'anchor');
+  return !!d && hasOwn(d, 'get') && d.get === species;
 };
 
 // A deep copy of sections (as JSON reads them), each copied as copySectionIds(s, sections, newId) copies it and then put on
@@ -83,15 +94,17 @@ const pristine = () => {
 // from about-2 again, so many sections took the square of their count. The taken links are now one Set that only grows
 // (newId never reaches the fresh copies, and JSON gives no copy twice), and each link's next number is kept: every lower
 // about-n was taken when it was passed and stays taken, so the walk goes on there and picks the same link. Every section
-// from the first one where a built-in that walk calls was changed (newId may change one) is walked as before, so no call
-// it makes is skipped and none is added.
+// from the first one where a built-in that walk or the copy calls was changed, a prototype would answer for a section
+// (newId may do either), or a section is not an object, is walked as before, so no call it makes is skipped and none is
+// added.
 export function sectionCopies(list, newId) {
   const sections = [];
   list = JSON.parse(JSON.stringify(list));
   let fast = true, taken = null, next = null;
-  for (const s of list) {
+  const copy = (s) => {
     renewSection(s, newId);
-    if (fast && !pristine()) fast = false;
+    // A section that is not an object (a number, text or true has no copy to keep) goes the old way from here on.
+    if (fast && (s === null || typeof s !== 'object' || !pristine(sections.length))) fast = false;
     if (!fast) freeAnchor(s, sections);
     else {
       if (!taken) { taken = new Set(); next = new Map(); }
@@ -107,7 +120,9 @@ export function sectionCopies(list, newId) {
         taken.add(s.anchor);
       }
     }
-    sections.push(s);
-  }
+    return s;
+  };
+  // push is read before the copy is made, as sections.push(copySectionIds(...)) reads it.
+  for (const s of list) sections.push(copy(s));
   return sections;
 }
