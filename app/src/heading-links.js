@@ -150,8 +150,11 @@ export function bindHeadingLinks(doc, headingSlug, anchorHeadings, previewHref) 
     for (const k of doc.querySelectorAll('.fe-hlink-lift')) { k.classList.remove('fe-hlink-lift'); k.style.zIndex = ''; }
     const zOf = (e) => parseInt(win.getComputedStyle(e).zIndex, 10) || 0;
     // Each grid's blocks are read once, not once per '#' (a page of 8,000 headings in one grid read 64 million block boxes
-    // and as many styles, growing with the square of the count): a lift moves no block. Which blocks a '#' centre is in comes from two centred interval trees, one per axis, asking the axis that
-    // fewer blocks cross; a block of no width or height holds no point, and one with an edge not finite is always asked.
+    // and as many styles, growing with the square of the count): a lift moves no block. Which blocks a '#' centre is in
+    // comes from two centred interval trees, one per axis, asking the axis that fewer blocks cross. A block of no width or
+    // height holds no point. One whose middle is not strictly inside it on both axes (an edge not finite, a sum past the
+    // largest number, or a span one float wide, [1, 1 + Number.EPSILON]) is always asked instead, so each tree node keeps
+    // the block at its centre and its two sides hold at most half: the build always ends.
     const grids = new Map();
     const tree = (list, lo, hi) => {
       if (!list.length) return null;
@@ -177,7 +180,8 @@ export function bindHeadingLinks(doc, headingSlug, anchorHeadings, previewHref) 
       Object.assign(k, { left: r.left, right: r.right, top: r.top, bottom: r.bottom, z: zOf(e) });
       if (k.left < k.right && k.top < k.bottom) add(k);
     };
-    const finite = (k) => Number.isFinite(k.left) && Number.isFinite(k.right) && Number.isFinite(k.top) && Number.isFinite(k.bottom);
+    const inside = (lo, hi) => { const m = (lo + hi) / 2; return Number.isFinite(lo) && Number.isFinite(hi) && lo < m && m < hi; };
+    const finite = (k) => inside(k.left, k.right) && inside(k.top, k.bottom);
     const gridOf = (p, blk) => {
       let g = grids.get(p);
       if (g) {

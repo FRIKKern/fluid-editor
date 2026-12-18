@@ -177,6 +177,11 @@ const liftCases = ({ errors }) => {
     { grids: [[B({ heads: at, zLate: true }), B({})], [B({ heads: at }), B({})]] },
     { grids: [[B({ heads: at, zLate: true }), B({ heads: at }), B({})]] },
     { grids: [[B({ heads: [...at, ...at], boom: true }), B({})]] },
+    // Spans one float wide or whose edges add up past the largest number: their middle is an edge, and the tree's build
+    // ran on until the stack gave out (RangeError).
+    { grids: [[B({ heads: at }), B({ box: { left: 1, right: 1 + Number.EPSILON, top: 1, bottom: 1 + Number.EPSILON } }),
+      B({ box: { left: 0, right: 100, top: 50, bottom: 50 + 2 ** -46 } }), B({ box: { left: 1e308, right: 1.7e308, top: 0, bottom: 100 } }),
+      B({ box: { left: -1.7e308, right: -1e308, top: -1.7e308, bottom: 1.7e308 } }), B({})]] },
   ];
   for (let round = 0; round < 600 + FIXED.length; round++) {
     const plan = round < FIXED.length ? FIXED[round] : { grids: Array.from({ length: 1 + rand(3) }, () => Array.from({ length: rand(14) }, () => ({
@@ -206,7 +211,7 @@ const liftCases = ({ errors }) => {
     };
     const got = run(bindHeadingLinks, page), old = run(before, page);
     if (got !== old) { say(`${round < FIXED.length ? 'fixed' : 'random'} grid ${round}: got ${got}, want ${old}`); break; }
-    const wantFixed = ['L1,- ', 'L1,- | L1,- ', 'L1,-,- SyntaxError: z 0.0 gone', 'L1,- '][round];
+    const wantFixed = ['L1,- ', 'L1,- | L1,- ', 'L1,-,- SyntaxError: z 0.0 gone', 'L1,- ', 'L1,-,-,-,-,- '][round];
     if (wantFixed && got !== wantFixed) say(`fixed grid ${round}: got ${got}, want ${wantFixed}`);
     if (got.includes('L')) lifted++;
     if (/Error/.test(got)) thrown++;
