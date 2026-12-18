@@ -183,6 +183,8 @@ export default ({ errors }) => {
     'a Boolean getter that puts itself back': { during: `if (k === 13) { const B = Boolean; Object.defineProperty(globalThis, 'Boolean', { get() { tally('get Boolean'); Object.defineProperty(globalThis, 'Boolean', { value: B, writable: true, enumerable: false, configurable: true }); return () => false; }, configurable: true }); }` },
     // A script's let Map = undefined before the import: main loads and copies; so must this file.
     'a script that sets let Map = undefined before the import': { modelOnly: true, before: `(await import('node:vm')).runInThisContext('let Map = undefined;');` },
+    // A getter at globalThis.globalThis made during the copy: main never reads globalThis, so the check must not either.
+    'a globalThis getter during the copy': { during: `if (k === 5) { const G = globalThis; Object.defineProperty(G, 'globalThis', { get() { tally('get globalThis'); return G; }, configurable: true }); }`, quiet: true },
     'Map changed before the import': { quiet: true, before: `{ const g = Map.prototype.get; Map.prototype.get = function get(k) { tally('get'); return g.call(this, k); }; }` },
   };
   let met = 0;

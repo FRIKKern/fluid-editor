@@ -39,7 +39,7 @@ export function copySectionIds(section, sections, newId) {
 // Object, Object.getOwnPropertyDescriptor and Object.hasOwn, which reach the rest. What this cannot tell from in one
 // realm, before the file loads: another native of the same name put in its place (TypedArray's map on Array's), one of
 // those four, Function.prototype.toString or Reflect.apply changed to lie, or a getter put at one of those four.
-let found = false, own, hasOwn, getPrototypeOf, apply, fnText, json, ARRAY, BOOLEAN, SET, MAP, OBJECT, ARRAY_PROTO,
+let found = false, GLOBAL, own, hasOwn, getPrototypeOf, apply, fnText, json, ARRAY, BOOLEAN, SET, MAP, OBJECT, ARRAY_PROTO,
   OBJECT_PROTO, SPECIES, species, NATIVES = [];
 // The text an engine gives its own function, its white space runs made one space (Firefox and Safari break it over
 // lines), or '' when Function.prototype.toString is not its own.
@@ -61,7 +61,7 @@ const valueOf = (on, key) => {
   return d && hasOwn(d, 'value') ? d.value : undefined;
 };
 try {
-  const g = globalThis, O = Object;
+  const g = (GLOBAL = globalThis), O = Object; // the one read of globalThis: the checks after load use GLOBAL
   own = O.getOwnPropertyDescriptor;
   hasOwn = O.hasOwn;
   OBJECT = valueOf(g, 'Object');
@@ -112,7 +112,7 @@ if (found && !names()) found = false;
 // and no prototype gives a section an Anchor Link: then the walk below calls nothing main's walk would not, and skips
 // no call it makes.
 const pristine = () => {
-  if (!found || valueOf(globalThis, 'JSON') !== json) return false;
+  if (!found || valueOf(GLOBAL, 'JSON') !== json) return false;
   for (let i = 0; i < NATIVES.length; i++) {
     const row = NATIVES[i];
     if (valueOf(row[0], row[1]) !== row[3]) return false;
