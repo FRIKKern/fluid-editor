@@ -103,5 +103,52 @@ export default ({ errors }) => {
   if (diffs) say(`${diffs} of 20,000 seeded texts read otherwise`);
   // No skip-pass: the seeded texts find marks and name some twice.
   if (found < 2000 || repeats < 200) say(`seeded texts reach too few cases: ${found} with marks, ${repeats} naming a mark twice`);
+
+  // Pressing chips and a redraw. apply asked has.includes for every picked chip of every item, and a redraw asked
+  // kept.includes for every chip, each reading the whole list: an item carrying all 18,278 marks with every chip pressed
+  // took about 1.3 s a press and 1.4 s a redraw. Sets now answer; the items shown and the chips pressed are as before.
+  // A fake page whose items have the given texts, with its click handler and body observer caught.
+  function page(texts) {
+    let r = null, click = null;
+    const observers = [];
+    const its = texts.map((t) => ({ hidden: false, hasAttribute: () => false, querySelectorAll: () => [{ textContent: t }] }));
+    const sec = { hidden: false, querySelectorAll: (q) => (q === '.menu-item' ? its : []) };
+    const b = {
+      dataset: {}, closest: () => ({ id: 'block-menu3' }),
+      querySelector: (q) => (q === ':scope > .menu-filter' ? r : q === ':scope > .menus' ? { before(x) { rowQueries(x); r = x; } } : null),
+      querySelectorAll: (q) => (q === '.menus .menu-item' ? its : q === '.menus > .menu .menu-section' ? [sec] : []),
+    };
+    const w = { MutationObserver: class { constructor(f) { observers.push(f); } observe() {} } };
+    bindMenuFilter({ defaultView: w, body: {}, createElement: el, contains: () => true, addEventListener(t, f) { if (t === 'click') click = f; },
+      querySelectorAll: (q) => (q === '.menu-block' ? [b] : []) }, marksOf, MARK_NAMES);
+    const chips = () => (r?.children || []).filter((c) => c.className === 'menu-filter-chip');
+    return {
+      its, sec, chips,
+      press(mark) { const c = chips().find((x) => x.dataset.mark === mark); c.closest = () => b; c.classList = { contains: () => false }; click({ target: { closest: () => c } }); },
+      redraw() { r = null; observers[0](); },
+    };
+  }
+  const big = page([`Soup (${all.join(',')})`, 'Tea']);
+  if (big.chips().length !== n) say(`the big page has ${big.chips().length} chips, want ${n}`);
+  for (const c of big.chips().slice(1)) c.attrs['aria-pressed'] = 'true';
+  timed('pressing the last of 18,278 chips', () => big.press('A'), 300);
+  same('every chip pressed: the item with every mark shows, Tea hides', big.its.map((i) => i.hidden), [false, true]);
+  timed('a redraw keeping 18,278 pressed chips', () => big.redraw(), 400);
+  const kept = big.chips();
+  same('the redraw keeps every chip pressed', [kept.length, kept.filter((c) => c.attrs['aria-pressed'] === 'true').length], [n, n]);
+
+  // A small menu: the items shown and the chips kept for each pick are as before.
+  const small = page(['Soup (V)', 'Salad (V, GF)', 'Stew (XL) /gf/', 'Tea']);
+  small.press('V');
+  same('V shows Soup and Salad', small.its.map((i) => i.hidden), [false, false, true, true]);
+  small.press('GF');
+  same('V and GF show Salad', small.its.map((i) => i.hidden), [true, false, true, true]);
+  small.press('XL');
+  same('V, GF and XL show none and fold the section', [small.its.map((i) => i.hidden), small.sec.hidden], [[true, true, true, true], true]);
+  small.press('V');
+  same('GF and XL show Stew', small.its.map((i) => i.hidden), [true, true, false, true]);
+  small.redraw();
+  same('a redraw keeps GF and XL pressed', small.chips().map((c) => [c.dataset.mark, c.attrs['aria-pressed']]), [['V', 'false'], ['GF', 'true'], ['XL', 'true']]);
+
   same('null and plain words carry none', [marksOf(null), marksOf(undefined), marksOf('Tea / no marks'), marksOf('(add)')], [[], [], [], []]);
 };

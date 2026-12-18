@@ -37,7 +37,9 @@ export function bindMenuFilter(doc, marksOf, names) {
     for (const sec of block.querySelectorAll('.menus > .menu .menu-section')) {
       let any = false;
       for (const it of sec.querySelectorAll('.menu-item')) {
-        const has = itemMarks(it), ok = on.every((k) => has.includes(k)) && !it.hasAttribute('data-find-out');
+        // A Set of the item's marks: has.includes read them all for every picked chip, so pressing every chip of an item
+        // with many marks took time with the square of the marks (18,000 took about 1.3 s a press).
+        const has = new Set(itemMarks(it)), ok = on.every((k) => has.has(k)) && !it.hasAttribute('data-find-out');
         if (it.hidden !== !ok) it.hidden = !ok;
         any = any || ok;
       }
@@ -55,7 +57,8 @@ export function bindMenuFilter(doc, marksOf, names) {
       const found = [], seen = new Set();
       for (const it of block.querySelectorAll('.menus .menu-item')) for (const k of itemMarks(it)) if (!seen.has(k)) { seen.add(k); found.push(k); }
       if (!found.length) continue;
-      const kept = picks.get(keyOf(block)) || [];
+      // The picks kept across a redraw, as a Set: kept.includes read them all for every chip, the same square.
+      const kept = new Set(picks.get(keyOf(block)) || []);
       const row = doc.createElement('div');
       row.className = 'menu-filter';
       row.setAttribute('role', 'group');
@@ -64,7 +67,7 @@ export function bindMenuFilter(doc, marksOf, names) {
         const b = doc.createElement('button');
         b.type = 'button'; b.className = 'menu-filter-chip'; b.dataset.mark = k;
         b.textContent = names[k] || k;
-        b.setAttribute('aria-pressed', String(kept.includes(k)));
+        b.setAttribute('aria-pressed', String(kept.has(k)));
         row.append(b);
       }
       const clear = doc.createElement('button');
