@@ -37,7 +37,9 @@ export function writePresets(list, store = globalThis.localStorage) {
 // again for every name in use, so 20,000 presets named past the count took about 1.4 s. A plain Array of presets whose
 // names are plain values (no getters, read here without calling any) is read once, up to the first missing preset, whose
 // .name the walk would have read too: it throws there the same TypeError when no name before it is the one asked for.
-// Any other list (no plain Array, its own or a changed some, a getter, a primitive preset) is asked as before.
+// Any other list (no plain Array, its own or a changed some, a getter, a primitive preset) is asked as before. A Proxy
+// preset cannot be told apart without running a trap: one whose get or has answers otherwise than its descriptors can
+// name another preset here than before. readPresets gives plain JSON objects, so the app never passes one.
 const SOME = Array.prototype.some;
 const { getOwnPropertyDescriptor: own, getPrototypeOf: protoOf } = Object;
 // The names before the first missing preset, and its index (-1: none), or null when a read could run a getter.
@@ -69,7 +71,9 @@ export const nextName = (list) => {
     return `Preset ${i}`;
   }
   while (read.names.has(`Preset ${i}`)) i++;
-  return read.stop < 0 ? `Preset ${i}` : list[read.stop].name;
+  if (read.stop < 0) return `Preset ${i}`;
+  const p = list[read.stop];
+  return p.name; // the old walk's p.name: the same TypeError, in its words, in every browser
 };
 
 // The Presets menu under its button in the panel. current() gives the editor's state; apply(preset) makes the undo step.

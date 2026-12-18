@@ -80,7 +80,14 @@ export default ({ errors }) => {
   fresh('an inherited plain name', counted(() => [Object.create({ name: 'Preset 2' }), { name: 'Preset 3' }]));
   fresh('a some getter', counted((log) => Object.defineProperty([{ name: 'Preset 2' }, { name: 'Preset 3' }], 'some', { get() { log.push('some'); return SOME; } })));
   fresh('an index getter', counted((log) => Object.defineProperty([{ name: 'Preset 3' }, null], 0, { get() { log.push('0'); return { name: 'Preset 3' }; } })));
-  // A Proxy cannot be told from a plain object without running one of its traps: its name and error are held, not its trap count.
+  // A Proxy cannot be told from a plain object without running one of its traps. One whose traps agree with its target
+  // (no trap, or getOwnPropertyDescriptor and get that throw alike) gives the old name and error, though not the old trap
+  // count. One whose get or has answers otherwise than getOwnPropertyDescriptor can give another name: the one pass reads
+  // descriptors, so it never runs get. The app's presets come from readPresets as plain JSON objects, so none is a Proxy.
+  {
+    const got = run(nextName, [new Proxy({}, { get: () => 'Preset 2' })]), old = run(before, [new Proxy({}, { get: () => 'Preset 2' })]);
+    if (j(got) !== j({ value: 'Preset 2' }) || j(old) !== j({ value: 'Preset 3' })) say(`a Proxy whose get answers alone: got ${j(got)} (old line ${j(old)}), want Preset 2 (old line Preset 3)`);
+  }
   same('a Proxy preset', [new Proxy({ name: 'Preset 2' }, {})]);
   same('a Proxy preset that throws', [{ name: 'Preset 2' }, new Proxy({}, { getOwnPropertyDescriptor() { throw new RangeError('trap'); }, get() { throw new RangeError('trap'); } })]);
 
