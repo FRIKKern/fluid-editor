@@ -149,19 +149,77 @@ export function bindHeadingLinks(doc, headingSlug, anchorHeadings, previewHref) 
     // where the line no longer reaches the block below, keeps its own z-index.
     for (const k of doc.querySelectorAll('.fe-hlink-lift')) { k.classList.remove('fe-hlink-lift'); k.style.zIndex = ''; }
     const zOf = (e) => parseInt(win.getComputedStyle(e).zIndex, 10) || 0;
+    // Each grid's blocks are read once, not once per '#' (a page of 8,000 headings in one grid read 64 million block boxes
+    // and as many styles, growing with the square of the count): a lift moves no block. Which blocks a '#' centre is in
+    // comes from two centred interval trees, one per axis, asking the axis that fewer blocks cross. A block of no width or
+    // height holds no point. One whose middle is not strictly inside it on both axes (an edge not finite, a sum past the
+    // largest number, or a span one float wide, [1, 1 + Number.EPSILON]) is always asked instead, so each tree node keeps
+    // the block at its centre and its two sides hold at most half: the build always ends.
+    const grids = new Map();
+    const tree = (list, lo, hi) => {
+      if (!list.length) return null;
+      const mids = list.map((k) => (k[lo] + k[hi]) / 2).sort((a, b) => a - b), c = mids[mids.length >> 1];
+      const l = [], r = [], at = [];
+      for (const k of list) (k[hi] <= c ? l : k[lo] >= c ? r : at).push(k);
+      return { c, byLo: [...at].sort((a, b) => a[lo] - b[lo]), byHi: at.sort((a, b) => b[hi] - a[hi]), l: tree(l, lo, hi), r: tree(r, lo, hi) };
+    };
+    const stab = (t, v, lo, hi, out) => {
+      while (t) {
+        if (v < t.c) { for (const k of t.byLo) { if (!(k[lo] < v)) break; out.push(k); } t = t.l; }
+        else if (v > t.c) { for (const k of t.byHi) { if (!(k[hi] > v)) break; out.push(k); } t = t.r; }
+        else { for (const k of t.byLo) out.push(k); t = null; }
+      }
+      return out;
+    };
+    const below = (a, v) => { let i = 0, j = a.length; while (i < j) { const m = (i + j) >> 1; if (a[m] < v) i = m + 1; else j = m; } return i; };
+    const atMost = (a, v) => { let i = 0, j = a.length; while (i < j) { const m = (i + j) >> 1; if (a[m] <= v) i = m + 1; else j = m; } return i; };
+    // As before, a '#' reads every block of its grid but its own: the first '#' leaves its own block unread, and a lifted
+    // block's z-index is read again, both at the next '#' in another block (in grid order), so anything thrown comes then.
+    const read = (k, e, add) => {
+      const r = e.getBoundingClientRect();
+      Object.assign(k, { left: r.left, right: r.right, top: r.top, bottom: r.bottom, z: zOf(e) });
+      if (k.left < k.right && k.top < k.bottom) add(k);
+    };
+    const inside = (lo, hi) => { const m = (lo + hi) / 2; return Number.isFinite(lo) && Number.isFinite(hi) && lo < m && m < hi; };
+    const finite = (k) => inside(k.left, k.right) && inside(k.top, k.bottom);
+    const gridOf = (p, blk) => {
+      let g = grids.get(p);
+      if (g) {
+        // Only the block of the grid's last '#' can be waiting, so this reads at most one.
+        for (const [e, all] of g.stale) {
+          if (e === blk) continue;
+          g.stale.delete(e);
+          if (all) read(g.of.get(e), e, (k) => g.odd.push(k)); else g.of.get(e).z = zOf(e);
+        }
+        return g;
+      }
+      const of = new Map(), kept = [], odd = [], stale = new Map();
+      for (const e of p.children) {
+        if (!e.classList.contains('fe-block')) continue;
+        const k = { i: of.size };
+        of.set(e, k);
+        if (e === blk) stale.set(e, true);
+        else read(k, e, (k) => (finite(k) ? kept : odd).push(k));
+      }
+      const ends = (f) => kept.map((k) => k[f]).sort((a, b) => a - b);
+      g = { of, odd, stale, x: tree(kept, 'left', 'right'), y: tree(kept, 'top', 'bottom'), L: ends('left'), R: ends('right'), T: ends('top'), B: ends('bottom') };
+      grids.set(p, g);
+      return g;
+    };
     for (const b of all) {
       const blk = b.parentElement?.closest('.fe-block');
       if (!blk?.parentElement) continue;
       const q = b.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2, own = zOf(blk);
       if (!q.width) continue;
-      let after = false, over = null;
-      for (const e of blk.parentElement.children) {
-        if (e === blk) { after = true; continue; }
-        if (!e.classList.contains('fe-block')) continue;
-        const r = e.getBoundingClientRect(), z = zOf(e);
-        if ((z > own || (z === own && after)) && x > r.left && x < r.right && y > r.top && y < r.bottom) over = Math.max(over ?? z, z);
+      const g = gridOf(blk.parentElement, blk), me = g.of.get(blk), mi = me ? me.i : Infinity;
+      const byX = below(g.L, x) - atMost(g.R, x) <= below(g.T, y) - atMost(g.B, y);
+      let over = null;
+      for (const k of (byX ? stab(g.x, x, 'left', 'right', [...g.odd]) : stab(g.y, y, 'top', 'bottom', [...g.odd]))) {
+        if (k === me) continue;
+        const z = k.z;
+        if ((z > own || (z === own && k.i > mi)) && x > k.left && x < k.right && y > k.top && y < k.bottom) over = Math.max(over ?? z, z);
       }
-      if (over !== null) { blk.classList.add('fe-hlink-lift'); blk.style.zIndex = String(over + 1); }
+      if (over !== null) { blk.classList.add('fe-hlink-lift'); blk.style.zIndex = String(over + 1); if (me && !g.stale.has(blk)) g.stale.set(blk, false); }
     }
     // The ids are new, so the browser found nothing at the address's # when the page opened: go there now.
     if (jumped || !win.location.hash) return;
