@@ -3,7 +3,7 @@
 // section now. followPhoneRows runs after each step (commit, a Scrolling step, an item closed, a text step), so a page of
 // n sections took the square of n on every step (in Node, 20,000 sections about 3.7 s, 40,000 about 8.8 s, 60,000 about
 // 17 s). wasFinder() gives was(sections, s), which answers as that find does, from a table of the sections by id made at
-// its first call; make one per followPhoneRows call.
+// its first call; make one per followPhoneRows call, before it parses the step's model before.
 //
 // Nothing is called at load. Seven values are saved there as plain reads: globalThis, Object.getOwnPropertyDescriptor,
 // Object.hasOwn, Object.getPrototypeOf, Function.prototype, its toString and Reflect.apply. The rest is read at the first call, each built-in the
@@ -21,7 +21,8 @@
 //
 // was(sections, s) uses the table only while that cannot differ from find: Array.prototype's own find is still the one
 // read at the first call, and sections has none of its own and gives that find on a plain read; the global JSON.parse is
-// still the one read then (so followPhoneRows' list, parsed just before, is held by it alone); sections is an array
+// the one read then, both when the finder was made (just before followPhoneRows parses its list) and at the call (so
+// that list is held by followPhoneRows alone); sections is an array
 // right on Array.prototype whose length, each place (i in sections, its own data, a plain read) and each section's id
 // (its own data and a plain read) agree, with no holes, as long as when the table was made; s is an object whose id is
 // its own data and agrees with a plain read; and Object.prototype holds no Proxy trap name and no descriptor field
@@ -118,14 +119,20 @@ export function wasFinder() {
   const NONE = {};
   const read = (o, k) => { const d = data(o, k); if (!d) return NONE; const v = o[k]; return agree(d.value, v) ? v : NONE; };
   const lengthOf = (sections) => { const len = read(sections, 'length'); return typeof len === 'number' && len >>> 0 === len ? len : NONE; };
+  // The global JSON.parse is the engine's own one read at the first call. Asked when the finder is made, before the caller
+  // parses its list (a stand-in there could keep the list and put the engine's own back before it returns), and again at
+  // each call, so the list parsed is held by the caller alone and nothing else can change its sections between two calls.
+  const parseOwn = () => { const j = data(kit.G, 'JSON'), p = j && j.value === kit.JSON ? data(kit.JSON, 'parse') : null; return !!p && p.value === kit.parse; };
+  try {
+    if (!READ) { READ = true; KIT = wasKit(); }
+    kit = KIT;
+    fast = !!kit && parseOwn();
+  } catch { fast = false; }
   const plain = (sections) => {
     const f = data(kit.ARRAY_PROTO, 'find');
     if (!f || f.value !== kit.find) return false;
     for (let i = 0; i < HANDLER_KEYS.length; i++) if (kit.hasOwn(kit.OBJECT_PROTO, HANDLER_KEYS[i])) return false;
-    // The global JSON.parse is still the engine's own one read at the first call, so the list parsed just before is held
-    // by the caller alone and nothing else can change its sections between two calls.
-    const j = data(kit.G, 'JSON'), p = j && j.value === kit.JSON ? data(kit.JSON, 'parse') : null;
-    if (!p || p.value !== kit.parse) return false;
+    if (!parseOwn()) return false;
     return kit.isArray(sections) && kit.protoOf(sections) === kit.ARRAY_PROTO && !kit.hasOwn(sections, 'find') && sections.find === kit.find;
   };
   // A section and its id as find reads them: it there (i in sections), its own data, an object, and its id its own data,
@@ -153,9 +160,7 @@ export function wasFinder() {
   return (sections, s) => {
     if (fast) {
       try {
-        if (!READ) { READ = true; KIT = wasKit(); }
-        kit = KIT;
-        if (kit && s !== null && typeof s === 'object' && plain(sections)) {
+        if (s !== null && typeof s === 'object' && plain(sections)) {
           const t = read(s, 'id');
           if (t !== NONE) {
             if (!table || list !== sections) { list = sections; table = build(sections); }

@@ -195,7 +195,7 @@ export default ({ errors }) => {
     const text = readFileSync(new URL('../../../app/src/editor.js', import.meta.url), 'utf8');
     const body = /function followPhoneRows\([^)]*\) \{\n([\s\S]*?)\n\}\n/.exec(text)?.[1] ?? '';
     if (!text.includes("import { wasFinder } from './phone-rows-was.js';")) say('editor.js does not import wasFinder');
-    if (!/const old = JSON\.parse\(before\), wasOf = wasFinder\(\);/.test(body) || !body.includes('const was = wasOf(old.sections, s);')) say('followPhoneRows does not find each section\'s copy with wasFinder');
+    if (!/const wasOf = wasFinder\(\), old = JSON\.parse\(before\);/.test(body) || !body.includes('const was = wasOf(old.sections, s);')) say('followPhoneRows does not find each section\'s copy with wasFinder');
     if (body.includes('old.sections.find(')) say('followPhoneRows still scans old.sections for each section');
   }
 
@@ -309,9 +309,14 @@ export default ({ errors }) => {
   // followPhoneRows' loop would see it: main finds that earlier section, and so must this.
   // Each also with the stand-in on a prototype whose toString says it is the engine's.
   const lying = "Object.setPrototypeOf(JSON.parse, Object.create(Function.prototype, { toString: { value: () => 'function parse() { [native code] }' } }));";
-  for (const [name, when, lie] of [['before load', 'before'], ['after load', 'after'], ['after the first call', 'late'], ['before load, its prototype lying', 'before', lying], ['after load, its prototype lying', 'after', lying]]) {
-    const swap = `let exposed = null; { const P = JSON.parse; JSON.parse = function parse(t) { exposed = P(t); return exposed; }; ${lie || ''} }`;
+  // And one that puts the engine's own back before it returns: the finder, made before the parse as followPhoneRows makes
+  // it, sees the stand-in. Each side gets the stand-in put in afresh, the finder made, then the list parsed.
+  for (const [name, when, lie, back] of [['before load', 'before'], ['after load', 'after'], ['after the first call', 'late'], ['before load, its prototype lying', 'before', lying], ['after load, its prototype lying', 'after', lying],
+    ['before load, putting the engine\'s own back', 'before', '', true], ['after load, putting the engine\'s own back', 'after', '', true], ['after the first call, putting the engine\'s own back', 'late', '', true]]) {
+    const swap = `install = () => { const P = REAL; JSON.parse = function parse(t) { ${back ? 'JSON.parse = REAL; ' : ''}exposed = P(t); return exposed; }; ${lie || ''} }; install();`;
     const src = `
+const REAL = JSON.parse, STRINGIFY = JSON.stringify;
+let exposed = null, install = () => {};
 ${when === 'before' ? swap : ''}
 const { wasFinder } = await import(${JSON.stringify(WAS)});
 ${when === 'after' ? swap : ''}
@@ -319,7 +324,8 @@ ${when === 'late' ? `wasFinder()([{ id: 1 }], { id: 1 });
 ${swap}` : ''}
 const OLD = ${OLD};
 const side = (lookup) => {
-  const now = [{ id: 'a' }, { id: 'b' }, { id: 'c' }], old = JSON.parse(JSON.stringify({ sections: now })), ask = lookup(), out = [];
+  install();
+  const now = [{ id: 'a' }, { id: 'b' }, { id: 'c' }], ask = lookup(), old = JSON.parse(STRINGIFY({ sections: now })), out = [];
   for (const s of now) {
     const o = ask(old.sections, s);
     out.push(o === undefined ? 'none' : old.sections.indexOf(o));
@@ -327,7 +333,9 @@ const side = (lookup) => {
   }
   return out;
 };
-process.stdout.write(JSON.stringify([side(OLD), side(wasFinder)]));`;
+const both = [side(OLD), side(wasFinder)];
+JSON.parse = REAL;
+process.stdout.write(STRINGIFY(both));`;
     try {
       const [a, b] = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', src], { encoding: 'utf8', timeout: 60000 }));
       if (!isDeepStrictEqual(a, b)) say(`a JSON.parse that hands out its list, ${name}: ${JSON.stringify(b)}, main gave ${JSON.stringify(a)}`);

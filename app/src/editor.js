@@ -404,7 +404,8 @@ let footAt = null;
 // changes no rows, three blocks.
 let waveAlone = null;
 function followPhoneRows(before, placed = null, foot = false, alone = null, lag = false) {
-  const old = JSON.parse(before), wasOf = wasFinder(); // each section's copy before, by id from one table (phone-rows-was.js)
+  // Each section's copy before, by id from one table (phone-rows-was.js); the finder is made first, so it sees the JSON.parse that parses.
+  const wasOf = wasFinder(), old = JSON.parse(before);
   for (const s of model.sections) {
     const was = wasOf(old.sections, s);
     if (!was || editing?.sid === s.id || s.id === alone || JSON.stringify(was.blocks) === JSON.stringify(s.blocks)) continue;
