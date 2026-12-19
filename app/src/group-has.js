@@ -5,15 +5,21 @@
 // 1,054 ms). hasId(list) gives (o) => list.includes(o.id), and hasItem(list) gives (x) => list.includes(x), each with
 // the same answers and throws, from a Set of the list made at its first call; make one per groupZ or groupZSwap call.
 //
-// Nothing is called at load. Seven values are saved there as plain reads: globalThis, and off it Object's
-// getOwnPropertyDescriptor, hasOwn and getPrototypeOf, Function.prototype, its toString and Reflect.apply (read off
-// globalThis, so a script's let Object or let Reflect cannot stand in for them). The rest is read at the first call.
+// Nothing is called at load. Eight values are saved there as plain reads: globalThis, and off it Object's
+// getOwnPropertyDescriptor, hasOwn, getPrototypeOf and setPrototypeOf, Function.prototype, its toString and Reflect.apply
+// (read off globalThis, so a script's let Object or let Reflect cannot stand in for them). The rest is read at the first
+// call. First, before any saved helper meets an object the page can reach, each is asked of null-prototype literals and
+// our own functions only (hasOwn, getPrototypeOf, setPrototypeOf, getOwnPropertyDescriptor), and toString, asked as a
+// method of a null-prototype arrow of ours, must give its text and throw on a null-prototype object: a stand-in from
+// another prototype (String.prototype.trim, Iterator.prototype.toArray) fails there with no lookup outside those
+// literals, so no Symbol.toPrimitive, next or other getter of the page's runs. Once Reflect.apply's source is read, it
+// must add on an arrow of ours, and toString through it must throw on ' a ' and 1.
 // Each global the kit takes (Object, Function, Reflect, Array, Set) must be its own data on globalThis and agree with a
 // plain read, made only after the descriptor shows data. Every saved helper must still sit where it was read, as its
 // own data, before any is read plainly or called. toString and Reflect.apply are asked as methods (f.toString()) only
 // while each sits right on the saved Function.prototype with no toString of its own; every other source is then asked
 // of the saved toString by the saved Reflect.apply, so no toString on a function or its prototype is read or run:
-// getOwnPropertyDescriptor, hasOwn, getPrototypeOf, Array.isArray, Array.prototype.includes, Set and its add and has
+// getOwnPropertyDescriptor, hasOwn, getPrototypeOf, setPrototypeOf, Array.isArray, Array.prototype.includes, Set and its add and has
 // must read as native and sit right on the saved Function.prototype (another realm's do not). includes is then asked
 // of null-prototype objects ({ __proto__: null, ... }, a literal, so nothing is called to make them) with primitive
 // keys: String.prototype.includes and %TypedArray%.prototype.includes throw there before any lookup, and no user code
@@ -30,27 +36,49 @@
 // is asked exactly as main asks it, and throws what it throws, and from then on every call of that one asks includes.
 // Symbol.species plays no part: includes never makes an array.
 //
-// What this cannot see: a getter put on one of the seven values saved at load, before load, runs once then; a
-// getOwnPropertyDescriptor, hasOwn or getPrototypeOf swapped before load is called at the first call, as the saved
-// helpers are looked up, before it is refused; a let globalThis declared by a script before load is what is saved; a
+// What this cannot see: a getter put on one of the eight values saved at load, before load, runs once then; a
+// getOwnPropertyDescriptor, hasOwn, getPrototypeOf or setPrototypeOf swapped before load for a function of the page's
+// (a logging wrapper, say) is called at the first call, by the probes on the null-prototype literals and as the saved
+// helpers are looked up, before it is refused (a toString swapped so is called three times: the two probes and its own
+// source; a Reflect.apply swapped so is never called); a let globalThis declared by a script before load is what is saved; a
 // Proxy whose traps log or change their answers (their traps run on other reads than main's, and more of them); and a
 // list changed in place, at the same length, between two calls. groupZ's and groupZSwap's lists are made fresh by their
 // callers ([sel.bid, ...sel.more]) or inside the call (members), and nothing changes them while the call runs.
 
-let G0 = null, GOPD0 = null, HAS0 = null, SOURCE0 = null, APPLY0 = null, PROTO_OF0 = null, FN_PROTO0 = null;
+let G0 = null, GOPD0 = null, HAS0 = null, SOURCE0 = null, APPLY0 = null, PROTO_OF0 = null, SET_PROTO_OF0 = null, FN_PROTO0 = null;
 try {
   G0 = globalThis;
   const O = G0.Object;
-  GOPD0 = O.getOwnPropertyDescriptor; HAS0 = O.hasOwn; PROTO_OF0 = O.getPrototypeOf;
+  GOPD0 = O.getOwnPropertyDescriptor; HAS0 = O.hasOwn; PROTO_OF0 = O.getPrototypeOf; SET_PROTO_OF0 = O.setPrototypeOf;
   FN_PROTO0 = G0.Function.prototype; SOURCE0 = FN_PROTO0.toString; APPLY0 = G0.Reflect.apply;
 } catch {}
 
 let KIT = null, READ = false;
 function hasKit() {
   try {
-    const G = G0, gopd = GOPD0, hasOwn = HAS0, source = SOURCE0, apply = APPLY0, protoOf = PROTO_OF0, FN_PROTO = FN_PROTO0;
+    const G = G0, gopd = GOPD0, hasOwn = HAS0, source = SOURCE0, apply = APPLY0, protoOf = PROTO_OF0, setProtoOf = SET_PROTO_OF0, FN_PROTO = FN_PROTO0;
     if (G === null || (typeof G !== 'object' && typeof G !== 'function') || typeof gopd !== 'function' || typeof hasOwn !== 'function'
-      || typeof source !== 'function' || typeof apply !== 'function' || typeof protoOf !== 'function' || typeof FN_PROTO !== 'function') return null;
+      || typeof source !== 'function' || typeof apply !== 'function' || typeof protoOf !== 'function' || typeof setProtoOf !== 'function'
+      || typeof FN_PROTO !== 'function') return null;
+    // Before any of them meets an object the page can reach, each saved helper is asked of null-prototype literals and
+    // our own functions only, so a stand-in from another prototype (one that reads Symbol.toPrimitive, next, a toString
+    // ...) finds nothing to look up there and fails, running no code of the page's.
+    const p = { __proto__: null, a: 1 }, q = { __proto__: p }, r = { __proto__: null };
+    if (hasOwn(p, 'a') !== true || hasOwn(p, 'b') !== false || hasOwn(q, 'a') !== false) return null;
+    if (protoOf(p) !== null || protoOf(q) !== p || setProtoOf(r, p) !== r || protoOf(r) !== p || setProtoOf(r, null) !== r || protoOf(r) !== null) return null;
+    const pd = gopd(p, 'a');
+    if (gopd(p, 'b') !== undefined || gopd(q, 'a') !== undefined || pd === null || typeof pd !== 'object' || hasOwn(pd, 'value') !== true || pd.value !== 1) return null;
+    // toString, as a method s of a null-prototype arrow of ours, must give its text, and as s of a null-prototype object
+    // must throw: String.prototype.trim, Iterator.prototype.toArray and the like throw on the arrow (it holds no
+    // Symbol.toPrimitive, toString, valueOf or next, and has no prototype), with no lookup outside it. Reflect.apply is
+    // not called before its own source is read below.
+    const arrow = () => {};
+    if (setProtoOf(arrow, null) !== arrow || protoOf(arrow) !== null) return null;
+    arrow.s = source;
+    if (arrow.s() !== '() => {}') return null;
+    let threw = false;
+    try { ({ __proto__: null, s: source }).s(); } catch { threw = true; }
+    if (!threw) return null;
     const bare = (s) => {
       if (typeof s !== 'string') return '';
       let out = '';
@@ -71,12 +99,19 @@ function hasKit() {
     // toString of its own, so the read finds the saved toString, checked above.
     const sourceOf = (f) => typeof f === 'function' && protoOf(f) === FN_PROTO && gopd(f, 'toString') === undefined ? f.toString() : '';
     if (bare(sourceOf(source)) !== 'functiontoString(){[nativecode]}' || bare(sourceOf(apply)) !== 'functionapply(){[nativecode]}') return null;
+    // Reflect.apply on an arrow of ours with a null-prototype argument list; toString through it must throw on ' a ' and 1.
+    if (apply((x, y) => x + y, undefined, { __proto__: null, length: 2, 0: 2, 1: 3 }) !== 5) return null;
+    for (const t of [' a ', 1]) {
+      let threw2 = false;
+      try { apply(source, t, []); } catch { threw2 = true; }
+      if (!threw2) return null;
+    }
     // From here every source is asked of the saved toString by the saved Reflect.apply, and must sit on the saved
     // Function.prototype (this realm's).
     const native = (f, name) => typeof f === 'function' && protoOf(f) === FN_PROTO && bare(apply(source, f, [])) === `function${name}(){[nativecode]}`;
-    if (!native(protoOf, 'getPrototypeOf') || !native(gopd, 'getOwnPropertyDescriptor') || !native(hasOwn, 'hasOwn')) return null;
+    if (!native(protoOf, 'getPrototypeOf') || !native(setProtoOf, 'setPrototypeOf') || !native(gopd, 'getOwnPropertyDescriptor') || !native(hasOwn, 'hasOwn')) return null;
     const REFLECT = both(G, 'Reflect');
-    if (own(OBJECT, 'getOwnPropertyDescriptor') !== gopd || own(OBJECT, 'hasOwn') !== hasOwn || own(REFLECT, 'apply') !== apply) return null;
+    if (own(OBJECT, 'getOwnPropertyDescriptor') !== gopd || own(OBJECT, 'hasOwn') !== hasOwn || own(OBJECT, 'setPrototypeOf') !== setProtoOf || own(REFLECT, 'apply') !== apply) return null;
     const ARRAY = both(G, 'Array'), SET = both(G, 'Set'), isArray = own(ARRAY, 'isArray');
     if (!native(isArray, 'isArray') || !native(SET, 'Set')) return null;
     const OBJECT_PROTO = protoOf({}), ARRAY_PROTO = protoOf([]);

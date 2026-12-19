@@ -9,7 +9,9 @@ import { isDeepStrictEqual } from 'node:util';
 import { readFileSync } from 'node:fs';
 import { hasId, hasItem } from '../../../app/src/group-has.js';
 
-const HAS = new URL('../../../app/src/group-has.js', import.meta.url).href;
+// The child Nodes load the module from a data: URL of its text: Node's loader for a file: URL turns objects to text on
+// its own (it met a Symbol.toPrimitive getter four times while loading any file), which is no read of the page's.
+const HAS = `data:text/javascript,${encodeURIComponent(readFileSync(new URL('../../../app/src/group-has.js', import.meta.url), 'utf8'))}`;
 
 // main's tests, as groupZ and groupZSwap had them inline.
 const OLD_ID = (list) => (o) => list.includes(o.id);
@@ -17,17 +19,26 @@ const OLD_ITEM = (list) => (x) => list.includes(x);
 
 // One run: each ask in turn, with one tester made for the row's list; what came back, or what was thrown, and every
 // logged read. make(log) builds a fresh fixture, so old and new each get their own. SCENARIO is source text so the child
-// Nodes below run the very same rows.
-const SCENARIO = `(make, byId, byItem) => {
-  const log = [], f = make(log), out = [];
-  const ask = (f.item ? byItem : byId)(f.list);
-  for (let i = 0; i < f.asks.length; i++) {
-    if (f.before) f.before(i, f.list);
-    try { out[out.length] = ask(f.asks[i]); } catch (err) { out[out.length] = { e: err?.constructor?.name, m: String(err?.message) }; }
-  }
-  if (f.done) f.done();
-  return { out, log };
-}`;
+// Nodes below run the very same rows. The answers and the log are kept on null-prototype records under 'l0', 'l1' ...
+// (with n, how many), not in arrays: a numbered getter put on Array.prototype or Object.prototype would turn the
+// harness's own out[1] = ... into nothing, and each side would keep one answer of three.
+const SCENARIO = `(() => {
+  const PUSH = function push(x) { this['l' + this.n] = x; this.n++; };
+  const rec = () => ({ __proto__: null, n: 0, push: PUSH });
+  return (make, byId, byItem) => {
+    const log = rec(), f = make(log), out = rec();
+    const ask = (f.item ? byItem : byId)(f.list);
+    for (let i = 0; i < f.asks.length; i++) {
+      if (f.before) f.before(i, f.list);
+      try { out.push(ask(f.asks[i])); } catch (err) { out.push({ e: err?.constructor?.name, m: String(err?.message) }); }
+    }
+    if (f.done) f.done();
+    return { out, log };
+  };
+})()`;
+// A child's records back as arrays, once its JSON is read here.
+const lists = (k, v) => (v !== null && typeof v === 'object' && !Array.isArray(v) && typeof v.n === 'number'
+  && Object.keys(v).every((x) => x === 'n' || /^l\d+$/.test(x)) ? Array.from({ length: v.n }, (_, i) => v[`l${i}`]) : v);
 const run = (0, eval)(SCENARIO);
 
 const blk = (id) => ({ id, layout: {} });
@@ -158,12 +169,14 @@ const section = (r, n) => {
 // fixed rows above with main's testers or the module's, and prints what came back. Each side gets a child of its own,
 // so a built-in that changes itself acts on both alike. main's side loads nothing; this side loads group-has.js, which
 // calls nothing until its first call. What the built-ins logged while loading is kept ('(load)') and must match.
+const LOG0 = `const log0 = { __proto__: null, n: 0, push: function push(x) { this['l' + this.n] = x; this.n++; } };
+const snap = (p) => { const o = { __proto__: null, n: p.n }; for (let i = 0; i < p.n; i++) o['l' + i] = p['l' + i]; return o; };`;
 const child = (before, after, side, cleanup = '') => {
   const src = `
-const log0 = [];
+${LOG0}
 ${before}
 ${side === 'old' ? '' : `const { hasId, hasItem } = await import(${JSON.stringify(HAS)});`}
-const load = [...log0];
+const load = snap(log0);
 ${after}
 const blk = ${blk}, getter = ${getter};
 const ROWS = {${Object.entries(ROWS).map(([k, f]) => `${JSON.stringify(k)}: ${f}`).join(',\n')}};
@@ -171,15 +184,33 @@ const run = ${SCENARIO};
 const byId = ${side === 'old' ? OLD_ID : 'hasId'}, byItem = ${side === 'old' ? OLD_ITEM : 'hasItem'};
 const out = { '(load)': load };
 for (const [k, make] of Object.entries(ROWS)) {
-  log0.length = 0;
+  log0.n = 0;
   let r;
   try { r = run(make, byId, byItem); } catch (e) { r = { threw: String(e?.message) }; }
-  out[k] = { ...r, log0: [...log0] };
+  out[k] = { ...r, log0: snap(log0) };
 }
 ${cleanup}
 process.stdout.write(JSON.stringify(out, (k, v) => (typeof v === 'bigint' ? 'big ' + v : typeof v === 'symbol' ? String(v) : Object.is(v, -0) ? '-0' : v)));
 `;
-  return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', src], { encoding: 'utf8', timeout: 60000 }));
+  return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', src], { encoding: 'utf8', timeout: 60000 }), lists);
+};
+// A child Node that runs groupZ, main's or now, on two overlapping blocks with the first picked, after before has set up
+// its built-ins ahead of the load; SEC is the section, on globalThis so a getter can change it.
+const groupChild = (before, side) => {
+  const src = `
+${LOG0}
+${before}
+${side === 'old' ? 'const hasId = null, hasItem = null;' : `const { hasId, hasItem } = await import(${JSON.stringify(HAS)});`}
+const load = snap(log0);
+const SEC = { blocks: [{ id: 'a', layout: { desktop: { area: [1, 1, 3, 3], z: 1 } } }, { id: 'b', layout: { desktop: { area: [2, 2, 4, 4], z: 2 } } }] };
+globalThis.SEC = SEC;
+const g = new Function('S', 'lay', 'bp', 'overlaps', 'hasId', 'hasItem', ${JSON.stringify(side === 'old' ? MAIN_GROUP : NOW_GROUP)} + '\\nreturn { groupZ };')(
+  () => SEC, (b) => b.layout.desktop, 'desktop', (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3], hasId, hasItem);
+let z;
+try { z = g.groupZ('s', ['a']); } catch (e) { z = { threw: String(e?.message) }; }
+const ids = []; for (let i = 0; i < SEC.blocks.length; i++) ids.push(SEC.blocks[i].id);
+process.stdout.write(JSON.stringify({ load, z, ids, log0: snap(log0) }));`;
+  return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', src], { encoding: 'utf8', timeout: 60000 }), lists);
 };
 
 export default ({ errors }) => {
@@ -277,6 +308,12 @@ export default ({ errors }) => {
     ['toString behind a getter after load', '', `const t = Function.prototype.toString; Object.defineProperty(Function.prototype, 'toString', { get() { log0.push('get toString'); return t; }, configurable: true });`],
     ['Reflect.apply behind a getter after load', '', `const ra = Reflect.apply; Object.defineProperty(Reflect, 'apply', { get() { log0.push('get apply'); return ra; }, configurable: true });`],
     ['toString logged after load', '', LOGGING_SOURCE],
+    // Natives of other prototypes as toString: each would look up Symbol.toPrimitive or next on the saved helpers, where
+    // the page's getters wait; the probes on the null-prototype arrow and literals refuse them first.
+    ['toString as String.prototype.trim, with a Symbol.toPrimitive getter, before load', `Function.prototype.toString = String.prototype.trim; Object.defineProperty(Object.prototype, Symbol.toPrimitive, { get() { log0.push('toPrimitive'); return undefined; }, configurable: true });`, ''],
+    ['toString as String.prototype.trim, with a Symbol.toPrimitive getter, after load', '', `Function.prototype.toString = String.prototype.trim; Object.defineProperty(Object.prototype, Symbol.toPrimitive, { get() { log0.push('toPrimitive'); return undefined; }, configurable: true });`],
+    ['toString as Iterator.prototype.toArray, with a next getter, before load', `Function.prototype.toString = Iterator.prototype.toArray; Object.defineProperty(Object.prototype, 'next', { get() { log0.push('next'); return undefined; }, configurable: true });`, ''],
+    ['toString as Iterator.prototype.toArray, with a next getter, after load', '', `Function.prototype.toString = Iterator.prototype.toArray; Object.defineProperty(Object.prototype, 'next', { get() { log0.push('next'); return undefined; }, configurable: true });`],
     ['Array.prototype on another prototype after load', '', `Object.setPrototypeOf(Array.prototype, Object.create(Object.prototype, { includes: { value() { log0.push('deep includes'); return true; } } }));`],
   ];
   for (const [name, before, after, cleanup] of CHILDREN) {
@@ -294,8 +331,9 @@ export default ({ errors }) => {
       if (b['(load)'].length || a['(load)'].length) say(`a logged toString was asked at load: ${JSON.stringify(b['(load)'])}`);
       const drop = (r) => ({ ...r, log0: r.log0 ? r.log0.filter((x) => x !== 'toString') : r.log0 });
       for (const row of Object.keys(a)) if (!isDeepStrictEqual(drop(a[row]), drop(b[row]))) say(`a logged toString, ${row}: ${JSON.stringify(b[row])}, main gave ${JSON.stringify(a[row])}`);
-      const asked = Object.values(b).reduce((n, r) => n + (r.log0 ? r.log0.filter((x) => x === 'toString').length : 0), 0);
-      if (asked !== 1) say(`a logged toString was asked ${asked} times, not once at the first call`);
+      // Asked as a method of the arrow, of a null-prototype object and of itself, all at the first call.
+      const asked = Object.keys(a).filter((k) => k !== '(load)').map((k) => (b[k].log0 || []).filter((x) => x === 'toString').length);
+      if (asked[0] > 3 || asked.slice(1).some((n) => n !== 0)) say(`a logged toString was asked ${JSON.stringify(asked)} times by row, want a few at the first call only`);
     }
   }
   // getOwnPropertyDescriptor, hasOwn or getPrototypeOf swapped for a logged stand-in before load: the first call asks it a
@@ -305,6 +343,7 @@ export default ({ errors }) => {
     ['getOwnPropertyDescriptor', 'gopd', `const g = Object.getOwnPropertyDescriptor; Object.getOwnPropertyDescriptor = function getOwnPropertyDescriptor(o, k) { log0.push('gopd'); return g(o, k); };`],
     ['hasOwn', 'hasOwn', `const h = Object.hasOwn; Object.hasOwn = function hasOwn(o, k) { log0.push('hasOwn'); return h(o, k); };`],
     ['getPrototypeOf', 'getPrototypeOf', `const gp = Object.getPrototypeOf; Object.getPrototypeOf = function getPrototypeOf(o) { log0.push('getPrototypeOf'); return gp(o); };`],
+    ['setPrototypeOf', 'setPrototypeOf', `const sp = Object.setPrototypeOf; Object.setPrototypeOf = function setPrototypeOf(o, p) { log0.push('setPrototypeOf'); return sp(o, p); };`],
   ]) {
     let a, b;
     try { a = child(before, '', 'old'); b = child(before, '', 'new'); } catch (e) { say(`${name} logged before load: the child failed: ${String(e.message).slice(0, 400)}`); continue; }
@@ -326,6 +365,19 @@ export default ({ errors }) => {
     try { a = child(before, '', 'old'); b = child(before, '', 'new'); } catch (e) { say(`${name} behind a getter before load: the child failed: ${String(e.message).slice(0, 400)}`); continue; }
     for (const row of Object.keys(a)) if (row !== '(load)' && !isDeepStrictEqual(a[row], b[row])) say(`${name} behind a getter before load, ${row}: ${JSON.stringify(b[row])}, main gave ${JSON.stringify(a[row])}`);
     if (a['(load)'].length || b['(load)'].length > 1) say(`${name} behind a getter before load: read ${JSON.stringify(b['(load)'])} at load`);
+  }
+  // groupZ itself, with toString swapped before load for another prototype's native and a getter that renames the picked
+  // block when it runs: main runs no such getter and shows Forward and Backward (the blocks overlap, b above a); so must
+  // this. On the first commit of this file the getter ran at the first call and groupZ said no to both.
+  const RENAME = "if (globalThis.SEC && !globalThis.RENAMED) { globalThis.RENAMED = true; globalThis.SEC.blocks[0].id = 'zz'; }";
+  for (const [name, before] of [
+    ['String.prototype.trim and a Symbol.toPrimitive getter', `Function.prototype.toString = String.prototype.trim; Object.defineProperty(Object.prototype, Symbol.toPrimitive, { get() { log0.push('toPrimitive'); ${RENAME} return undefined; }, configurable: true });`],
+    ['Iterator.prototype.toArray and a next getter', `Function.prototype.toString = Iterator.prototype.toArray; Object.defineProperty(Object.prototype, 'next', { get() { log0.push('next'); ${RENAME} return undefined; }, configurable: true });`],
+  ]) {
+    let a, b;
+    try { a = groupChild(before, 'old'); b = groupChild(before, 'new'); } catch (e) { say(`groupZ with toString as ${name}: the child failed: ${String(e.message).slice(0, 400)}`); continue; }
+    if (!isDeepStrictEqual(a, b)) say(`groupZ with toString as ${name}: ${JSON.stringify(b)}, main gave ${JSON.stringify(a)}`);
+    if (!isDeepStrictEqual(a.z, { shows: true, above: true, below: false }) || a.log0.length) say(`groupZ with toString as ${name}: main's side gave ${JSON.stringify(a)}`);
   }
   // The module loads, and answers as includes does, with globalThis gone or throwing before load.
   for (const [name, before] of [['globalThis taken off', 'delete globalThis.globalThis;'], ['globalThis throws', `Object.defineProperty(globalThis, 'globalThis', { get() { throw new Error('x'); }, configurable: true });`]]) {
