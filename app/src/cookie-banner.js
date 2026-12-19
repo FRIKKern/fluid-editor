@@ -55,16 +55,27 @@ const safeLink = (u) => (/^(https?:\/\/|\/|#|mailto:)/i.test(String(u || '').tri
 //
 // What this cannot see: a built-in swapped before the first call for one that lies, or whose source is made to read as
 // native; a getter put before load on globalThis's Object, Reflect or Function, on Function.prototype, or on the six
-// helpers (read once, at load), and a let globalThis declared by a script before load, which is what is read; at the first
-// call the saved helpers are each called to try them before any is trusted, so a helper swapped before load, even an
-// honest logging wrapper, sees those calls (the kit is then refused and main's replace runs); and a built-in that answers
-// later, such as Array.fromAsync, put in a helper's place before load can leave a promise that, settling after the call,
-// reads a then or is rejected. A Proxy given as the code meets String(html) only, as on main, and cannot reach the walk,
-// which reads a string. But a Proxy put in a built-in's place (String.prototype.replace, exec, a flag getter, a helper)
-// sees the kit's getPrototypeOf and getOwnPropertyDescriptor traps (and an apply trap for a helper) at the first call,
-// which main never runs; a Proxy that keeps count of them can tell. The kit then refuses it (its source does not read
-// as the built-in's) and main's replace runs. RegExp's legacy statics are set by the kit's one sticky exec, not by
-// main's replace and its exec per frame: they read the same once the call is done, but nothing in between can be seen.
+// helpers (a getter there runs once, at load), and a let globalThis declared by a script before load, which is what is
+// read; at the first call the saved helpers are each called to try them before any is trusted, so a helper swapped before
+// load, even an honest logging wrapper, sees those calls (the kit is then refused and main's replace runs); and a
+// built-in that answers later, such as Array.fromAsync, put in a helper's place before load can leave a promise that,
+// settling after the call, reads a then or is rejected. A Proxy given as the code meets String(html) only, as on main,
+// and cannot reach the walk, which reads a string. A Proxy anywhere else the kit reads is not read only at load, and its
+// traps run where main runs none, so one that keeps count of them can tell (the kit then refuses it, as its source or
+// home does not read as the built-in's, and main's replace runs):
+// - a Proxy as globalThis.Object, Reflect or Function put there before load sees get traps at load (for the helpers, and
+//   Function's prototype), and getOwnPropertyDescriptor and get traps at the first call (each helper's home, and
+//   Function's prototype, read by descriptor and then plainly);
+// - a Proxy as globalThis.Function put there after load also sees getOwnPropertyDescriptor and get traps at the first
+//   call (its prototype); one as Object or Reflect put there after load sees none (its descriptor on globalThis already
+//   differs from what was read);
+// - a Proxy as a helper put there before load sees apply traps (the tries) and getPrototypeOf and getOwnPropertyDescriptor
+//   traps (its source check) at the first call;
+// - a Proxy as globalThis.Symbol, String.prototype.replace, RegExp.prototype[Symbol.replace], exec or a flag getter sees
+//   getPrototypeOf and getOwnPropertyDescriptor traps at the first call (its source check; a flag getter's twice).
+// Calls after the first read only descriptors of the intrinsics, which run no trap. RegExp's legacy statics are set by
+// the kit's one sticky exec, not by main's replace and its exec per frame: they read the same once the call is done, but
+// nothing in between can be seen.
 const GATE_FLAGS = ['flags', 'global', 'ignoreCase', 'multiline', 'dotAll', 'unicode', 'sticky', 'hasIndices', 'unicodeSets'];
 let GATE_G, GATE_OBJECT, GATE_REFLECT, GATE_FN_PROTO, GATE_GOPD, GATE_HAS, GATE_PROTO_OF, GATE_SET_PROTO, GATE_APPLY, GATE_SOURCE;
 try {
