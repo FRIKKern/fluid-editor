@@ -107,7 +107,7 @@ function fakePage(grids) {
   const doc = {
     defaultView: win, body: { classList: { contains: () => false } }, head: {}, documentElement: {}, fonts: undefined,
     querySelectorAll: (sel) => list(sel === '.fe-room'),
-    createTreeWalker: (blk) => { push(`walk ${blk.id}`); const hook = globalThis.__onWalk; if (typeof hook === 'function') { globalThis.__onWalk = null; hook(); } let k = 0; return { nextNode: () => blk.texts[k++] || null }; },
+    createTreeWalker: (blk) => { push(`walk ${blk.id}`); const hook = globalThis.__onWalk; if (typeof hook === 'function') { globalThis.__onWalk = null; hook(); } const each = globalThis.__onEachWalk; if (typeof each === 'function') each(blk.id); let k = 0; return { nextNode: () => blk.texts[k++] || null }; },
     createRange: () => { let n = null; return { selectNodeContents: (x) => { n = x; }, getClientRects: () => n.rects }; },
   };
   const again = () => { if (resize.f) resize.f(); for (let j = 0; j < frames.n; j++) { const f = frames[j]; frames[j] = null; if (f) f(); } };
@@ -135,6 +135,9 @@ const FIXED = [
   // A block whose rows end before a later block starts, then one that walks words in between (where a page function
   // handed the records may lengthen the first block's rows).
   [[{ rs: 1, re: 2, cs: 2, ce: 8, words: [W(10, 10)] }, { rs: 1, re: 4, cs: 10, ce: 14, words: [W(200, 10)] }, { rs: 2, re: 3, cs: 10, ce: 14, words: [W(200, 20)] }, { rs: 3, re: 4, cs: 2, ce: 8, words: [W(10, 20)] }]],
+  // A block walked as another's above (0.0 under 0.1), whose rows then end, a block (0.3) whose words are read on a
+  // later row, and one (0.4) its rows would reach if they grew.
+  [[{ rs: 1, re: 3, cs: 2, ce: 8, words: [W(10, 10)] }, { rs: 2, re: 3, cs: 2, ce: 8, words: [W(10, 40)] }, { rs: 2, re: 4, cs: 10, ce: 14, words: [W(200, 20)] }, { rs: 3, re: 4, cs: 10, ce: 14, words: [W(200, 30)] }, { rs: 4, re: 5, cs: 2, ce: 8, words: [W(10, 20)] }]],
 ];
 
 // A drawn grid, from a small fixed-seed generator (the same on every machine).
@@ -177,6 +180,7 @@ const rejected = { n: 0 };
 process.on('unhandledRejection', () => { rejected.n += 1; });
 for (let g = 0; g < GRIDS.length; g++) {
   const p = fakePage(GRIDS[g]);
+  globalThis.__kept = null;
   if (globalThis.__arm) globalThis.__onWalk = () => { ${GROW} };
   if (${JSON.stringify(stage)} === 'during') { for (const [o, k, d] of SNAP) { if (d) Object.defineProperty(o, k, d); else delete o[k]; } globalThis.__onWalk = () => { ${code} }; }
   globalThis.__seen = '';
@@ -216,7 +220,14 @@ const TYPED_SLICE = `Object.defineProperty(Array.prototype, 'slice', { value: Ob
 const KEEP_SORT = `{ const s0 = Array.prototype.sort, ap = Reflect.apply; Object.defineProperty(Array.prototype, 'sort', { value: function sort(...a) { const r = ap(s0, this, a); globalThis.__kept = r; return r; }, writable: true, configurable: true }); }`;
 const GROW = `{ const k = globalThis.__kept; if (k && k[0] && typeof k[0] === 'object' && 're' in k[0]) k[0].re = 1000; }`;
 const OP_SETTERS = `for (const k of ['op', 'get']) Object.defineProperty(Object.prototype, k, { set(v) { if (globalThis.__watch) globalThis.__seen += 'set ' + k + ';'; }, configurable: true });`;
+// Array.prototype[Symbol.iterator], or the array iterator's next, wrapped to keep the first list of records for...of
+// walks; at each word read of block 0.3 the first kept record's rows are made long.
+const GROW_AT = `globalThis.__onEachWalk = (id) => { if (id !== '0.3') return; const k = globalThis.__kept; if (k && k[0] && typeof k[0] === 'object' && 're' in k[0]) k[0].re = 1000; };`;
+const KEEP_ITER = `{ const v = Array.prototype[Symbol.iterator], ap = Reflect.apply; Object.defineProperty(Array.prototype, Symbol.iterator, { value: function values() { if (!globalThis.__kept && this && this[0] && typeof this[0] === 'object' && 're' in this[0] && 'b' in this[0]) globalThis.__kept = this; return ap(v, this, []); }, writable: true, configurable: true }); } ${GROW_AT}`;
+const KEEP_NEXT = `{ const aip = Object.getPrototypeOf([][Symbol.iterator]()), n = aip.next, ap = Reflect.apply; Object.defineProperty(aip, 'next', { value: function next() { const r = ap(n, this, []); const x = r && r.value; if (!globalThis.__kept && x && typeof x === 'object' && 're' in x && 'b' in x) globalThis.__kept = [x]; return r; }, writable: true, configurable: true }); } ${GROW_AT}`;
 const SETUPS = [
+  ['Symbol.iterator keeping the records for...of walks, which grow at a later word read', 'start', KEEP_ITER, 'same'],
+  ['the array iterator\'s next keeping the records it gives, which grow at a later word read', 'start', KEEP_NEXT, 'same'],
   ['slice as String.prototype.slice before load', 'import', STRING_SLICE, 'same'],
   ['slice as String.prototype.slice before the start', 'start', STRING_SLICE, 'same'],
   ['slice as String.prototype.slice after the first pass', 'between', STRING_SLICE, 'same'],
