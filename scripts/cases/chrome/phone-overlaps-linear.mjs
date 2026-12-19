@@ -5,6 +5,9 @@
 // with Array.prototype's some or slice, Array's species or constructor swapped before or after the file loads, every swapped
 // built-in is called as main calls it; with globalThis, Reflect, Function.prototype.toString, Object.getOwnPropertyDescriptor
 // or the typed arrays gone, throwing, lying or from another realm before load the file still loads and answers as main.
+// Loading the file calls Function.prototype.toString only as main's lines do (8 times), and no descriptor's get or value
+// is read through Object.prototype; a stand-in species key, a block whose Proxy reads otherwise than its descriptors say,
+// and areas with no width, no height or turned round all answer as main, the last two still in n log n.
 import { execFileSync } from 'node:child_process';
 import { isDeepStrictEqual } from 'node:util';
 import { phoneOverlaps } from '../../../app/src/phone-order.js';
@@ -193,5 +196,78 @@ const s = { blocks: Array.from({ length: 40000 }, (_, i) => ({ layout: { mobile:
 const t = performance.now(), r = phoneOverlaps(s); process.stdout.write(JSON.stringify([r, performance.now() - t]));`], { encoding: 'utf8' });
     const [r, ms] = JSON.parse(quick);
     if (r !== false || ms > 1500) say(`a fresh process: 40,000 blocks answered ${r} in ${ms.toFixed(0)} ms (want false, under 1500)`);
+  }
+  // Areas with no width or no height meet others as overlaps has it, and do not slow the sweep: 60,000 stacked blocks
+  // and one with no width inside the middle one (overlapping it, as main says: 1 < 6 < 10), or on its edge (not).
+  {
+    const stack = (extra) => { const a = Array.from({ length: 60000 }, (_, i) => [1 + 2 * i, 2, 3 + 2 * i, 10]); a.push(extra); return a; };
+    for (const [label, extra, want] of [
+      ['60,000 blocks and one with no width inside one', [60001, 6, 60002, 6], true],
+      ['60,000 blocks and one with no width on an edge', [60001, 10, 60002, 10], false],
+      ['60,000 blocks and one with no height inside one', [60002, 3, 60002, 5], true],
+      ['60,000 blocks and one with no height on a row line', [60001, 3, 60001, 5], false],
+      ['60,000 blocks and one turned round over one', [60004, 3, 60000, 5], false],
+      ['60,000 blocks and one turned round inside one', [60002.5, 3, 60001.5, 5], true],
+    ]) {
+      const s = section(stack(extra)), t = performance.now(), got = phoneOverlaps(s), ms = performance.now() - t;
+      if (got !== want) say(`${label}: answered ${got}, want ${want}`);
+      if (ms > 1500) say(`${label} took ${ms.toFixed(0)} ms (want under 1500)`);
+      const small = section([...stack(extra).slice(29990, 30010), extra]);
+      if (phoneOverlaps(small) !== oldOverlaps(small)) say(`${label}: 21 blocks of it differ from main's`);
+    }
+  }
+
+  // A Proxy that reads otherwise than its descriptors say: the old walk runs and gives main's answer.
+  {
+    const lying = (area, seen) => new Proxy({ area: [1 + seen, 2, 2 + seen, 10] }, { get: (t, k) => (k === 'area' ? area : t[k]) });
+    const s = { blocks: [0, 3].map((k) => ({ layout: { mobile: lying([1, 2, 3, 10], k) } })) };
+    if (phoneOverlaps(s) !== oldOverlaps(s) || oldOverlaps(s) !== true) say(`a Proxy's area: ${phoneOverlaps(s)}, main ${oldOverlaps(s)}`);
+    const hidden = { blocks: [{ layout: new Proxy({ mobile: { area: [1, 2, 3, 10] } }, { get: (t, k) => (k === 'mobile' ? { area: [5, 2, 6, 10] } : t[k]) }) }, { layout: { mobile: { area: [5, 2, 6, 10] } } }] };
+    if (phoneOverlaps(hidden) !== oldOverlaps(hidden)) say(`a Proxy's phone layout: ${phoneOverlaps(hidden)}, main ${oldOverlaps(hidden)}`);
+  }
+
+  // At load: Function.prototype.toString called only by main's own lines (one per Array.prototype method it keeps, 8), as a
+  // logger and as a thrower; Object.prototype's get and value never read, at load or in a call; a stand-in Symbol.species
+  // key with the real species getter swapped after load answers as main (through the real getter).
+  {
+    const loadRun = (before, after = '', which = 'new') => {
+      const code = `const G = globalThis, calls = [];
+const say = (s) => { const d = Object.create(null); d.value = s; d.writable = true; d.enumerable = true; d.configurable = true; Object.defineProperty(calls, calls.length, d); };
+${before}
+const phoneOverlaps = ${JSON.stringify(which)} === 'new' ? (await import(${JSON.stringify(ORDER)})).phoneOverlaps : (0, eval)(${JSON.stringify(OLD_SOURCE)});
+const atLoad = calls.length;
+${after}
+const out = [];
+for (const s of [{ blocks: [{ layout: { mobile: { area: [1, 2, 3, 10] } } }, { layout: { mobile: { area: [2, 2, 4, 10] } } }] }, { blocks: [{ layout: { mobile: { area: [1, 2, 3, 10] } } }, { layout: { mobile: { area: [3, 2, 4, 10] } } }] }]) {
+  try { out.push(phoneOverlaps(s)); } catch (e) { out.push(String(e && e.message)); }
+}
+if (G.__undo) G.__undo();
+process.stdout.write(JSON.stringify({ atLoad, calls, out }));`;
+      try { return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })); } catch (e) { return { failed: String(e.stderr || e.message).slice(0, 300) }; }
+    };
+    const logTS = "{ const f = Function.prototype.toString; Function.prototype.toString = function () { say('toString'); return Reflect.apply(f, this, []); }; }";
+    const throwTS = "Function.prototype.toString = function () { say('toString'); throw new Error('no source'); };";
+    for (const [label, code] of [['a logging toString', logTS], ['a throwing toString', throwTS]]) {
+      const r = loadRun(code);
+      if (r.failed) say(`${label}: ${r.failed}`);
+      else {
+        if (r.atLoad !== 8) say(`${label}: called ${r.atLoad} times at load (main's lines call it 8 times)`);
+        if (!isDeepStrictEqual(r.out, [true, false])) say(`${label}: answered ${JSON.stringify(r.out)}`);
+      }
+    }
+    const protoGet = "{ const ks = ['get', 'set', 'value']; for (const k of ks) Object.defineProperty(Object.prototype, k, { __proto__: null, get() { say('Object.prototype.' + k); }, configurable: true }); G.__undo = () => { for (const k of ks) delete Object.prototype[k]; }; }";
+    const r = loadRun(protoGet);
+    if (r.failed) say(`Object.prototype get, set and value getters: ${r.failed}`);
+    else if (r.calls.length || !isDeepStrictEqual(r.out, [true, false])) say(`Object.prototype get, set and value getters: read ${JSON.stringify(r.calls)}, answered ${JSON.stringify(r.out)}`);
+    // The stand-in key: the real getter is copied there before load, then the real one throws after load.
+    const fake = "{ const fake = Symbol('stand-in'), S = Symbol; Object.defineProperty(Array, fake, Object.getOwnPropertyDescriptor(Array, S.species)); G.__real = S.species; globalThis.Symbol = { species: fake, iterator: S.iterator, toPrimitive: S.toPrimitive, hasInstance: S.hasInstance, for: S.for }; }";
+    const throwReal = "Object.defineProperty(Array, G.__real, { get() { say('real species'); throw new Error('real species'); }, configurable: true });";
+    const got = loadRun(fake, throwReal);
+    const want = loadRun(fake, throwReal, 'old');
+    if (got.failed || want.failed) say(`a stand-in species key: ${got.failed || want.failed}`);
+    else {
+      if (!isDeepStrictEqual(got.out, ['real species', 'real species'])) say(`a stand-in species key: answered ${JSON.stringify(got.out)} (main throws through the real getter)`);
+      if (!isDeepStrictEqual(got.out, want.out) || !isDeepStrictEqual(got.calls, want.calls)) say(`a stand-in species key: ${JSON.stringify(got)}, main ${JSON.stringify(want)}`);
+    }
   }
 };

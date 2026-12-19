@@ -435,12 +435,10 @@ export function phoneOverlaps(s) {
   return all.some((b, k) => all.slice(k + 1).some((o) => overlaps(b.layout.mobile.area, o.layout.mobile.area)));
 }
 
-// The built-ins the old walk calls (Array.prototype's some and slice, Array through its species getter) and the ones the
-// sweep uses, read once at load, all inside try/catch, globalThis included, from own data properties, or null. The
-// prototypes come from engine literals ({}, [], ''), checked to chain to one Object.prototype, each function must read as
-// the engine's own and pass a probe of two distinct values; slice is probed on an array whose own constructor is
-// undefined and the species getter is only read, never run. What this cannot see: a built-in swapped before load for one
-// whose source reads as native and passes the probes, or a block that is a Proxy (its traps run in the sweep's reads).
+// The built-ins the sweep reads with or stands in for, taken at load inside try/catch, globalThis included, from own data
+// properties (a descriptor's value or get read only when it is its own), or null. Nothing is called here but
+// getOwnPropertyDescriptor, hasOwn and getPrototypeOf, which the lines above call at load too: Function.prototype.toString
+// and every probe wait for the first call (sweepReady). The prototypes come from engine literals ({}, [], '').
 const SWEEP = (() => {
   try {
     const GLOBAL = globalThis, GOPD = Object.getOwnPropertyDescriptor, HAS_OWN = Object.hasOwn;
@@ -453,79 +451,92 @@ const SWEEP = (() => {
     const OBJECT_PROTO = PROTO_OF({}), ARRAY_PROTO = PROTO_OF([]), STRING_PROTO = PROTO_OF(''), FUNCTION_PROTO = PROTO_OF(GOPD);
     if (!OBJECT_PROTO || PROTO_OF(OBJECT_PROTO) !== null || PROTO_OF(ARRAY_PROTO) !== OBJECT_PROTO || PROTO_OF(STRING_PROTO) !== OBJECT_PROTO
       || PROTO_OF(FUNCTION_PROTO) !== OBJECT_PROTO || own(OBJECT, 'prototype') !== OBJECT_PROTO) return null;
-    const SOURCE = own(FUNCTION_PROTO, 'toString');
-    if (typeof SOURCE !== 'function') return null;
-    const native = (f, name) => {
-      if (typeof f !== 'function') return false;
-      const src = APPLY(SOURCE, f, []);
-      if (typeof src !== 'string') return false;
-      let bare = '';
-      for (let i = 0; i < src.length; i++) { const c = src[i]; if (!(c === ' ' || c === '\n' || c === '\t' || c === '\r')) bare += c; }
-      return bare === `function${name}(){[nativecode]}`;
-    };
-    const ARRAY = own(ARRAY_PROTO, 'constructor'), IS_ARRAY = own(ARRAY, 'isArray'), SOME = own(ARRAY_PROTO, 'some'), SLICE = own(ARRAY_PROTO, 'slice');
-    const sp = ARRAY == null ? undefined : GOPD(ARRAY, SPECIES), SPECIES_GET = sp && !HAS_OWN(sp, 'value') ? sp.get : undefined;
+    const ARRAY = own(ARRAY_PROTO, 'constructor'), IS_ARRAY = own(ARRAY, 'isArray');
+    const sp = ARRAY == null ? undefined : GOPD(ARRAY, SPECIES), SPECIES_GET = sp && HAS_OWN(sp, 'get') ? sp.get : undefined;
     const F64 = own(GLOBAL, 'Float64Array'), I32 = own(GLOBAL, 'Int32Array');
-    if (own(GLOBAL, 'Array') !== ARRAY || own(ARRAY, 'prototype') !== ARRAY_PROTO
-      || !native(GOPD, 'getOwnPropertyDescriptor') || !native(HAS_OWN, 'hasOwn') || !native(PROTO_OF, 'getPrototypeOf') || !native(APPLY, 'apply')
-      || !native(SOURCE, 'toString') || !native(ARRAY, 'Array') || !native(IS_ARRAY, 'isArray') || !native(SOME, 'some') || !native(SLICE, 'slice')
-      || !native(SPECIES_GET, 'get[Symbol.species]') || !native(F64, 'Float64Array') || !native(I32, 'Int32Array')) return null;
-    // Two-value probes on plain arrays and objects.
-    if (own({ v: 1 }, 'v') !== 1 || own({ v: 2 }, 'v') !== 2 || GOPD({}, 'v') !== undefined || !HAS_OWN({ v: 1 }, 'v') || HAS_OWN({}, 'v')
-      || IS_ARRAY([1, 2]) !== true || IS_ARRAY({ length: 2, 0: 1, 1: 2 }) !== false
-      || APPLY(SOME, [1, 2], [(x) => x === 2]) !== true || APPLY(SOME, [1, 3], [(x) => x === 2]) !== false) return null;
-    const probe = [1, 2, 3];
-    probe.constructor = undefined; // so slice makes a plain array without reading the species
-    const cut = APPLY(SLICE, probe, [1]);
-    if (!IS_ARRAY(cut) || PROTO_OF(cut) !== ARRAY_PROTO || own(cut, 'length') !== 2 || own(cut, 0) !== 2 || own(cut, 1) !== 3) return null;
-    // The typed arrays: this realm's, chained through one %TypedArray%.prototype to this Object.prototype, with no number
-    // key or length of their own on their prototypes, and holding what is put in them.
-    const F64_PROTO = own(F64, 'prototype'), I32_PROTO = own(I32, 'prototype'), TA_PROTO = PROTO_OF(F64_PROTO);
-    if (!F64_PROTO || !I32_PROTO || !TA_PROTO || PROTO_OF(I32_PROTO) !== TA_PROTO || PROTO_OF(TA_PROTO) !== OBJECT_PROTO) return null;
-    const keyed = (p, len) => GOPD(p, '0') || GOPD(p, '1') || (len && GOPD(p, 'length'));
-    if (keyed(F64_PROTO, true) || keyed(I32_PROTO, true) || keyed(TA_PROTO, false)) return null;
-    const lenOfTA = GOPD(TA_PROTO, 'length');
-    if (!lenOfTA || HAS_OWN(lenOfTA, 'value')) return null;
-    const f = new F64(2), g = new I32(2);
-    f[0] = 1.5; f[1] = -2; g[0] = 3; g[1] = -4;
-    if (PROTO_OF(f) !== F64_PROTO || PROTO_OF(g) !== I32_PROTO || f[0] !== 1.5 || f[1] !== -2 || g[0] !== 3 || g[1] !== -4) return null;
-    return { GOPD, HAS_OWN, PROTO_OF, IS_ARRAY, ARRAY, ARRAY_PROTO, OBJECT_PROTO, SOME, SLICE, SPECIES, SPECIES_GET, F64, I32 };
+    if (own(GLOBAL, 'Array') !== ARRAY || own(ARRAY, 'prototype') !== ARRAY_PROTO || typeof SPECIES_GET !== 'function'
+      || typeof F64 !== 'function' || typeof I32 !== 'function') return null;
+    return { GOPD, HAS_OWN, PROTO_OF, APPLY, IS_ARRAY, ARRAY, ARRAY_PROTO, OBJECT_PROTO, SPECIES, SPECIES_GET, F64, I32,
+      SOME: NATIVE.some, SLICE: NATIVE.slice };
   } catch { return null; }
 })();
-// Off for good once the sweep throws.
-let sweepOn = SWEEP !== null;
+// undefined until the first call checks SWEEP, then true or false for good; false too once the sweep throws.
+let sweepOn = SWEEP === null ? false : undefined;
+
+// The first call's checks, run once: each function must read as the engine's own (isNative above, with the toString read at
+// load; some and slice were read so at load, in NATIVE) and pass a probe of two distinct values. The species key must be
+// the one slice reads: slice on an array whose constructor is a prototype-less object with a getter at that key. The
+// species getter is only read, never run. The typed arrays must be this realm's: Float64Array and Int32Array of one
+// %TypedArray%, chained to this Object.prototype, with no number key or length of their own on their prototypes.
+function sweepReady(K) {
+  const { GOPD, HAS_OWN, PROTO_OF, APPLY, IS_ARRAY } = K;
+  if (!K.SOME || !K.SLICE || !isNative(GOPD, 'getOwnPropertyDescriptor') || !isNative(HAS_OWN, 'hasOwn') || !isNative(PROTO_OF, 'getPrototypeOf')
+    || !isNative(APPLY, 'apply') || !isNative(K.ARRAY, 'Array') || !isNative(IS_ARRAY, 'isArray') || !isNative(K.SPECIES_GET, 'get [Symbol.species]')
+    || !isNative(K.F64, 'Float64Array') || !isNative(K.I32, 'Int32Array')) return false;
+  const value = (o, k) => { const d = GOPD(o, k); return d && HAS_OWN(d, 'value') ? d.value : undefined; };
+  if (value({ v: 1 }, 'v') !== 1 || value({ v: 2 }, 'v') !== 2 || GOPD({}, 'v') !== undefined || !HAS_OWN({ v: 1 }, 'v') || HAS_OWN({}, 'v')
+    || PROTO_OF([]) !== K.ARRAY_PROTO || PROTO_OF({ __proto__: null }) !== null
+    || IS_ARRAY([1, 2]) !== true || IS_ARRAY({ length: 2, 0: 1, 1: 2 }) !== false
+    || APPLY(K.SOME, [1, 2], [(x) => x === 2]) !== true || APPLY(K.SOME, [1, 3], [(x) => x === 2]) !== false) return false;
+  const c = GOPD(K.ARRAY_PROTO, 'constructor');
+  if (!c || !HAS_OWN(c, 'value') || c.value !== K.ARRAY) return false; // so the probe's own constructor is set without a setter
+  let read = 0;
+  const C = { __proto__: null, get [K.SPECIES]() { read++; return undefined; } }, probe = [1, 2, 3];
+  probe.constructor = C;
+  const cut = APPLY(K.SLICE, probe, [1]);
+  if (read !== 1 || !IS_ARRAY(cut) || PROTO_OF(cut) !== K.ARRAY_PROTO || value(cut, 'length') !== 2 || value(cut, 0) !== 2 || value(cut, 1) !== 3) return false;
+  const F64_PROTO = value(K.F64, 'prototype'), I32_PROTO = value(K.I32, 'prototype'), TA = PROTO_OF(K.F64);
+  if (!F64_PROTO || !I32_PROTO || typeof TA !== 'function' || PROTO_OF(K.I32) !== TA || PROTO_OF(TA) !== PROTO_OF(GOPD)) return false;
+  const TA_PROTO = value(TA, 'prototype');
+  if (!TA_PROTO || PROTO_OF(F64_PROTO) !== TA_PROTO || PROTO_OF(I32_PROTO) !== TA_PROTO || PROTO_OF(TA_PROTO) !== K.OBJECT_PROTO) return false;
+  const keyed = (p, len) => GOPD(p, '0') || GOPD(p, '1') || (len && GOPD(p, 'length'));
+  if (keyed(F64_PROTO, true) || keyed(I32_PROTO, true) || keyed(TA_PROTO, false)) return false;
+  const len = GOPD(TA_PROTO, 'length');
+  if (!len || HAS_OWN(len, 'value') || !HAS_OWN(len, 'get')) return false;
+  const f = new K.F64(2), g = new K.I32(2);
+  f[0] = 1.5; f[1] = -2; g[0] = 3; g[1] = -4;
+  return PROTO_OF(f) === F64_PROTO && PROTO_OF(g) === I32_PROTO && f[0] === 1.5 && f[1] === -2 && g[0] === 3 && g[1] === -4;
+}
 
 // Whether blocks hold two whose phone areas overlap, as the old walk answers; null where the old walk has to run: a
-// built-in it calls is not the one read at load, the list is not a plain array of this realm (or has a hole or its own
-// some, slice or constructor), a block, its layout, its phone layout or its area is not an own value (a getter, or read
-// through a prototype), an area is not four own numbers, or one that is not NaN does not start before it ends both
-// ways. An area with a NaN overlaps nothing, as < has it. Nothing here runs code of the page's: the blocks are read
-// through descriptors only, and the old walk, which reads them again, runs outside the try.
+// built-in it calls is not the one read at load (some, slice, Array.prototype.constructor, Array's species getter), the
+// list is not a plain array of this realm (or has a hole or its own some, slice or constructor), a block, its layout, its
+// phone layout or its area is not an own data value (a getter, or read through a prototype) or reads otherwise than its
+// descriptor says (a Proxy), or an area is not four own numbers. An area with a NaN overlaps nothing, as < has it.
+// Getters and the page's code never run here; a Proxy's traps do, so a Proxy whose traps answer differently from call to
+// call can still see the two ways apart. The old walk, which reads the blocks again, runs outside the try.
 function sweepOverlaps(all) {
-  if (!sweepOn) return null;
+  if (sweepOn === false) return null;
   const K = SWEEP;
   try {
+    if (sweepOn === undefined) sweepOn = sweepReady(K);
+    if (!sweepOn) return null;
     const { GOPD, HAS_OWN, PROTO_OF } = K;
     const data = (o, k) => { const d = GOPD(o, k); return d && HAS_OWN(d, 'value') ? d : null; };
-    const at = (o, k) => (o !== null && typeof o === 'object' ? data(o, k) : null);
+    // An own data value that reads the same as its descriptor says (NaN as NaN), or NO.
+    const field = (o, k) => {
+      if (o === null || typeof o !== 'object') return NO;
+      const d = data(o, k);
+      if (!d) return NO;
+      const v = d.value, w = o[k];
+      return v === w || (v !== v && w !== w) ? v : NO;
+    };
     // The old walk would call these and no others.
     const some = data(K.ARRAY_PROTO, 'some'), slice = data(K.ARRAY_PROTO, 'slice'), ctor = data(K.ARRAY_PROTO, 'constructor'), sp = GOPD(K.ARRAY, K.SPECIES);
     if (!some || some.value !== K.SOME || !slice || slice.value !== K.SLICE || !ctor || ctor.value !== K.ARRAY
-      || !sp || HAS_OWN(sp, 'value') || sp.get !== K.SPECIES_GET || PROTO_OF(K.ARRAY_PROTO) !== K.OBJECT_PROTO) return null;
+      || !sp || !HAS_OWN(sp, 'get') || sp.get !== K.SPECIES_GET || PROTO_OF(K.ARRAY_PROTO) !== K.OBJECT_PROTO) return null;
     if (!K.IS_ARRAY(all) || PROTO_OF(all) !== K.ARRAY_PROTO || GOPD(all, 'some') || GOPD(all, 'slice') || GOPD(all, 'constructor')) return null;
     const n = data(all, 'length').value;
     const R0 = new K.F64(n), C1 = new K.F64(n), R2 = new K.F64(n), C3 = new K.F64(n);
     let m = 0;
     for (let i = 0; i < n; i++) {
       const b = data(all, i);
-      const layout = b && at(b.value, 'layout'), mobile = layout && at(layout.value, 'mobile'), area = mobile && at(mobile.value, 'area');
-      if (!area || !K.IS_ARRAY(area.value)) return null;
-      const a = area.value, d0 = data(a, 0), d1 = data(a, 1), d2 = data(a, 2), d3 = data(a, 3);
-      if (!d0 || !d1 || !d2 || !d3) return null;
-      const r0 = d0.value, c1 = d1.value, r2 = d2.value, c3 = d3.value;
+      if (!b) return null;
+      const layout = field(b.value, 'layout'), mobile = layout === NO ? NO : field(layout, 'mobile'), a = mobile === NO ? NO : field(mobile, 'area');
+      if (a === NO || !K.IS_ARRAY(a)) return null;
+      const r0 = field(a, 0), c1 = field(a, 1), r2 = field(a, 2), c3 = field(a, 3);
       if (typeof r0 !== 'number' || typeof c1 !== 'number' || typeof r2 !== 'number' || typeof c3 !== 'number') return null;
       if (r0 !== r0 || c1 !== c1 || r2 !== r2 || c3 !== c3) continue;
-      if (!(r0 < r2) || !(c1 < c3)) return null;
       R0[m] = r0; C1[m] = c1; R2[m] = r2; C3[m] = c3; m++;
     }
     return sweep(K, m, R0, C1, R2, C3);
@@ -535,26 +546,31 @@ function sweepOverlaps(all) {
   }
 }
 
-// m areas, each open on rows (R0, R2) and columns (C1, C3): whether two meet. Taken by their top row, each is read against
+// m areas, rows R0 to R2 and columns C1 to C3, none NaN: whether two meet as overlaps has it. An area that ends before it
+// starts either way (turned round) is read against every other one, as the old walk does. The rest are taken by their
+// top row, then their bottom (so one with no height goes before the ones that start where it does), each read against
 // the ones above whose bottom is still below its top: of those, the largest right edge among the ones whose left edge is
-// left of its right edge, kept in a tree of maxima over the left edges in order. Two that meet are never both kept, so
-// each left edge holds one at a time.
+// left of its right edge, kept in a tree of maxima with one place per area in the order of the left edges. An area with
+// no height or width meets another as overlaps has it: it is read too, and one with no height is never kept, since none
+// taken after it starts above its bottom.
 function sweep(K, m, R0, C1, R2, C3) {
   if (m < 2) return false;
-  const byTop = sortedBy(K, m, R0), byBottom = sortedBy(K, m, R2), byLeft = sortedBy(K, m, C1);
-  const lefts = new K.F64(m), slot = new K.I32(m);
-  let u = 0;
-  for (let t = 0; t < m; t++) {
-    const i = byLeft[t];
-    if (u === 0 || lefts[u - 1] < C1[i]) lefts[u++] = C1[i];
-    slot[i] = u - 1;
+  const turned = new K.I32(m);
+  let p = 0;
+  for (let i = 0; i < m; i++) if (R2[i] < R0[i] || C3[i] < C1[i]) turned[p++] = i;
+  for (let t = 0; t < p; t++) {
+    const i = turned[t];
+    for (let j = 0; j < m; j++) if (j !== i && R0[i] < R2[j] && R0[j] < R2[i] && C1[i] < C3[j] && C1[j] < C3[i]) return true;
   }
+  const byTop = sortedBy(K, m, R0, R2), byBottom = sortedBy(K, m, R2, null), byLeft = sortedBy(K, m, C1, null);
+  const lefts = new K.F64(m), slot = new K.I32(m);
+  for (let t = 0; t < m; t++) { const i = byLeft[t]; lefts[t] = C1[i]; slot[i] = t; }
   let size = 1;
-  while (size < u) size *= 2;
+  while (size < m) size *= 2;
   const tree = new K.F64(2 * size);
   for (let k = 0; k < 2 * size; k++) tree[k] = -Infinity;
   const put = (k, v) => { k += size; tree[k] = v; for (k >>= 1; k >= 1; k >>= 1) tree[k] = tree[2 * k] > tree[2 * k + 1] ? tree[2 * k] : tree[2 * k + 1]; };
-  // The largest value at slots 0 to e - 1.
+  // The largest value at places 0 to e - 1.
   const most = (e) => {
     let best = -Infinity;
     for (let lo = size, hi = e + size; lo < hi; lo >>= 1, hi >>= 1) {
@@ -566,25 +582,27 @@ function sweep(K, m, R0, C1, R2, C3) {
   let q = 0;
   for (let t = 0; t < m; t++) {
     const i = byTop[t], top = R0[i];
-    // Those whose bottom is not below this top meet none from here down (their tops are all above it).
+    if (R2[i] < top || C3[i] < C1[i]) continue; // turned round: read above
+    // Those whose bottom is not below this top meet none from here down (their tops are not below it).
     while (q < m && R2[byBottom[q]] <= top) put(slot[byBottom[q++]], -Infinity);
-    let lo = 0, hi = u;
+    let lo = 0, hi = m;
     while (lo < hi) { const mid = (lo + hi) >> 1; if (lefts[mid] < C3[i]) lo = mid + 1; else hi = mid; }
     if (lo > 0 && most(lo) > C1[i]) return true;
-    put(slot[i], C3[i]);
+    if (top < R2[i]) put(slot[i], C3[i]);
   }
   return false;
 }
 
-// 0 to m - 1 by key, a merge sort into typed arrays (no array method is called).
-function sortedBy(K, m, key) {
+// 0 to m - 1 by key, then by then (when given), a merge sort into typed arrays (no array method is called).
+function sortedBy(K, m, key, then) {
   let a = new K.I32(m), b = new K.I32(m);
   for (let i = 0; i < m; i++) a[i] = i;
+  const less = (y, x) => key[y] < key[x] || (then !== null && key[y] === key[x] && then[y] < then[x]);
   for (let w = 1; w < m; w *= 2) {
     for (let lo = 0; lo < m; lo += 2 * w) {
       const mid = lo + w < m ? lo + w : m, hi = lo + 2 * w < m ? lo + 2 * w : m;
       let x = lo, y = mid, o = lo;
-      while (x < mid && y < hi) b[o++] = key[a[y]] < key[a[x]] ? a[y++] : a[x++];
+      while (x < mid && y < hi) b[o++] = less(a[y], a[x]) ? a[y++] : a[x++];
       while (x < mid) b[o++] = a[x++];
       while (y < hi) b[o++] = a[y++];
     }
