@@ -54,9 +54,28 @@ export function clearGap(doc, g) {
 }
 
 // The new section's areas: each held block's, moved up so the group's top is row 1, columns kept. Null when one of ids
-// is not a block of `from` itself (a stack's child).
+// is not a block of `from` itself (a stack's child). Each id is looked up in a map of the blocks' ids, not by a walk
+// of every block: a group of 40,000 held blocks took about 2.6 s. The map keeps each id's first block, as that walk did,
+// and stops at a missing block, where the walk for an id not found before it would throw.
 export function newSectionAreas(ids, from) {
-  const as = ids.map((id) => from.blocks.find((b) => b.id === id)?.layout.desktop.area);
+  let at = null, gap = -1, blocks;
+  const read = () => {
+    blocks = from.blocks;
+    at = new Map();
+    for (let i = 0; i < blocks.length; i++) {
+      const b = blocks[i];
+      if (b == null) { gap = i; break; }
+      const id = b.id;
+      if (!at.has(id)) at.set(id, b);
+    }
+  };
+  // Read when the first id is looked up, as the walk was; anything but a list of blocks is walked as before. NaN is no
+  // block's id to ===; past a missing block the walk reads it and throws, so this does too.
+  const find = (id) => {
+    if (!at) { if (!Array.isArray(from.blocks)) return from.blocks.find((b) => b.id === id); read(); }
+    return id === id && at.has(id) ? at.get(id) : gap < 0 ? undefined : blocks[gap].id;
+  };
+  const as = ids.map((id) => find(id)?.layout.desktop.area);
   if (as.some((a) => !a)) return null;
   const dr = 1 - Math.min(...as.map((a) => a[0]));
   return new Map(ids.map((id, k) => [id, [as[k][0] + dr, as[k][1], as[k][2] + dr, as[k][3]]]));
