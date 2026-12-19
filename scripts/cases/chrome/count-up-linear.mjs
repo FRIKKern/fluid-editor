@@ -66,7 +66,7 @@ export default ({ errors }) => {
     D.doc.body.append(make(D, box, block) || block);
     const t = performance.now();
     bindCountUp(D.doc, find, parseCount, countText);
-    return { ms: performance.now() - t, html: D.html(D.doc.body), seen: D.seen.length };
+    return { ms: performance.now() - t, html: D.html(D.doc.body), seen: D.seen.length, checks: D.checks() };
   };
   const sample = bound((D, box) => {
     const p = D.el('p'), a = D.el('a'), code = D.el('code');
@@ -94,22 +94,56 @@ export default ({ errors }) => {
     if (j(reads) !== j(['7', ' and ', '8 of 10']) || fragments !== 1) say(`whole and mixed counts: read ${j(reads)}, made ${fragments} fragments`);
   }
 
-  const deep = 20000;
-  const nest = (D, at) => { for (let k = 0; k < deep; k++) { const sp = D.el('span'); sp.append('7'); at.append(sp); at = sp; } };
-  for (const [what, make, want, seen] of [
-    [`bindCountUp on ${deep} nested spans each with a number`, (D, box) => nest(D, box), `${`<span>${W('7', '0')}`.repeat(deep)}${'</span>'.repeat(deep)}`, 1],
-    [`bindCountUp on ${deep} nested spans each with a number in code`, (D, box) => { const c = D.el('code'); box.append(c); nest(D, c); }, `<code>${'<span>7'.repeat(deep)}${'</span>'.repeat(deep)}</code>`, 0],
-  ]) {
-    const got = bound(make), html = `<div class="fe-block"><div class="sqs-html-content">${want}</div></div>`;
-    if (got.html !== html || got.seen !== seen) say(`${what} is ${short(got.html)}, ${got.seen} seen`);
-    if (got.ms > 250) say(`${what} took ${Math.round(got.ms)} ms`);
+  // HTML hides empty text nodes. Main's fragment keeps one on either side, even after the animation.
+  {
+    let dom, p;
+    bound((D, box) => { dom = D; p = D.el('p'); p.append('7'); box.append(p); });
+    const children = () => {
+      const out = [];
+      for (let n = p.firstChild; n; n = n.nextSibling) out.push(n.nodeType === 3 ? n.data : n.tagName + '.' + n.className);
+      return out;
+    };
+    if (j(children()) !== j(['', 'span.fe-count', ''])) say(`standalone count children: ${j(children())}`);
+    dom.finish();
+    if (j(children()) !== j(['', '7', ''])) say(`finished count children: ${j(children())}`);
   }
+
+  const deep = 20000;
+  const nested = (depth, code = false) => {
+    const what = `bindCountUp on ${depth} nested spans each with a number${code ? ' in code' : ''}`;
+    const body = `<div class="fe-block"><div class="sqs-html-content">`;
+    const spans = `<span>${code ? '7' : W('7', '0')}`.repeat(depth) + '</span>'.repeat(depth);
+    const html = body + (code ? `<code>${spans}</code>` : spans) + '</div></div>';
+    return () => {
+      const got = bound((D, box) => {
+        let at = box;
+        if (code) { at = D.el('code'); box.append(at); }
+        for (let k = 0; k < depth; k++) { const sp = D.el('span'); sp.append('7'); at.append(sp); at = sp; }
+      });
+      if (got.html !== html || got.seen !== (code ? 0 : 1)) say(`${what} is ${short(got.html)}, ${got.seen} seen`);
+      return got;
+    };
+  };
+  // closest() used to test every ancestor for every text. Count those selector checks independently of GC pauses.
+  const small = nested(5000)(), run = nested(deep);
+  run(); // warm up once, then bind five fresh trees in the same process
+  const times = [];
+  for (let k = 0; k < 5; k++) {
+    const got = run();
+    if (!(small.checks > 0 && got.checks > 0 && got.checks <= 6 * small.checks)) say(`selector checks for 5000 / ${deep} spans: ${small.checks} / ${got.checks}, limit 6x`);
+    times.push(got.ms);
+  }
+  const median = times.sort((a, b) => a - b)[2];
+  if (median > 250) say(`bindCountUp on ${deep} nested spans took ${Math.round(median)} ms (median of five: ${times.map(Math.round).join(', ')})`);
+  const code = nested(deep, true)();
+  if (code.ms > 250) say(`bindCountUp on ${deep} nested spans in code took ${Math.round(code.ms)} ms`);
 };
 
 // A stand-in DOM, just what bindCountUp asks of one, each step one move: sibling links, and selectors of tags, a class and
 // a data- attribute.
 function fakeDom() {
-  const sels = new Map(), seen = [];
+  const sels = new Map(), seen = [], frames = [];
+  let intersect, checks = 0;
   const parse = (sel) => sels.get(sel) || sels.set(sel, sel.split(',').map((x) => {
     const m = /^([a-z]*)(?:\.([\w-]+))?(?:\[data-([\w-]+)\])?$/.exec(x.trim());
     return { tag: m[1], cls: m[2], data: m[3] && m[3].replace(/-(\w)/g, (_, c) => c.toUpperCase()) };
@@ -135,7 +169,7 @@ function fakeDom() {
       if (ref) ref.previousSibling = c; else this.lastChild = c;
     }
     append(...xs) { for (const x of xs) this.put(x, null); }
-    replaceWith(x) { const p = this.parentNode, ref = this.nextSibling; this.out(); p.put(x, ref); }
+    replaceWith(...xs) { const p = this.parentNode, ref = this.nextSibling; this.out(); for (const x of xs) p.put(x, ref); }
     *under() { for (let n = this.firstChild; n;) { yield n; if (n.firstChild) { n = n.firstChild; continue; } while (n !== this && !n.nextSibling) n = n.parentNode; n = n === this ? null : n.nextSibling; } }
   }
   class Text extends Node { constructor(data) { super(3); this.data = data; } }
@@ -143,14 +177,22 @@ function fakeDom() {
     constructor(tag, cls = '') { super(1); Object.assign(this, { tagName: tag, className: cls, dataset: {}, attrs: '' }); }
     set textContent(v) { while (this.firstChild) this.firstChild.out(); this.append(String(v)); }
     setAttribute(k, v) { this.attrs += ` ${k}="${v}"`; }
-    matches(sel) { return parse(sel).some((s) => (!s.tag || s.tag === this.tagName) && (!s.cls || this.className.split(' ').includes(s.cls)) && (!s.data || this.dataset[s.data] !== undefined)); }
+    matches(sel) { checks++; return parse(sel).some((s) => (!s.tag || s.tag === this.tagName) && (!s.cls || this.className.split(' ').includes(s.cls)) && (!s.data || this.dataset[s.data] !== undefined)); }
     closest(sel) { for (let e = this; e?.nodeType === 1; e = e.parentNode) if (e.matches(sel)) return e; return null; }
     querySelectorAll(sel) { return [...this.under()].filter((n) => n.nodeType === 1 && n.matches(sel)); }
     querySelector(sel) { for (const n of this.under()) if (n.nodeType === 1 && n.matches(sel)) return n; return null; }
   }
   const root = new El('html'), head = new El('head'), body = new El('body');
   root.append(head, body);
-  const view = { IntersectionObserver: class { observe(x) { seen.push(x); } unobserve() {} }, matchMedia: () => ({ matches: false }), requestAnimationFrame() {} };
+  const view = {
+    IntersectionObserver: class { constructor(fn) { intersect = fn; } observe(x) { seen.push(x); } unobserve() {} },
+    matchMedia: () => ({ matches: false }), requestAnimationFrame(fn) { frames.push(fn); },
+  };
+  const finish = () => {
+    intersect(seen.map((target) => ({ target, isIntersecting: true })));
+    frames.shift()(0);
+    frames.shift()(1500);
+  };
   const doc = {
     head, body, defaultView: view, createElement: (t) => new El(t), createDocumentFragment: () => new Node(11),
     querySelectorAll: (sel) => root.querySelectorAll(sel),
@@ -171,5 +213,5 @@ function fakeDom() {
     }
     return out;
   };
-  return { doc, html, seen, el: (tag, cls) => new El(tag, cls) };
+  return { doc, html, seen, finish, checks: () => checks, el: (tag, cls) => new El(tag, cls) };
 }

@@ -85,7 +85,7 @@ export function bindCountUp(doc, findCounts, parseCount, countText) {
     }
     const counts = [];
     for (const t of nodes) {
-      // Read each text once. A number filling the node needs only its wrapper, with no fragment or empty text.
+      // Read each text once. For a standalone number, keep the fragment's empty text siblings without building it.
       const data = t.data, matches = findCounts(data);
       if (!matches.length) continue;
       const whole = matches.length === 1 && matches[0].text.length === data.length;
@@ -103,7 +103,7 @@ export function bindCountUp(doc, findCounts, parseCount, countText) {
         run.setAttribute('aria-hidden', 'true');
         run.textContent = countText(p, 0);
         wrap.append(real, run);
-        if (frag) frag.append(wrap); else t.replaceWith(wrap);
+        if (frag) frag.append(wrap); else t.replaceWith('', wrap, '');
         counts.push({ wrap, run, p, text });
         at = i + text.length;
       }
