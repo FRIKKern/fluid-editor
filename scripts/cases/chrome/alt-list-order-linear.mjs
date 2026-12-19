@@ -105,6 +105,22 @@ const ODD = {
   'a typed array sort on Array.prototype': () => [0, () => { const f = Array.prototype.sort; Array.prototype.sort = Object.getPrototypeOf(Int8Array.prototype).sort; return () => { Array.prototype.sort = f; }; }, true],
   'a typed array map on Array.prototype': () => [0, () => { const f = Array.prototype.map; Array.prototype.map = Object.getPrototypeOf(Int8Array.prototype).map; return () => { Array.prototype.map = f; }; }, true],
   'a typed array values on Array.prototype': () => [0, () => { const f = Array.prototype.values; Array.prototype.values = Object.getPrototypeOf(Int8Array.prototype).values; return () => { Array.prototype.values = f; }; }, true],
+  // A string's indexOf with an Object.prototype that runs code when a list is read as text. The first: a Symbol.toPrimitive
+  // getter, on a list of one picture main never compares, so main runs it 0 times. The second: a toString that answers
+  // so a string's indexOf would pass a probe made of plain arrays and objects.
+  'a string indexOf with a Symbol.toPrimitive getter on Object.prototype': (log) => [0, () => {
+    const f = Array.prototype.indexOf;
+    Array.prototype.indexOf = String.prototype.indexOf;
+    Object.defineProperty(Object.prototype, Symbol.toPrimitive, { get() { log.push('toPrimitive'); return undefined; }, configurable: true });
+    return () => { delete Object.prototype[Symbol.toPrimitive]; Array.prototype.indexOf = f; };
+  }, true, 'one picture'],
+  'a string indexOf with a toString on Object.prototype that answers for it': (log) => [0, () => {
+    const f = Array.prototype.indexOf, t = Object.prototype.toString, seen = new WeakMap();
+    let k = 0; // each object met gets '', then 'b', then 'z'
+    Array.prototype.indexOf = String.prototype.indexOf;
+    Object.prototype.toString = function toString() { if (!seen.has(this)) seen.set(this, ['', 'b'][k++] ?? 'z'); log.push('toString'); return seen.get(this); };
+    return () => { Object.prototype.toString = t; Array.prototype.indexOf = f; };
+  }, true, 'new pictures go last, gone ones drop'],
   'Function.prototype.toString swapped for one that counts': (log) => [0, () => { const f = Function.prototype.toString; Function.prototype.toString = function toString() { log.push('toString'); return Reflect.apply(f, this, []); }; return () => { Function.prototype.toString = f; }; }],
 };
 const ODD_PAGE = ROWS['filled ones keep their place'];
@@ -196,8 +212,9 @@ export default ({ errors }) => {
     const r = child({ odd });
     if (!isDeepStrictEqual(r.old, r.now)) say(`${odd}: ${JSON.stringify(r.now).slice(0, 600)} want ${JSON.stringify(r.old).slice(0, 600)}`);
     // The odd built-in was met at all: something was logged. Main never reads a bid getter on Object.prototype nor calls
-    // toString, and a sort that gives another list logs nothing; those show in the lists drawn instead.
-    if (!r.old.log.some((l) => !l.startsWith('-- step')) && !/bid getter|toString swapped|another list| on Array\.prototype$/.test(odd)) say(`${odd}: nothing odd was met`);
+    // toString, a sort that gives another list logs nothing, and main reads no list as text on a string's indexOf here;
+    // those show in the lists drawn instead.
+    if (!r.old.log.some((l) => !l.startsWith('-- step')) && !/bid getter|toString swapped|another list| on Array\.prototype$|^a string indexOf with/.test(odd)) say(`${odd}: nothing odd was met`);
   }
   // The kept order shows: a picture filled after open stays where it was, above the rows still without alt text after it.
   const kept = child({ row: 'filled ones keep their place' }).now.out;

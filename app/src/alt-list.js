@@ -60,7 +60,8 @@ export const altListHtml = (rows) => rows.map((r, i) => {
 // The helpers are read here as plain reads, with no call. Function.prototype.toString is first asked at the first sort
 // (KIT), never at load; each built-in must sit on Function.prototype and read as the engine's own source when asked with
 // Reflect.apply, so a fake given a native toString of its own, or a prototype that answers for it, does not pass; and each
-// is asked once of a small array of this file's own, so a native of the same name from another prototype does not either.
+// is asked once of a small list of this file's own with no prototype, so a native of the same name from another
+// prototype does not either, and asking runs none of the page's code.
 // What this cannot see: a helper read here (Object.getOwnPropertyDescriptor, Object.hasOwn, Object.getPrototypeOf,
 // Object.create, Array.isArray, Reflect.apply, Function.prototype.toString) swapped before this file loaded for one that
 // lies; a built-in swapped for one whose source is made to read as native; and an Array filter or iterator swapped while
@@ -97,21 +98,26 @@ const makeKit = () => {
     const speciesGet = getter(A, species);
     if (!nat(m.sort, 'sort') || !nat(m.indexOf, 'indexOf') || !nat(m.map, 'map') || !nat(m.filter, 'filter') || !nat(m.values, 'values')
       || own(AP, iter) !== m.values || own(AP, 'constructor') !== A || !(nat(speciesGet, 'get[Symbol.species]') || nat(speciesGet, '[Symbol.species]'))) return null;
-    const AIP = protoOf(apply(m.values, [], [])), next = own(AIP, 'next');
-    if (!nat(next, 'next')) return null;
-    // Each asked of a small array of this file's own, so a native of the same name from another prototype (a typed array's
-    // indexOf throws here, a string's reads the array as text) does not pass: a throw or a wrong answer and the kit is null.
-    const x = {}, y = {}, two = [x, y], three = [3, 1, 2];
-    if (apply(m.indexOf, two, [y]) !== 1 || apply(m.indexOf, two, [{}]) !== -1 || apply(m.indexOf, [y, y], [y]) !== 0) return null;
-    if (apply(m.sort, three, [(p, q) => p - q]) !== three || own(three, 0) !== 1 || own(three, 1) !== 2 || own(three, 2) !== 3) return null;
-    const mapped = apply(m.map, two, [(v) => (v === x ? y : x)]), kept = apply(m.filter, two, [(v) => v === y]);
-    if (!isArray(mapped) || protoOf(mapped) !== AP || own(mapped, 'length') !== 2 || own(mapped, 0) !== y || own(mapped, 1) !== x) return null;
-    if (!isArray(kept) || protoOf(kept) !== AP || own(kept, 'length') !== 1 || own(kept, 0) !== y) return null;
-    const it = apply(m.values, two, []), first = apply(next, it, []);
-    if (protoOf(it) !== AIP || own(first, 'value') !== x || own(first, 'done') !== false) return null;
-    if (apply(speciesGet, A, []) !== A || isArray(two) !== true || isArray({}) !== false || hasOwn(x, 'k') !== false || !gopd(two, 'length')) return null;
     const table = create(null);
     if (protoOf(table) !== null) return null;
+    // Each built-in is asked once of a small list of this file's own with no prototype, holding only numbers, so a native
+    // of the same name from another prototype finds nothing to read there: a typed array's throws, a string's finds no
+    // way to be read as text (no Symbol.toPrimitive, toString or valueOf to run) and throws, an iterator helper finds no
+    // next and throws. None of it reaches a prototype, so none of the page's code runs. A throw or a wrong answer and the
+    // kit is null.
+    const like = (...v) => { const t = create(null); for (let i = 0; i < v.length; i++) t[i] = v[i]; t.length = v.length; return t; };
+    const AIP = protoOf(apply(m.values, like(), [])), next = own(AIP, 'next');
+    if (!nat(next, 'next')) return null;
+    if (apply(m.indexOf, like(1, 2), [2]) !== 1 || apply(m.indexOf, like(1, 2), [3]) !== -1 || apply(m.indexOf, like(5, 5), [5]) !== 0) return null;
+    const three = like(3, 1, 2);
+    if (apply(m.sort, three, [(p, q) => p - q]) !== three || own(three, 0) !== 1 || own(three, 1) !== 2 || own(three, 2) !== 3) return null;
+    const mapped = apply(m.map, like(1, 2), [(v) => v * 10]), kept = apply(m.filter, like(1, 2), [(v) => v === 2]);
+    if (!isArray(mapped) || protoOf(mapped) !== AP || own(mapped, 'length') !== 2 || own(mapped, 0) !== 10 || own(mapped, 1) !== 20) return null;
+    if (!isArray(kept) || protoOf(kept) !== AP || own(kept, 'length') !== 1 || own(kept, 0) !== 2) return null;
+    const it = apply(m.values, like(7), []), first = apply(next, it, []), done = apply(next, it, []);
+    if (protoOf(it) !== AIP || own(first, 'value') !== 7 || own(first, 'done') !== false || own(done, 'done') !== true) return null;
+    if (apply(speciesGet, A, []) !== A || isArray([1]) !== true || isArray(like(1)) !== false || hasOwn(like(1), '0') !== true
+      || hasOwn(like(1), 'k') !== false || !gopd(like(1), 'length')) return null;
     // Everything still where it was read: main's sort, indexOf and the order's map run none of the page's code.
     const same = () => own(AP, 'sort') === m.sort && own(AP, 'indexOf') === m.indexOf && own(AP, 'map') === m.map
       && own(AP, 'filter') === m.filter && own(AP, 'values') === m.values && own(AP, iter) === m.values && own(AP, 'constructor') === A
