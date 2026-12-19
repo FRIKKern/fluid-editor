@@ -6,7 +6,8 @@
 // from then on, find is asked as before. Every answer, throw and logged read comes out as main's (copied in below).
 import { execFileSync } from 'node:child_process';
 import { isDeepStrictEqual } from 'node:util';
-import { loopSeen, loopSeenKit } from '../../../app/src/anim-loop-seen.js';
+import { readFileSync } from 'node:fs';
+import { loopSeen, loopSeenKit, LOOP_SEEN_SCRIPT } from '../../../app/src/anim-loop-seen.js';
 import { startPageMotion, stopPageMotion, MOTION_SCRIPT } from '../../../app/src/animations.js';
 
 const SEEN = new URL('../../../app/src/anim-loop-seen.js', import.meta.url).href;
@@ -115,18 +116,20 @@ const drawn = (seed) => (log) => {
 // The child Nodes: each sets up its built-ins (before: ahead of the module's load, after: once it loaded), then runs
 // the fixed rows above (and extra, a row's source) with one lookup, main's or loopSeen, and prints what came back. Each
 // lookup gets a child of its own, so a built-in that changes itself (a find that puts itself back) acts on both alike.
+// main's side loads nothing at that point; this side loads anim-loop-seen.js and reads its kit, as animations.js now
+// does at load. What the built-ins logged while loading is kept ('(load)') and must match too.
 const child = (before, after, side, extra = '') => {
   const src = `
 const log0 = [];
 ${before}
-const { loopSeen, loopSeenKit } = await import(${JSON.stringify(SEEN)});
-const kit = loopSeenKit();
+${side === 'old' ? 'const kit = null;' : `const { loopSeen, loopSeenKit } = await import(${JSON.stringify(SEEN)});\nconst kit = loopSeenKit();`}
+const load = [...log0];
 ${after}
 const box = ${box}, getter = ${getter};
 const ROWS = {${Object.entries(ROWS).map(([k, f]) => `${JSON.stringify(k)}: ${f}`).join(',\n')}${extra ? `,\n'extra': ${extra}` : ''}};
 const run = ${SCENARIO};
 const lookup = ${side === 'old' ? OLD : 'loopSeen'};
-const out = {};
+const out = { '(load)': load };
 for (const [k, make] of Object.entries(ROWS)) {
   log0.length = 0;
   let r;
@@ -192,7 +195,15 @@ export default ({ errors }) => {
   }
 
   // The exported page's script carries loopSeenKit and loopSeen, and reads the kit once.
-  if (!MOTION_SCRIPT.includes(String(loopSeenKit)) || !MOTION_SCRIPT.includes(String(loopSeen)) || !MOTION_SCRIPT.includes('const LOOP_KIT = loopSeenKit();')) say('MOTION_SCRIPT lacks loopSeenKit, loopSeen or LOOP_KIT');
+  // The exported page's script carries loopSeenKit and loopSeen, and reads the kit once. They go in as written-out text
+  // (LOOP_SEEN_SCRIPT), held here to the functions' own source; MOTION_SCRIPT's .map(String) list keeps main's 46.
+  if (LOOP_SEEN_SCRIPT !== `${String(loopSeenKit)}\n${String(loopSeen)}\nconst LOOP_KIT = loopSeenKit();`) say('LOOP_SEEN_SCRIPT is not the source of loopSeenKit and loopSeen');
+  if (!MOTION_SCRIPT.includes(LOOP_SEEN_SCRIPT)) say('MOTION_SCRIPT lacks LOOP_SEEN_SCRIPT');
+  {
+    const text = readFileSync(new URL('../../../app/src/animations.js', import.meta.url), 'utf8');
+    const list = /\.\.\.\[(rowOn,[^\]]*)\]\.map\(String\)/.exec(text)?.[1].split(',').map((x) => x.trim()).filter(Boolean) ?? [];
+    if (list.length !== 46 || list.includes('loopSeen') || list.includes('loopSeenKit')) say(`MOTION_SCRIPT's .map(String) list holds ${list.length} functions, not main's 46`);
+  }
   try { new Function(MOTION_SCRIPT); } catch (e) { say(`MOTION_SCRIPT does not parse: ${e.message}`); }
 
   // Child Nodes: built-ins swapped, wrapped, made to throw or taken off, before and after load.
@@ -225,6 +236,13 @@ export default ({ errors }) => {
     ['Function.prototype.toString throws before load', `Function.prototype.toString = () => { throw new Error('no source'); };`, ''],
     ['numbered keys on Array.prototype and Object.prototype before load', `Array.prototype[1] = { el: 'proto' }; Object.defineProperty(Object.prototype, '2', { get() { log0.push('proto 2'); return { el: 3 }; }, configurable: true });`, ''],
     ['numbered keys on Array.prototype and Object.prototype after load', '', `Array.prototype[1] = { el: 'proto' }; Object.defineProperty(Object.prototype, '2', { get() { log0.push('proto 2'); return { el: 3 }; }, configurable: true });`],
+    ['getPrototypeOf and Reflect.apply logged before load', `const gp = Object.getPrototypeOf, ra = Reflect.apply; Object.getPrototypeOf = function getPrototypeOf(o) { log0.push('getPrototypeOf'); return gp(o); }; Reflect.apply = function apply(...a) { log0.push('apply'); return ra(...a); };`, ''],
+    ['getOwnPropertyNames and Array.isArray logged before load', `const gn = Object.getOwnPropertyNames, ia = Array.isArray; Object.getOwnPropertyNames = function getOwnPropertyNames(o) { log0.push('names'); return gn(o); }; Array.isArray = function isArray(a) { log0.push('isArray'); return ia(a); };`, ''],
+    ['Map, Map.prototype.get, set and has logged before load', `const M = Map; globalThis.Map = function Map() { log0.push('Map'); return new M(); }; for (const k of ['get', 'set', 'has']) { const f = M.prototype[k]; M.prototype[k] = function (...a) { log0.push('Map ' + k); return f.apply(this, a); }; }`, ''],
+    ['Set and Set.prototype logged before load', `const S = Set; globalThis.Set = class extends S { constructor(...a) { log0.push('Set'); super(...a); } }; for (const k of ['add', 'has', 'delete', 'values']) { const f = S.prototype[k]; S.prototype[k] = function (...a) { log0.push('Set ' + k); return f.apply(this, a); }; }`, ''],
+    ['Set.prototype logged after load', '', `for (const k of ['add', 'has', 'delete', 'values']) { const f = Set.prototype[k]; Set.prototype[k] = function (...a) { log0.push('Set ' + k); return f.apply(this, a); }; }`],
+    ['a get on Object.prototype before load', `Object.defineProperty(Object.prototype, 'get', { get() { log0.push('proto get'); return undefined; }, configurable: true });`, ''],
+    ['Array[Symbol.species] logged before load', `const A = Array; Object.defineProperty(Array, Symbol.species, { get() { log0.push('species'); return A; }, configurable: true });`, ''],
     ['a length on Map.prototype before load', `Object.defineProperty(Map.prototype, 'length', { get() { log0.push('Map length'); return 0; }, configurable: true });`, ''],
     ['a page IntersectionObserverEntry whose target getter is not the engine’s', `globalThis.IntersectionObserverEntry = class IntersectionObserverEntry { constructor(t) { this._t = t; } get target() { log0.push('page target'); return this._t; } };`, '',
       `() => { const C = globalThis.IntersectionObserverEntry; return { loops: [{ el: 1 }, { el: 2 }, { el: 3 }], entries: [new C(3), new C(9), { target: 1 }, new C(2)] }; }`],
@@ -237,6 +255,33 @@ export default ({ errors }) => {
     for (const row of Object.keys(a)) if (!isDeepStrictEqual(a[row], b[row])) say(`${name}, ${row}: ${JSON.stringify(b[row])}, main gave ${JSON.stringify(a[row])}`);
     if (!isDeepStrictEqual(Object.keys(a), Object.keys(b))) say(`${name}: the two children ran different rows`);
   }
+  // An entry on a page-made prototype whose target getter the kit took (in Node there is no IntersectionObserverEntry, so
+  // the kit is made here). Then target turns into a data property and that getter goes on Object.prototype.get: the
+  // descriptor's inherited get must not pass for its own, and the entry's data target is read as main reads it.
+  if (kit) {
+    const P = {}, TG = function () { return this._t; };
+    Object.defineProperty(P, 'target', { get: TG, configurable: true });
+    const mk = () => { const a = box('a'), b = box('b'), e = (t) => { const o = Object.create(P); o._t = t; return o; }; return { a, b, entries: [e(a), e(b), e(a)] }; };
+    const side = (lookup, k) => {
+      const f = mk(), loops = [{ el: f.a }, { el: f.b }], ask = lookup(loops, k), out = [ask(f.entries[0])];
+      Object.defineProperty(P, 'target', { value: f.b, configurable: true, writable: true });
+      Object.defineProperty(Object.prototype, 'get', { value: TG, configurable: true, writable: true });
+      try { out.push(ask(f.entries[1]), ask(f.entries[2])); } finally { delete Object.prototype.get; Object.defineProperty(P, 'target', { get: TG, configurable: true }); }
+      return out.map((l) => loops.indexOf(l));
+    };
+    const a = side(OLD, null), b = side(loopSeen, { ...kit, ENTRY_PROTO: P, TARGET: TG });
+    if (!isDeepStrictEqual(a, b)) say(`an entry's target made data with its old getter on Object.prototype.get: ${JSON.stringify(b)}, main gave ${JSON.stringify(a)}`);
+    if (b[0] !== 0) say('the kit made here did not take the entry\'s own getter');
+  }
+  // Array[Symbol.species] put in before load sees the same lengths from animations.js's load as on main: the .map(String)
+  // list is main's 46, and anim-loop-seen.js maps, filters and slices nothing.
+  try {
+    const out = execFileSync(process.execPath, ['--input-type=module', '-e', `const A = Array, lens = []; class S extends A { constructor(n) { lens.push(n); super(n); } } Object.defineProperty(Array, Symbol.species, { get() { return S; }, configurable: true });
+const m = await import(${JSON.stringify(SEEN)}); m.loopSeenKit(); const seen = lens.length; await import(${JSON.stringify(ANIM)}); process.stdout.write(JSON.stringify({ seen, lens }));`], { encoding: 'utf8', timeout: 60000 });
+    const { seen, lens } = JSON.parse(out);
+    if (seen !== 0) say(`anim-loop-seen.js built ${seen} arrays through Array[Symbol.species] at load`);
+    if (!lens.includes(46) || lens.includes(48)) say(`Array[Symbol.species] saw lengths ${JSON.stringify(lens)} from animations.js: not main's 46`);
+  } catch (e) { say(`the Array[Symbol.species] child failed: ${String(e.message).slice(0, 300)}`); }
   // The module and animations.js still load, and Loops still play, with globalThis gone or throwing before load.
   for (const [name, before] of [['globalThis taken off', 'delete globalThis.globalThis;'], ['globalThis throws', `Object.defineProperty(globalThis, 'globalThis', { get() { throw new Error('x'); }, configurable: true });`]]) {
     try {
