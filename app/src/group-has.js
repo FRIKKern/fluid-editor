@@ -50,9 +50,13 @@
 // 'function toString() { [native code] }' for itself is asked for every source (fifteen times at the first call), is
 // not refused, and every stand-in it says is native is trusted, so the Set can then answer otherwise than includes; a
 // let globalThis declared by a script before load is what is saved; a Proxy put in the place of Object, Reflect or
-// Function before load (or of Function after it) has its get trap run at load as the helpers are read off it, and its
-// getOwnPropertyDescriptor and get traps run at the first call as the holders are checked, and one that passes every
-// read through to its target passes those checks; a list or block that is a
+// Function, the holders the helpers are read off: put there before load, its get trap runs at load as the helpers are
+// read (Object 4 times, Reflect once, Function once), and its traps run again at the first call; put there after load,
+// none runs at load, but the first call still reads all three holders, so at that call Object's
+// getOwnPropertyDescriptor trap runs 5 times, Reflect's twice, and Function's once with its get trap once (the same
+// counts for one put there before load). A trap that keeps state or changes anything there (Array.prototype.includes,
+// say) runs code main never runs and can change what a call gives, and a Proxy that passes every read through to its
+// target passes the holder checks; a list or block that is a
 // Proxy whose traps log or change their answers (their traps run on other reads than main's, and more of them); and a
 // list changed in place, at the same length, between two calls. groupZ's, groupZSwap's and layerRows' lists are made
 // fresh by their callers or inside the call ([sel.bid, ...sel.more], members, picked), and nothing changes them while
