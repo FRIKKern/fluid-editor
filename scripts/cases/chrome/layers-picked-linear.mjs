@@ -1,6 +1,6 @@
 // scripts/cases/chrome/layers-picked-linear.mjs: the Layers panel (layerRows, editor.js) marks its picked rows in linear
 // time. Each row asked picked.includes(b.id), a scan of the whole group, so with all n blocks of a section picked every
-// Layers draw took the square of n. It now asks hasId(picked) (group-has.js), one Set of the group per draw, while that
+// Layers draw took the square of n. It now asks hasPickedId(picked) (group-has.js), one Set of the group per draw, while that
 // cannot differ from includes; otherwise, and from then on, picked.includes(b.id) is asked as before, picked.includes
 // read before b.id as main reads them.
 // layerRows is read out of editor.js as it stands, and main's is that same text with picked.includes(b.id) put back, so
@@ -10,7 +10,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
-import { hasId, hasItem } from '../../../app/src/group-has.js';
+import { hasPickedId } from '../../../app/src/group-has.js';
 
 const EDITOR = readFileSync(new URL('../../../app/src/editor.js', import.meta.url), 'utf8');
 // The child Nodes load the module from a data: URL of its text, as group-has-linear.mjs does: Node's loader for a file:
@@ -20,9 +20,9 @@ const HAS = `data:text/javascript,${encodeURIComponent(readFileSync(new URL('../
 // layerRows as editor.js has it, from its line to the first line that is only a closing brace.
 const at = EDITOR.indexOf('\nfunction layerRows(s) {\n');
 const NOW_SRC = at < 0 ? '' : EDITOR.slice(at + 1, EDITOR.indexOf('\n}\n', at) + 2);
-const MAIN_SRC = NOW_SRC.replace(/, isPicked = has(?:Id|Item)\(picked, [^;\n]*\);/, ';').replace(/on: isPicked\(b(?:\.id)?\),/, 'on: picked.includes(b.id),');
+const MAIN_SRC = NOW_SRC.replace(/, isPicked = hasPickedId\(picked, [^;\n]*\);/, ';').replace(/on: isPicked\(b(?:\.id)?\),/, 'on: picked.includes(b.id),');
 // The names layerRows reads from editor.js, given as arguments; rowWithWords gives back the row it is handed.
-const NAMES = ['sel', 'lay', 'tileName', 'rowWithWords', 'blockWords', 'hasOverrides', 'onlyIn', 'bp', 'ONLY_LABEL', 'layerLabel', 'hasId', 'hasItem'];
+const NAMES = ['sel', 'lay', 'tileName', 'rowWithWords', 'blockWords', 'hasOverrides', 'onlyIn', 'bp', 'ONLY_LABEL', 'layerLabel', 'hasPickedId'];
 const make = (src) => new Function(...NAMES, `${src}\nreturn layerRows;`);
 // The stand-ins: each a plain function of the fixture, so nothing but layerRows' own asks differ.
 const STUBS = `({
@@ -36,7 +36,7 @@ const STUBS = `({
   layerLabel: (b) => b.type + ' ' + b.id,
 })`;
 const stubs = (0, eval)(STUBS);
-const rowsWith = (src, sel) => make(src)(sel, stubs.lay, stubs.tileName, stubs.rowWithWords, stubs.blockWords, stubs.hasOverrides, stubs.onlyIn, 'desktop', stubs.ONLY_LABEL, stubs.layerLabel, hasId, hasItem);
+const rowsWith = (src, sel) => make(src)(sel, stubs.lay, stubs.tileName, stubs.rowWithWords, stubs.blockWords, stubs.hasOverrides, stubs.onlyIn, 'desktop', stubs.ONLY_LABEL, stubs.layerLabel, hasPickedId);
 
 function mulberry32(a) {
   return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -68,7 +68,7 @@ const child = (side, before, after, during = '', cleanup = '', tweak = '') => {
 const log0 = [];
 const snap = () => { const o = []; for (let i = 0; i < log0.length; i++) o.push(log0[i]); return o; };
 ${before}
-${side === 'old' ? 'const hasId = null, hasItem = null;' : `const { hasId, hasItem } = await import(${JSON.stringify(HAS)});`}
+${side === 'old' ? 'const hasPickedId = null;' : `const { hasPickedId } = await import(${JSON.stringify(HAS)});`}
 const load = snap();
 ${after}
 const stubs = ${STUBS};
@@ -83,7 +83,7 @@ for (const sel of [{ sid: 's1', bid: 'a', more: ['b-1', 'd', 'gone'] }, { sid: '
   seen = 0;
   globalThis.SELNOW = sel;
   let rows;
-  try { rows = layerRows(sel, stubs.lay, tileName, stubs.rowWithWords, stubs.blockWords, stubs.hasOverrides, stubs.onlyIn, 'desktop', stubs.ONLY_LABEL, stubs.layerLabel, hasId, hasItem)(S); } catch (e) { rows = { threw: String(e?.constructor?.name) + ': ' + String(e?.message) }; }
+  try { rows = layerRows(sel, stubs.lay, tileName, stubs.rowWithWords, stubs.blockWords, stubs.hasOverrides, stubs.onlyIn, 'desktop', stubs.ONLY_LABEL, stubs.layerLabel, hasPickedId)(S); } catch (e) { rows = { threw: String(e?.constructor?.name) + ': ' + String(e?.message) }; }
   out.push({ rows, log: snap() });
   log0.length = 0;
 }
@@ -96,10 +96,10 @@ export default ({ errors }) => {
   const say = (what) => errors.push(`layers picked linear: ${what}`);
   // editor.js asks the module, and main's scan of the group per row is gone.
   if (!NOW_SRC) { say('no layerRows in editor.js'); return; }
-  if (!NOW_SRC.includes('isPicked = hasId(picked, (o) => picked.includes(o.id));') || !NOW_SRC.includes('on: isPicked(b),')) say('layerRows does not ask group-has.js');
+  if (!NOW_SRC.includes('isPicked = hasPickedId(picked, (o) => picked.includes(o.id));') || !NOW_SRC.includes('on: isPicked(b),')) say('layerRows does not ask group-has.js');
   // Its one picked.includes is the ask main's way falls back to, and no row asks it while the Set stands.
   if ((NOW_SRC.replace(/\/\/.*$/gm, '').match(/picked\.includes\(/g) || []).length !== 1) say('layerRows still scans the group per row');
-  if (MAIN_SRC === NOW_SRC || !MAIN_SRC.includes('on: picked.includes(b.id),') || /hasId|hasItem|isPicked/.test(MAIN_SRC)) say('main\'s layerRows could not be made from editor.js');
+  if (MAIN_SRC === NOW_SRC || !MAIN_SRC.includes('on: picked.includes(b.id),') || /hasId|hasItem|hasPickedId|isPicked/.test(MAIN_SRC)) say('main\'s layerRows could not be made from editor.js');
 
   // 2,000 drawn sections and picks: the same rows, in the same order, as main's.
   let drawn = 0;
@@ -124,6 +124,15 @@ export default ({ errors }) => {
     ['includes logged before load', LOG_INCLUDES, ''],
     ['includes logged after load', '', LOG_INCLUDES],
     ['includes logged in the middle of a draw', '', '', LOG_INCLUDES],
+    // Once a replacement has seen the private list, even a restored native includes must see its edits.
+    ['includes changes the list and restores itself', '', '', `{
+      const original = Array.prototype.includes;
+      Array.prototype.includes = function (x) {
+        Array.prototype.includes = original;
+        this.length = 0;
+        return original.call(this, x);
+      };
+    }`],
     ['includes swapped for String.prototype.includes in the middle of a draw', '', '', 'Array.prototype.includes = String.prototype.includes;'],
     ['includes behind a getter after load', '', `{ const f = Array.prototype.includes; Object.defineProperty(Array.prototype, 'includes', { get() { log0.push('get includes'); return f; }, configurable: true }); }`],
     ['includes taken off before load', 'delete Array.prototype.includes;', ''],
@@ -145,8 +154,12 @@ export default ({ errors }) => {
     ['Reflect.getPrototypeOf as Object.getPrototypeOf before load', 'Object.getPrototypeOf = Reflect.getPrototypeOf;', ''],
     ['Object.assign as Object.setPrototypeOf before load', 'Object.setPrototypeOf = Object.assign;', ''],
     ['Reflect.has as Object.hasOwn before load', 'Object.hasOwn = Reflect.has;', ''],
-    // A block whose id is a getter: main reads picked.includes before the row's second b.id, so what that read does to
-    // includes reaches only later rows. Its id is no plain data, so now's draw asks main's way, in main's order.
+    // A row should only read the id. Looking up its descriptor as well runs a Proxy trap the original draw never called.
+    ['a block that logs descriptor probes', '', '', '', '', `S.blocks[3] = new Proxy(S.blocks[3], {
+      getOwnPropertyDescriptor(target, key) { log0.push('descriptor ' + String(key)); return Reflect.getOwnPropertyDescriptor(target, key); },
+    });`],
+    // main reads picked.includes before the row's second b.id, so changes there reach only later rows.
+    ['a b.id getter that throws on its second read', '', '', '', '', ID_GETTER("throw new RangeError('id read');")],
     ['a b.id getter that deletes Array.prototype.includes on its second read', '', '', '', '', ID_GETTER('delete Array.prototype.includes;')],
     ['a b.id getter that swaps Array.prototype.includes on its second read', '', '', '', '', ID_GETTER("Array.prototype.includes = function includes() { log0.push('swapped includes'); return false; };")],
     ['an inherited toString getter on includes’ prototype after load', '', `{ const t = Function.prototype.toString, P = Object.create(Function.prototype, { toString: { get() { log0.push('toString getter'); return t; } } }); Object.setPrototypeOf(Array.prototype.includes, P); }`],
