@@ -286,10 +286,8 @@ export default ({ errors }) => {
     ['Set taken off before load', `delete globalThis.Set;`, ''],
     ['Reflect.apply throws before load', `Reflect.apply = () => { throw new Error('no apply'); };`, ''],
     ['Reflect.apply logged after load', '', `const ra = Reflect.apply; Reflect.apply = function apply(...a) { log0.push('apply'); return ra(...a); };`],
-    ['Reflect.apply logged before load', `const ra = Reflect.apply; Reflect.apply = function apply(...a) { log0.push('apply'); return ra(...a); };`, ''],
     ['includes from a function whose prototype lies about its source, before load', `${LIE}{ const f = Array.prototype.includes, fake = function (x) { log0.push('fake includes'); return f.call(this, x); }; Object.setPrototypeOf(fake, lie('includes')); Array.prototype.includes = fake; }`, ''],
     ['includes from a function whose prototype lies about its source, after load', '', `${LIE}{ const f = Array.prototype.includes, fake = function (x) { log0.push('fake includes'); return f.call(this, x); }; Object.setPrototypeOf(fake, lie('includes')); Array.prototype.includes = fake; }`],
-    ['Reflect.apply from a function whose prototype lies about its source, before load', `${LIE}{ const ra = Reflect.apply, fake = function (...a) { log0.push('fake apply'); return ra(...a); }; Object.setPrototypeOf(fake, lie('apply')); Reflect.apply = fake; }`, ''],
     ['Reflect.apply\'s prototype swapped after load', '', `${LIE}Object.setPrototypeOf(Reflect.apply, lie('apply'));`],
     ['toString\'s prototype swapped after load', '', `${LIE}Object.setPrototypeOf(Function.prototype.toString, lie('toString'));`],
     ['getOwnPropertyDescriptor\'s prototype swapped after load', '', `${LIE}Object.setPrototypeOf(Object.getOwnPropertyDescriptor, lie('getOwnPropertyDescriptor'));`],
@@ -331,17 +329,22 @@ export default ({ errors }) => {
       if (b['(load)'].length || a['(load)'].length) say(`a logged toString was asked at load: ${JSON.stringify(b['(load)'])}`);
       const drop = (r) => ({ ...r, log0: r.log0 ? r.log0.filter((x) => x !== 'toString') : r.log0 });
       for (const row of Object.keys(a)) if (!isDeepStrictEqual(drop(a[row]), drop(b[row]))) say(`a logged toString, ${row}: ${JSON.stringify(b[row])}, main gave ${JSON.stringify(a[row])}`);
-      // Asked as a method of the arrow, of a null-prototype object and of itself, all at the first call.
+      // Asked by Reflect.apply of the arrow, of ' a ', 1 and a null-prototype object, and of itself, all at the first call.
       const asked = Object.keys(a).filter((k) => k !== '(load)').map((k) => (b[k].log0 || []).filter((x) => x === 'toString').length);
-      if (asked[0] > 3 || asked.slice(1).some((n) => n !== 0)) say(`a logged toString was asked ${JSON.stringify(asked)} times by row, want a few at the first call only`);
+      if (asked[0] > 5 || asked.slice(1).some((n) => n !== 0)) say(`a logged toString was asked ${JSON.stringify(asked)} times by row, want a few at the first call only`);
     }
   }
   // getOwnPropertyDescriptor, hasOwn or getPrototypeOf swapped for a logged stand-in before load: the first call asks it a
-  // few times as it looks the saved helpers up, then finds its source is not the engine's; nothing is asked at load, and
+  // few times (hasOwn about 18, as each source is asked only of a function with no toString of its own) as it tries and
+  // looks the saved helpers up, then finds its source is not the engine's; nothing is asked at load, and
   // answers and every other read are main's.
   for (const [name, tag, before] of [
     ['getOwnPropertyDescriptor', 'gopd', `const g = Object.getOwnPropertyDescriptor; Object.getOwnPropertyDescriptor = function getOwnPropertyDescriptor(o, k) { log0.push('gopd'); return g(o, k); };`],
     ['hasOwn', 'hasOwn', `const h = Object.hasOwn; Object.hasOwn = function hasOwn(o, k) { log0.push('hasOwn'); return h(o, k); };`],
+    // Reflect.apply is tried at the first call, before its own source is read, so a wrapper put on it before load sees
+    // those tries; one whose prototype lies about its source is refused, as it is not right on Function.prototype.
+    ['Reflect.apply', 'apply', `const ra = Reflect.apply; Reflect.apply = function apply(...a) { log0.push('apply'); return ra(...a); };`],
+    ['Reflect.apply from a function whose prototype lies about its source', 'fake apply', `${LIE}{ const ra = Reflect.apply, fake = function (...a) { log0.push('fake apply'); return ra(...a); }; Object.setPrototypeOf(fake, lie('apply')); Reflect.apply = fake; }`],
     ['getPrototypeOf', 'getPrototypeOf', `const gp = Object.getPrototypeOf; Object.getPrototypeOf = function getPrototypeOf(o) { log0.push('getPrototypeOf'); return gp(o); };`],
     ['setPrototypeOf', 'setPrototypeOf', `const sp = Object.setPrototypeOf; Object.setPrototypeOf = function setPrototypeOf(o, p) { log0.push('setPrototypeOf'); return sp(o, p); };`],
   ]) {
@@ -352,7 +355,7 @@ export default ({ errors }) => {
     const rows = Object.keys(a).filter((k) => k !== '(load)');
     for (const row of rows) if (!isDeepStrictEqual(drop(a[row]), drop(b[row]))) say(`${name} logged before load, ${row}: ${JSON.stringify(b[row])}, main gave ${JSON.stringify(a[row])}`);
     const asked = rows.map((k) => (b[k].log0 || []).filter((x) => x === tag).length - (a[k].log0 || []).filter((x) => x === tag).length);
-    if (asked.slice(1).some((n) => n !== 0) || asked[0] > 10) say(`${name} logged before load was asked ${JSON.stringify(asked)} times by row, want a few at the first call only`);
+    if (asked.slice(1).some((n) => n !== 0) || asked[0] > 24) say(`${name} logged before load was asked ${JSON.stringify(asked)} times by row, want a few at the first call only`);
   }
   // Getters put on the saved helpers before load: the module reads each once as it loads (main reads none of them), and
   // every row answers and reads as main's after that.
