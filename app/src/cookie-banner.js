@@ -13,7 +13,224 @@ export const cookieGated = (model) => !!model?.cookieBanner?.on;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const safeLink = (u) => (/^(https?:\/\/|\/|#|mailto:)/i.test(String(u || '').trim()) ? String(u).trim() : '');
 // An Embed block's pasted code: each frame waits too.
-export const gateFrames = (html) => String(html).replace(/<iframe\b([^>]*?)\ssrc=/gi, '<iframe$1 data-src=');
+// gate:start
+// main ran /<iframe\b([^>]*?)\ssrc=/gi over the code, and at every <iframe with no ' src=' before its next > (or with no
+// > at all) the lazy [^>]*? read on to that > or the end before the try failed, so a long run of '<iframe ' took time
+// with the square of its length (in Node, 200,000 characters about 0.8 s, 400,000 about 4 s), each time the page is drawn
+// with the Cookie Banner on. gateWalk gives the same text in one walk: it keeps the next > and the next ' src=' (any \s,
+// any case) from a place, and moves each only forward. A <iframe (any ASCII case, then no ASCII letter, digit or _)
+// matches when that ' src=' comes before that >; it becomes '<iframe', what lay between, and ' data-src='. That is the
+// shortest match the pattern took, at the same places, and if no ' src=' or > follows one place, none follows a later one.
+//
+// gateWalk is used only while main's replace could not differ: String(html) runs first, as on main, and must give a
+// string; then String.prototype.replace, RegExp.prototype[Symbol.replace] and exec, and RegExp.prototype's flag getters
+// must still be the ones the kit read, as its own data (the getters as accessors); String.prototype and RegExp.prototype
+// must sit right on Object.prototype. The walk reads only the string's own places, in range, and calls nothing.
+// Otherwise, or on any throw, main's replace runs, exactly as before. The walk alone would leave RegExp.$1..$9,
+// lastMatch, lastParen, leftContext, rightContext and input (V8's legacy statics, which main's replace sets at each frame
+// it matches) as they were; so when it matched a frame, the same pattern, sticky, is run once by the kit's exec at the
+// last such frame, which sets them as main's replace leaves them, in time the length of that one match.
+//
+// The kit is made at the first call, never at load. At load the module only reads globalThis, its Object, Reflect and
+// Function.prototype, Object's getOwnPropertyDescriptor, hasOwn, getPrototypeOf and setPrototypeOf, Reflect.apply and
+// Function.prototype.toString, as plain reads, calling nothing (no toString call: the load makes main's count). At the first call it first
+// tries the helpers by what they do, on null-prototype literals and functions of its own: getPrototypeOf, then
+// setPrototypeOf, then Reflect.apply on a function whose prototype it has taken away with a { __proto__: null, length: 0 }
+// argument list, then hasOwn and getOwnPropertyDescriptor. Then toString on a null-prototype arrow of its own: only
+// Function.prototype.toString gives back '() => {}', and any other built-in in its place (String.prototype.trim,
+// Iterator.prototype.toArray, Object's or Error's toString) can reach nothing there but the arrow's own name and length,
+// so no Symbol.toPrimitive, toString or next getter of the page's runs; it must then throw for ' a ', for 1 and for a
+// null-prototype object. Each helper must still sit, as data, where it was read (globalThis, Object, Reflect and
+// Function.prototype the same by a plain read, made only after the descriptor shows data), so one that put itself back
+// once called shows here. toString is then called on another function only when it sits right on Function.prototype with
+// no toString of its own, and each helper and built-in must read as native. The built-ins are tried on null-prototype
+// objects or primitives: replace (length 2, so Location's and CSSStyleSheet's replace are refused unasked) on 'xundefinedy';
+// then every flag getter of RegExp.prototype is read by descriptor, before any RegExp method is tried; then
+// [Symbol.replace] on a null-prototype object with an exec of ours; exec must throw on a null-prototype object and find
+// nothing of /b/ in 'acd' (no try makes a RegExp match, so RegExp.$1 and the rest are untouched until the walk is done);
+// the flags getter on a null-prototype object of flags; each flag getter gives undefined on RegExp.prototype and throws on
+// a null-prototype object. String.prototype, RegExp.prototype and Object.prototype come
+// from '', a regular expression and {}; no global name is looked up after load, so a script's let RegExp, Symbol or
+// Object changes nothing (a let String is met by String(html), the same call as main's).
+//
+// What this cannot see: a built-in swapped before the first call for one that lies, or whose source is made to read as
+// native; a getter put before load on globalThis's Object, Reflect or Function, on Function.prototype, or on the six
+// helpers (a getter there runs once, at load), and a let globalThis declared by a script before load, which is what is
+// read; at the first call the saved helpers are each called to try them before any is trusted, so a helper swapped before
+// load, even an honest logging wrapper, sees those calls (the kit is then refused and main's replace runs); and a
+// built-in that answers later, such as Array.fromAsync, put in a helper's place before load can leave a promise that,
+// settling after the call, reads a then or is rejected. A Proxy given as the code meets String(html) only, as on main,
+// and cannot reach the walk, which reads a string. A Proxy anywhere else the kit reads is not read only at load, and its
+// traps run where main runs none, so one that keeps count of them can tell. A Proxy in a function's or getter's place
+// (a helper, Symbol, a built-in, a flag getter) is then refused, as its source does not read as the built-in's, and
+// main's replace runs. But a Proxy that passes reads through as globalThis.Object, Reflect or Function (before load, or
+// as Function after load) holds the very helpers and prototype the kit checks, so the checks pass and the walk runs: the
+// text and RegExp statics are main's, and only the traps below show it:
+// - a Proxy as globalThis.Object, Reflect or Function put there before load sees get traps at load (for the helpers, and
+//   Function's prototype), and getOwnPropertyDescriptor and get traps at the first call (each helper's home, and
+//   Function's prototype, read by descriptor and then plainly);
+// - a Proxy as globalThis.Function put there after load also sees getOwnPropertyDescriptor and get traps at the first
+//   call (its prototype); one as Object or Reflect put there after load sees none (its descriptor on globalThis already
+//   differs from what was read);
+// - a Proxy as a helper put there before load sees apply traps (the tries) and getPrototypeOf and getOwnPropertyDescriptor
+//   traps (its source check) at the first call;
+// - a Proxy as globalThis.Symbol, String.prototype.replace, RegExp.prototype[Symbol.replace], exec or a flag getter sees
+//   getPrototypeOf and getOwnPropertyDescriptor traps at the first call (its source check; a flag getter's twice).
+// Calls after the first read only descriptors of the intrinsics, which run no trap. RegExp's legacy statics are set by
+// the kit's one sticky exec, not by main's replace and its exec per frame: they read the same once the call is done, but
+// nothing in between can be seen.
+const GATE_FLAGS = ['flags', 'global', 'ignoreCase', 'multiline', 'dotAll', 'unicode', 'sticky', 'hasIndices', 'unicodeSets'];
+let GATE_G, GATE_OBJECT, GATE_REFLECT, GATE_FN_PROTO, GATE_GOPD, GATE_HAS, GATE_PROTO_OF, GATE_SET_PROTO, GATE_APPLY, GATE_SOURCE;
+try {
+  GATE_G = globalThis; GATE_OBJECT = GATE_G.Object; GATE_REFLECT = GATE_G.Reflect; GATE_FN_PROTO = GATE_G.Function.prototype;
+  GATE_GOPD = GATE_OBJECT.getOwnPropertyDescriptor; GATE_HAS = GATE_OBJECT.hasOwn; GATE_PROTO_OF = GATE_OBJECT.getPrototypeOf;
+  GATE_SET_PROTO = GATE_OBJECT.setPrototypeOf; GATE_APPLY = GATE_REFLECT.apply; GATE_SOURCE = GATE_FN_PROTO.toString;
+} catch { GATE_G = undefined; } // no kit: main's replace
+let gateKit; // undefined until gateFrames's first call, null when anything is odd, else { ready, last }
+let gateAt = -1; // where gateWalk's last match began, -1 for none
+const gateBare = (s) => {
+  if (typeof s !== 'string') return '';
+  let out = '';
+  for (let i = 0; i < s.length; i++) if (!(s[i] === ' ' || s[i] === '\n' || s[i] === '\t' || s[i] === '\r')) out += s[i];
+  return out;
+};
+function makeGateKit() {
+  try {
+    const G = GATE_G, gopd = GATE_GOPD, has = GATE_HAS, protoOf = GATE_PROTO_OF, setProto = GATE_SET_PROTO, apply = GATE_APPLY, source = GATE_SOURCE;
+    const FN = GATE_FN_PROTO;
+    if (G === null || (typeof G !== 'object' && typeof G !== 'function') || typeof gopd !== 'function' || typeof has !== 'function'
+      || typeof protoOf !== 'function' || typeof setProto !== 'function' || typeof apply !== 'function' || typeof source !== 'function'
+      || typeof FN !== 'function') return null;
+    // getPrototypeOf, then setPrototypeOf, on null-prototype literals.
+    const none = { __proto__: null }, under = { __proto__: none }, mine = { __proto__: null };
+    if (protoOf(under) !== none || protoOf(mine) !== null || setProto(mine, none) !== mine || protoOf(mine) !== none) return null;
+    // Reflect.apply on a function of ours with no prototype, and a null-prototype argument list.
+    const self = function self() { return this; }, add = (x, y) => x + y;
+    if (setProto(self, null) !== self || protoOf(self) !== null || apply(self, 5, { __proto__: null, length: 0 }) !== 5) return null;
+    if (setProto(add, null) !== add || apply(add, undefined, { __proto__: null, length: 2, 0: 2, 1: 3 }) !== 5) return null;
+    // hasOwn says no for a key only inherited (Reflect.has says yes); Object's getOwnPropertyDescriptor takes a primitive
+    // (Reflect's throws).
+    const seven = { __proto__: null, a: 7 }, below = { __proto__: seven };
+    if (has(seven, 'a') !== true || has(below, 'a') !== false || has(none, 'a') !== false) return null;
+    const d7 = gopd(seven, 'a');
+    if (d7 === null || typeof d7 !== 'object' || has(d7, 'value') !== true || d7.value !== 7 || gopd(below, 'a') !== undefined
+      || gopd(1, 'x') !== undefined) return null;
+    // toString on a null-prototype arrow of ours, then ' a ', 1 and a null-prototype object, which must throw.
+    const arrow = () => {};
+    if (setProto(arrow, null) !== arrow || protoOf(arrow) !== null || apply(source, arrow, []) !== '() => {}') return null;
+    const throws = (f, x) => { try { apply(f, x, []); } catch { return true; } return false; };
+    if (!throws(source, ' a ') || !throws(source, 1) || !throws(source, { __proto__: null })) return null;
+    // o[k] as own data, else undefined; same: the same by a plain read, made only once the descriptor shows data.
+    const data = (o, k) => {
+      if (o === null || (typeof o !== 'object' && typeof o !== 'function')) return undefined;
+      const d = gopd(o, k);
+      return d !== undefined && has(d, 'value') ? d.value : undefined;
+    };
+    const same = (o, k, v) => v !== undefined && data(o, k) === v && o[k] === v;
+    if (!same(G, 'globalThis', G) || !same(G, 'Object', GATE_OBJECT) || !same(G, 'Reflect', GATE_REFLECT) || !same(data(G, 'Function'), 'prototype', FN)
+      || !same(FN, 'toString', source) || !same(GATE_OBJECT, 'getOwnPropertyDescriptor', gopd) || !same(GATE_OBJECT, 'hasOwn', has)
+      || !same(GATE_OBJECT, 'getPrototypeOf', protoOf) || !same(GATE_OBJECT, 'setPrototypeOf', setProto) || !same(GATE_REFLECT, 'apply', apply)) return null;
+    // A source is asked only of a function right on Function.prototype with no toString of its own.
+    const native = (f, name) => typeof f === 'function' && protoOf(f) === FN && !has(f, 'toString') && gateBare(apply(source, f, [])) === `function${name}(){[nativecode]}`;
+    const nativeAt = (o, k, name) => { const f = data(o, k); return f !== undefined && o[k] === f && native(f, name) ? f : null; };
+    if (!native(source, 'toString') || !native(gopd, 'getOwnPropertyDescriptor') || !native(has, 'hasOwn') || !native(protoOf, 'getPrototypeOf')
+      || !native(setProto, 'setPrototypeOf') || !native(apply, 'apply')) return null;
+    // The intrinsics, from literals.
+    const OP = protoOf({}), SP = protoOf(''), RXP = protoOf(/a/g);
+    if (OP === null || typeof OP !== 'object' || protoOf(OP) !== null || protoOf(FN) !== OP || protoOf(SP) !== OP || protoOf(RXP) !== OP || SP === OP || RXP === OP) return null;
+    const replace = nativeAt(SP, 'replace', 'replace');
+    if (!replace || data(replace, 'length') !== 2 || apply(replace, 'xundefinedy', [undefined, '-']) !== 'x-y') return null;
+    const symbolReplace = data(nativeAt(G, 'Symbol', 'Symbol'), 'replace');
+    if (typeof symbolReplace !== 'symbol') return null;
+    const rxReplace = nativeAt(RXP, symbolReplace, '[Symbol.replace]'), exec = nativeAt(RXP, 'exec', 'exec');
+    if (!rxReplace || !exec) return null;
+    // The flag getters, all read by descriptor before any RegExp method is tried, kept in a null-prototype object and
+    // read by index, so no array method or iterator is asked.
+    const flags = { __proto__: null };
+    for (let i = 0; i < 9; i++) {
+      const k = GATE_FLAGS[i], d = gopd(RXP, k), g = d !== undefined && !has(d, 'value') && has(d, 'get') ? d.get : undefined;
+      if (native(g, `get${k}`) || native(g, k)) flags[k] = g;
+      else if (i < 7 || d !== undefined || gopd(OP, k) !== undefined) return null;
+      else flags[k] = null; // this engine has none: it must stay on neither
+    }
+    // [Symbol.replace] on a null-prototype stand-in with an exec of ours that finds 'a' once (no RegExp match is made, so
+    // RegExp.$1 and the rest stay as they were).
+    let calls = 0;
+    const found = { __proto__: null, length: 1, 0: 'a', index: 1, groups: undefined };
+    const fake = { __proto__: null, flags: 'g', global: true, unicode: false, unicodeSets: false, lastIndex: 0, exec: () => (calls++ === 0 ? found : null) };
+    if (apply(rxReplace, fake, ['xay', '-']) !== 'x-y' || calls !== 2) return null;
+    // exec throws on a null-prototype object and finds nothing of /b/ in 'acd': a failed match leaves RegExp.$1 alone.
+    if (!throws(exec, { __proto__: null }) || apply(exec, /b/, ['acd']) !== null) return null;
+    const shown = { __proto__: null, hasIndices: false, global: true, ignoreCase: false, multiline: true, dotAll: false, unicode: false, unicodeSets: false, sticky: true };
+    if (apply(flags.flags, shown, []) !== 'gmy' || apply(flags.global, /a/g, []) !== true || apply(flags.ignoreCase, /a/i, []) !== true
+      || apply(flags.global, /a/i, []) !== false) return null;
+    for (let i = 1; i < 9; i++) {
+      const g = flags[GATE_FLAGS[i]];
+      if (g !== null && (apply(g, RXP, []) !== undefined || !throws(g, { __proto__: null }))) return null;
+    }
+    const kept = [SP, 'replace', replace, RXP, symbolReplace, rxReplace, RXP, 'exec', exec];
+    const ready = () => {
+      for (let i = 0; i < 9; i += 3) if (data(kept[i], kept[i + 1]) !== kept[i + 2]) return false;
+      for (let i = 0; i < 9; i++) {
+        const k = GATE_FLAGS[i], g = flags[k], d = gopd(RXP, k);
+        if (g === null ? d !== undefined || gopd(OP, k) !== undefined : d === undefined || has(d, 'value') || !has(d, 'get') || d.get !== g) return false;
+      }
+      return protoOf(SP) === OP && protoOf(RXP) === OP && protoOf(OP) === null;
+    };
+    // RegExp.$1, lastMatch and the rest, as main's replace leaves them: the same pattern, sticky, run once at the last
+    // frame the walk matched, so it makes that same match (its length only) on the same text.
+    const last = (s, at) => { const re = /<iframe\b([^>]*?)\ssrc=/iy; re.lastIndex = at; apply(exec, re, [s]); };
+    return { ready, last };
+  } catch { return null; }
+}
+// \s, as a regular expression without u reads it.
+const gateSpace = (c) => c === ' ' || (c >= '\t' && c <= '\r') || c === '\u00a0' || c === '\u1680' || (c >= '\u2000' && c <= '\u200a')
+  || c === '\u2028' || c === '\u2029' || c === '\u202f' || c === '\u205f' || c === '\u3000' || c === '\ufeff';
+// \w without u: ASCII letters, digits and _.
+const gateWord = (c) => (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c === '_';
+const gateIs = (c, lower, upper) => c === lower || c === upper;
+// main's replace, in one walk (see above): only places inside s are read.
+function gateWalk(s) {
+  const n = s.length;
+  let out = '', last = 0, gt = -1, src = -1, i = 0;
+  gateAt = -1;
+  // ' src=' at k: k + 4 < n.
+  const srcAt = (k) => gateSpace(s[k]) && gateIs(s[k + 1], 's', 'S') && gateIs(s[k + 2], 'r', 'R') && gateIs(s[k + 3], 'c', 'C') && s[k + 4] === '=';
+  while (i + 7 <= n) {
+    const from = i + 7;
+    if (s[i] !== '<' || !gateIs(s[i + 1], 'i', 'I') || !gateIs(s[i + 2], 'f', 'F') || !gateIs(s[i + 3], 'r', 'R') || !gateIs(s[i + 4], 'a', 'A')
+      || !gateIs(s[i + 5], 'm', 'M') || !gateIs(s[i + 6], 'e', 'E') || (from < n && gateWord(s[from]))) { i++; continue; }
+    if (gt < from) { gt = from; while (gt < n && s[gt] !== '>') gt++; } // n: no > after
+    if (src < from) { src = from; while (src + 5 <= n && !srcAt(src)) src++; if (src + 5 > n) src = n; } // n: no ' src=' after
+    if (src >= gt) { i++; continue; }
+    for (let k = last; k < i; k++) out += s[k];
+    out += '<iframe';
+    for (let k = from; k < src; k++) out += s[k];
+    out += ' data-src=';
+    gateAt = i;
+    i = last = src + 5;
+  }
+  if (last === 0) return s;
+  for (let k = last; k < n; k++) out += s[k];
+  return out;
+}
+export const gateFrames = (html) => {
+  const s = String(html);
+  if (typeof s === 'string') {
+    let ready = false;
+    try {
+      if (gateKit === undefined) gateKit = makeGateKit();
+      ready = !!gateKit && gateKit.ready() === true;
+    } catch { ready = false; }
+    if (ready) {
+      const out = gateWalk(s);
+      if (gateAt >= 0) gateKit.last(s, gateAt);
+      return out;
+    }
+  }
+  return s.replace(/<iframe\b([^>]*?)\ssrc=/gi, '<iframe$1 data-src=');
+};
+// gate:end
 
 const CSS = `.fe-cookie-banner{position:fixed;z-index:9000;display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;box-sizing:border-box;padding:16px 20px;background:#fff;color:#111;font:400 14px/1.4 sans-serif;box-shadow:0 2px 16px rgba(0,0,0,.2)}
 .fe-cookie-banner[hidden]{display:none}.fe-cookie-bar{left:0;right:0;bottom:0}.fe-cookie-popup{right:16px;bottom:16px;max-width:min(360px,calc(100vw - 32px))}
