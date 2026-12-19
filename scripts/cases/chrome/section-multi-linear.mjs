@@ -70,7 +70,11 @@ export default ({ errors }) => {
     });
     api.toggle('s0');
     model.sections.shift();
+    // One read to refresh the pick, one to draw the surviving section. A second refresh also passes has().
+    let reads = 0;
+    model.sections[0] = { get id() { reads++; return 's1'; } };
     api.toggle('s1');
+    if (reads > 2) errors.push(`section multi linear: toggle read the surviving id ${reads} times, at most 2 expected`);
     same('toggle drops the vanished section even without a card', api.has('s0'), false);
     same('toggle picks the remaining section', api.has('s1'), true);
     api.toggle('s1');
