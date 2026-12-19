@@ -1,0 +1,197 @@
+// scripts/cases/chrome/phone-overlaps-linear.mjs: whether a section's blocks overlap on the phone (phone-order.js
+// phoneOverlaps, read after each phone edit) is answered in n log n. Every pair was read and every block copied the rest
+// of the list, so a stack with no overlap, the usual answer, grew with the square of its blocks: 20,000 took about 1 s,
+// 40,000 about 5 s, 60,000 about 10 s. Now every drawn section gives main's answer, main's error and main's getter calls;
+// with Array.prototype's some or slice, Array's species or constructor swapped before or after the file loads, every swapped
+// built-in is called as main calls it; with globalThis, Reflect, Function.prototype.toString, Object.getOwnPropertyDescriptor
+// or the typed arrays gone, throwing, lying or from another realm before load the file still loads and answers as main.
+import { execFileSync } from 'node:child_process';
+import { isDeepStrictEqual } from 'node:util';
+import { phoneOverlaps } from '../../../app/src/phone-order.js';
+
+const ORDER = new URL('../../../app/src/phone-order.js', import.meta.url).href;
+// phoneOverlaps as main has it: what the new one must match. Text, so a child Node process can make it too.
+const OLD_SOURCE = `(() => {
+  const overlaps = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+  return function phoneOverlaps(s) {
+    const all = s.blocks;
+    return all.some((b, k) => all.slice(k + 1).some((o) => overlaps(b.layout.mobile.area, o.layout.mobile.area)));
+  };
+})()`;
+const oldOverlaps = (0, eval)(OLD_SOURCE);
+const outcome = (fn) => { try { return { ok: fn() }; } catch (e) { return { throws: `${e?.constructor?.name}: ${e?.message}` }; } };
+const section = (areas) => ({ blocks: areas.map((area, i) => ({ id: `b${i}`, layout: { mobile: { area } } })) });
+
+// A seeded random, so a failing draw comes back the same.
+const random = (seed) => () => { seed = (seed * 1103515245 + 12345) >>> 0; return seed / 4294967296; };
+
+// The child processes: code run before or after phone-order.js loads, then main's or the new phoneOverlaps on a fixed set
+// of sections; the answers and every logged built-in call as JSON.
+const childCode = (which, before, after) => `
+const G = globalThis, calls = [];
+const say = (s) => { const d = Object.create(null); d.value = s; d.writable = true; d.enumerable = true; d.configurable = true; Object.defineProperty(calls, calls.length, d); };
+${before}
+const fn = ${JSON.stringify(which)} === 'new' ? (await import(${JSON.stringify(ORDER)})).phoneOverlaps : (0, eval)(${JSON.stringify(OLD_SOURCE)});
+${after}
+const sec = (areas) => ({ blocks: areas.map((area, i) => ({ id: 'b' + i, layout: { mobile: { area } } })) });
+const sections = [
+  sec([[1, 2, 3, 10], [3, 2, 5, 10], [5, 2, 7, 10]]),
+  sec([[1, 2, 3, 10], [3, 2, 5, 10], [4, 5, 6, 8]]),
+  sec([[1, 2, 3, 6], [1, 6, 3, 10]]),
+  sec([]),
+  sec([[1, 2, 2, 10]]),
+];
+const out = [];
+for (const s of sections) { try { out.push(fn(s)); } catch (e) { out.push(String(e && e.constructor && e.constructor.name) + ': ' + String(e && e.message)); } }
+process.stdout.write(JSON.stringify({ out, calls }));
+`;
+const child = (which, before = '', after = '') => {
+  try { return execFileSync(process.execPath, ['--input-type=module', '-e', childCode(which, before, after)], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { return `child failed: ${e.stderr || e.message}`; }
+};
+// A built-in swapped for one that logs each call (what it is called on and with) and then runs the one it replaced.
+const wrap = (where, key, label) => `{ const o = ${where}, k = ${key}, f = o[k]; let busy = false;
+  Object.defineProperty(o, k, { value: function (...a) { if (!busy) { busy = true; try { say(${JSON.stringify(label)} + ' ' + JSON.stringify(Array.isArray(this) ? this.length : typeof this) + ' ' + a.length); } catch { say(${JSON.stringify(label)}); } busy = false; } return Reflect.apply(f, this, a); }, writable: true, configurable: true }); }`;
+const SPECIES_LOG = `{ const d = Object.getOwnPropertyDescriptor(Array, Symbol.species), g = d.get; Object.defineProperty(Array, Symbol.species, { get() { say('species'); return Reflect.apply(g, this, []); }, configurable: true }); }`;
+const SWAPS = {
+  some: wrap('Array.prototype', "'some'", 'some'),
+  slice: wrap('Array.prototype', "'slice'", 'slice'),
+  'the species getter': SPECIES_LOG,
+  'Array.prototype.constructor': `{ const A = Array; class LogArray extends A { constructor(...a) { super(...a); say('new ' + a.length); } } Object.defineProperty(Array.prototype, 'constructor', { value: LogArray, writable: true, configurable: true }); }`,
+};
+// Gone, throwing, lying or from another realm before phone-order.js loads: the file must load and answer as main.
+const OTHER_REALM = "const vm = await import('node:vm');";
+const BEFORE_ONLY = {
+  'globalThis gone': "Reflect.deleteProperty(globalThis, 'globalThis');",
+  'globalThis a throwing getter': "Object.defineProperty(globalThis, 'globalThis', { get() { throw new Error('no globalThis'); }, configurable: true });",
+  'Reflect gone': "Reflect.deleteProperty(globalThis, 'Reflect');",
+  'Function.prototype.toString throwing': "Function.prototype.toString = function () { throw new Error('no source'); };",
+  'Object.getOwnPropertyDescriptor lying': "{ const f = Object.getOwnPropertyDescriptor; Object.getOwnPropertyDescriptor = (o, k) => (k === 'some' ? undefined : f(o, k)); }",
+  'Float64Array from another realm': `${OTHER_REALM} globalThis.Float64Array = vm.runInNewContext('Float64Array');`,
+  'Int32Array from another realm': `${OTHER_REALM} globalThis.Int32Array = vm.runInNewContext('Int32Array');`,
+  'Float64Array.prototype with a numbered getter': "Object.defineProperty(Float64Array.prototype, '0', { get() { say('f64 0'); return 0; }, configurable: true });",
+  'Symbol gone': "Reflect.deleteProperty(globalThis, 'Symbol');",
+};
+// Swaps made after the file loads that the new code must see through or not use at all.
+const AFTER_ONLY = {
+  'Object.create throwing': "Object.create = () => { throw new Error('no create'); };",
+  'Object.getOwnPropertyDescriptor throwing': "Object.getOwnPropertyDescriptor = () => { throw new Error('no descriptor'); };",
+  'numbered getters and setters on Array.prototype and Object.prototype': "for (const o of [Array.prototype, Object.prototype]) for (const k of ['0', '1', '2', '3']) Object.defineProperty(o, k, { get() { say('get ' + k); }, set(v) { say('set ' + k); }, configurable: true });",
+  'Float64Array and Int32Array from another realm': `${OTHER_REALM} globalThis.Float64Array = vm.runInNewContext('Float64Array'); globalThis.Int32Array = vm.runInNewContext('Int32Array');`,
+};
+
+export default ({ errors }) => {
+  const say = (what) => errors.push(`phone overlaps linear: ${what}`);
+
+  // Time: tall phone stacks of 40,000 to 60,000 blocks, each answered well under a second (main: about 5 s and 10 s).
+  {
+    const budget = (label, areas, want) => {
+      const s = section(areas), t = performance.now(), got = phoneOverlaps(s), ms = performance.now() - t;
+      if (got !== want) say(`${label}: answered ${got}, want ${want}`);
+      if (ms > 1500) say(`${label} took ${ms.toFixed(0)} ms (want under 1500)`);
+    };
+    budget('60,000 blocks one under the other', Array.from({ length: 60000 }, (_, i) => [1 + 2 * i, 2, 3 + 2 * i, 10]), false);
+    budget('50,000 blocks in two columns, touching', Array.from({ length: 50000 }, (_, i) => (i % 2 ? [1 + i, 6, 2 + i, 10] : [1 + i, 2, 2 + i, 6])), false);
+    const last = Array.from({ length: 40000 }, (_, i) => [1 + 3 * i, 2, 4 + 3 * i, 10]);
+    last.push([last.at(-1)[0] + 1, 4, last.at(-1)[2] + 1, 6]);
+    budget('40,000 blocks and one more over the last', last, true);
+    budget('40,000 blocks in a shuffled order, NaN rows between', Array.from({ length: 40000 }, (_, i) => (i % 5 === 4 ? [NaN, 2, NaN, 10] : [1 + 2 * ((i * 7919) % 40000), 2, 3 + 2 * ((i * 7919) % 40000), 10])), false);
+  }
+
+  // Drawn sections against main's: answers and errors alike.
+  {
+    const rnd = random(20261219);
+    const pick = (list) => list[Math.floor(rnd() * list.length)];
+    const odd = [NaN, Infinity, -Infinity, 0, -0, 0.5, 2.25, -3];
+    const num = () => (rnd() < 0.08 ? pick(odd) : Math.floor(rnd() * 12) + (rnd() < 0.1 ? 0.5 : 0));
+    let bad = 0;
+    for (let round = 0; round < 4000 && bad < 3; round++) {
+      const n = Math.floor(rnd() * 14);
+      const areas = [];
+      for (let i = 0; i < n; i++) {
+        const r0 = num(), c1 = num(), tall = rnd() < 0.85;
+        // Mostly areas that start before they end; some empty or turned round, which take the old walk.
+        areas.push(tall ? [r0, c1, r0 + 1 + Math.floor(rnd() * 4), c1 + 1 + Math.floor(rnd() * 5)] : [r0, c1, num(), num()]);
+      }
+      const got = outcome(() => phoneOverlaps(section(areas))), want = outcome(() => oldOverlaps(section(areas)));
+      if (!isDeepStrictEqual(got, want)) { bad++; say(`drawn section ${JSON.stringify(areas)}: ${JSON.stringify(got)}, main ${JSON.stringify(want)}`); }
+    }
+  }
+
+  // Odd sections: holes, one block twice, getters (their calls logged), keys named __proto__, layouts read through a
+  // prototype, missing or null parts, areas not four numbers, lists that are not plain arrays.
+  {
+    const log = [];
+    const getterBlocks = () => {
+      const b = { id: 7, layout: { mobile: {} } };
+      Object.defineProperty(b.layout.mobile, 'area', { get() { log.push('area'); return [1, 2, 3, 10]; }, enumerable: true });
+      return [{ id: 1, layout: { mobile: { area: [3, 2, 5, 10] } } }, b, { id: null, layout: { mobile: { area: [5, 2, 7, 10] } } }];
+    };
+    const same = { id: 's', layout: { mobile: { area: [1, 2, 3, 10] } } };
+    const holey = [{ layout: { mobile: { area: [1, 2, 3, 10] } } }];
+    holey[2] = { layout: { mobile: { area: [3, 2, 5, 10] } } };
+    const viaProto = Object.create({ layout: { mobile: { area: [1, 2, 3, 10] } } });
+    const proto = JSON.parse('[{"__proto__": {"layout": {"mobile": {"area": [1, 2, 3, 10]}}}, "layout": {"mobile": {"area": [2, 3, 4, 9]}}}, {"layout": {"mobile": {"area": [3, 2, 5, 10], "__proto__": 1}}}]');
+    const arrayLike = { length: 2, 0: same, 1: same, some(f) { log.push('own some'); return Array.prototype.some.call(this, f); }, slice(k) { log.push('own slice'); return Array.prototype.slice.call(this, k); } };
+    const ownSome = [same, { layout: { mobile: { area: [5, 2, 6, 10] } } }];
+    ownSome.some = function (f) { log.push('array own some'); return Array.prototype.some.call(this, f); };
+    const cases = {
+      'a hole between two': holey,
+      'one block twice': [same, same],
+      'a getter on an area': null,
+      'a layout read through a prototype': [viaProto, { layout: { mobile: { area: [2, 2, 4, 10] } } }],
+      'keys named __proto__': proto,
+      'a block undefined': [same, undefined],
+      'a block null first': [null, same],
+      'a phone layout missing': [{ layout: {} }, same],
+      'an area of three numbers': [{ layout: { mobile: { area: [1, 2, 3] } } }, same],
+      'an area of strings': [{ layout: { mobile: { area: ['1', '2', '3', '10'] } } }, { layout: { mobile: { area: [2, 2, 4, 10] } } }],
+      'an area of null and undefined': [{ layout: { mobile: { area: [null, undefined, 3, 10] } } }, same],
+      'an area that is a string': [{ layout: { mobile: { area: '1234' } } }, same],
+      'NaN, 0 and -0': [{ layout: { mobile: { area: [-0, 0, 1, 1] } } }, { layout: { mobile: { area: [0, -0, NaN, 1] } } }, { layout: { mobile: { area: [0.5, 0.5, 1, 1] } } }],
+      'a list that is not an array': arrayLike,
+      'an array with its own some': ownSome,
+      'blocks a string': 'ab',
+      'blocks missing': undefined,
+    };
+    for (const [label, blocks] of Object.entries(cases)) {
+      const make = () => ({ blocks: label === 'a getter on an area' ? getterBlocks() : blocks });
+      log.length = 0;
+      const got = outcome(() => phoneOverlaps(make())), gotLog = [...log];
+      log.length = 0;
+      const want = outcome(() => oldOverlaps(make())), wantLog = [...log];
+      if (!isDeepStrictEqual(got, want) || !isDeepStrictEqual(gotLog, wantLog)) say(`${label}: ${JSON.stringify(got)} ${JSON.stringify(gotLog)}, main ${JSON.stringify(want)} ${JSON.stringify(wantLog)}`);
+    }
+    if (!isDeepStrictEqual(outcome(() => phoneOverlaps(null)), outcome(() => oldOverlaps(null)))) say('no section: not main\'s error');
+  }
+
+  // Built-ins swapped, gone or lying, in child Node processes: the same answers and the same logged calls as main's.
+  {
+    const base = child('old');
+    let want;
+    try { want = JSON.parse(base); } catch { say(`main's child: ${base.slice(0, 300)}`); return; }
+    if (!isDeepStrictEqual(want.out, [false, true, false, false, false])) say(`main's child answered ${JSON.stringify(want.out)}`);
+    const same = (label, before, after) => {
+      const a = child('old', before, after), b = child('new', before, after);
+      let x, y;
+      try { x = JSON.parse(a); } catch { say(`${label}, main: ${a.slice(0, 300)}`); return; }
+      try { y = JSON.parse(b); } catch { say(`${label}: ${b.slice(0, 300)}`); return; }
+      if (!isDeepStrictEqual(y, x)) say(`${label}: ${JSON.stringify(y).slice(0, 300)}, main ${JSON.stringify(x).slice(0, 300)}`);
+      return x;
+    };
+    for (const [name, code] of Object.entries(SWAPS)) {
+      const before = same(`${name} swapped before load`, code, '');
+      if (before && !before.calls.length) say(`${name} swapped before load: main logged no call`);
+      same(`${name} swapped after load`, '', code);
+    }
+    for (const [name, code] of Object.entries(BEFORE_ONLY)) same(`${name} before load`, code, '');
+    for (const [name, code] of Object.entries(AFTER_ONLY)) same(`${name} after load`, '', code);
+    // The species getter swapped before load and put back after: the sweep stays off, and main's calls are the same.
+    same('the species getter swapped before load and put back after', `G.__sp = Object.getOwnPropertyDescriptor(Array, Symbol.species); ${SPECIES_LOG}`, "Object.defineProperty(Array, Symbol.species, G.__sp);");
+    // Nothing swapped: a 40,000-block stack in a fresh process is still quick, so the sweep is on there.
+    const quick = execFileSync(process.execPath, ['--input-type=module', '-e', `const { phoneOverlaps } = await import(${JSON.stringify(ORDER)});
+const s = { blocks: Array.from({ length: 40000 }, (_, i) => ({ layout: { mobile: { area: [1 + 2 * i, 2, 3 + 2 * i, 10] } } })) };
+const t = performance.now(), r = phoneOverlaps(s); process.stdout.write(JSON.stringify([r, performance.now() - t]));`], { encoding: 'utf8' });
+    const [r, ms] = JSON.parse(quick);
+    if (r !== false || ms > 1500) say(`a fresh process: 40,000 blocks answered ${r} in ${ms.toFixed(0)} ms (want false, under 1500)`);
+  }
+};

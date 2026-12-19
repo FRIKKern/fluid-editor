@@ -51,9 +51,12 @@ function walkOrder(left, names) {
 const { getOwnPropertyDescriptor: ownOf, getPrototypeOf: protoOf, hasOwn, getOwnPropertyNames: namesOf, create } = Object;
 const OBJECT_PROTO = protoOf({}), ARRAY_PROTO = protoOf([]), FUNCTION_PROTO = protoOf(ownOf);
 const dataOf = (o, key) => { const d = o == null ? undefined : ownOf(o, key); return d && hasOwn(d, 'value') ? d.value : undefined; };
-const ARRAY_C = dataOf(ARRAY_PROTO, 'constructor'), IS_ARRAY = dataOf(ARRAY_C, 'isArray'), SPECIES = Symbol.species;
+const ARRAY_C = dataOf(ARRAY_PROTO, 'constructor'), IS_ARRAY = dataOf(ARRAY_C, 'isArray');
+// Symbol and globalThis are read inside try/catch, so a missing or throwing one leaves isNative false (the old walk) and the
+// file loads.
+const SPECIES = (() => { try { return Symbol.species; } catch { return undefined; } })();
 const SPECIES_GET = (() => { const d = ARRAY_C == null ? undefined : ownOf(ARRAY_C, SPECIES); return d && !hasOwn(d, 'value') ? d.get : undefined; })();
-const toText = dataOf(FUNCTION_PROTO, 'toString'), apply = dataOf(dataOf(globalThis, 'Reflect'), 'apply');
+const toText = dataOf(FUNCTION_PROTO, 'toString'), apply = (() => { try { return dataOf(dataOf(globalThis, 'Reflect'), 'apply'); } catch { return undefined; } })();
 // A function the engine made: its own name, and its text the engine's for a built-in (V8's on one line; Firefox's and
 // Safari's on three).
 const isNative = (f, name) => {
@@ -89,7 +92,7 @@ const builtinsAsLoaded = () => {
 };
 // o[key] when reading it runs no code: an own value, or none on an object whose prototype is Object's (without that key)
 // or null. NO otherwise.
-const NO = Symbol('no');
+const NO = create(null); // a mark no value read from a block can be (not a Symbol, so a missing Symbol leaves the file loading)
 const plain = (o) => o !== null && typeof o === 'object' && !IS_ARRAY(o) && (protoOf(o) === OBJECT_PROTO || protoOf(o) === null);
 const valueOf = (o, key) => {
   const d = ownOf(o, key);
@@ -422,9 +425,172 @@ function freeRows(was, g) {
 }
 
 // Blocks that overlap on the phone: from then on it no longer follows the desktop (CAP-A2EDITS2 o, CAP-A2ROUND1 b).
+// Every pair was read, and every block copied the rest of the list, so a phone stack with no overlap (the usual answer,
+// read after each phone edit) took the square of its blocks: 20,000 took about 1 s, 40,000 about 5 s. sweepOverlaps
+// answers in n log n; the old walk runs where it cannot.
 export function phoneOverlaps(s) {
   const all = s.blocks;
+  const swept = sweepOverlaps(all);
+  if (swept !== null) return swept;
   return all.some((b, k) => all.slice(k + 1).some((o) => overlaps(b.layout.mobile.area, o.layout.mobile.area)));
+}
+
+// The built-ins the old walk calls (Array.prototype's some and slice, Array through its species getter) and the ones the
+// sweep uses, read once at load, all inside try/catch, globalThis included, from own data properties, or null. The
+// prototypes come from engine literals ({}, [], ''), checked to chain to one Object.prototype, each function must read as
+// the engine's own and pass a probe of two distinct values; slice is probed on an array whose own constructor is
+// undefined and the species getter is only read, never run. What this cannot see: a built-in swapped before load for one
+// whose source reads as native and passes the probes, or a block that is a Proxy (its traps run in the sweep's reads).
+const SWEEP = (() => {
+  try {
+    const GLOBAL = globalThis, GOPD = Object.getOwnPropertyDescriptor, HAS_OWN = Object.hasOwn;
+    if (typeof GOPD !== 'function' || typeof HAS_OWN !== 'function') return null;
+    const own = (o, k) => { if (o == null) return undefined; const d = GOPD(o, k); return d && HAS_OWN(d, 'value') ? d.value : undefined; };
+    const OBJECT = own(GLOBAL, 'Object'), REFLECT = own(GLOBAL, 'Reflect'), SYMBOL = own(GLOBAL, 'Symbol');
+    if (typeof OBJECT !== 'function' || own(OBJECT, 'getOwnPropertyDescriptor') !== GOPD || own(OBJECT, 'hasOwn') !== HAS_OWN) return null;
+    const PROTO_OF = own(OBJECT, 'getPrototypeOf'), APPLY = own(REFLECT, 'apply'), SPECIES = own(SYMBOL, 'species');
+    if (typeof PROTO_OF !== 'function' || typeof APPLY !== 'function' || typeof SPECIES !== 'symbol') return null;
+    const OBJECT_PROTO = PROTO_OF({}), ARRAY_PROTO = PROTO_OF([]), STRING_PROTO = PROTO_OF(''), FUNCTION_PROTO = PROTO_OF(GOPD);
+    if (!OBJECT_PROTO || PROTO_OF(OBJECT_PROTO) !== null || PROTO_OF(ARRAY_PROTO) !== OBJECT_PROTO || PROTO_OF(STRING_PROTO) !== OBJECT_PROTO
+      || PROTO_OF(FUNCTION_PROTO) !== OBJECT_PROTO || own(OBJECT, 'prototype') !== OBJECT_PROTO) return null;
+    const SOURCE = own(FUNCTION_PROTO, 'toString');
+    if (typeof SOURCE !== 'function') return null;
+    const native = (f, name) => {
+      if (typeof f !== 'function') return false;
+      const src = APPLY(SOURCE, f, []);
+      if (typeof src !== 'string') return false;
+      let bare = '';
+      for (let i = 0; i < src.length; i++) { const c = src[i]; if (!(c === ' ' || c === '\n' || c === '\t' || c === '\r')) bare += c; }
+      return bare === `function${name}(){[nativecode]}`;
+    };
+    const ARRAY = own(ARRAY_PROTO, 'constructor'), IS_ARRAY = own(ARRAY, 'isArray'), SOME = own(ARRAY_PROTO, 'some'), SLICE = own(ARRAY_PROTO, 'slice');
+    const sp = ARRAY == null ? undefined : GOPD(ARRAY, SPECIES), SPECIES_GET = sp && !HAS_OWN(sp, 'value') ? sp.get : undefined;
+    const F64 = own(GLOBAL, 'Float64Array'), I32 = own(GLOBAL, 'Int32Array');
+    if (own(GLOBAL, 'Array') !== ARRAY || own(ARRAY, 'prototype') !== ARRAY_PROTO
+      || !native(GOPD, 'getOwnPropertyDescriptor') || !native(HAS_OWN, 'hasOwn') || !native(PROTO_OF, 'getPrototypeOf') || !native(APPLY, 'apply')
+      || !native(SOURCE, 'toString') || !native(ARRAY, 'Array') || !native(IS_ARRAY, 'isArray') || !native(SOME, 'some') || !native(SLICE, 'slice')
+      || !native(SPECIES_GET, 'get[Symbol.species]') || !native(F64, 'Float64Array') || !native(I32, 'Int32Array')) return null;
+    // Two-value probes on plain arrays and objects.
+    if (own({ v: 1 }, 'v') !== 1 || own({ v: 2 }, 'v') !== 2 || GOPD({}, 'v') !== undefined || !HAS_OWN({ v: 1 }, 'v') || HAS_OWN({}, 'v')
+      || IS_ARRAY([1, 2]) !== true || IS_ARRAY({ length: 2, 0: 1, 1: 2 }) !== false
+      || APPLY(SOME, [1, 2], [(x) => x === 2]) !== true || APPLY(SOME, [1, 3], [(x) => x === 2]) !== false) return null;
+    const probe = [1, 2, 3];
+    probe.constructor = undefined; // so slice makes a plain array without reading the species
+    const cut = APPLY(SLICE, probe, [1]);
+    if (!IS_ARRAY(cut) || PROTO_OF(cut) !== ARRAY_PROTO || own(cut, 'length') !== 2 || own(cut, 0) !== 2 || own(cut, 1) !== 3) return null;
+    // The typed arrays: this realm's, chained through one %TypedArray%.prototype to this Object.prototype, with no number
+    // key or length of their own on their prototypes, and holding what is put in them.
+    const F64_PROTO = own(F64, 'prototype'), I32_PROTO = own(I32, 'prototype'), TA_PROTO = PROTO_OF(F64_PROTO);
+    if (!F64_PROTO || !I32_PROTO || !TA_PROTO || PROTO_OF(I32_PROTO) !== TA_PROTO || PROTO_OF(TA_PROTO) !== OBJECT_PROTO) return null;
+    const keyed = (p, len) => GOPD(p, '0') || GOPD(p, '1') || (len && GOPD(p, 'length'));
+    if (keyed(F64_PROTO, true) || keyed(I32_PROTO, true) || keyed(TA_PROTO, false)) return null;
+    const lenOfTA = GOPD(TA_PROTO, 'length');
+    if (!lenOfTA || HAS_OWN(lenOfTA, 'value')) return null;
+    const f = new F64(2), g = new I32(2);
+    f[0] = 1.5; f[1] = -2; g[0] = 3; g[1] = -4;
+    if (PROTO_OF(f) !== F64_PROTO || PROTO_OF(g) !== I32_PROTO || f[0] !== 1.5 || f[1] !== -2 || g[0] !== 3 || g[1] !== -4) return null;
+    return { GOPD, HAS_OWN, PROTO_OF, IS_ARRAY, ARRAY, ARRAY_PROTO, OBJECT_PROTO, SOME, SLICE, SPECIES, SPECIES_GET, F64, I32 };
+  } catch { return null; }
+})();
+// Off for good once the sweep throws.
+let sweepOn = SWEEP !== null;
+
+// Whether blocks hold two whose phone areas overlap, as the old walk answers; null where the old walk has to run: a
+// built-in it calls is not the one read at load, the list is not a plain array of this realm (or has a hole or its own
+// some, slice or constructor), a block, its layout, its phone layout or its area is not an own value (a getter, or read
+// through a prototype), an area is not four own numbers, or one that is not NaN does not start before it ends both
+// ways. An area with a NaN overlaps nothing, as < has it. Nothing here runs code of the page's: the blocks are read
+// through descriptors only, and the old walk, which reads them again, runs outside the try.
+function sweepOverlaps(all) {
+  if (!sweepOn) return null;
+  const K = SWEEP;
+  try {
+    const { GOPD, HAS_OWN, PROTO_OF } = K;
+    const data = (o, k) => { const d = GOPD(o, k); return d && HAS_OWN(d, 'value') ? d : null; };
+    const at = (o, k) => (o !== null && typeof o === 'object' ? data(o, k) : null);
+    // The old walk would call these and no others.
+    const some = data(K.ARRAY_PROTO, 'some'), slice = data(K.ARRAY_PROTO, 'slice'), ctor = data(K.ARRAY_PROTO, 'constructor'), sp = GOPD(K.ARRAY, K.SPECIES);
+    if (!some || some.value !== K.SOME || !slice || slice.value !== K.SLICE || !ctor || ctor.value !== K.ARRAY
+      || !sp || HAS_OWN(sp, 'value') || sp.get !== K.SPECIES_GET || PROTO_OF(K.ARRAY_PROTO) !== K.OBJECT_PROTO) return null;
+    if (!K.IS_ARRAY(all) || PROTO_OF(all) !== K.ARRAY_PROTO || GOPD(all, 'some') || GOPD(all, 'slice') || GOPD(all, 'constructor')) return null;
+    const n = data(all, 'length').value;
+    const R0 = new K.F64(n), C1 = new K.F64(n), R2 = new K.F64(n), C3 = new K.F64(n);
+    let m = 0;
+    for (let i = 0; i < n; i++) {
+      const b = data(all, i);
+      const layout = b && at(b.value, 'layout'), mobile = layout && at(layout.value, 'mobile'), area = mobile && at(mobile.value, 'area');
+      if (!area || !K.IS_ARRAY(area.value)) return null;
+      const a = area.value, d0 = data(a, 0), d1 = data(a, 1), d2 = data(a, 2), d3 = data(a, 3);
+      if (!d0 || !d1 || !d2 || !d3) return null;
+      const r0 = d0.value, c1 = d1.value, r2 = d2.value, c3 = d3.value;
+      if (typeof r0 !== 'number' || typeof c1 !== 'number' || typeof r2 !== 'number' || typeof c3 !== 'number') return null;
+      if (r0 !== r0 || c1 !== c1 || r2 !== r2 || c3 !== c3) continue;
+      if (!(r0 < r2) || !(c1 < c3)) return null;
+      R0[m] = r0; C1[m] = c1; R2[m] = r2; C3[m] = c3; m++;
+    }
+    return sweep(K, m, R0, C1, R2, C3);
+  } catch {
+    sweepOn = false;
+    return null;
+  }
+}
+
+// m areas, each open on rows (R0, R2) and columns (C1, C3): whether two meet. Taken by their top row, each is read against
+// the ones above whose bottom is still below its top: of those, the largest right edge among the ones whose left edge is
+// left of its right edge, kept in a tree of maxima over the left edges in order. Two that meet are never both kept, so
+// each left edge holds one at a time.
+function sweep(K, m, R0, C1, R2, C3) {
+  if (m < 2) return false;
+  const byTop = sortedBy(K, m, R0), byBottom = sortedBy(K, m, R2), byLeft = sortedBy(K, m, C1);
+  const lefts = new K.F64(m), slot = new K.I32(m);
+  let u = 0;
+  for (let t = 0; t < m; t++) {
+    const i = byLeft[t];
+    if (u === 0 || lefts[u - 1] < C1[i]) lefts[u++] = C1[i];
+    slot[i] = u - 1;
+  }
+  let size = 1;
+  while (size < u) size *= 2;
+  const tree = new K.F64(2 * size);
+  for (let k = 0; k < 2 * size; k++) tree[k] = -Infinity;
+  const put = (k, v) => { k += size; tree[k] = v; for (k >>= 1; k >= 1; k >>= 1) tree[k] = tree[2 * k] > tree[2 * k + 1] ? tree[2 * k] : tree[2 * k + 1]; };
+  // The largest value at slots 0 to e - 1.
+  const most = (e) => {
+    let best = -Infinity;
+    for (let lo = size, hi = e + size; lo < hi; lo >>= 1, hi >>= 1) {
+      if (lo & 1) { if (tree[lo] > best) best = tree[lo]; lo++; }
+      if (hi & 1) { hi--; if (tree[hi] > best) best = tree[hi]; }
+    }
+    return best;
+  };
+  let q = 0;
+  for (let t = 0; t < m; t++) {
+    const i = byTop[t], top = R0[i];
+    // Those whose bottom is not below this top meet none from here down (their tops are all above it).
+    while (q < m && R2[byBottom[q]] <= top) put(slot[byBottom[q++]], -Infinity);
+    let lo = 0, hi = u;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (lefts[mid] < C3[i]) lo = mid + 1; else hi = mid; }
+    if (lo > 0 && most(lo) > C1[i]) return true;
+    put(slot[i], C3[i]);
+  }
+  return false;
+}
+
+// 0 to m - 1 by key, a merge sort into typed arrays (no array method is called).
+function sortedBy(K, m, key) {
+  let a = new K.I32(m), b = new K.I32(m);
+  for (let i = 0; i < m; i++) a[i] = i;
+  for (let w = 1; w < m; w *= 2) {
+    for (let lo = 0; lo < m; lo += 2 * w) {
+      const mid = lo + w < m ? lo + w : m, hi = lo + 2 * w < m ? lo + 2 * w : m;
+      let x = lo, y = mid, o = lo;
+      while (x < mid && y < hi) b[o++] = key[a[y]] < key[a[x]] ? a[y++] : a[x++];
+      while (x < mid) b[o++] = a[x++];
+      while (y < hi) b[o++] = a[y++];
+    }
+    const t = a; a = b; b = t;
+  }
+  return a;
 }
 
 // Restack from Desktop (ours, not read on the oracle): a phone moved by hand lays out again from the desktop. Every block
