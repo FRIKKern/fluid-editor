@@ -213,9 +213,32 @@ function closesOf(s, from, to) {
   }
   return close;
 }
+// A '<!--' with no '-->' after it read the rest of the paragraph through /^<!--[\s\S]*?-->/ at every '<', so a long run of
+// them took the square of its length. The comment ends at the first '-->' from four past its '<', inside the paragraph, as
+// that pattern's shortest match does; the first '-->' at or after a place is kept until the walk passes it, and none after
+// one place means none after a later one. Only a plain string with the language's exec, slice and indexOf takes it.
+let NATIVE = null;
+try {
+  const GLOBAL = globalThis, O = GLOBAL.Object, desc = O.getOwnPropertyDescriptor, has = O.hasOwn;
+  const own = (o, k) => { const d = desc(o, k); return d && has(d, 'value') ? d.value : undefined; };
+  const F = GLOBAL.Function.prototype, S = GLOBAL.String.prototype, R = GLOBAL.RegExp.prototype;
+  const show = own(F, 'toString'), call = own(F, 'call'), apply = own(GLOBAL.Reflect, 'apply');
+  // Each one the engine's own, as it was before anything could have been put in its place.
+  const built = (f, name) => typeof f === 'function' && apply(call, show, [f]) === `function ${name}() { [native code] }`;
+  const exec = own(R, 'exec'), slice = own(S, 'slice'), indexOf = own(S, 'indexOf');
+  if (typeof desc === 'function' && typeof has === 'function' && typeof apply === 'function' && built(show, 'toString') && built(call, 'call')
+    && built(exec, 'exec') && built(slice, 'slice') && built(indexOf, 'indexOf')) NATIVE = { R, S, exec, slice, indexOf, own };
+} catch { NATIVE = null; }
+const nativeText = (s) => {
+  if (typeof s !== 'string' || !NATIVE) return false;
+  try {
+    const { R, S, exec, slice, indexOf, own } = NATIVE;
+    return own(R, 'exec') === exec && own(S, 'slice') === slice && own(S, 'indexOf') === indexOf;
+  } catch { return false; }
+};
 function markInline(p, from, to, skipTags = false) {
-  const s = p.text, runs = [];
-  let i = from, closes = null;
+  const s = p.text, runs = [], plain = nativeText(s);
+  let i = from, closes = null, shut;
   while (i < to) {
     const c = s[i];
     if (c === '\\' && i + 1 < to && /[!-/:-@[-`{-~]/.test(s[i + 1])) { p.add(i, i + 2, 'c-str2'); i += 2; continue; }
@@ -231,8 +254,15 @@ function markInline(p, from, to, skipTags = false) {
       const rest = s.slice(i, to);
       const auto = /^<([a-z][a-z\d+.-]{1,31}:[^\s<>]*|[^\s<>@]+@[^\s<>]+)>/i.exec(rest);
       if (auto) { p.add(i, i + 1, 'c-meta'); p.add(i + 1, i + 1 + auto[1].length, 'c-url'); p.add(i + 1 + auto[1].length, i + 2 + auto[1].length, 'c-meta'); i += auto[0].length; continue; }
-      const com = /^<!--[\s\S]*?-->/.exec(rest);
-      if (com) { p.add(i, i + com[0].length, 'c-com'); i += com[0].length; continue; }
+      if (plain) {
+        if (i + 3 < to && s[i + 1] === '!' && s[i + 2] === '-' && s[i + 3] === '-') {
+          if (shut === undefined || (shut >= 0 && shut < i + 4)) shut = s.indexOf('-->', i + 4);
+          if (shut >= 0 && shut + 3 <= to) { p.add(i, shut + 3, 'c-com'); i = shut + 3; continue; }
+        }
+      } else {
+        const com = /^<!--[\s\S]*?-->/.exec(rest);
+        if (com) { p.add(i, i + com[0].length, 'c-com'); i += com[0].length; continue; }
+      }
       const tag = TAG_HERE.exec(rest);
       if (tag && tag.index === 0) { markTag(p, tag, i); i += tag[0].length; continue; }
     }
