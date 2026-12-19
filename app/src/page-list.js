@@ -116,7 +116,9 @@ export const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/
 // globalThis.Reflect, globalThis.Function, Function.prototype or the six helpers before this module loads (read once,
 // at load). And at the first call the saved helpers (getOwnPropertyDescriptor, getPrototypeOf, setPrototypeOf, hasOwn,
 // Reflect.apply and toString) are each called to try them before any is trusted, so a helper swapped before load, even
-// an honest logging wrapper, sees those calls (the kit then finds it odd and the call goes main's way).
+// an honest logging wrapper, sees those calls (the kit then finds it odd and the call goes main's way); and a built-in
+// that works later, such as Array.fromAsync, put in a helper's place before load can still leave a promise that, when
+// it settles after the call, reads a then or is rejected.
 const GLOBAL = globalThis, OBJECT = GLOBAL.Object, REFLECT = GLOBAL.Reflect, FN_PROTO = GLOBAL.Function?.prototype;
 const GOPD = OBJECT?.getOwnPropertyDescriptor, HAS_OWN = OBJECT?.hasOwn, PROTO_OF = OBJECT?.getPrototypeOf, SET_PROTO = OBJECT?.setPrototypeOf;
 const APPLY = REFLECT?.apply, SOURCE = FN_PROTO?.toString;
@@ -133,19 +135,23 @@ function makeFreeKit() {
   try {
     if (typeof GOPD !== 'function' || typeof HAS_OWN !== 'function' || typeof PROTO_OF !== 'function' || typeof SET_PROTO !== 'function'
       || typeof APPLY !== 'function' || typeof SOURCE !== 'function') return null;
-    // The helpers by what they do, on objects with no prototype. Reflect.apply gives back this (Function.prototype.apply,
-    // called so, throws); hasOwn says no for a key only inherited (Reflect.has says yes); getOwnPropertyDescriptor gives
-    // a descriptor of its own value; setPrototypeOf sets it (Reflect.get and the rest of two arguments throw on a key
-    // with no prototype, or change nothing).
-    if (APPLY(function self() { return this; }, 5, []) !== 5) return null;
+    // The helpers by what they do, every argument an object or function of the kit's own with no prototype, so nothing
+    // in a helper's place (String, JSON.stringify, Object.defineProperty, Reflect.get, an Iterator method ...) can reach
+    // a getter of the page's. getPrototypeOf first, then setPrototypeOf (Reflect.get and the rest of two arguments
+    // throw on a key with no prototype, or change nothing), then Reflect.apply on a function and an argument list with
+    // no prototype (it gives back this; Function.prototype.apply, called so, throws), then hasOwn (it says no for a key
+    // only inherited, Reflect.has says yes) and getOwnPropertyDescriptor (a descriptor of its own value).
     const none = { __proto__: null }, under = { __proto__: { __proto__: null, a: 1 } }, mine = { __proto__: null };
     if (PROTO_OF({ __proto__: none }) !== none || PROTO_OF(mine) !== null) return null;
+    SET_PROTO(mine, none);
+    if (PROTO_OF(mine) !== none) return null;
+    const self = function self() { return this; };
+    SET_PROTO(self, null);
+    if (PROTO_OF(self) !== null || APPLY(self, 5, { __proto__: null, length: 0 }) !== 5) return null;
     if (HAS_OWN({ __proto__: null, a: 1 }, 'a') !== true || HAS_OWN(under, 'a') !== false || HAS_OWN(none, 'a') !== false) return null;
     const seven = GOPD({ __proto__: null, a: 7 }, 'a');
     if (seven === null || typeof seven !== 'object' || !HAS_OWN(seven, 'value') || seven.value !== 7 || GOPD(under, 'a') !== undefined
       || APPLY(GOPD, undefined, [1, 'x']) !== undefined) return null; // Reflect's throws for a primitive
-    SET_PROTO(mine, none);
-    if (PROTO_OF(mine) !== none) return null;
     // toString on an arrow of its own with no prototype: only Function.prototype.toString gives back '() => {}', and
     // nothing in its place can reach past the arrow's own name and length.
     const probe = () => {};

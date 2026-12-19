@@ -43,6 +43,10 @@ const later = [];
 const wrap = (o, k, name, look) => { const f = o[k]; const w = { [name]: function (...a) { if (!look || $.Array.isArray(this) || typeof this === 'string') log.push(name); return $.apply(f, this, a); } }[name]; o[k] = w; if (look) NATIVE.set(w, name); const undo = () => { o[k] = f; }; later.push(undo); return undo; };
 // A helper that, once called, puts the one it stood for back (logged as 'helper ...').
 const selfRestoring = (o, k, name) => () => { const f = o[k]; o[k] = { [name]: function (...a) { log.push('helper ' + name); o[k] = f; return $.apply(f, this, a); } }[name]; return () => { o[k] = f; }; };
+// A getter on o's key that logs tag and renames the page Home of the run going on (main never reads it).
+const renamer = (o, key, tag) => () => { $.define(o, key, { __proto__: null, get() { log.push(tag); for (const p of current) if (p.title === 'Home') p.title = 'Homestead'; return undefined; }, configurable: true }); return () => { delete o[key]; }; };
+// A built-in put in Reflect.apply's place before load.
+const asApply = (f) => () => { const was = Reflect.apply; Reflect.apply = f; return () => { Reflect.apply = was; }; };
 const SITE = () => [{ name: null, title: 'How Fluid Engine works' }, ...['About', 'Contact', 'Home', 'Services'].map((title) => ({ name: title.toLowerCase(), title }))];
 const many = (base, k) => $.Array.from({ length: k }, (_, i) => ({ name: (base.toLowerCase() + (i ? '-' + (i + 1) : '')), title: base + (i ? ' ' + (i + 1) : '') }));
 const said = (answer) => (n) => { log.push('stored ' + n); return answer(n); };
@@ -107,6 +111,9 @@ const ROWS = {
   'Iterator.prototype.toArray as Function.prototype.toString, a next getter on Function.prototype': { typed: 'Home', pages: SITE, odd: () => { Function.prototype.toString = Iterator.prototype.toArray; return () => { Function.prototype.toString = realToString; }; }, then: () => { $.define(Function.prototype, 'next', { __proto__: null, get() { log.push('next'); for (const p of current) if (p.title === 'Home') p.title = 'Homestead'; return undefined; }, configurable: true }); return () => { delete Function.prototype.next; }; } },
   'an inherited toString getter on a swapped prototype': { typed: 'Home', pages: SITE, when: 'after', odd: () => { const f = Array.prototype.some, P = { __proto__: Function.prototype, get toString() { log.push('toString getter'); return realToString; } }; $.setProto(f, P); return () => { $.setProto(f, Function.prototype); }; } },
   'a toString of its own on a built-in': { typed: 'Home', pages: SITE, when: 'after', odd: () => { const f = String.prototype.toLowerCase; f.toString = function toString() { log.push('own toString'); return 'function toLowerCase() { [native code] }'; }; return () => { delete f.toString; }; } },
+  'String as Reflect.apply, a Symbol.toPrimitive getter on Function.prototype that renames a page': { typed: 'Home', pages: SITE, odd: asApply(String), then: renamer(Function.prototype, Symbol.toPrimitive, 'toPrimitive') },
+  'JSON.stringify as Reflect.apply, a toJSON getter on Object.prototype that renames a page': { typed: 'Home', pages: SITE, odd: asApply(JSON.stringify), then: renamer(Object.prototype, 'toJSON', 'toJSON') },
+  'Object.defineProperty as Reflect.apply, a value getter on Object.prototype that renames a page': { typed: 'Home', pages: SITE, odd: asApply(Object.defineProperty), then: renamer(Object.prototype, 'value', 'value') },
   'a self-restoring Object.getOwnPropertyDescriptor': { typed: 'Home', pages: SITE, helper: true, odd: selfRestoring(Object, 'getOwnPropertyDescriptor', 'getOwnPropertyDescriptor') },
   'a self-restoring Object.hasOwn': { typed: 'Home', pages: SITE, helper: true, odd: selfRestoring(Object, 'hasOwn', 'hasOwn') },
   'a self-restoring Object.getPrototypeOf': { typed: 'Home', pages: SITE, helper: true, odd: selfRestoring(Object, 'getPrototypeOf', 'getPrototypeOf') },
@@ -190,7 +197,7 @@ const child = (job) => {
 export default ({ errors }) => {
   const say = (what) => errors.push(`page free name linear: ${what}`);
   const { rows } = child({ list: true });
-  if (rows.length < 59) say(`only ${rows.length} rows`);
+  if (rows.length < 62) say(`only ${rows.length} rows`);
   for (const row of rows) {
     const { old, now, helper, ms } = child({ row });
     if (helper) {
@@ -211,6 +218,9 @@ export default ({ errors }) => {
   seen('RegExp.prototype.global deleted, a getter on Object.prototype', (o) => o.log.includes('proto global'));
   seen('a page whose name it inherits', (o) => o.log.includes('get name'));
   seen('String.prototype.trim as Function.prototype.toString, a Symbol.toPrimitive getter that renames a page', (o) => o.out.title === 'Home 2' && !o.log.includes('toPrimitive'));
+  for (const [row, tag] of [['String as Reflect.apply, a Symbol.toPrimitive getter on Function.prototype that renames a page', 'toPrimitive'],
+    ['JSON.stringify as Reflect.apply, a toJSON getter on Object.prototype that renames a page', 'toJSON'],
+    ['Object.defineProperty as Reflect.apply, a value getter on Object.prototype that renames a page', 'value']]) seen(row, (o) => o.out.title === 'Home 2' && !o.log.includes(tag));
   seen('an inherited toString getter on a swapped prototype', (o) => o.out.title === 'Home 2' && !o.log.includes('toString getter'));
   seen('a hole in pages, a numbered getter on Array.prototype', (o) => o.log.includes('get 5') && o.out.title === 'Zed 2');
   // The table runs: with toLowerCase and some made to read as native, main lower-cases about k * k / 2 times, this one
