@@ -2,8 +2,10 @@
 // section in linear time. Each box asked m.sections.find((x) => x.id === slot.closest('.so-row')?.dataset.sid), a scan of
 // every section per box with the row's closest() and dataset read again at each step: n sections took the square of n at
 // each draw of the list. sectionFind (section-thumb-find.js) answers from a table of the sections by id while that cannot
-// differ from find; otherwise, and from then on, find is asked as before. Every answer, throw and logged read comes out as
-// main's (copied in below). Node has no DOM, so a small stand-in DOM is used; its closest and dataset are handed in as the
+// differ from find, and makes the table again whenever code may have run since; otherwise find is asked as before. Every
+// answer, throw and logged read comes out as main's (copied in below), closest is asked as often as main asks it whenever
+// find answers, fill gives each box main's picture key even when a section's toJSON or getter changes the sections, and
+// loading the modules calls no built-in main's did not. Node has no DOM, so a small stand-in DOM is used; its closest and dataset are handed in as the
 // browser's own (sectionFindKit's dom), or, in the child Nodes below, made to read as native before load.
 import { spawnSync } from 'node:child_process';
 import { isDeepStrictEqual } from 'node:util';
@@ -12,22 +14,23 @@ import { sectionFind, sectionFindKit } from '../../../app/src/section-thumb-find
 const FIND = new URL('../../../app/src/section-thumb-find.js', import.meta.url).href;
 const THUMBS = new URL('../../../app/src/section-thumbs.js', import.meta.url).href;
 
-// main's lookup, as it was before this change (inside fill).
-const OLD = () => (list, slot) => list.find((x) => x.id === slot.closest('.so-row')?.dataset.sid);
+// main's lookup, as it was before this change (inside fill), in sectionFind's shape (begin, ran and touched do nothing).
+const OLD = () => ({ pick: (list, slot) => list.find((x) => x.id === slot.closest('.so-row')?.dataset.sid), begin() {}, ran() {}, touched() {} });
 
 // The stand-in DOM, as source text so the child Nodes run the very same one. El.prototype.closest and the dataset getter
-// stand for the browser's own: they run no page code and read only the tree.
+// stand for the browser's own: they run no page code and read only the tree. calls.closest counts closest's calls.
 const DOM = `(() => {
+  const calls = { closest: 0 };
   class El {
     constructor(cls, parent = null, data = {}) { this.cls = cls; this.parent = parent; this.data = data; }
   }
-  const closest = function closest(sel) { const c = sel.slice(1); for (let e = this; e; e = e.parent) if (e.cls === c) return e; return null; };
+  const closest = function closest(sel) { calls.closest++; const c = sel.slice(1); for (let e = this; e; e = e.parent) if (e.cls === c) return e; return null; };
   const dataset = function dataset() { return this.data; };
   Object.defineProperty(El.prototype, 'closest', { value: closest, writable: true, configurable: true });
   Object.defineProperty(El.prototype, 'dataset', { get: dataset, configurable: true });
   const row = (sid) => new El('so-row', null, sid === undefined ? {} : { sid });
   const box = (sid) => new El('so-thumb', row(sid));
-  return { El, closest, dataset, row, box };
+  return { El, closest, dataset, row, box, calls };
 })()`;
 const dom = (0, eval)(DOM);
 
@@ -35,12 +38,14 @@ const dom = (0, eval)(DOM);
 // every logged read. make(log, dom) builds a fresh fixture, so old and new each get their own.
 const SCENARIO = `(make, lookup, kit, dom) => {
   const log = [], f = make(log, dom), out = [];
-  const pick = lookup(kit);
+  const find = lookup(kit);
+  find.begin({ boxes: f.boxes });
   for (const slot of f.boxes) {
-    if (f.before) f.before(slot, f);
+    if (f.before) { f.before(slot, f); find.touched(); } // the row's own edits between two boxes: code ran
     const list = f.list;
     try {
-      const s = pick(list, slot);
+      const s = find.pick(list, slot);
+      if (s) find.ran(s, slot);
       out.push(s === undefined ? 'none' : (() => { const i = Array.isArray(list) ? list.indexOf(s) : -1; return i >= 0 ? i : 'other'; })());
     } catch (err) { out.push({ e: err?.constructor?.name, m: String(err?.message) }); }
   }
@@ -129,16 +134,16 @@ const drawn = (seed) => (log, d) => {
 // The child Nodes: each sets up its built-ins (before: ahead of the module's load, after: once it loaded), then runs the
 // fixed rows above (and extra, a row's source) with one lookup, main's or sectionFind, and prints what came back. Each
 // lookup gets a child of its own, so a built-in that changes itself acts on both alike. main's side loads nothing at that
-// point; this side loads section-thumb-find.js and reads its kit, handed the stand-in DOM's closest and dataset. What the
-// built-ins logged while loading is kept ('(load)') and must match too.
+// point; this side loads section-thumb-find.js, which must call nothing ('(load)', what the built-ins logged while
+// loading, must match main's as it is), then reads its kit, handed the stand-in DOM's closest and dataset.
 const child = (before, after, side, extra = '') => {
   const src = `
 const log0 = [];
 const dom = ${DOM};
 ${before}
-${side === 'old' ? 'const kit = null, plainKit = null;' : `const { sectionFind, sectionFindKit } = await import(${JSON.stringify(FIND)});\nconst kit = sectionFindKit({ closest: dom.closest, dataset: dom.dataset });`}
+${side === 'old' ? '' : `const { sectionFind, sectionFindKit } = await import(${JSON.stringify(FIND)});`}
 const load = [...log0];
-${side === 'old' ? '' : 'const plainKit = sectionFindKit();'}
+${side === 'old' ? 'const kit = null, plainKit = null;' : 'const kit = sectionFindKit({ closest: dom.closest, dataset: dom.dataset }), plainKit = sectionFindKit();'}
 ${after}
 const sec = ${sec}, idGetter = ${idGetter};
 const ROWS = {${Object.entries(ROWS).map(([k, f]) => `${JSON.stringify(k)}: ${f}`).join(',\n')}${extra ? `,\n'extra': ${extra}` : ''}};
@@ -202,10 +207,12 @@ const CHILDREN = [
   }`],
 ];
 
-// fill itself, in a child where the stand-in DOM stands as Element and HTMLElement, with its closest and dataset made to
-// read as native before load (Function.prototype.toString says so for those two only), so sectionFindKit() takes them.
-// With n sections and a box for each, every box gets main's section (its key, from main's hash) and the draw is timed.
-const FILL = (n, mode) => `
+// fill itself, in a child. 'native': the stand-in DOM stands as Element and HTMLElement, its closest and dataset made to
+// read as native before load (Function.prototype.toString says so for those two only), so sectionFindKit() takes them
+// and the table is used. 'plain': no DOM to trust, so every box asks find: main's fill as it was. A fixture's source,
+// (dom, log, m) => { sections, boxes }, builds the draw; what each box was given (its key), what was logged and what
+// was thrown come back, and the draw is timed. The two modes must give the same.
+const FILL = (mode, fixture) => `
 const dom = ${DOM};
 ${mode === 'native' ? `{
   const real = Function.prototype.toString;
@@ -223,23 +230,61 @@ ${mode === 'native' ? `{
 globalThis.window = { requestIdleCallback() {} }; globalThis.requestIdleCallback = () => {};
 const { bindSectionThumbs } = await import(${JSON.stringify(THUMBS)});
 const { sectionFindKit } = await import(${JSON.stringify(FIND)});
-const sections = Array.from({ length: ${n} }, (_, i) => ({ id: 's' + i, blocks: [] }));
-const m = { sections, siteStyles: null };
-const boxes = sections.map((s, i) => dom.box(s.id + (i % 997 === 5 ? 'x' : ''))).reverse();
-const el = { querySelectorAll: () => boxes };
+const log = [], m = { sections: [], siteStyles: null };
+const f = (${fixture})(dom, log, m);
+m.sections = f.sections;
+const el = { querySelectorAll: () => f.boxes };
 const { fill } = bindSectionThumbs({ model: () => m, view: () => null });
+let threw = null;
 const t0 = performance.now();
-fill(el);
+try { fill(el); } catch (e) { threw = String(e?.message); }
 const ms = performance.now() - t0;
-const hash = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return h >>> 0; };
-let wrong = 0;
-for (const b of boxes) { const s = sections.find((x) => x.id === b.parent.data.sid); const want = s ? String(hash('null\\n' + JSON.stringify(s))) : undefined; if (b.data.key !== want) wrong++; }
-process.stdout.write(JSON.stringify({ ms, wrong, kit: sectionFindKit() !== null }));
+const keys = f.boxes.map((b) => (b && b.data && typeof b.data === 'object' ? b.data.key ?? null : null));
+process.stdout.write(JSON.stringify({ ms, keys, log, threw, kit: sectionFindKit() !== null }));
 `;
-const fillRun = (n, mode) => {
-  const r = spawnSync(process.execPath, ['--input-type=module', '-e', FILL(n, mode)], { encoding: 'utf8', timeout: 120000 });
+const fillRun = (mode, fixture) => {
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', FILL(mode, fixture)], { encoding: 'utf8', timeout: 180000, maxBuffer: 1 << 28 });
   if (r.status !== 0) return { failed: `${r.status} ${r.signal ?? ''} ${(r.stderr || '').slice(0, 400)}` };
   return JSON.parse(r.stdout);
+};
+// Draws whose fill runs page code between two boxes (a section's toJSON or getter, a box's own dataset) that changes
+// the sections, so a table made before it would be stale; and plain draws. Each runs in both modes and must match.
+const FILLS = {
+  'plain sections': `(dom) => { const sections = Array.from({ length: 300 }, (_, i) => ({ id: 's' + i, blocks: [{ type: 'text', html: '<p>' + i + '</p>' }] })); return { sections, boxes: sections.map((s, i) => dom.box(s.id + (i % 37 === 5 ? 'x' : ''))).reverse() }; }`,
+  'a toJSON gives an earlier section the id of a later box': `(dom, log) => {
+    const sections = Array.from({ length: 10 }, (_, i) => ({ id: 's' + i, blocks: [] }));
+    sections[5].toJSON = function () { log.push('toJSON'); sections[1].id = 's8'; return { id: 's5' }; };
+    return { sections, boxes: ['s5', 's8', 's1', 's9', 's0'].map(dom.box) };
+  }`,
+  'a getter deep in a block renames an earlier section': `(dom, log) => {
+    const sections = Array.from({ length: 10 }, (_, i) => ({ id: 's' + i, blocks: [{ type: 'text' }] }));
+    Object.defineProperty(sections[3].blocks[0], 'html', { get() { log.push('html'); sections[0].id = 's7'; return '<p>x</p>'; }, enumerable: true });
+    return { sections, boxes: ['s3', 's7', 's0', 's7'].map(dom.box) };
+  }`,
+  'a toJSON adds a section and takes one off': `(dom, log) => {
+    const sections = Array.from({ length: 6 }, (_, i) => ({ id: 's' + i }));
+    sections[2].toJSON = function () { log.push('toJSON'); sections.push({ id: 'new' }); sections.shift(); return {}; };
+    return { sections, boxes: ['s2', 'new', 's0', 's1', 's5'].map(dom.box) };
+  }`,
+  'a box whose own dataset renames an earlier section': `(dom, log, m) => {
+    const sections = Array.from({ length: 6 }, (_, i) => ({ id: 's' + i }));
+    const b = dom.box('s4'); let data = { };
+    Object.defineProperty(b, 'dataset', { get() { log.push('box dataset'); sections[0].id = 's5'; return data; } });
+    return { sections, boxes: [b, dom.box('s5'), dom.box('s0')] };
+  }`,
+  'a toJSON on Object.prototype': `(dom, log) => {
+    Object.prototype.toJSON = function () { if (this && this.id === 's2') { log.push('proto toJSON'); m0.sections[0].id = 's3'; } return this; };
+    const sections = Array.from({ length: 5 }, (_, i) => ({ id: 's' + i })), m0 = { sections };
+    return { sections, boxes: ['s2', 's3', 's0'].map(dom.box) };
+  }`,
+  'sections with no id, and boxes with no sid': `(dom) => { const sections = Array.from({ length: 200 }, (_, i) => (i % 2 ? { blocks: [i] } : { id: 's' + i })); return { sections, boxes: Array.from({ length: 200 }, (_, i) => (i % 3 ? dom.box('s' + i) : dom.box(undefined))) }; }`,
+  'an id behind a getter halfway': `(dom, log) => {
+    const sections = Array.from({ length: 8 }, (_, i) => ({ id: 's' + i }));
+    Object.defineProperty(sections[4], 'id', { get() { log.push('id 4'); return 's4'; }, enumerable: true });
+    return { sections, boxes: ['s2', 's6', 's4', 'zz', 's0'].map(dom.box) };
+  }`,
+  'a hole and a box that throws': `(dom) => { const sections = [{ id: 'a' }, { id: 'b' }, , { id: 'c' }]; return { sections, boxes: [dom.box('b'), dom.box('c'), {}, dom.box('a')] }; }`,
+  'no sections': `(dom) => ({ sections: [], boxes: [dom.box('a'), {}, null] })`,
 };
 
 export default ({ errors }) => {
@@ -264,36 +309,84 @@ export default ({ errors }) => {
     const counted = function closest(s) { asks++; return real.call(this, s); };
     const k = sectionFindKit({ closest: counted, dataset: d.dataset });
     Object.defineProperty(d.El.prototype, 'closest', { value: counted, writable: true, configurable: true });
-    const list = Array.from({ length: 500 }, (_, i) => sec('s' + i)), pick = sectionFind(k);
-    for (let i = 0; i < 500; i++) if (pick(list, d.box('s' + (499 - i))) !== list[499 - i]) { say(`table answer ${i} wrong`); break; }
+    const list = Array.from({ length: 500 }, (_, i) => sec('s' + i)), boxes = list.map((x) => d.box(x.id)).reverse(), find = sectionFind(k);
+    find.begin({ boxes });
+    for (let i = 0; i < 500; i++) { const s = find.pick(list, boxes[i]); if (s !== list[499 - i]) { say(`table answer ${i} wrong`); break; } find.ran(s, boxes[i]); }
     if (asks !== 500) say(`closest asked ${asks} times for 500 boxes, want 500`);
   }
 
   // Linear budget: main's lookup against the table on the same boxes.
   {
     const n = 40000, list = Array.from({ length: n }, (_, i) => sec('s' + i)), boxes = list.map((s) => dom.box(s.id)).reverse();
-    const pick = sectionFind(kit);
+    const find = sectionFind(kit);
     const t0 = performance.now();
     let ok = true;
-    for (let i = 0; i < n; i++) if (pick(list, boxes[i]) !== list[n - 1 - i]) ok = false;
+    find.begin({ boxes });
+    for (let i = 0; i < n; i++) { const s = find.pick(list, boxes[i]); if (s !== list[n - 1 - i]) ok = false; find.ran(s, boxes[i]); }
     const ms = performance.now() - t0;
     if (!ok) say('40,000 boxes: a wrong section');
     if (ms > 1500) say(`40,000 boxes took ${ms.toFixed(0)} ms (budget 1500)`);
   }
 
-  // fill on 60,000 sections: with the browser's closest and dataset (stood in), linear and main's answer for every box.
+  // fill on the draws above: the table's answers are main's, box by box, page code between two boxes included.
+  for (const [name, fixture] of Object.entries(FILLS)) {
+    const a = fillRun('plain', fixture), b = fillRun('native', fixture);
+    if (a.failed || b.failed) { say(`fill ${name}: a child failed: ${a.failed || ''} ${b.failed || ''}`); continue; }
+    if (a.kit || !b.kit) say(`fill ${name}: kit ${a.kit} plain, ${b.kit} native`);
+    for (const k of ['keys', 'log', 'threw']) if (!isDeepStrictEqual(a[k], b[k])) say(`fill ${name}, ${k}: ${JSON.stringify(b[k]).slice(0, 300)}, main gave ${JSON.stringify(a[k]).slice(0, 300)}`);
+  }
+  // Linear budget for fill: 60,000 sections with ids, and 60,000 with no id at all (boxes that find none, and boxes with no
+  // sid, which find the first section with no id), each under 3 s.
+  for (const [name, fixture] of [
+    ['60,000 sections', `(dom) => { const sections = Array.from({ length: 60000 }, (_, i) => ({ id: 's' + i, blocks: [] })); return { sections, boxes: sections.map((s, i) => dom.box(s.id + (i % 997 === 5 ? 'x' : ''))).reverse() }; }`],
+    ['60,000 sections with no id', `(dom) => { const sections = Array.from({ length: 60000 }, (_, i) => ({ blocks: [i] })); return { sections, boxes: Array.from({ length: 60000 }, (_, i) => (i % 1000 ? dom.box('s' + i) : dom.box(undefined))) }; }`],
+  ]) {
+    const r = fillRun('native', fixture);
+    if (r.failed) { say(`fill ${name}: child failed: ${r.failed}`); continue; }
+    if (!r.kit) say(`fill ${name}: sectionFindKit() refused the stand-in natives`);
+    if (r.threw) say(`fill ${name}: threw ${r.threw}`);
+    if (r.ms > 3000) say(`fill on ${name} took ${r.ms.toFixed(0)} ms (budget 3000)`);
+    const keys = r.keys.filter((k) => k !== null).length, want = name.includes('no id') ? 60 : 60000 - 61;
+    if (keys !== want) say(`fill ${name}: ${keys} boxes got a picture key, want ${want}`);
+  }
+
+  // closest is asked as often as main asks it when find answers (getters on the row, the sid or a section's id, holes):
+  // the row asked for the table stands in for find's first ask.
   {
-    const r = fillRun(60000, 'native');
-    if (r.failed) say(`fill child failed: ${r.failed}`);
-    else {
-      if (!r.kit) say('fill child: sectionFindKit() refused the stand-in natives');
-      if (r.wrong) say(`fill: ${r.wrong} boxes got another key than main's`);
-      if (r.ms > 3000) say(`fill on 60,000 sections took ${r.ms.toFixed(0)} ms (budget 3000)`);
+    const FALLS = {
+      'a row with its own dataset': (log, d) => { const bs = ['c', 'b'].map(d.box); for (const b of bs) Object.defineProperty(b.parent, 'dataset', { get() { log.push('own dataset'); return { sid: 'c' }; } }); return { list: ['a', 'b', 'c'].map(sec), boxes: bs }; },
+      'a sid behind a getter': (log, d) => { const b = d.box(); Object.defineProperty(b.parent.data, 'sid', { get() { log.push('sid'); return 'c'; } }); return { list: ['a', 'b', 'c'].map(sec), boxes: [b, b] }; },
+      'a sid inherited from a getter': (log, d) => { const b = d.box(); b.parent.data = Object.create(Object.defineProperty({}, 'sid', { get() { log.push('inherited sid'); return 'b'; } })); return { list: ['a', 'b', 'c'].map(sec), boxes: [b] }; },
+      'an id behind a getter, second': (log, d) => ({ list: [sec('a'), idGetter(log, 'g', 'b'), sec('c')], boxes: [d.box('c'), d.box('zz'), d.box('b')] }),
+      'an id behind a getter, first': (log, d) => ({ list: [idGetter(log, 'g', 'a'), sec('b'), sec('c')], boxes: [d.box('c'), d.box('a')] }),
+      'a hole second': (log, d) => ({ list: [sec('a'), , sec('c')], boxes: [d.box('zz'), d.box('a')] }), // eslint-disable-line no-sparse-arrays
+      'an id that throws, third': (log, d) => { const s = {}; Object.defineProperty(s, 'id', { get() { throw new RangeError('no id'); } }); return { list: [sec('a'), sec('b'), s], boxes: [d.box('c'), d.box('c')] }; },
+      'sections with their own find': (log, d) => { const list = ['a', 'b', 'c'].map(sec); list.find = function (f) { log.push('own find'); return Array.prototype.find.call(this, f); }; return { list, boxes: [d.box('c')] }; },
+    };
+    for (const [name, make] of Object.entries(FALLS)) {
+      const counts = [OLD, sectionFind].map((lookup) => { const d = (0, eval)(DOM), k = sectionFindKit({ closest: d.closest, dataset: d.dataset }); const r = run(make, lookup, k, d); return { calls: d.calls.closest, r }; });
+      if (counts[0].calls !== counts[1].calls || !isDeepStrictEqual(counts[0].r, counts[1].r)) say(`closest count, ${name}: ${counts[1].calls} ${JSON.stringify(counts[1].r)}, main ${counts[0].calls} ${JSON.stringify(counts[0].r)}`);
     }
-    // With no DOM to trust, fill still answers as main (small n: find per box).
-    const p = fillRun(1500, 'plain');
-    if (p.failed) say(`plain fill child failed: ${p.failed}`);
-    else if (p.kit || p.wrong) say(`plain fill: kit ${p.kit}, ${p.wrong} wrong keys`);
+  }
+
+  // Loading section-thumbs.js calls no built-in more than main's did: main's file ran nothing at load beyond its imports
+  // (render.js and site-style-packs.js), so loading those two alone is main's count. Built-ins are counted from before
+  // load; section-thumb-find.js alone counts none.
+  {
+    const counter = `const counts = {};
+for (const [path, o, names] of [['Function.prototype', Function.prototype, ['toString']], ['Array.prototype', Array.prototype, ['find', 'values']], ['Object', Object, ['getOwnPropertyDescriptor', 'getPrototypeOf', 'hasOwn', 'getOwnPropertyNames']], ['Reflect', Reflect, ['apply']], ['Array', Array, ['isArray']], ['Map.prototype', Map.prototype, ['get', 'set', 'has']], ['JSON', JSON, ['stringify']]]) {
+  for (const name of names) { const f = o[name], key = path + '.' + name; counts[key] = 0; Object.defineProperty(o, name, { value: function (...a) { counts[key]++; return f.apply(this, a); }, writable: true, configurable: true }); }
+}
+globalThis.window = { requestIdleCallback() {} };`;
+    const load = (urls) => {
+      const src = `${counter}\n${urls.map((u) => `await import(${JSON.stringify(u)});`).join('\n')}\nconst seen = { ...counts };\nprocess.stdout.write(JSON.stringify(seen));`;
+      const r = spawnSync(process.execPath, ['--input-type=module', '-e', src], { encoding: 'utf8', timeout: 60000 });
+      return r.status === 0 ? JSON.parse(r.stdout) : { failed: (r.stderr || '').slice(0, 300) };
+    };
+    const head = load([THUMBS]), base = load([new URL('../../../app/src/render.js', import.meta.url).href, new URL('../../../app/src/site-style-packs.js', import.meta.url).href]);
+    if (!isDeepStrictEqual(head, base)) say(`loading section-thumbs.js counted ${JSON.stringify(head)}, main's imports alone ${JSON.stringify(base)}`);
+    const alone = load([FIND]);
+    if (alone.failed || Object.values(alone).some((c) => c !== 0)) say(`loading section-thumb-find.js counted ${JSON.stringify(alone)}`);
   }
 
   // A JS closest or dataset on Element and HTMLElement (not the browser's own) is refused at load.
@@ -315,11 +408,6 @@ process.stdout.write(String(sectionFindKit() === null));`;
     if (name === 'plain' && kits[0] !== 'kit') say('plain child: no kit');
     if (kits[1] !== 'none') say(`${name}: sectionFindKit() with no DOM gave a kit`);
     const { '(kit)': _, ...old } = a;
-    // A toString put in before load is the one built-in the kit must call to check it: once, as it refuses it.
-    if (name === 'toString logged before load') {
-      if (!isDeepStrictEqual(rest['(load)'], ['Function.prototype.toString'])) say(`${name}: load logged ${JSON.stringify(rest['(load)'])}`);
-      old['(load)'] = rest['(load)'];
-    }
     for (const k of Object.keys(old)) if (!isDeepStrictEqual(old[k], rest[k])) say(`${name}, ${k}: ${JSON.stringify(rest[k])}, main gave ${JSON.stringify(old[k])}`);
   }
 };

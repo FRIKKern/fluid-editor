@@ -15,7 +15,7 @@ let siteCss = null; // the published page's stylesheet, read once
 const readCss = () => (siteCss ||= fetch(new URL('./site.css', import.meta.url)).then((r) => (r.ok ? r.text() : '')).catch(() => '')
   // Inside the picture the html element is not the root, so :root's variables go on it by name.
   .then((t) => t.replace(/:root\b/g, 'html')));
-const FIND_KIT = sectionFindKit(); // the built-ins a box's section is found with (section-thumb-find.js)
+let findKit; // the built-ins a box's section is found with (section-thumb-find.js), read at the first draw, not at load
 const idle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 150 }) : setTimeout(fn, 16));
 
 export function bindSectionThumbs({ model, view }) {
@@ -70,10 +70,14 @@ export function bindSectionThumbs({ model, view }) {
     list = el;
     const m = model(), st = JSON.stringify(m.siteStyles || null), live = new Set();
     pending.clear();
-    const pick = sectionFind(FIND_KIT); // m.sections.find((x) => x.id === slot.closest('.so-row')?.dataset.sid), from a table
-    for (const slot of el.querySelectorAll('.so-thumb')) {
-      const s = pick(m.sections, slot);
+    if (findKit === undefined) findKit = sectionFindKit();
+    // find.pick is m.sections.find((x) => x.id === slot.closest('.so-row')?.dataset.sid), answered from a table.
+    const find = sectionFind(findKit), boxes = el.querySelectorAll('.so-thumb');
+    find.begin({ model: m, boxes, live, cache, pending });
+    for (const slot of boxes) {
+      const s = find.pick(m.sections, slot);
       if (!s) continue;
+      find.ran(s, slot);
       const key = keyOf(s, st);
       live.add(key);
       slot.dataset.key = String(hash(key));
