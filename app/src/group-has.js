@@ -26,7 +26,7 @@
 // can run. Set is asked of two Sets with different keys, NaN and -0 among them. Anything odd, or a throw, gives no kit:
 // every call then asks includes, as before. Every descriptor's value is read only when it is the descriptor's own.
 //
-// A call uses the Set only while that cannot differ from includes: Array.prototype's own includes is still the one read
+// A call uses the Set only while, short of the limits below, that cannot differ from includes: Array.prototype's own includes is still the one read
 // at the first call (a data property, so no getter runs); the list is an array right on Array.prototype with no
 // includes of its own, which gives that includes on a plain read; its length (a whole number) and each place (its own
 // data, agreeing with a plain read, no holes) are as when the Set was made; Object.prototype holds no Proxy trap name
@@ -39,8 +39,11 @@
 // What this cannot see: a getter put on one of the eight values saved at load, before load, runs once then; a
 // getOwnPropertyDescriptor, hasOwn, getPrototypeOf or setPrototypeOf swapped before load for a function of the page's
 // (a logging wrapper, say) is called at the first call, by the probes on the null-prototype literals and as the saved
-// helpers are looked up, before it is refused (a toString swapped so is called three times: the two probes and its own
-// source; a Reflect.apply swapped so is never called); a let globalThis declared by a script before load is what is saved; a
+// helpers are looked up, before it is refused (a Reflect.apply swapped so is never called); a toString swapped before
+// load for a logging wrapper that gives the engine's text is called three times at the first call and refused, but one
+// that also answers 'function toString() { [native code] }' for itself is asked for every source (fifteen times at the
+// first call), is not refused, and every stand-in it says is native is trusted, so the Set can then answer otherwise
+// than includes; a let globalThis declared by a script before load is what is saved; a
 // Proxy whose traps log or change their answers (their traps run on other reads than main's, and more of them); and a
 // list changed in place, at the same length, between two calls. groupZ's and groupZSwap's lists are made fresh by their
 // callers ([sel.bid, ...sel.more]) or inside the call (members), and nothing changes them while the call runs.
