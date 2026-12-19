@@ -32,13 +32,27 @@ function shown(v) {
   return s;
 }
 
+// A drawn view's <button …> and <input …> tags, in order: [tag, at]. Each tag runs to the first > after it, and the next is
+// looked for after that >, so the view is read once; with no > left no tag can close, so a run of unclosed <button is not
+// read again from every <.
+function* buttonTags(html) {
+  const open = /<(?:button|input)\b/g;
+  for (let m = open.exec(html); m; m = open.exec(html)) {
+    const close = html.indexOf('>', m.index);
+    if (close < 0) return;
+    yield [html.slice(m.index, close + 1), m.index];
+    open.lastIndex = close + 1;
+  }
+}
+const SPAN = /<span>([^<]*)<\/span>/y;
+
 // What a drawn view shows for a key: a slider's text box, a list's or font row's current pick, or a group's chosen button.
 function readDrawn(html, key, font) {
   const attr = new RegExp(`\\sdata-ss-(${font ? 'fontrow' : 'set|select'})="${reKey(key)}"`);
-  for (const m of html.matchAll(/<(button|input)\b[^>]*>/g)) {
-    const tag = m[0], kind = tag.match(attr)?.[1];
+  for (const [tag, at] of buttonTags(html)) {
+    const kind = tag.match(attr)?.[1];
     if (!kind) continue;
-    if (kind !== 'set') return unesc(html.slice(m.index + tag.length).match(/^<span>([^<]*)<\/span>/)?.[1] ?? '');
+    if (kind !== 'set') { SPAN.lastIndex = at + tag.length; return unesc(SPAN.exec(html)?.[1] ?? ''); }
     if (/\stype="text"/.test(tag)) return unesc(tag.match(/\svalue="([^"]*)"/)?.[1] ?? '');
     if (ON.test(tag)) return unesc(tag.match(/\saria-label="([^"]*)"/)?.[1] ?? tag.match(/\sdata-v="([^"]*)"/)?.[1] ?? '');
   }
