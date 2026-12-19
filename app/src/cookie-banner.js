@@ -61,8 +61,11 @@ const safeLink = (u) => (/^(https?:\/\/|\/|#|mailto:)/i.test(String(u || '').tri
 // built-in that answers later, such as Array.fromAsync, put in a helper's place before load can leave a promise that,
 // settling after the call, reads a then or is rejected. A Proxy given as the code meets String(html) only, as on main,
 // and cannot reach the walk, which reads a string. A Proxy anywhere else the kit reads is not read only at load, and its
-// traps run where main runs none, so one that keeps count of them can tell (the kit then refuses it, as its source or
-// home does not read as the built-in's, and main's replace runs):
+// traps run where main runs none, so one that keeps count of them can tell. A Proxy in a function's or getter's place
+// (a helper, Symbol, a built-in, a flag getter) is then refused, as its source does not read as the built-in's, and
+// main's replace runs. But a Proxy that passes reads through as globalThis.Object, Reflect or Function (before load, or
+// as Function after load) holds the very helpers and prototype the kit checks, so the checks pass and the walk runs: the
+// text and RegExp statics are main's, and only the traps below show it:
 // - a Proxy as globalThis.Object, Reflect or Function put there before load sees get traps at load (for the helpers, and
 //   Function's prototype), and getOwnPropertyDescriptor and get traps at the first call (each helper's home, and
 //   Function's prototype, read by descriptor and then plainly);
