@@ -36,6 +36,106 @@ export const isExportPath = (name) => typeof name === 'string' && name.isWellFor
 export const exportPathKey = (path) => path.normalize('NFC').toLowerCase();
 export const isSiteAssetPath = (path) => SITE_FILES.has(exportPathKey(path.split('/', 1)[0]));
 
+// The built-ins assertExportPaths' folder check stands for, read once here from their own data properties (globalThis
+// saved as GLOBAL). The check asked paths.has(key.slice(0, slash)) at every '/' of every key, a new copy of the key's
+// head each time, so a name n folders deep took time with n times its length (200 names 2,000 folders deep took about
+// 1 s). The fast path walks a table of the keys' folders instead, and is taken only while Set.prototype.has, the Set's
+// iterator and its next, String.prototype.indexOf and String.prototype.slice are still the engine's own functions read
+// here, so skipping their calls cannot be seen. If any read here throws or comes back odd, the fast path is never taken.
+// What this cannot see: a helper read here (Object.getOwnPropertyDescriptor, Object.hasOwn, Object.getPrototypeOf,
+// Object.create, Reflect.ownKeys, Reflect.apply, Function.prototype.toString) swapped before this file loaded for one
+// that lies, or one of the functions above swapped before then for one whose toString reads as the engine's own and that
+// passes the probes below.
+const GLOBAL = globalThis;
+let FAST = false, GOPD = null, HAS_OWN = null, PROTO_OF = null, CREATE = null, OWN_KEYS = null, APPLY = null, SIZE = null;
+let SET_PROTO = null, SET_HAS = null, SET_VALUES = null, ITER = null, SET_ITER_PROTO = null, SET_NEXT = null;
+let STRING_PROTO = null, STR_INDEX_OF = null, STR_SLICE = null;
+try {
+  const GOPD0 = Object.getOwnPropertyDescriptor, HAS0 = Object.hasOwn; // the first reads
+  const isObj = (o) => o !== null && (typeof o === 'object' || typeof o === 'function');
+  const own = (o, k) => { if (!isObj(o)) return undefined; const d = GOPD0(o, k); return d && HAS0(d, 'value') ? d.value : undefined; };
+  const getter = (o, k) => { if (!isObj(o)) return undefined; const d = GOPD0(o, k); return d && HAS0(d, 'get') ? d.get : undefined; };
+  const OBJECT = own(GLOBAL, 'Object'), REFLECT = own(GLOBAL, 'Reflect'), FUNCTION = own(GLOBAL, 'Function');
+  const SET = own(GLOBAL, 'Set'), STRING = own(GLOBAL, 'String'), SYMBOL = own(GLOBAL, 'Symbol'), ARRAY = own(GLOBAL, 'Array');
+  const gopd = own(OBJECT, 'getOwnPropertyDescriptor'), hasOwn = own(OBJECT, 'hasOwn'), protoOf = own(OBJECT, 'getPrototypeOf');
+  const create = own(OBJECT, 'create'), ownKeys = own(REFLECT, 'ownKeys'), apply = own(REFLECT, 'apply');
+  const fnProto = own(FUNCTION, 'prototype'), source = own(fnProto, 'toString');
+  if (typeof GOPD0 === 'function' && typeof HAS0 === 'function' && gopd === GOPD0 && hasOwn === HAS0 && typeof protoOf === 'function'
+    && typeof create === 'function' && typeof ownKeys === 'function' && typeof apply === 'function' && typeof source === 'function'
+    && apply !== own(fnProto, 'apply') && protoOf !== own(REFLECT, 'getPrototypeOf')) {
+    // An engine function: its source reads 'function <name>() { [native code] }', spaces aside.
+    const native = (f, name) => {
+      if (typeof f !== 'function') return false;
+      const src = apply(source, f, []);
+      if (typeof src !== 'string') return false;
+      let bare = '';
+      for (let i = 0; i < src.length; i++) if (!(src[i] === ' ' || src[i] === '\n' || src[i] === '\t' || src[i] === '\r')) bare += src[i];
+      return bare === `function${name}(){[nativecode]}`;
+    };
+    const setProto = own(SET, 'prototype'), iter = own(SYMBOL, 'iterator'), stringProto = own(STRING, 'prototype');
+    const has = own(setProto, 'has'), values = typeof iter === 'symbol' ? own(setProto, iter) : undefined, size = getter(setProto, 'size');
+    const indexOf = own(stringProto, 'indexOf'), slice = own(stringProto, 'slice');
+    if (native(gopd, 'getOwnPropertyDescriptor') && native(hasOwn, 'hasOwn') && native(protoOf, 'getPrototypeOf') && native(create, 'create')
+      && native(ownKeys, 'ownKeys') && native(apply, 'apply') && native(source, 'toString') && native(SET, 'Set')
+      && native(has, 'has') && native(values, 'values') && values === own(setProto, 'values') && values !== own(own(ARRAY, 'prototype'), 'values')
+      && native(size, 'getsize') && native(indexOf, 'indexOf') && native(slice, 'slice')) {
+      // Probes that only the Set's and the String's own functions pass (Map's, Array's, Reflect's and the typed arrays'
+      // functions of the same names throw or answer otherwise here).
+      const probe = new SET(), it = apply(values, probe, []), itProto = protoOf(it), next = own(itProto, 'next');
+      const step = native(next, 'next') && ownKeys(it).length === 0 ? apply(next, it, []) : null;
+      if (apply(size, probe, []) === 0 && apply(has, probe, ['x']) === false && isObj(step) && own(step, 'done') === true
+        && apply(indexOf, 'ab/c', ['/c']) === 2 && apply(indexOf, 'ab/c', ['/', 3]) === -1 && apply(slice, 'ab/c', [0, 2]) === 'ab') {
+        GOPD = gopd; HAS_OWN = hasOwn; PROTO_OF = protoOf; CREATE = create; OWN_KEYS = ownKeys; APPLY = apply; SIZE = size;
+        SET_PROTO = setProto; SET_HAS = has; SET_VALUES = values; ITER = iter; SET_ITER_PROTO = itProto; SET_NEXT = next;
+        STRING_PROTO = stringProto; STR_INDEX_OF = indexOf; STR_SLICE = slice;
+        FAST = true;
+      }
+    }
+  }
+} catch { FAST = false; }
+const sameValue = (o, k, v) => { const d = GOPD(o, k); return !!d && HAS_OWN(d, 'value') && d.value === v; };
+// The keys of paths, in its order, when the fast path may stand for the old loop: paths is a real Set with no own
+// properties whose has, iterator and next are the ones read above, String's indexOf and slice are too, and every key is a
+// string. Read with the functions read above, so nothing outside this file runs. null otherwise: the old loop runs.
+function plainKeys(paths) {
+  if (!FAST) return null;
+  try {
+    APPLY(SIZE, paths, []); // throws unless paths is a real Set (a Proxy's traps are not run)
+    if (PROTO_OF(paths) !== SET_PROTO || OWN_KEYS(paths).length !== 0) return null;
+    if (!sameValue(SET_PROTO, 'has', SET_HAS) || !sameValue(SET_PROTO, ITER, SET_VALUES) || !sameValue(SET_ITER_PROTO, 'next', SET_NEXT)
+      || !sameValue(STRING_PROTO, 'indexOf', STR_INDEX_OF) || !sameValue(STRING_PROTO, 'slice', STR_SLICE)) return null;
+    const keys = CREATE(null), it = APPLY(SET_VALUES, paths, []);
+    let n = 0, slashes = false;
+    for (let r = APPLY(SET_NEXT, it, []); !r.done; r = APPLY(SET_NEXT, it, [])) {
+      const key = r.value;
+      if (typeof key !== 'string') return null;
+      keys[n++] = key;
+      if (!slashes) for (let i = 0; i < key.length; i++) if (key[i] === '/') { slashes = true; break; }
+    }
+    return { keys, n, slashes };
+  } catch { return null; }
+}
+// The folders of every key as a tree, one node per folder name: node.k its folders by name, node.e true when a key ends
+// there. A folder of a key is a key exactly when its node is one a key ends on.
+function folderTree(keys, n) {
+  const root = CREATE(null);
+  root.k = CREATE(null);
+  for (let j = 0; j < n; j++) {
+    const key = keys[j];
+    let node = root;
+    for (let a = 0, i = 0; i <= key.length; i++) {
+      if (i < key.length && key[i] !== '/') continue;
+      const name = APPLY(STR_SLICE, key, [a, i]);
+      let next = node.k[name];
+      if (!next) { next = CREATE(null); next.k = CREATE(null); next.e = false; node.k[name] = next; }
+      node = next;
+      a = i + 1;
+    }
+    node.e = true;
+  }
+  return root;
+}
+
 export function assertExportPaths(names) {
   const paths = new Set();
   for (const name of names) {
@@ -43,6 +143,23 @@ export function assertExportPaths(names) {
     const key = exportPathKey(name);
     if (paths.has(key)) throw new Error(`Duplicate export path: ${name}`);
     paths.add(key);
+  }
+  const plain = plainKeys(paths);
+  if (plain) {
+    if (!plain.slashes) return; // no key has a folder: nothing to find
+    const root = folderTree(plain.keys, plain.n);
+    // The same keys in the same order, and at each '/' the same folder found or not, as the loop below; only the work per
+    // '/' is one step down the tree, not a copy of the key's head.
+    for (const key of paths) {
+      let node = root;
+      for (let a = 0, i = 0; i < key.length; i++) {
+        if (key[i] !== '/') continue;
+        node = node.k[APPLY(STR_SLICE, key, [a, i])];
+        if (node.e) throw new Error(`Export file also used as a folder: ${key.slice(0, i)}`);
+        a = i + 1;
+      }
+    }
+    return;
   }
   for (const key of paths) {
     for (let slash = key.indexOf('/'); slash >= 0; slash = key.indexOf('/', slash + 1)) {
