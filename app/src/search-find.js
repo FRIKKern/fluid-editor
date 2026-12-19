@@ -21,6 +21,92 @@ export function bindSearchFind(doc, stem) {
     li.querySelector('.accordion-item__click-target')?.setAttribute('aria-expanded', String(on));
   };
   const itemsOf = (ul) => [...ul.children].filter((li) => li.matches('.accordion-item'));
+  // keep-open:start
+  // Putting an accordion back once the marks are cleared: main asked was.includes(li) for each of the list's items, a scan
+  // of the open ones per item, so a list of n items with most open took the square of n (in Node, 50,000 about 0.4 s,
+  // 100,000 about 1.7 s, 200,000 about 4.5 s). keepOpen answers each from a Set of was while that cannot differ.
+  //
+  // searchOpenKit() reads, at the first save (never when the page loads), the built-ins this leans on, all inside
+  // try/catch, globalThis too: Function.prototype.toString (asked as a method), Object's getOwnPropertyDescriptor, hasOwn
+  // and getPrototypeOf, Reflect.apply, Array with its Symbol.species getter, Array.prototype's constructor, filter and
+  // includes, and Set with add and has. Each must read as native before it is first called; every descriptor's value or
+  // get is read only when it is the descriptor's own. The prototypes come off [] and {}, chained as the engine has them;
+  // includes, filter and Set get a probe each. Anything odd, or a throw, gives null: every item then asks includes.
+  //
+  // keepOpen(ul, itemsOf, setOpen, kitOf) makes the same calls as main's save, itemsOf's spread and filter written out
+  // so the kit can look at the built-ins right before each filter: while filter, constructor and the species getter are
+  // the ones read, the lists filter makes are plain arrays that no page code ever holds, so was has only its own items
+  // and only includes, asked on it, could tell a Set from it. The put-back takes the Set while Array.prototype's own
+  // includes is still the one read (checked before each item, as setOpen may run page code); once it is not, or on any
+  // throw, was.includes(li) is asked as before for the rest of that put-back. Set.has and includes both match by
+  // SameValueZero. What this cannot see: a built-in swapped before the first save for one whose source is made to read as
+  // native, or a globalThis, Object or Function behind a getter (read once there, where main reads none).
+  const searchOpenKit = () => {
+    try {
+      const G = globalThis, source = G.Function.prototype.toString;
+      const bare = (s) => {
+        if (typeof s !== 'string') return '';
+        let out = '';
+        for (let i = 0; i < s.length; i++) if (!(s[i] === ' ' || s[i] === '\n' || s[i] === '\t' || s[i] === '\r')) out += s[i];
+        return out;
+      };
+      const native = (f, name) => typeof f === 'function' && f.toString === source && bare(f.toString()) === `function${name}(){[nativecode]}`;
+      if (!native(source, 'toString')) return null;
+      const GOPD = G.Object.getOwnPropertyDescriptor, HAS_OWN = G.Object.hasOwn;
+      if (!native(GOPD, 'getOwnPropertyDescriptor') || !native(HAS_OWN, 'hasOwn')) return null;
+      const own = (o, k) => { if (o == null) return undefined; const d = GOPD(o, k); return d && HAS_OWN(d, 'value') ? d.value : undefined; };
+      const OBJECT = own(G, 'Object'), REFLECT = own(G, 'Reflect'), SET = own(G, 'Set'), SYMBOL = own(G, 'Symbol');
+      const protoOf = own(OBJECT, 'getPrototypeOf'), APPLY = own(REFLECT, 'apply');
+      if (own(OBJECT, 'getOwnPropertyDescriptor') !== GOPD || own(OBJECT, 'hasOwn') !== HAS_OWN || !native(protoOf, 'getPrototypeOf')
+        || !native(APPLY, 'apply') || !native(SET, 'Set') || !native(SYMBOL, 'Symbol')) return null;
+      const OBJECT_PROTO = protoOf({}), ARRAY_PROTO = protoOf([]), FN_PROTO = protoOf(protoOf);
+      if (!OBJECT_PROTO || !ARRAY_PROTO || OBJECT_PROTO === ARRAY_PROTO || protoOf(OBJECT_PROTO) !== null || protoOf(ARRAY_PROTO) !== OBJECT_PROTO
+        || protoOf(FN_PROTO) !== OBJECT_PROTO || own(FN_PROTO, 'toString') !== source) return null;
+      const ARRAY = own(ARRAY_PROTO, 'constructor'), SPECIES = own(SYMBOL, 'species');
+      if (!native(ARRAY, 'Array') || own(ARRAY, 'prototype') !== ARRAY_PROTO || typeof SPECIES !== 'symbol') return null;
+      const sd = GOPD(ARRAY, SPECIES), SPECIES_GET = sd && !HAS_OWN(sd, 'value') && HAS_OWN(sd, 'get') ? sd.get : undefined;
+      const FILTER = own(ARRAY_PROTO, 'filter'), INCLUDES = own(ARRAY_PROTO, 'includes');
+      const SET_PROTO = own(SET, 'prototype'), ADD = own(SET_PROTO, 'add'), HAS = own(SET_PROTO, 'has');
+      if (!(native(SPECIES_GET, 'get[Symbol.species]') || native(SPECIES_GET, '[Symbol.species]')) || !native(FILTER, 'filter') || !native(INCLUDES, 'includes') || !native(ADD, 'add')
+        || !native(HAS, 'has') || !SET_PROTO || protoOf(SET_PROTO) !== OBJECT_PROTO) return null;
+      const data = (o, k, v) => { const d = GOPD(o, k); return !!d && HAS_OWN(d, 'value') && d.value === v; };
+      const plain = () => data(ARRAY_PROTO, 'filter', FILTER) && data(ARRAY_PROTO, 'constructor', ARRAY)
+        && (() => { const d = GOPD(ARRAY, SPECIES); return !!d && !HAS_OWN(d, 'value') && HAS_OWN(d, 'get') && GOPD(d, 'get').value === SPECIES_GET; })();
+      if (!plain()) return null;
+      // A probe each: includes and filter on two plain arrays, a Set with two values.
+      const a = {}, b = {}, s = new SET();
+      if (APPLY(INCLUDES, [a, NaN], [a]) !== true || APPLY(INCLUDES, [a, NaN], [NaN]) !== true || APPLY(INCLUDES, [a], [b]) !== false) return null;
+      const f = APPLY(FILTER, [a, b, a], [(x) => x === a]);
+      if (protoOf(f) !== ARRAY_PROTO || f.length !== 2 || f[0] !== a || f[1] !== a) return null;
+      if (protoOf(s) !== SET_PROTO || APPLY(ADD, s, [a]) !== s || APPLY(ADD, s, [NaN]) !== s) return null;
+      if (APPLY(HAS, s, [a]) !== true || APPLY(HAS, s, [NaN]) !== true || APPLY(HAS, s, [b]) !== false) return null;
+      const setOf = (list) => { const m = new SET(); for (let i = 0, n = list.length; i < n; i++) APPLY(ADD, m, [list[i]]); return m; };
+      return { plain, same: () => data(ARRAY_PROTO, 'includes', INCLUDES), setOf, has: (m, x) => APPLY(HAS, m, [x]) };
+    } catch {
+      return null;
+    }
+  };
+  // save for an accordion list: was.includes(li) for each item at put-back, the same answers and calls.
+  const keepOpen = (ul, itemsOf, setOpen, kitOf) => {
+    let K = null;
+    const look = () => { try { return !!K && K.plain(); } catch { return false; } };
+    try { K = kitOf(); } catch { K = null; }
+    const kids = [...ul.children];
+    if (!look()) K = null;
+    const all = kids.filter((li) => li.matches('.accordion-item'));
+    if (!look()) K = null;
+    const was = all.filter((li) => li.hasAttribute('data-is-open'));
+    return () => {
+      let fast = !!K, set = null;
+      for (const li of itemsOf(ul)) {
+        if (fast) { try { fast = K.same(); if (fast && set === null) set = K.setOf(was); } catch { fast = false; } }
+        setOpen(li, fast ? K.has(set, li) : was.includes(li));
+      }
+    };
+  };
+  // keep-open:end
+  let openKit;
+  const kitOf = () => (openKit === undefined ? (openKit = searchOpenKit()) : openKit);
   const pickMenu = (block, k) => {
     const tabs = [...block.querySelectorAll('.menu-selects .menu-select-labels')], menus = [...block.querySelectorAll('.menus > .menu')];
     tabs.forEach((t, i) => {
@@ -37,7 +123,7 @@ export function bindSearchFind(doc, stem) {
       closed: (c) => !c.parentElement.hasAttribute('data-is-open'),
       anchor: (c) => c.parentElement.querySelector('.accordion-item__click-target'),
       group: (c) => c.parentElement.parentElement,
-      save: (ul) => { const was = itemsOf(ul).filter((li) => li.hasAttribute('data-is-open')); return () => { for (const li of itemsOf(ul)) setOpen(li, was.includes(li)); }; },
+      save: (ul) => keepOpen(ul, itemsOf, setOpen, kitOf),
       open: (c) => {
         const li = c.parentElement, ul = li.parentElement;
         if (ul.dataset.shouldAllowMultipleOpenItems !== 'true') for (const o of itemsOf(ul)) if (o !== li) setOpen(o, false);
