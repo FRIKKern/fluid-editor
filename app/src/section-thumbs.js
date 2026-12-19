@@ -6,6 +6,7 @@
 // fonts fall back. aria-hidden: the row's name stays its label.
 import { renderSection, setLiveView } from './render.js';
 import { siteStylesHead } from './site-style-packs.js';
+import { sectionFind, sectionFindKit } from './section-thumb-find.js';
 
 export const THUMB_W = 96, THUMB_H = 48;
 const W = 1200, H = 600; // the desktop slice drawn
@@ -14,6 +15,7 @@ let siteCss = null; // the published page's stylesheet, read once
 const readCss = () => (siteCss ||= fetch(new URL('./site.css', import.meta.url)).then((r) => (r.ok ? r.text() : '')).catch(() => '')
   // Inside the picture the html element is not the root, so :root's variables go on it by name.
   .then((t) => t.replace(/:root\b/g, 'html')));
+const FIND_KIT = sectionFindKit(); // the built-ins a box's section is found with (section-thumb-find.js)
 const idle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 150 }) : setTimeout(fn, 16));
 
 export function bindSectionThumbs({ model, view }) {
@@ -68,8 +70,9 @@ export function bindSectionThumbs({ model, view }) {
     list = el;
     const m = model(), st = JSON.stringify(m.siteStyles || null), live = new Set();
     pending.clear();
+    const pick = sectionFind(FIND_KIT); // m.sections.find((x) => x.id === slot.closest('.so-row')?.dataset.sid), from a table
     for (const slot of el.querySelectorAll('.so-thumb')) {
-      const s = m.sections.find((x) => x.id === slot.closest('.so-row')?.dataset.sid);
+      const s = pick(m.sections, slot);
       if (!s) continue;
       const key = keyOf(s, st);
       live.add(key);
