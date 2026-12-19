@@ -31,9 +31,10 @@
 // ran(section, slot) after each box that found a section. A box is quiet when none of that can run code: the found
 // section is plain JSON data (plain objects and arrays, data properties only, no toJSON, no cycle, no boxed Number, String
 // or Boolean, no own toPrimitive, valueOf or toString; Object.prototype and Array.prototype hold no toJSON, no numbered
-// key and no toStringTag, NodeList.prototype no numbered key), the box's dataset is that getter's and its key can be
-// set without code, and every built-in above is still the one checked (boxes iterated by the array iterator, a
-// whole-number length, each box of its own a data property, or a hole). A box that is not quiet, or one find answered,
+// key and no toStringTag, NodeList.prototype no numbered key, both sit right on Object.prototype, and the names JSON,
+// String, Math and document are the globals' own, not hidden by a top-level let), the box's dataset is that getter's
+// and its key can be set without code, and every built-in above is still the one checked (boxes iterated by the array
+// iterator, a whole-number length, each box of its own a data property, or a hole). A box that is not quiet, or one find answered,
 // makes the table be made again before the next box: still linear while the boxes are quiet, and exact either way. Once
 // a box is not quiet, the rest of that draw is not quiet either: page code that ran may have swapped a built-in begin
 // checked, so from then on the table is made again before every box (exact, no longer linear).
@@ -41,7 +42,9 @@
 //
 // What this cannot see: a helper swapped before the kit is read for one that lies, or whose source is made to read as
 // native; and a box, row, dataset, section or sections array that is a Proxy, or sits on one (its descriptor reads are
-// new).
+// new); the old mutation events (DOMAttrModified, DOMSubtreeModified, DOMNodeInserted), which a browser that still
+// has them fires, and runs page code on, when a box's dataset key is set or a picture appended; and a custom element's
+// attributeChangedCallback for data-key (out of scope here: the boxes are the list's own <span class="so-thumb">).
 import { loopSeenKit } from './anim-loop-seen.js';
 
 export function sectionFindKit(dom) {
@@ -211,7 +214,8 @@ export function sectionFind(kit) {
   const boxesOk = (b) => {
     if (!isObj(b) || !isFn(b, kit.ITERATOR, kit.VALUES) || !sameData(kit.ITER_PROTO, 'next', kit.NEXT)) return false;
     // Each box read as data: a whole-number length, and no box of its own behind a getter. A hole reads up the chain,
-    // Array.prototype or NodeList.prototype, then Object.prototype, which begin found with no numbered key.
+    // Array.prototype or NodeList.prototype, then Object.prototype: begin found each right on Object.prototype, and
+    // none with a numbered key.
     const allData = (n) => {
       if (typeof n !== 'number' || !(n >= 0) || n % 1 !== 0) return false;
       for (let i = 0; i < n; i++) { const d = kit.gopd(b, i); if (d && !kit.hasOwn(d, 'value')) return false; }
@@ -219,9 +223,9 @@ export function sectionFind(kit) {
     };
     if (kit.isArray(b)) {
       const n = data(b, 'length');
-      return kit.protoOf(b) === kit.ARRAY_PROTO && kit.protoOf(kit.ARRAY_PROTO) === kit.OBJECT_PROTO && !!n && allData(n.value);
+      return kit.protoOf(b) === kit.ARRAY_PROTO && !!n && allData(n.value);
     }
-    if (!kit.NODELIST_PROTO || kit.protoOf(b) !== kit.NODELIST_PROTO || kit.protoOf(kit.NODELIST_PROTO) !== kit.OBJECT_PROTO) return false;
+    if (!kit.NODELIST_PROTO || kit.protoOf(b) !== kit.NODELIST_PROTO) return false;
     const d = lookup(b, 'length');
     if (!d) return false;
     if (kit.hasOwn(d, 'value')) return allData(d.value);
@@ -231,7 +235,7 @@ export function sectionFind(kit) {
     const c = kit.CANVAS;
     if (!c || !isAcc(kit.G, 'document', 'get', c.docGet)) return false;
     const doc = kit.apply(c.docGet, kit.G, []);
-    return isObj(doc) && isFn(doc, 'createElement', c.create) && isAcc(c.CP, 'width', 'set', c.width) && isAcc(c.CP, 'height', 'set', c.height)
+    return isObj(doc) && document === doc && isFn(doc, 'createElement', c.create) && isAcc(c.CP, 'width', 'set', c.width) && isAcc(c.CP, 'height', 'set', c.height)
       && isAcc(c.CP, 'dataset', 'get', kit.DATASET) && isFn(c.CP, 'getContext', c.context) && isFn(c.XP, 'drawImage', c.draw);
   };
   const begin = ({ model, boxes, live, cache, pending } = {}) => {
@@ -243,6 +247,9 @@ export function sectionFind(kit) {
         || !sameData(kit.STRING_PROTO, 'charCodeAt', kit.CHARCODEAT) || !sameData(G, 'Math', kit.MATH) || !sameData(kit.MATH, 'imul', kit.IMUL)
         || !sameData(kit.SET_PROTO, 'add', kit.ADD) || !sameData(kit.MAP_PROTO, 'has', kit.has) || !sameData(kit.MAP_PROTO, 'get', kit.get)
         || !sameData(kit.MAP_PROTO, 'set', kit.set) || !isAcc(kit.MAP_PROTO, 'size', 'get', kit.SIZE)) return;
+      // fill reads JSON, String and Math by name: a top-level let of the same name hides the global's own.
+      if (JSON !== kit.JSON || String !== kit.STRING || Math !== kit.MATH) return;
+      if (kit.protoOf(kit.ARRAY_PROTO) !== kit.OBJECT_PROTO || (kit.NODELIST_PROTO && kit.protoOf(kit.NODELIST_PROTO) !== kit.OBJECT_PROTO)) return;
       if (kit.gopd(kit.OBJECT_PROTO, 'toJSON') || kit.gopd(kit.ARRAY_PROTO, 'toJSON') || numbered(kit.OBJECT_PROTO) || numbered(kit.ARRAY_PROTO)
         || (kit.NODELIST_PROTO && numbered(kit.NODELIST_PROTO))) return;
       if (model !== undefined && (!isObj(model) || read(model, 'sections') === NONE)) return;

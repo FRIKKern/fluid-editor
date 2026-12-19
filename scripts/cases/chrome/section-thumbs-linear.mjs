@@ -249,7 +249,7 @@ const { sectionFindKit } = await import(findUrl);
 const log = [], m = { sections: [], siteStyles: null };
 const f = (${fixture})(dom, log, m);
 m.sections = f.sections;
-const el = { querySelectorAll: () => f.boxes };
+const el = { querySelectorAll: () => (f.query ? f.query() : f.boxes) }; // query: page code after the kit is read
 const { fill } = bindSectionThumbs({ model: () => m, view: () => null });
 let threw = null;
 const t0 = performance.now();
@@ -357,6 +357,24 @@ const FILLS = {
     }, configurable: true });
     return { sections, boxes, keyBoxes: () => items, done: () => { delete Object.prototype.toJSON; delete NodeList.prototype[1]; } };
   }`,
+  'a NodeList draw with a toJSON put in above Array.prototype that renames section 0 at a later box': `(dom, log) => {
+    const sections = Array.from({ length: 8 }, (_, i) => ({ id: 's' + i, n: i, blocks: [] })), items = [dom.box('s2'), dom.box('s4'), dom.box('s6'), dom.box('s0')];
+    const boxes = Object.create(NodeList.prototype);
+    items.forEach((b, i) => Object.defineProperty(boxes, i, { value: b, enumerable: true }));
+    Object.defineProperty(boxes, 'length', { value: 4 });
+    const above = Object.create(Object.prototype);
+    Object.defineProperty(above, 'toJSON', { value: function () { if (this === sections[4].blocks) { log.push('above toJSON'); sections[0].id = 's6'; } return 'b'; } });
+    // Put in after the kit is read (a kit read with it there is null), as a page could between two draws.
+    const query = () => { Object.setPrototypeOf(Array.prototype, above); return boxes; };
+    return { sections, boxes, query, keyBoxes: () => items, done: () => { Object.setPrototypeOf(Array.prototype, Object.prototype); } };
+  }`,
+  'a top-level let JSON hides the global JSON, and its stringify renames section 0 at a later box': `(dom, log) => {
+    const vm = process.getBuiltinModule('node:vm'), sections = Array.from({ length: 8 }, (_, i) => ({ id: 's' + i }));
+    const real = globalThis.JSON;
+    globalThis.shadowJSON = { stringify(v, ...a) { if (v === sections[4]) { log.push('let JSON'); sections[0].id = 's6'; } return real.stringify(v, ...a); } };
+    vm.runInThisContext('let JSON = globalThis.shadowJSON;');
+    return { sections, boxes: ['s2', 's4', 's6', 's0'].map(dom.box), done: () => { vm.runInThisContext('JSON = globalThis.JSON;'); delete globalThis.shadowJSON; } };
+  }`,
   'a boxed Number on Object.prototype with its own toPrimitive puts in a Set.prototype.add': `(dom, log) => {
     const sections = Array.from({ length: 6 }, (_, i) => ({ id: 's' + i })), realAdd = Set.prototype.add;
     const n = Object.setPrototypeOf(new Number(1), Object.prototype);
@@ -459,6 +477,10 @@ export default ({ errors }) => {
     ['a NodeList with its own getter at index 1 puts a toJSON on Object.prototype that renames section 0 at a later box', [['if (d && !kit.hasOwn(d, \'value\')) return false; }', '}']]],
     // begin's numbered-key check on NodeList.prototype undone.
     ['a NodeList with a hole at index 1 and a getter on NodeList.prototype[1] puts a toJSON on Object.prototype', [['\n        || (kit.NODELIST_PROTO && numbered(kit.NODELIST_PROTO))) return;', ') return;']]],
+    // begin's check that Array.prototype and NodeList.prototype sit right on Object.prototype undone.
+    ['a NodeList draw with a toJSON put in above Array.prototype that renames section 0 at a later box', [['if (kit.protoOf(kit.ARRAY_PROTO) !== kit.OBJECT_PROTO ||', 'if (false &&']]],
+    // begin's check of the names JSON, String and Math undone.
+    ['a top-level let JSON hides the global JSON, and its stringify renames section 0 at a later box', [['if (JSON !== kit.JSON || String !== kit.STRING || Math !== kit.MATH) return;', '']]],
     // json's boxed-primitive check undone: the boxed Number with no hooks of its own is stringified as quiet.
     ['a boxed Number with no hooks of its own, and an Object.prototype.valueOf put in before the draw', [["!== (arr ? '[object Array]' : '[object Object]')) return false;", "!== (arr ? '[object Array]' : '[object Object]')) {}"]]],
     // Both checks undone (each catches these alone): the own hook runs as quiet.
