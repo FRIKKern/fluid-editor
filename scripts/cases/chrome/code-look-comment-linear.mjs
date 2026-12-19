@@ -54,10 +54,22 @@ async function child(mode) {
   else say('code-look.js holds its fast-path line not exactly once');
   const load = (t, tag) => import(`data:text/javascript;charset=utf-8,${encodeURIComponent(`${t}\n// ${tag}`)}`);
   let NEW, MAIN;
-  try { armed = mode === 'exec-getter-throws'; NEW = await load(text, 'new'); armed = false; MAIN = mainText ? await load(mainText, 'main') : null; } catch (e) { say(`import threw: ${e?.message}`); }
+  try { NEW = await load(text, 'new'); MAIN = mainText ? await load(mainText, 'main') : null; } catch (e) { say(`import threw: ${e?.message}`); }
   if (!NEW || !MAIN) { console.log(JSON.stringify({ errors: errs, done: true })); return; }
   // A throwing getter throws only while codeLines runs: Node's own loader and this file read exec too.
-  const run = (mod, t, lang) => { log = []; armed = mode === 'exec-getter-throws'; const out = outcome(() => mod.codeLines(t, lang)); armed = false; return { out, log }; };
+  const run = (mod, t, lang) => {
+    log = [];
+    const out = outcome(() => {
+      armed = mode === 'exec-getter-throws';
+      try { return mod.codeLines(t, lang); } finally { armed = false; }
+    });
+    return { out, log };
+  };
+  if (mode === 'exec-getter-throws') {
+    // Both readers share codeLines, so comparing them alone would miss a new read in their common code.
+    if (!isDeepStrictEqual(run(NEW, '', undefined).out, { ok: [''] })) say('an empty plain line must not read exec');
+    if (run(NEW, '<!--', 'markdown').out.throws !== 'Error: exec getter') say('Markdown must reach the throwing exec getter');
+  }
   const same = (what, t, lang = 'markdown') => {
     const got = run(NEW, t, lang), want = run(MAIN, t, lang);
     if (!isDeepStrictEqual(got, want)) { say(`${what}: got ${JSON.stringify(got).slice(0, 300)}, want ${JSON.stringify(want).slice(0, 300)}`); return false; }
