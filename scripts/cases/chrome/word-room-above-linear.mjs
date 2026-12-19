@@ -132,6 +132,9 @@ const FIXED = [
   [Array.from({ length: 12 }, (_, i) => ({ rs: 1 + (i >> 2), re: 20, cs: 2 + i, ce: 4 + i, words: [W(10 * i, 10 + 5 * i)] }))],
   [[{ rs: '2', re: '3.9', cs: ' 2', ce: '8px', words: [W(10, 20)] }, { rs: 1, re: 3, cs: 2, ce: 8, words: [W(10, 10)] }]],
   [[]],
+  // A block whose rows end before a later block starts, then one that walks words in between (where a page function
+  // handed the records may lengthen the first block's rows).
+  [[{ rs: 1, re: 2, cs: 2, ce: 8, words: [W(10, 10)] }, { rs: 1, re: 4, cs: 10, ce: 14, words: [W(200, 10)] }, { rs: 2, re: 3, cs: 10, ce: 14, words: [W(200, 20)] }, { rs: 3, re: 4, cs: 2, ce: 8, words: [W(10, 20)] }]],
 ];
 
 // A drawn grid, from a small fixed-seed generator (the same on every machine).
@@ -174,6 +177,7 @@ const rejected = { n: 0 };
 process.on('unhandledRejection', () => { rejected.n += 1; });
 for (let g = 0; g < GRIDS.length; g++) {
   const p = fakePage(GRIDS[g]);
+  if (globalThis.__arm) globalThis.__onWalk = () => { ${GROW} };
   if (${JSON.stringify(stage)} === 'during') { for (const [o, k, d] of SNAP) { if (d) Object.defineProperty(o, k, d); else delete o[k]; } globalThis.__onWalk = () => { ${code} }; }
   globalThis.__seen = '';
   globalThis.__watch = true;
@@ -206,7 +210,19 @@ const SET1 = `Object.defineProperty(Object.prototype, '1', { set(v) { if (global
 const TRIM = `Object.defineProperty(Function.prototype, 'toString', { value: String.prototype.trim, writable: true, configurable: true }); Object.defineProperty(Object.prototype, Symbol.toPrimitive, { get() { if (globalThis.__watch) globalThis.__seen += 'toPrimitive;'; return undefined; }, configurable: true });`;
 const TOARRAY = `Object.defineProperty(Function.prototype, 'toString', { value: Iterator.prototype.toArray, writable: true, configurable: true }); Object.defineProperty(Object.prototype, 'next', { get() { if (globalThis.__watch) globalThis.__seen += 'next;'; return undefined; }, configurable: true });`;
 const PROXY_OBJECT = `{ const O = Object, rg = Reflect.get, rd = Reflect.getOwnPropertyDescriptor; globalThis.Object = new Proxy(O, { get(t, k, r) { if (globalThis.__watch) globalThis.__seen += 'get ' + String(k) + ';'; return rg(t, k, r); }, getOwnPropertyDescriptor(t, k) { if (globalThis.__watch) globalThis.__seen += 'gopd ' + String(k) + ';'; return rd(t, k); } }); }`;
+const STRING_SLICE = `Object.defineProperty(Array.prototype, 'slice', { value: String.prototype.slice, writable: true, configurable: true });`;
+const TYPED_SLICE = `Object.defineProperty(Array.prototype, 'slice', { value: Object.getPrototypeOf(Uint8Array.prototype).slice, writable: true, configurable: true });`;
+// sort wrapped to keep the records it sorts; at the first word read of each page the first record's rows are made long.
+const KEEP_SORT = `{ const s0 = Array.prototype.sort, ap = Reflect.apply; Object.defineProperty(Array.prototype, 'sort', { value: function sort(...a) { const r = ap(s0, this, a); globalThis.__kept = r; return r; }, writable: true, configurable: true }); }`;
+const GROW = `{ const k = globalThis.__kept; if (k && k[0] && typeof k[0] === 'object' && 're' in k[0]) k[0].re = 1000; }`;
+const OP_SETTERS = `for (const k of ['op', 'get']) Object.defineProperty(Object.prototype, k, { set(v) { if (globalThis.__watch) globalThis.__seen += 'set ' + k + ';'; }, configurable: true });`;
 const SETUPS = [
+  ['slice as String.prototype.slice before load', 'import', STRING_SLICE, 'same'],
+  ['slice as String.prototype.slice before the start', 'start', STRING_SLICE, 'same'],
+  ['slice as String.prototype.slice after the first pass', 'between', STRING_SLICE, 'same'],
+  ['slice as the typed arrays\' slice before the start', 'start', TYPED_SLICE, 'same'],
+  ['sort keeping the records, which change at the first word read', 'start', `${KEEP_SORT} globalThis.__arm = true;`, 'same'],
+  ['setters for op and get on Object.prototype before the start', 'start', OP_SETTERS, 'same'],
   ['nothing swapped', 'start', '', 'same'],
   ['slice logged during a pass', 'during', wrap('Array.prototype', 'slice', 'slice'), 'same'],
   ['filter logged during a pass', 'during', wrap('Array.prototype', 'filter', 'filter'), 'same'],

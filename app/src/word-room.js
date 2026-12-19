@@ -58,9 +58,14 @@ export function bindWordRoom(doc) {
   // helper's source asked, of the saved toString through the saved Reflect.apply, and only of one that sits right on
   // Function.prototype with no toString of its own: each must read as native. No RegExp is run.
   //
+  // Then slice, filter, map, sort and forEach must do what Array.prototype's do on null-prototype array-likes of ours,
+  // where String's slice and the typed arrays' and iterator helpers' versions throw, and another realm's give arrays of
+  // that realm. The kit's own record has a null prototype, so no setter on Object.prototype runs when it is written.
+  //
   // At each block it checks again that Array.prototype's slice, filter and constructor and Array's species getter are
-  // the ones checked, and once a pass that blocks is a plain array in row order, with no holes, each entry an object
-  // whose rows and columns are its own data. Each place written in the list must be free on Array.prototype and
+  // the ones checked, and once a pass that map, sort and forEach are too (so no function of the page's was handed the
+  // records), and that blocks is a plain array in row order, with no holes, each entry an object whose rows and columns
+  // are its own data. Each place written in the list must be free on Array.prototype and
   // Object.prototype. Otherwise, or on any throw, blocks.slice(0, i).filter(...) is asked as main asks it, and from
   // then on for the rest of that pass.
   //
@@ -73,17 +78,24 @@ export function bindWordRoom(doc) {
   //   rejection is left unhandled.
   // - A toString swapped before it starts that gives the engine's text for every function, itself included, is not
   //   refused, and every stand-in it vouches for is trusted: the list can then answer otherwise than main's filter.
-  // - A Proxy whose traps log or change their answers runs on other reads than main's: around blocks or its entries, in
-  //   a helper's slot (a function, or a getter), or a transparent Proxy around Object, Reflect, Array, Function or
-  //   Symbol on globalThis, which passes the holder checks while its traps log each read.
+  // - A Proxy whose traps log or change their answers runs on other reads than main's: around blocks or its entries, or
+  //   in a helper's slot (a function, or a getter). A transparent Proxy put on globalThis around Object, Reflect,
+  //   Function or Symbol before this script starts passes the holder checks: its traps run on the reads above when the
+  //   script starts and at the first pass (12 times for Object, 3 for each of the others, in Node), and the list is
+  //   used. One around Array runs its traps 3 times and is then refused (Array.prototype.constructor is not it), so main's
+  //   slice and filter are asked. One put there after the script starts is never read.
+  // - map, filter, sort and forEach are checked when each pass starts its list, after they have run: one of the page's
+  //   swapped in for a call and back out before that check (from a DOM call the pass makes, say) has been handed the
+  //   records and can change them unseen.
   // - No RegExp is replaced, so RegExp.$1 to $9 and lastMatch are as main leaves them.
   let K = null;
   try {
     const G = globalThis, O = G.Object, R = G.Reflect, A = G.Array, F = G.Function, Y = G.Symbol;
     const fnProto = F.prototype, ap = A.prototype;
     K = {
-      G, O, R, A, F, Y, gopd: O.getOwnPropertyDescriptor, has: O.hasOwn, proto: O.getPrototypeOf, setProto: O.setPrototypeOf,
-      apply: R.apply, fnProto, src: fnProto.toString, ap, slice: ap.slice, filter: ap.filter, species: Y.species,
+      __proto__: null, G, O, R, A, F, Y, gopd: O.getOwnPropertyDescriptor, has: O.hasOwn, proto: O.getPrototypeOf,
+      setProto: O.setPrototypeOf, apply: R.apply, fnProto, src: fnProto.toString, ap, slice: ap.slice, filter: ap.filter,
+      map: ap.map, sort: ap.sort, forEach: ap.forEach, species: Y.species, op: null, get: null,
     };
   } catch { K = null; }
   let kit = 0; // 0 not asked yet, 1 checked, -1 off for good
@@ -99,7 +111,7 @@ export function bindWordRoom(doc) {
     kit = -1;
     try {
       if (!K) return false;
-      const { G, O, R, A, F, Y, gopd, has, proto, setProto, apply, fnProto, src, ap, slice, filter, species } = K;
+      const { G, O, R, A, F, Y, gopd, has, proto, setProto, apply, fnProto, src, ap, slice, filter, map, sort, forEach, species } = K;
       if (typeof proto !== 'function' || typeof setProto !== 'function' || typeof apply !== 'function' || typeof src !== 'function') return false;
       // (1) getPrototypeOf and setPrototypeOf on null-prototype literals only.
       const z = { __proto__: null };
@@ -119,6 +131,7 @@ export function bindWordRoom(doc) {
         || !same(O, 'getOwnPropertyDescriptor', gopd) || !same(O, 'hasOwn', has) || !same(O, 'getPrototypeOf', proto)
         || !same(O, 'setPrototypeOf', setProto) || !same(R, 'apply', apply) || !same(F, 'prototype', fnProto)
         || !same(fnProto, 'toString', src) || !same(A, 'prototype', ap) || !same(ap, 'slice', slice) || !same(ap, 'filter', filter)
+        || !same(ap, 'map', map) || !same(ap, 'sort', sort) || !same(ap, 'forEach', forEach)
         || !same(ap, 'constructor', A) || !same(Y, 'species', species) || typeof species !== 'symbol') return false;
       const op = proto({});
       if (!op || proto(ap) !== op || proto(op) !== null || proto([]) !== ap || proto(fnProto) !== op) return false;
@@ -132,7 +145,24 @@ export function bindWordRoom(doc) {
       };
       if (!native(src, 'toString') || !native(apply, 'apply') || !native(gopd, 'getOwnPropertyDescriptor') || !native(has, 'hasOwn')
         || !native(proto, 'getPrototypeOf') || !native(setProto, 'setPrototypeOf') || !native(slice, 'slice') || !native(filter, 'filter')
+        || !native(map, 'map') || !native(sort, 'sort') || !native(forEach, 'forEach')
         || !native(A, 'Array') || !native(get, 'get[Symbol.species]', '[Symbol.species]')) return false;
+      // (5) Array.prototype's own, by what they do on null-prototype array-likes of ours: String's slice, the typed
+      // arrays' and the iterator helpers' slice, filter, map, sort and forEach throw there, and another realm's slice,
+      // filter and map give an array of that realm.
+      const list = (r, ...want) => {
+        if (r === null || typeof r !== 'object' || proto(r) !== ap) return false;
+        const d = gopd(r, 'length');
+        if (!d || !has(d, 'value') || d.value !== want.length) return false;
+        for (let j = 0; j < want.length; j++) { const e = gopd(r, j); if (!e || !has(e, 'value') || e.value !== want[j]) return false; }
+        return true;
+      };
+      const yes = () => true, odd = (x) => x % 2 === 1, twice = (x) => 2 * x, one = (f) => ({ __proto__: null, length: 1, 0: f });
+      const three = () => ({ __proto__: null, length: 3, 0: 5, 1: 6, 2: 7 }), none = { __proto__: null, length: 0 };
+      if (!list(apply(slice, three(), { __proto__: null, length: 2, 0: 1, 1: 2 }), 6) || !list(apply(slice, { __proto__: null, length: 0 }, NO_ARGS))
+        || !list(apply(filter, three(), one(odd)), 5, 7) || !list(apply(filter, { __proto__: null, length: 0 }, one(yes)))
+        || !list(apply(map, three(), one(twice)), 10, 12, 14) || apply(sort, none, NO_ARGS) !== none
+        || apply(forEach, { __proto__: null, length: 0 }, one(yes)) !== undefined) return false;
       K.op = op; K.get = get;
       kit = 1;
       return true;
@@ -151,9 +181,12 @@ export function bindWordRoom(doc) {
     let fast = false, n = 0, act = [], p = 0, row = NaN;
     try {
       if (kitGood() && stillPlain(blocks)) {
-        const { gopd, has } = K, ld = gopd(blocks, 'length');
+        // The records were made by map, filter and sort and are walked by forEach: each must be the one checked, so no
+        // function of the page's was handed them to keep (and change while a pass runs).
+        const { gopd, has, ap } = K, ld = gopd(blocks, 'length'), own = (k, v) => { const d = gopd(ap, k); return !!d && has(d, 'value') && d.value === v; };
         n = ld && has(ld, 'value') ? ld.value : -1;
-        fast = typeof n === 'number' && n >= 0 && n === blocks.length;
+        fast = own('map', K.map) && own('sort', K.sort) && own('forEach', K.forEach) && own('filter', K.filter)
+          && typeof n === 'number' && n >= 0 && n === blocks.length;
         for (let j = 0; fast && j < n; j++) {
           const d = gopd(blocks, j), k = d && has(d, 'value') ? d.value : null;
           if (k === null || typeof k !== 'object' || k !== blocks[j]) { fast = false; break; }
