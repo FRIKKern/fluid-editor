@@ -11,6 +11,28 @@ const BUTTON_HEIGHT = { primary: 2 * 24 + 19.2, secondary: 2 * 32 + 19.2, tertia
 const kind = (b) => (b.type ? b.type[0].toUpperCase() + b.type.slice(1) : 'Block');
 // A block as a person names it: its own name, else its type and its number among that type in the section ('Image 2').
 export const nameOf = (s, b) => b.name || `${kind(b)} ${s.blocks.filter((o) => o.type === b.type).indexOf(b) + 1}`;
+// nameOf for many blocks of one section: each block's number among its type is read in one pass over s.blocks, the first
+// time a block without a name is asked about, not a filter of the whole section per row. A block it did not number (one not
+// in s.blocks, or a type that is NaN, which === never matches) is asked as nameOf does.
+export function namerOf(s) {
+  let nth = null;
+  return (b) => {
+    if (b.name) return b.name;
+    const head = kind(b);
+    if (!nth) {
+      nth = new Map();
+      const count = new Map();
+      s.blocks.forEach((o) => {
+        const t = o.type;
+        if (t !== t) return;
+        const n = (count.get(t) || 0) + 1;
+        count.set(t, n);
+        if (!nth.has(o)) nth.set(o, n);
+      });
+    }
+    return nth.has(b) ? `${head} ${nth.get(b)}` : nameOf(s, b);
+  };
+}
 const tappable = (b) => b.type === 'button' || b.type === 'social' || (b.type === 'image' && !!String(b.href || '').trim());
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
@@ -44,13 +66,18 @@ export function tapIssues(section, width = 375) {
   const shown = (section.blocks || []).filter((b) => tappable(b) && !b.layout?.mobile?.hidden && b.layout?.mobile?.area)
     .map((b) => ({ b, p: placeOf(b, section, width), size: tapSize(b, section, width) }))
     .sort((m, n) => m.p.y - n.p.y || m.p.x - n.p.x);
+  // The blocks before each one are read in place (a slice of them per block copied the list again each time), and the
+  // one it is too close to is named by namerOf: many blocks on one phone place each find the first at once.
+  const named = namerOf(section);
   shown.forEach(({ b, p, size }, k) => {
     if (size.w < TAP_MIN || size.h < TAP_MIN) add(b, `Too small to tap on phones (${Math.round(size.w)} x ${Math.round(size.h)} px)`);
-    const near = shown.slice(0, k).find((o) => {
+    let near;
+    for (let j = 0; j < k; j++) {
+      const o = shown[j];
       const dx = Math.max(0, o.p.x - (p.x + p.w), p.x - (o.p.x + o.p.w)), dy = Math.max(0, o.p.y - (p.y + p.h), p.y - (o.p.y + o.p.h));
-      return Math.hypot(dx, dy) < TAP_GAP;
-    });
-    if (near) add(b, `Too close to ${nameOf(section, near.b)} to tap`);
+      if (Math.hypot(dx, dy) < TAP_GAP) { near = o; break; }
+    }
+    if (near) add(b, `Too close to ${named(near.b)} to tap`);
   });
   return out;
 }

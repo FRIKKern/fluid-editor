@@ -51,13 +51,37 @@ function colourIn(text, a, b, at) {
   return null;
 }
 
+// Whether text holds word (lower case ASCII) at i, in either case: what /word/i reads.
+const wordAt = (text, i, word) => {
+  for (let k = 0; k < word.length; k++) {
+    const c = text.charCodeAt(i + k), w = word.charCodeAt(k);
+    if (c !== w && !(w >= 97 && w <= 122 && c === w - 32)) return false;
+  }
+  return true;
+};
+const WORD = /\w/;
+// Each style tag's body as [from, to], what /<style\b[^>]*>([\s\S]*?)(?:<\/style|$)/gi read: from the first > after a
+// <style (no letter, digit or _ next) to the next </style in any case, or to the end. Read in one pass; the regex read
+// to the end from every <style with no > after it, so a long run of them took quadratic time.
+function* styleBodies(text) {
+  for (let i = text.indexOf('<'); i !== -1; ) {
+    if (!wordAt(text, i + 1, 'style') || WORD.test(text.charAt(i + 6))) { i = text.indexOf('<', i + 1); continue; }
+    const gt = text.indexOf('>', i + 6);
+    if (gt === -1) return; // no > after this <style, so none after a later one either
+    let end = text.indexOf('<', gt + 1);
+    while (end !== -1 && !wordAt(text, end, '</style')) end = text.indexOf('<', end + 1);
+    yield [gt + 1, end === -1 ? text.length : end];
+    if (end === -1) return;
+    i = text.indexOf('<', end + 7);
+  }
+}
+
 // The colour the offset sits in (either end counts), in CSS, or in HTML's style tags and style attributes.
 export function colourAt(text, offset, lang) {
   text = String(text);
   if (lang === 'css') return colourIn(text, 0, text.length, offset);
   if (lang !== 'html') return null;
-  for (const m of text.matchAll(/<style\b[^>]*>([\s\S]*?)(?:<\/style|$)/gi)) {
-    const a = m.index + m[0].length - m[1].length - (/<\/style$/i.test(m[0]) ? 7 : 0), b = a + m[1].length;
+  for (const [a, b] of styleBodies(text)) {
     if (offset >= a && offset <= b) return colourIn(text, a, b, offset);
   }
   for (const m of text.matchAll(/\sstyle\s*=\s*("([^"]*)"|'([^']*)')/gi)) {

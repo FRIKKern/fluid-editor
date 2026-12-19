@@ -9,12 +9,14 @@ export const MARK_NAMES = { V: 'Vegetarian', VG: 'Vegan', VE: 'Vegan', GF: 'Glut
 
 // The marks in a line, in order, each once, upper case: '(V)', '(V, GF)' or '/gf/' of one to three letters each. A known
 // mark may be written in any case; another must be capitals in brackets, so '(add)' or 'Tea / no marks' carry none.
+// A Set says which are found already: out.includes read the whole list for every mark, so time grew with the square of
+// the marks (18,000 different ones took about 1.2 s, read again on every chip press).
 export function marksOf(text) {
-  const known = { V: 1, VG: 1, VE: 1, GF: 1, DF: 1, N: 1, S: 1 }, out = [];
+  const known = { V: 1, VG: 1, VE: 1, GF: 1, DF: 1, N: 1, S: 1 }, out = [], seen = new Set();
   for (const m of String(text ?? '').matchAll(/\(([A-Za-z]{1,3}(?:\s*,\s*[A-Za-z]{1,3})*)\)|(?:^|\s)\/([A-Za-z]{1,3})\/(?=\s|$|[.,;])/g)) {
     for (const raw of (m[1] ?? m[2]).split(/\s*,\s*/)) {
       const k = raw.toUpperCase();
-      if ((known[k] || (m[1] && raw === k)) && !out.includes(k)) out.push(k);
+      if ((known[k] || (m[1] && raw === k)) && !seen.has(k)) { seen.add(k); out.push(k); }
     }
   }
   return out;
@@ -35,7 +37,9 @@ export function bindMenuFilter(doc, marksOf, names) {
     for (const sec of block.querySelectorAll('.menus > .menu .menu-section')) {
       let any = false;
       for (const it of sec.querySelectorAll('.menu-item')) {
-        const has = itemMarks(it), ok = on.every((k) => has.includes(k)) && !it.hasAttribute('data-find-out');
+        // A Set of the item's marks: has.includes read them all for every picked chip, so pressing every chip of an item
+        // with many marks took time with the square of the marks (18,000 took about 1.3 s a press).
+        const has = new Set(itemMarks(it)), ok = on.every((k) => has.has(k)) && !it.hasAttribute('data-find-out');
         if (it.hidden !== !ok) it.hidden = !ok;
         any = any || ok;
       }
@@ -50,10 +54,11 @@ export function bindMenuFilter(doc, marksOf, names) {
   const upgrade = () => {
     for (const block of doc.querySelectorAll('.menu-block')) {
       if (block.querySelector(':scope > .menu-filter')) continue;
-      const found = [];
-      for (const it of block.querySelectorAll('.menus .menu-item')) for (const k of itemMarks(it)) if (!found.includes(k)) found.push(k);
+      const found = [], seen = new Set();
+      for (const it of block.querySelectorAll('.menus .menu-item')) for (const k of itemMarks(it)) if (!seen.has(k)) { seen.add(k); found.push(k); }
       if (!found.length) continue;
-      const kept = picks.get(keyOf(block)) || [];
+      // The picks kept across a redraw, as a Set: kept.includes read them all for every chip, the same square.
+      const kept = new Set(picks.get(keyOf(block)) || []);
       const row = doc.createElement('div');
       row.className = 'menu-filter';
       row.setAttribute('role', 'group');
@@ -62,7 +67,7 @@ export function bindMenuFilter(doc, marksOf, names) {
         const b = doc.createElement('button');
         b.type = 'button'; b.className = 'menu-filter-chip'; b.dataset.mark = k;
         b.textContent = names[k] || k;
-        b.setAttribute('aria-pressed', String(kept.includes(k)));
+        b.setAttribute('aria-pressed', String(kept.has(k)));
         row.append(b);
       }
       const clear = doc.createElement('button');

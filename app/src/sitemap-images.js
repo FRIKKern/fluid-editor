@@ -9,7 +9,10 @@ import { xmlText } from './sitemap-xml.js';
 export const IMAGE_NS = 'http://www.google.com/schemas/sitemap-image/1.1';
 const MAX = 1000;
 // The page's own address, as export-sitemap.js's pageAddress (kept here so the two modules do not import each other).
-const addressOf = (base, name) => `${base.replace(/\/+$/, '')}/${name.toWellFormed().replace(/(^|\/)index\.html$/, '$1').split('/').map(encodeURIComponent).join('/')}`;
+// The base's last slashes are cut by a walk back, not /\/+$/, which V8 retries at every slash of a run inside the
+// address: a site address with 40,000 slashes in its path took about 0.7 s for each page.
+const trimSlashes = (s) => { let end = s.length; while (end && s[end - 1] === '/') end--; return s.slice(0, end); };
+const addressOf = (base, name) => `${trimSlashes(base)}/${name.toWellFormed().replace(/(^|\/)index\.html$/, '$1').split('/').map(encodeURIComponent).join('/')}`;
 const WINDOWS_1252 = {
   0x80: 0x20AC, 0x82: 0x201A, 0x83: 0x0192, 0x84: 0x201E, 0x85: 0x2026, 0x86: 0x2020, 0x87: 0x2021,
   0x88: 0x02C6, 0x89: 0x2030, 0x8A: 0x0160, 0x8B: 0x2039, 0x8C: 0x0152, 0x8E: 0x017D,

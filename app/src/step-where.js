@@ -17,9 +17,36 @@ export function stepSections(label, model) {
   }
   return out;
 }
+// The ids of the page's sections, read in one pass, so many ids against many sections no longer read every section once
+// per id. null when a second look could read differently: sections or an id behind a getter, a hole a prototype fills, an
+// array whose some is not the language's, a section that is not an object. Those are read the old way, one scan per id.
+const SOME = Array.prototype.some;
+const pageIds = (model) => {
+  if (model == null) return new Set();
+  if (typeof model !== 'object' && typeof model !== 'function') return null;
+  const own = Object.getOwnPropertyDescriptor(model, 'sections');
+  if (!own || !('value' in own)) return null;
+  const list = own.value;
+  if (!list) return new Set();
+  if (!Array.isArray(list) || Object.getPrototypeOf(list) !== Array.prototype || Object.hasOwn(list, 'some')
+    || Object.getOwnPropertyDescriptor(Array.prototype, 'some')?.value !== SOME) return null;
+  const ids = new Set();
+  for (let i = 0, n = list.length; i < n; i++) {
+    const at = Object.getOwnPropertyDescriptor(list, i);
+    if (!at) { if (i in list) return null; continue; }
+    const s = at.value;
+    if (!('value' in at) || s === null || (typeof s !== 'object' && typeof s !== 'function')) return null;
+    const id = Object.getOwnPropertyDescriptor(s, 'id');
+    if (!id || !('value' in id)) return null;
+    ids.add(id.value);
+  }
+  return ids;
+};
 // ' in About', ' in the second section', ' in 2 sections', or '' (no section, or only the one in view).
 export function placeWords(sids, model, inView) {
-  const list = [...new Set(sids || [])].filter((id) => (model?.sections || []).some((s) => s.id === id));
+  const wanted = [...new Set(sids || [])], ids = wanted.length ? pageIds(model) : new Set();
+  const list = ids ? wanted.filter((id) => id === id && ids.has(id)) // NaN is no section's id, as === has it
+    : wanted.filter((id) => (model?.sections || []).some((s) => s.id === id));
   if (list.length > 1) return ` in ${list.length} sections`;
   if (!list.length || list[0] === inView || model.sections.length < 2) return '';
   const i = model.sections.findIndex((s) => s.id === list[0]), s = model.sections[i], said = firstWords(s);

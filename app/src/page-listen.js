@@ -56,8 +56,11 @@ img.fe-listen-img{outline:4px solid #ffe58a;outline-offset:2px}
   };
   // Every sentence of the page as { item, from, to, text }, or { img, text } for a picture's alt text.
   const sentences = () => {
+    // An item inside another (a quote's paragraphs) is read with it. The items come in page order, so the one round it,
+    // if any, is the last item kept: one contains() per item, not one per pair.
+    let outer = null;
     const page = doc.getElementById('page'), all = [...page.querySelectorAll(ITEMS)].filter((e) => shown(e));
-    const items = all.filter((e) => !all.some((o) => o !== e && o.contains(e))); // a quote's paragraphs are read with it
+    const items = all.filter((e) => { if (outer?.contains(e)) return false; outer = e; return true; });
     return items.flatMap((item) => {
       if (item.tagName === 'IMG') { const t = item.alt.replace(/\s+/g, ' ').trim(); return t ? [{ img: item, text: t }] : []; }
       const text = textNodes(item).map((n) => n.nodeValue).join('');

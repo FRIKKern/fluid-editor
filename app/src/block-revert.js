@@ -23,10 +23,16 @@ export function revertBlock(sections, savedSections, sid, bid, view) {
     return out;
   }
   if (out.some((x) => (x.blocks || []).some((b) => b.id === bid))) return sections;
-  // Removed: after the nearest block saved before it that is still in the section, else first.
+  // Removed: after the nearest block saved before it that is still in the section, else first. The section's blocks are
+  // looked up by id in one Map that keeps each id's first place, as findIndex found it: a findIndex over the section for
+  // each saved block walked back over took about 6 s for 30,000 removed saved blocks and 30,000 new ones.
   const i = was.indexOf(o);
   let pos = 0;
-  for (let j = i - 1; j >= 0; j--) { const p = s.blocks.findIndex((b) => b.id === was[j].id); if (p >= 0) { pos = p + 1; break; } }
+  if (i > 0) {
+    const first = new Map();
+    for (let p = 0; p < s.blocks.length; p++) { const id = s.blocks[p].id; if (!first.has(id)) first.set(id, p); }
+    for (let j = i - 1; j >= 0; j--) { const p = first.get(was[j].id); if (p !== undefined) { pos = p + 1; break; } }
+  }
   s.blocks = s.blocks || [];
   s.blocks.splice(pos, 0, copy(o));
   return out;

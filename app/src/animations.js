@@ -10,6 +10,7 @@ import { loopRounds, loopRoundsDone, loopFinished, END_AT } from './anim-loop-co
 import { waitOf, roundLength, inWait } from './loop-wait.js';
 import { tiltAt, tiltMax } from './anim-tilt.js';
 import { reducedPlan, fadeRow } from './anim-reduced.js';
+import { loopSeenKit, loopSeen, LOOP_SEEN_SCRIPT } from './anim-loop-seen.js';
 export const TRIGGERS = [['hover', 'On Hover'], ['press', 'On Press'], ['loop', 'Loop'], ['scroll', 'On Scroll'], ['appear', 'On Appear'], ['follow', 'Follow']];
 export const triggerName = (t) => TRIGGERS.find((x) => x[0] === t)[1];
 export const REST = ['100%', '0°', '100%', '100%', '0px', '0px', '0°', '0°'];
@@ -145,9 +146,11 @@ export function staggerRows(blocks, row, step) {
 // A field shows thousands commas: 2000px shows 2,000px (CAP-T15CHEAP.json). The model keeps the bare number.
 export const commas = (v) => String(v).replace(/^(-?)(\d{4,})/, (_, s, d) => s + Number(d).toLocaleString('en-US'));
 // Text fields keep a unit. A bare number takes the field's unit; Offset takes px or %.
+// The number is digits, or digits, a point and digits: one way to split it, so a long run of digits before a letter
+// reads in linear time (\d*\.?\d+ tried every split of it).
 export function typed(raw, cur) {
   // A number typed after the shown value's unit joins it: 0° then 5 is 5° (CAP-L6RESET.json).
-  const m = String(raw).replace(/,/g, '').trim().replace(/^(-?[\d.]*)(?:%|px|°|s)(?=[\d.])/, '$1').match(/^(-?\d*\.?\d+)\s*(%|px|°|s)?$/);
+  const m = String(raw).replace(/,/g, '').trim().replace(/^(-?[\d.]*)(?:%|px|°|s)(?=[\d.])/, '$1').match(/^(-?(?:\d*\.\d+|\d+))\s*(%|px|°|s)?$/);
   if (!m) return null;
   const unit = String(cur).replace(/,/g, '').replace(/^-?[\d.]+/, '');
   const u = m[2] && (m[2] === unit || (m[2] === '%' && unit === 'px') || (m[2] === 'px' && unit === '%')) ? m[2] : unit;
@@ -633,6 +636,7 @@ function followPreview(el, a, end) {
   step(t0);
 }
 let motion = null;
+const LOOP_KIT = loopSeenKit(); // the built-ins a Loop's observer leans on, read once (anim-loop-seen.js)
 export function stopPageMotion() {
   if (!motion) return;
   motion.off();
@@ -704,8 +708,9 @@ export function startPageMotion(doc, rowsOf, { calm = false, less = false } = {}
     doc.addEventListener('visibilitychange', shown);
     if (doc.hidden) shown();
     if (loops.length && win.IntersectionObserver) {
+      const loopOf = loopSeen(loops, LOOP_KIT); // loops.find((x) => x.el === e.target), from a table (anim-loop-seen.js)
       seen = new win.IntersectionObserver((entries) => {
-        for (const e of entries) { const l = loops.find((x) => x.el === e.target); if (l) l.off = !e.isIntersecting; }
+        for (const e of entries) { const l = loopOf(e); if (l) l.off = !e.isIntersecting; }
         shown();
       });
       for (const l of loops) seen.observe(l.el);
@@ -724,4 +729,5 @@ export const MOTION_SCRIPT = [
     scrollSpan, scrollProgress, reducedPlan, fadeRow, lineGroups, splitLines, splitText, splitOf, poseParts, playSplit, runLoop, loopRounds, loopRoundsDone, loopFinished, waitOf, roundLength, inWait, holdLoops, motionButton, followPose, tiltAt, tiltMax, tiltPose, followSpring, chaser, followBox, stopPageMotion, startPageMotion, pressFlip, pressHeld, bindTriggers].map(String),
   'const REST_N = numbers(REST), live = new WeakMap(), splits = new WeakMap();',
   'let motion = null;',
+  LOOP_SEEN_SCRIPT, // loopSeenKit, loopSeen and LOOP_KIT, as text (anim-loop-seen.js)
 ].join('\n');

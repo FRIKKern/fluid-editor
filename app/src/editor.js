@@ -94,6 +94,9 @@ import { onLinkMenuKey } from './link-menu-keys.js';
 import { lockStart } from './position-shape.js';
 import { eventFormHref } from './calendar-link.js';
 import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, stoppedMove, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop } from './phone-order.js';
+import { followPairs } from './phone-follow-pairs.js';
+import { wasFinder } from './phone-rows-was.js';
+import { hasId, hasItem } from './group-has.js';
 import { codeLines, gutterWidth } from './code-find.js'; // code-look.js, with the find bar's marks
 import { tabArrows } from './tab-keys.js';
 import { buttonStyleKeys } from './button-style-keys.js';
@@ -113,7 +116,7 @@ import { APPEAR_FROM, APPEAR_MS, APPEAR_EASE } from './quote-appear.js';
 import { usedLinks } from './link-used.js';
 import { FOCAL_SPOTS, markSpots } from './focal-presets.js';
 import { anchorPopHtml, APPEAR, anchorText, blockPanelHtml, panelTabs, blockPanelPosition, CODE_MODES, CODE_PANEL_WIDTH, codeGuessHtml, codeModalHtml, embedModalHtml, mdModalHtml, mdLinkSummaryHtml, linkBoxHtml, shapePickerHtml, shapeColorHtml, mapStylesHtml, DESIGN_FIELDS, designText, designRange, PAD_PCT, linkPopoverHtml, linkPopoverPosition, pinPopoverHtml, pinRangeValue , blendValue, clipLength, clipMeta, dataUrlBytes, picSize } from './block-panel.js';
-import { profileProblem, noteHtml } from './social-profile.js';
+import { profileProblem, noteHtml, pastedLinks } from './social-profile.js';
 import { soundcloudPlayer } from './soundcloud-block.js';
 import { dialogOf, dialogHtml, fitDialogRows, DIALOG_DEFAULTS, chartOf, chartCsv, parseCsv, bindChartGridSort, bindChartPaletteList } from './dialogs.js';
 import { bindLayersFilter } from './layers-filter.js';
@@ -402,9 +405,10 @@ let footAt = null;
 // changes no rows, three blocks.
 let waveAlone = null;
 function followPhoneRows(before, placed = null, foot = false, alone = null, lag = false) {
-  const old = JSON.parse(before);
+  // Each section's copy before, by id from one table (phone-rows-was.js); the finder is made first, so it sees the JSON.parse that parses.
+  const wasOf = wasFinder(), old = JSON.parse(before);
   for (const s of model.sections) {
-    const was = old.sections.find((o) => o.id === s.id);
+    const was = wasOf(old.sections, s);
     if (!was || editing?.sid === s.id || s.id === alone || JSON.stringify(was.blocks) === JSON.stringify(s.blocks)) continue;
     // The first phone edit of a section that still follows desktop keeps the DOM order, even when a block moves
     // below another (CAP-A2PHONEEDIT e1 to e7, 7 of 7, two reads each). Later edits sort again.
@@ -440,11 +444,11 @@ function followPhoneRows(before, placed = null, foot = false, alone = null, lag 
 // lag: the desktop order is the one before the edit (a Scrolling block's step, followPhoneRows).
 function phoneFollowsMove(s, was, foot = false, lag = false) {
   if (s.phoneFollows == null) return false;
-  const same = s.blocks.flatMap((b) => { const o = was.blocks.find((x) => x.id === b.id); return o ? [[b, o]] : []; });
+  // Each block with its copy before the edit, and the phone places of those taken away, read in one pass (phone-follow-pairs.js).
+  const { same, gone } = followPairs(s, was);
   const changed = (name, part) => same.some(([b, o]) => part(b.layout[name].area).join() !== part(o.layout[name].area).join());
   // A block taken away, on either width: the stack closes up, keeping the gaps above the others
   // (CAP-TURNTEST4 d1, CAP-A2EDITS2 p and h, CAP-A2ROUND1 a).
-  const gone = was.blocks.filter((o) => !s.blocks.some((b) => b.id === o.id)).map((o) => o.layout.mobile.area);
   closeUp(s, gone);
   if (bp === 'mobile') {
     if (!gone.length && changed('mobile', (a) => a)) s.phoneEdited = true;
@@ -1027,13 +1031,15 @@ let barMenu = 'align'; // align, stackopts or halign (toolbar.js BAR_MENUS).
 // Group Move Forward and Backward (parity/findings/GROUPRESIZE.json): is a block outside the group
 // above its top one or below its bottom one? The oracle's case is one block above a group of two.
 function groupZ(sid, ids) {
-  const inside = S(sid).blocks.filter((o) => ids.includes(o.id)).map((o) => lay(o).z);
-  const outside = S(sid).blocks.filter((o) => !ids.includes(o.id)).map((o) => lay(o).z);
+  // ids.includes(o.id) from one Set of the group (group-has.js), not a scan of the group per block.
+  const inIds = hasId(ids);
+  const inside = S(sid).blocks.filter((o) => inIds(o)).map((o) => lay(o).z);
+  const outside = S(sid).blocks.filter((o) => !inIds(o)).map((o) => lay(o).z);
   // A block between the members counts both ways (CAP-GROUPFORWARD.json).
   const between = outside.some((z) => z > Math.min(...inside) && z < Math.max(...inside));
   // Forward and Backward show when a member overlaps a block outside the group; overlaps inside it don't count (CAP-GROUPBAR.json).
   // A pin doesn't count for a group, inside it or outside, though it does for one block (CAP-X8PIN.json, CAP-X8PIN2.json, desktop).
-  const others = S(sid).blocks.filter((o) => !ids.includes(o.id) && o.layout[bp]), members = S(sid).blocks.filter((o) => ids.includes(o.id));
+  const others = S(sid).blocks.filter((o) => !inIds(o) && o.layout[bp]), members = S(sid).blocks.filter((o) => inIds(o));
   const shows = others.length > 0 && members.some((m) => others.some((o) => overlaps(lay(m).area, o.layout[bp].area)));
   return { shows, above: between || outside.some((z) => z > Math.max(...inside)), below: between || outside.some((z) => z < Math.min(...inside)) };
 }
@@ -1041,17 +1047,19 @@ function groupZ(sid, ids) {
 // the group on 1 and 2 becomes group 2, 3 and the other block 1.
 function groupZSwap(sid, ids, up) {
   const all = S(sid).blocks.map((o) => lay(o)).sort((a, b) => a.z - b.z);
-  const members = S(sid).blocks.filter((o) => ids.includes(o.id)).map((o) => lay(o));
+  // ids.includes(o.id) and members.includes(L) from one Set each (group-has.js).
+  const inIds = hasId(ids);
+  const members = S(sid).blocks.filter((o) => inIds(o)).map((o) => lay(o)), inMembers = hasItem(members);
   const zs = all.map((L) => L.z);
   const top = Math.max(...members.map((L) => L.z)), bottom = Math.min(...members.map((L) => L.z));
-  const out = (L) => !members.includes(L);
+  const out = (L) => !inMembers(L);
   // With none beyond the group, a block between the members crosses: the lower member passes it
   // going forward (CAP-GROUPFORWARD.json), the upper one going backward (CAP-GROUPBACKWARD.json).
   const other = up ? all.find((L) => L.z > top && out(L)) || all.find((L) => L.z > bottom && out(L)) : [...all].reverse().find((L) => L.z < bottom && out(L)) || [...all].reverse().find((L) => L.z < top && out(L));
   if (!other) return;
   const rest = all.filter((L) => L !== other);
-  const at = rest.findIndex((L) => members.includes(L));
-  const lastAt = rest.length - 1 - [...rest].reverse().findIndex((L) => members.includes(L));
+  const at = rest.findIndex((L) => inMembers(L));
+  const lastAt = rest.length - 1 - [...rest].reverse().findIndex((L) => inMembers(L));
   rest.splice(up ? at : lastAt + 1, 0, other);
   rest.forEach((L, k) => { L.z = zs[k]; });
 }
@@ -4926,7 +4934,7 @@ blockPanel.addEventListener('paste', (e) => {
   const f = e.target.closest?.('[data-soc-add]'), text = e.clipboardData?.getData('text/plain') || '';
   if (!f || !/[\r\n]/.test(text)) return;
   e.preventDefault();
-  f.setRangeText(text.trim().split(/\s*[\r\n]+\s*/).join(', '), f.selectionStart, f.selectionEnd, 'end');
+  f.setRangeText(pastedLinks(text), f.selectionStart, f.selectionEnd, 'end');
 });
 blockPanel.addEventListener('keydown', (e) => {
   const f = e.target.closest?.('[data-soc-add]');
@@ -11553,8 +11561,11 @@ addMenu.addEventListener('input', (e) => {
 const tileName = (b) => { const n = b.label && b.type === 'shape' ? b.label : b.type; return n[0].toUpperCase() + n.slice(1); };
 const layerLabel = (b) => b.layerName || (b.type === 'text' ? blockWords(b) || 'Text' : tileName(b));
 function layerRows(s) {
-  const picked = sel?.sid === s.id ? [sel.bid, ...(sel.more || [])] : [];
-  const row = (b, kidOf) => rowWithWords({ id: b.id, kidOf, type: tileName(b), on: picked.includes(b.id), hidden: !!lay(b).hidden, locked: !!b.locked, own: hasOverrides(b), label: layerLabel(b), only: onlyIn(b, bp) ? ONLY_LABEL[bp] : '' }, b, blockWords); // and what its block holds (layers-words.js)
+  // picked.includes(b.id) from one Set of the group (group-has.js), not a scan of the group per row: with all n blocks of
+  // a big section picked, every Layers draw took the square of n. picked.includes is read before b.id, as before, and
+  // is still what is asked when the Set may not stand for it (an id that is not plain data, say).
+  const picked = sel?.sid === s.id ? [sel.bid, ...(sel.more || [])] : [], isPicked = hasId(picked, (o) => picked.includes(o.id));
+  const row = (b, kidOf) => rowWithWords({ id: b.id, kidOf, type: tileName(b), on: isPicked(b), hidden: !!lay(b).hidden, locked: !!b.locked, own: hasOverrides(b), label: layerLabel(b), only: onlyIn(b, bp) ? ONLY_LABEL[bp] : '' }, b, blockWords); // and what its block holds (layers-words.js)
   // A stack's children follow it, one step in (S3.json children).
   return [...s.blocks].sort((a, b) => lay(b).z - lay(a).z).flatMap((b) => [row(b), ...(b.children || []).map((c) => row(c, b.id))]);
 }

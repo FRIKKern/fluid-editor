@@ -91,8 +91,12 @@ export const NO_SERVER = "the editor couldn't reach the server. Check your conne
 // A failure in plain words: 'Export failed: <why>. Nothing was saved.' The why is the error's own message, its first line,
 // without a trailing stop; none at all reads 'something went wrong'. A fetch the browser could not make says the
 // server could not be reached and what to do, never the browser's own words.
+// The trailing stops and spaces are cut by a walk back from the end, not /[.\s]+$/, which V8 retries at every stop or
+// space of a run that does not end the line: time grew with the square of the run.
+const STOP = /[.\s]/;
+const dropStops = (t) => { let end = t.length; while (end > 0 && STOP.test(t[end - 1])) end--; return t.slice(0, end); };
 export function failedLine(err) {
-  const why = String(err?.message || err || '').split('\n')[0].trim().replace(/[.\s]+$/, '');
+  const why = dropStops(String(err?.message || err || '').split('\n')[0].trim());
   const offline = err instanceof TypeError && OFFLINE.test(why);
   return `Export failed: ${offline ? NO_SERVER : why || 'something went wrong'}. Nothing was saved.`;
 }

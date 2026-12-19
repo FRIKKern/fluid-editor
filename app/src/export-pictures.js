@@ -22,6 +22,10 @@ function bytesOf(b64) {
 export function liftPictures(model, slug = '') {
   const copy = JSON.parse(JSON.stringify(model));
   const byAddress = new Map(), taken = new Set(), files = [];
+  // The -n to try first for each base and ending: every lower one is taken, and taken only grows, so a name met many
+  // times costs one step each, not a walk from -2 again (20,000 pictures named alike took 49 s). The key starts with the
+  // ending, which never holds a '/', so two pairs never share a key.
+  const nextN = new Map();
   const page = String(slug || model.title || 'page');
   const nameFor = (src, owner) => {
     const [, type, b64] = DATA_PIC.exec(src);
@@ -29,7 +33,12 @@ export function liftPictures(model, slug = '') {
     const own = owner?.type === 'image' && String(owner.filename || '').replace(/\.[a-z0-9]{1,5}$/i, '').trim();
     const base = fileName(own || `${page}-${owner?.type || 'section'}`, ext).slice(0, -(ext.length + 1));
     let name = `images/${base}.${ext}`;
-    for (let n = 2; taken.has(name); n++) name = `images/${base}-${n}.${ext}`;
+    if (taken.has(name)) {
+      const key = `${ext}/${base}`;
+      let n = nextN.get(key) ?? 2;
+      for (name = `images/${base}-${n}.${ext}`; taken.has(name); n++, name = `images/${base}-${n}.${ext}`);
+      nextN.set(key, n + 1);
+    }
     taken.add(name);
     files.push({ name, text: bytesOf(b64) });
     return name;

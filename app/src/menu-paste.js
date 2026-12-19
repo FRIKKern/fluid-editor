@@ -4,11 +4,34 @@
 
 // The price at a line's end, its sign kept as written: '12', '12.50', '$12', '12,50 €'. Dots, dashes or a colon between
 // the name and the price are leaders, not part of either. The name must hold a letter.
-const PRICE = /^(.*?[^\s.·…_:\-–—])[\s.·…_:\-–—]*\s[\s.·…_:\-–—]*((?:[$€£¥]\s?)?\d{1,6}(?:[.,]\d{1,2})?(?:\s?(?:[$€£¥]|kr|NOK|SEK|DKK|EUR|USD|GBP))?)$/u;
-const LEADERS = /^(.*?[^\s.·…_:\-–—])[.·…_:\-–—]{2,}\s*((?:[$€£¥]\s?)?\d{1,6}(?:[.,]\d{1,2})?(?:\s?(?:[$€£¥]|kr|NOK|SEK|DKK|EUR|USD|GBP))?)$/u;
+// Read as the two regexes /^(.*?[^\s.·…_:\-–—])[\s.·…_:\-–—]*\s[\s.·…_:\-–—]*(PRICE)$/u and, failing that,
+// /^(.*?[^\s.·…_:\-–—])[.·…_:\-–—]{2,}\s*(PRICE)$/u read it, in one pass: those split every long run of spaces and
+// leaders every way before giving up, so time grew with the square of the run. The price starts with no space or leader,
+// so the run between name and price is all of one run, the first run (after the line's first character) that fits, and
+// the name holds no line break.
+const LEADER = /[\s.·…_:\-–—]/u, SPACE = /\s/u, BREAK = /[\n\r\u2028\u2029]/u;
+const PRICE_AT = /(?:[$€£¥]\s?)?\d{1,6}(?:[.,]\d{1,2})?(?:\s?(?:[$€£¥]|kr|NOK|SEK|DKK|EUR|USD|GBP))?$/uy;
+const split = (l, leaders) => {
+  for (let i = 0, n = l.length; i < n;) {
+    if (!LEADER.test(l[i])) { i++; continue; }
+    let end = i, spaces = 0, broken = false, dots = 0, after = false;
+    for (; end < n && LEADER.test(l[end]); end++) {
+      const sp = SPACE.test(l[end]);
+      if (sp) spaces++; else if (spaces) after = true; else dots++;
+      if (BREAK.test(l[end])) broken = true;
+    }
+    if (i > 0 && (leaders ? dots >= 2 && !after : spaces > 0) && n - end <= 32) {
+      PRICE_AT.lastIndex = end;
+      if (PRICE_AT.test(l)) return { name: l.slice(0, i), price: l.slice(end) };
+    }
+    if (broken) return null;
+    i = end;
+  }
+  return null;
+};
 export function priceOf(line) {
-  const l = String(line).trim(), m = PRICE.exec(l) || LEADERS.exec(l);
-  return m && /\p{L}/u.test(m[1]) ? { name: m[1], price: m[2] } : null;
+  const l = String(line).trim(), m = split(l, false) || split(l, true);
+  return m && /\p{L}/u.test(m.name) ? m : null;
 }
 
 const linesOf = (text) => String(text).replace(/\r\n?/g, '\n').split('\n').map((l) => l.trim());
@@ -47,7 +70,7 @@ export function wireMenuPaste(panel, set) {
     const pasted = e.clipboardData?.getData('text/plain') || '';
     if (!ta || plain || !looksLikeMenu(pasted)) return;
     e.preventDefault();
-    const typed = ta.value, head = typed.slice(0, ta.selectionStart).replace(/\s+$/, ''), tail = typed.slice(ta.selectionEnd).replace(/^\s+/, '');
+    const typed = ta.value, head = typed.slice(0, ta.selectionStart).trimEnd(), tail = typed.slice(ta.selectionEnd).replace(/^\s+/, '');
     const menu = menuFromText(pasted), before = head ? head + '\n\n\n' : '', text = before + menu + (tail ? '\n\n' + tail : '');
     if (typed !== ta.defaultValue) set(typed);
     set(text);

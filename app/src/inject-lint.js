@@ -9,11 +9,21 @@ const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input'
 const OPTIONAL_END = new Set(['p', 'li', 'dt', 'dd', 'option', 'optgroup', 'tr', 'td', 'th', 'thead', 'tbody', 'tfoot', 'colgroup', 'rt', 'rp', 'html', 'head', 'body']);
 const HEAD_OK = new Set(['meta', 'link', 'script', 'style', 'title', 'base', 'noscript', 'template']);
 const RAW = new Set(['script', 'style']);
+// A raw tag's end, found from lastIndex on, so many scripts do not copy the rest of the text once each.
+const RAW_END = { script: /<\/script\s*>/gi, style: /<\/style\s*>/gi };
 
 // [{ line, words }] by line; where is 'head' for the two head boxes.
 export function htmlProblems(text, where = 'footer') {
   const s = String(text || ''), out = [], open = [];
-  const lineAt = (i) => { let n = 1; for (let k = 0; k < i; k++) if (s[k] === '\n') n++; return n; };
+  // The line of i, counted on from the last place asked (the tags come in order), so the text is read once, not a tag each.
+  let at = 0, n = 1;
+  const lineAt = (i) => {
+    if (i < at) { at = 0; n = 1; }
+    for (; at < i; at++) if (s.charCodeAt(at) === 10) n++;
+    return n;
+  };
+  // Each open name's places in open, the last on top, so a closing tag finds its opener without reading every open tag.
+  const places = new Map();
   let i = 0;
   while (i < s.length) {
     const lt = s.indexOf('<', i);
@@ -35,20 +45,26 @@ export function htmlProblems(text, where = 'footer') {
     const selfClosed = s[j - 1] === '/';
     i = j + 1;
     if (closing) {
-      const k = open.map((o) => o.name).lastIndexOf(name);
+      const mine = places.get(name), k = mine?.length ? mine[mine.length - 1] : -1;
       if (k < 0) { if (!VOID.has(name)) out.push({ line, words: `</${name}> closes nothing` }); continue; }
-      for (const o of open.splice(k).slice(1)) if (!OPTIONAL_END.has(o.name)) out.push({ line: o.line, words: `<${o.name}> is never closed` });
+      const shut = open.splice(k);
+      for (const o of shut) places.get(o.name).pop();
+      for (const o of shut.slice(1)) if (!OPTIONAL_END.has(o.name)) out.push({ line: o.line, words: `<${o.name}> is never closed` });
       continue;
     }
     if (where === 'head' && !HEAD_OK.has(name) && !VOID.has(name)) out.push({ line, words: `<${name}> does not belong in the head` });
     if (VOID.has(name) || selfClosed) continue;
     if (RAW.has(name)) {
-      const e = s.slice(i).search(new RegExp(`</${name}\\s*>`, 'i'));
-      if (e < 0) { out.push({ line, words: `<${name}> has no </${name}>` }); break; }
-      i += e;
+      const end = RAW_END[name];
+      end.lastIndex = i;
+      const e = end.exec(s);
+      if (!e) { out.push({ line, words: `<${name}> has no </${name}>` }); break; }
+      i = e.index;
       i = s.indexOf('>', i) + 1;
       continue;
     }
+    if (!places.has(name)) places.set(name, []);
+    places.get(name).push(open.length);
     open.push({ name, line });
   }
   for (const o of open) if (!OPTIONAL_END.has(o.name)) out.push({ line: o.line, words: `<${o.name}> is never closed` });

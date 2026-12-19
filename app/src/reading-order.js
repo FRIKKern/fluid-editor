@@ -19,7 +19,13 @@ const layOf = (view) => (b) => {
 export function jumps(blocks, view) {
   const rank = new Map(layoutOrder(blocks, layOf(view)).map((id, k) => [id, k]));
   const shown = (blocks || []).filter((b) => rank.has(b.id));
-  return shown.map((b, k) => ({ id: b.id, n: k + 1, jump: shown.slice(0, k).some((o) => rank.get(o.id) > rank.get(b.id)) }));
+  // The highest layout place read so far: a block jumps when one read before it sits later, in one pass.
+  let most = -Infinity;
+  return shown.map((b, k) => {
+    const r = rank.get(b.id), jump = most > r;
+    if (r > most) most = r;
+    return { id: b.id, n: k + 1, jump };
+  });
 }
 
 // The blocks with the shown ones in layout order, each in a place a shown one held; hidden ones keep theirs.
@@ -57,11 +63,15 @@ export function bindReadingOrder({ sections, view, fe, button, reorder }) {
       const s = all.find((x) => x.id === sid), host = s && fe(sid);
       if (!host) continue;
       const doc = host.ownerDocument, list = jumps(s.blocks, view());
+      // Each number's block by id, the first with it as find gave, in one pass instead of a scan per number (NaN never
+      // matched with ===, so it stays out).
+      const byId = new Map();
+      for (const b of s.blocks || []) if (b.id === b.id && !byId.has(b.id)) byId.set(b.id, b);
       for (const { id, n, jump } of list) {
         const box = doc.createElement('div');
         box.className = 'fe-read-num';
         box.dataset.for = id;
-        box.style.gridArea = s.blocks.find((b) => b.id === id).layout[view()].area.join(' / ');
+        box.style.gridArea = byId.get(id).layout[view()].area.join(' / ');
         const num = doc.createElement('button');
         num.type = 'button';
         num.className = jump ? 'fe-read-n is-jump' : 'fe-read-n';
