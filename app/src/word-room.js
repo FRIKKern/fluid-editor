@@ -60,11 +60,15 @@ export function bindWordRoom(doc) {
   //
   // Then slice, filter, map, sort and forEach must do what Array.prototype's do on null-prototype array-likes of ours,
   // where String's slice and the typed arrays' and iterator helpers' versions throw, and another realm's give arrays of
-  // that realm. The list's blocks are walked by for...of, so Array.prototype[Symbol.iterator] (saved with Symbol.iterator
-  // as plain reads) must read as native, and only then is it asked of a null-prototype array-like of ours, where
-  // String's and the typed arrays' iterators throw: its iterator's prototype must hold its own native next that reads
-  // the array-like place by place, sit on an iterator prototype right on Object.prototype, and no return method may sit
-  // on that chain. The kit's own record has a null prototype, so no setter on Object.prototype runs when it is written.
+  // that realm. The list's blocks are walked by for...of. Symbol must read as native, and Symbol.iterator and
+  // Symbol.species must be symbols it holds as data that can't be written or moved; only then is
+  // Array.prototype[Symbol.iterator] read, by its descriptor. It must read as native, and only then is it asked of a
+  // null-prototype array-like of ours, where String's and the typed arrays' iterators throw: its iterator's prototype
+  // must hold its own native next that reads the array-like place by place, sit on an iterator prototype right on
+  // Object.prototype, and no return method may sit on that chain. A next that gives a promise (an async generator's) is
+  // refused, and its rejection is handled through Promise.prototype's own then, asked only while the promise,
+  // Promise.prototype's constructor and Promise's species getter are the engine's. The kit's own record has a null
+  // prototype, so no setter on Object.prototype runs when it is written.
   //
   // At each block it checks again that Array.prototype's slice, filter, constructor and Symbol.iterator, Array's species
   // getter and the array iterator's next are the ones checked (and no return method has been added on its chain). Once
@@ -79,15 +83,16 @@ export function bindWordRoom(doc) {
   // - getOwnPropertyDescriptor, hasOwn, getPrototypeOf, setPrototypeOf, Reflect.apply or toString swapped before it
   //   starts for a function of the page's (a logging wrapper, say) is called by the first-pass checks above before it
   //   is refused. One that is async (as Array.fromAsync is) gives a promise, so it is refused, but the promise's
-  //   rejection is left unhandled.
+  //   rejection is left unhandled (only the array iterator's next has its promise's rejection handled, as above).
   // - A toString swapped before it starts that gives the engine's text for every function, itself included, is not
   //   refused, and every stand-in it vouches for is trusted: the list can then answer otherwise than main's filter.
   // - A Proxy whose traps log or change their answers runs on other reads than main's: around blocks or its entries, or
-  //   in a helper's slot (a function, or a getter). A transparent Proxy put on globalThis around Object, Reflect,
-  //   Function or Symbol before this script starts passes the holder checks: its traps run on the reads above when the
-  //   script starts and at the first pass (in Node 12 times for Object, 6 for Symbol, 3 for Reflect and for Function),
-  //   and the list is used. One around Array runs its traps 3 times and is then refused (Array.prototype.constructor is
-  //   not it), so main's slice and filter are asked. One put there after the script starts is never read.
+  //   in a helper's slot (a function, or a getter). A transparent Proxy put on globalThis around Object, Reflect or
+  //   Function before this script starts passes the holder checks: its traps run on the reads above when the script
+  //   starts and at the first pass (in Node 12 times for Object, 3 for Reflect and for Function), and the list is used.
+  //   One around Array runs its traps 3 times and one around Symbol 6 times, and each is then refused
+  //   (Array.prototype.constructor is not the Proxy, and a Proxy's source does not read as Symbol's), so main's slice and
+  //   filter are asked. One put there after the script starts is never read.
   // - map, filter, sort and forEach are checked when each pass starts its list, after they have run, and
   //   Array.prototype[Symbol.iterator] and the array iterator's next at each block: one of the page's swapped in for a
   //   call and back out before the next check (from a DOM call the pass makes, say) has been handed the records and can
@@ -100,7 +105,7 @@ export function bindWordRoom(doc) {
     K = {
       __proto__: null, G, O, R, A, F, Y, gopd: O.getOwnPropertyDescriptor, has: O.hasOwn, proto: O.getPrototypeOf,
       setProto: O.setPrototypeOf, apply: R.apply, fnProto, src: fnProto.toString, ap, slice: ap.slice, filter: ap.filter,
-      map: ap.map, sort: ap.sort, forEach: ap.forEach, species: Y.species, itSym, iter: ap[itSym], op: null, get: null,
+      map: ap.map, sort: ap.sort, forEach: ap.forEach, species: Y.species, itSym, iter: null, op: null, get: null,
       aip: null, ip: null, next: null,
     };
   } catch { K = null; }
@@ -117,7 +122,7 @@ export function bindWordRoom(doc) {
     kit = -1;
     try {
       if (!K) return false;
-      const { G, O, R, A, F, Y, gopd, has, proto, setProto, apply, fnProto, src, ap, slice, filter, map, sort, forEach, species, itSym, iter } = K;
+      const { G, O, R, A, F, Y, gopd, has, proto, setProto, apply, fnProto, src, ap, slice, filter, map, sort, forEach, species, itSym } = K;
       if (typeof proto !== 'function' || typeof setProto !== 'function' || typeof apply !== 'function' || typeof src !== 'function') return false;
       // (1) getPrototypeOf and setPrototypeOf on null-prototype literals only.
       const z = { __proto__: null };
@@ -138,8 +143,13 @@ export function bindWordRoom(doc) {
         || !same(O, 'setPrototypeOf', setProto) || !same(R, 'apply', apply) || !same(F, 'prototype', fnProto)
         || !same(fnProto, 'toString', src) || !same(A, 'prototype', ap) || !same(ap, 'slice', slice) || !same(ap, 'filter', filter)
         || !same(ap, 'map', map) || !same(ap, 'sort', sort) || !same(ap, 'forEach', forEach)
-        || !same(Y, 'iterator', itSym) || typeof itSym !== 'symbol' || !same(ap, itSym, iter)
-        || !same(ap, 'constructor', A) || !same(Y, 'species', species) || typeof species !== 'symbol') return false;
+        || !same(ap, 'constructor', A)) return false;
+      // Symbol.iterator and Symbol.species: symbols, held on Symbol as data that can't be written or moved (as the
+      // engine holds them), and only then Array.prototype's own iterator, read by its descriptor.
+      const fixed = (o, k, v) => { const d = gopd(o, k); return !!d && has(d, 'value') && d.value === v && d.writable === false && d.configurable === false; };
+      if (typeof itSym !== 'symbol' || typeof species !== 'symbol' || !fixed(Y, 'iterator', itSym) || !fixed(Y, 'species', species)) return false;
+      const id = gopd(ap, itSym), iter = id && has(id, 'value') ? id.value : undefined;
+      if (typeof iter !== 'function') return false;
       const op = proto({});
       if (!op || proto(ap) !== op || proto(op) !== null || proto([]) !== ap || proto(fnProto) !== op) return false;
       const sd = gopd(A, species), get = sd && !has(sd, 'value') && has(sd, 'get') ? sd.get : undefined;
@@ -152,7 +162,7 @@ export function bindWordRoom(doc) {
       };
       if (!native(src, 'toString') || !native(apply, 'apply') || !native(gopd, 'getOwnPropertyDescriptor') || !native(has, 'hasOwn')
         || !native(proto, 'getPrototypeOf') || !native(setProto, 'setPrototypeOf') || !native(slice, 'slice') || !native(filter, 'filter')
-        || !native(map, 'map') || !native(sort, 'sort') || !native(forEach, 'forEach') || !native(iter, 'values')
+        || !native(map, 'map') || !native(sort, 'sort') || !native(forEach, 'forEach') || !native(iter, 'values') || !native(Y, 'Symbol')
         || !native(A, 'Array') || !native(get, 'get[Symbol.species]', '[Symbol.species]')) return false;
       // (5) Array.prototype's own, by what they do on null-prototype array-likes of ours: String's slice, the typed
       // arrays' and the iterator helpers' slice, filter, map, sort and forEach throw there, and another realm's slice,
@@ -176,14 +186,26 @@ export function bindWordRoom(doc) {
       const it = apply(iter, { __proto__: null, length: 1, 0: 'x' }, NO_ARGS), aip = it !== null && typeof it === 'object' ? proto(it) : null;
       const nd = aip ? gopd(aip, 'next') : undefined, next = nd && has(nd, 'value') ? nd.value : undefined, ip = aip ? proto(aip) : null;
       if (!aip || !ip || ip === op || proto(ip) !== op || !native(next, 'next')) return false;
+      // A next that answers with a promise (an async generator's) is refused, its rejection handled by Promise.prototype's
+      // own then, asked only when the promise sits right on it with no then or constructor of its own, and its
+      // constructor and species getter are the engine's, so no code of the page's runs.
+      const data = (o, k) => { const d = o !== null && (typeof o === 'object' || typeof o === 'function') ? gopd(o, k) : undefined; return d && has(d, 'value') ? d.value : undefined; };
+      const quiet = (r) => {
+        try {
+          const P = data(G, 'Promise'), pp = data(P, 'prototype'), then = data(pp, 'then'), pd = gopd(P, species);
+          if (!native(P, 'Promise') || proto(r) !== pp || data(pp, 'constructor') !== P || !native(then, 'then') || has(r, 'then') || has(r, 'constructor')
+            || !pd || has(pd, 'value') || !native(pd.get, 'get[Symbol.species]', '[Symbol.species]')) return;
+          apply(then, r, { __proto__: null, length: 2, 0: undefined, 1: () => {} });
+        } catch {}
+      };
       const step = (value, done) => {
         const r = apply(next, it, NO_ARGS);
-        if (r === null || typeof r !== 'object' || proto(r) !== op) return false;
+        if (r === null || typeof r !== 'object' || proto(r) !== op) { if (r !== null && typeof r === 'object') quiet(r); return false; }
         const v = gopd(r, 'value'), d = gopd(r, 'done');
         return !!v && has(v, 'value') && v.value === value && !!d && has(d, 'value') && d.value === done;
       };
       if (!step('x', false) || !step(undefined, true) || has(aip, 'return') || has(ip, 'return') || has(op, 'return')) return false;
-      K.aip = aip; K.ip = ip; K.next = next;
+      K.aip = aip; K.ip = ip; K.next = next; K.iter = iter;
       K.op = op; K.get = get;
       kit = 1;
       return true;

@@ -99,7 +99,7 @@ function fakePage(grids) {
   const list = (room) => { const out = rec(); for (let j = 0; j < all.n; j++) if (!room || all[j].cls['fe-room'] === true) put(out, all[j]); return arr(out); };
   const win = {
     frameElement: null, NodeFilter: { SHOW_TEXT: 4 },
-    getComputedStyle: (b) => b.cs,
+    getComputedStyle: (b) => { const h = globalThis.__onStyle; if (typeof h === 'function') { globalThis.__onStyle = null; h(); } return b.cs; },
     requestAnimationFrame: (f) => { frames[frames.n] = f; frames.n += 1; },
     addEventListener: (k, f) => { if (k === 'resize') resize.f = f; },
     MutationObserver: class { observe() {} },
@@ -165,7 +165,7 @@ const newUrl = `data:text/javascript,${encodeURIComponent(SRC)}`;
 // page's first pass, before the pass a resize asks for, and at 'during' at the first word read of each page's first pass
 // (as a page's own code run by a DOM call can), with the built-ins it may change put back before each page. What the
 // built-ins log while the word room runs is __seen.
-const child = (side, stage, code) => {
+const child = (side, stage, code, grids = FIXED) => {
   const at = (s) => (s === stage ? code : '');
   const src = `const ARRAY_FROM = Array.from;
 ${at('import')}
@@ -174,13 +174,14 @@ const { bindWordRoom } = await import(${JSON.stringify(side === 'main' ? mainUrl
 const KEYS = [[Array.prototype, 'slice'], [Array.prototype, 'filter'], [Array.prototype, '0'], [Array.prototype, 'constructor'], [Array, Symbol.species], [Object.prototype, '1']];
 const SNAP = KEYS.map(([o, k]) => [o, k, Object.getOwnPropertyDescriptor(o, k)]);
 ${at('start')}
-const GRIDS = ${JSON.stringify(FIXED)};
+const GRIDS = ${JSON.stringify(grids)};
 const rows = { __proto__: null, length: 0 };
 const rejected = { n: 0 };
 process.on('unhandledRejection', () => { rejected.n += 1; });
 for (let g = 0; g < GRIDS.length; g++) {
   const p = fakePage(GRIDS[g]);
   globalThis.__kept = null;
+  if (typeof globalThis.__styleSwap === 'function') globalThis.__onStyle = globalThis.__styleSwap;
   if (globalThis.__arm) globalThis.__onWalk = () => { ${GROW} };
   if (${JSON.stringify(stage)} === 'during') { for (const [o, k, d] of SNAP) { if (d) Object.defineProperty(o, k, d); else delete o[k]; } globalThis.__onWalk = () => { ${code} }; }
   globalThis.__seen = '';
@@ -225,7 +226,20 @@ const OP_SETTERS = `for (const k of ['op', 'get']) Object.defineProperty(Object.
 const GROW_AT = `globalThis.__onEachWalk = (id) => { if (id !== '0.3') return; const k = globalThis.__kept; if (k && k[0] && typeof k[0] === 'object' && 're' in k[0]) k[0].re = 1000; };`;
 const KEEP_ITER = `{ const v = Array.prototype[Symbol.iterator], ap = Reflect.apply; Object.defineProperty(Array.prototype, Symbol.iterator, { value: function values() { if (!globalThis.__kept && this && this[0] && typeof this[0] === 'object' && 're' in this[0] && 'b' in this[0]) globalThis.__kept = this; return ap(v, this, []); }, writable: true, configurable: true }); } ${GROW_AT}`;
 const KEEP_NEXT = `{ const aip = Object.getPrototypeOf([][Symbol.iterator]()), n = aip.next, ap = Reflect.apply; Object.defineProperty(aip, 'next', { value: function next() { const r = ap(n, this, []); const x = r && r.value; if (!globalThis.__kept && x && typeof x === 'object' && 're' in x && 'b' in x) globalThis.__kept = [x]; return r; }, writable: true, configurable: true }); } ${GROW_AT}`;
+// A Symbol of the page's in place of the engine's: one with no iterator (Array.prototype['undefined'] and
+// Object.prototype['undefined'] log a read), and one whose iterator is another symbol, put on Array.prototype as its
+// own values, while the real Symbol.iterator keeps the records for...of walks.
+const NO_ITERATOR = `{ const S = Symbol, F = function Symbol(d) { return S(d); }; F.species = S.species; for (const o of [Array.prototype, Object.prototype]) Object.defineProperty(o, 'undefined', { get() { if (globalThis.__watch) globalThis.__seen += 'undefined;'; return undefined; }, configurable: true }); globalThis.Symbol = F; }`;
+const OTHER_ITERATOR = `${KEEP_ITER} { const S = Symbol, fake = S('iterator'), F = function Symbol(d) { return S(d); }; F.species = S.species; F.iterator = fake; Object.defineProperty(Array.prototype, fake, { value: Array.prototype.values, writable: true, configurable: true }); globalThis.Symbol = F; }`;
+// The array iterator's next swapped for an async generator's when the first block's style is read (before the list is
+// asked for), and put back at the first word read, so main's own for...of never meets it.
+const ASYNC_NEXT = `{ const aip = Object.getPrototypeOf([][Symbol.iterator]()), n0 = aip.next, agn = Object.getPrototypeOf(async function* () {}).prototype.next;
+  globalThis.__styleSwap = () => { Object.defineProperty(aip, 'next', { value: agn, writable: true, configurable: true }); };
+  globalThis.__onEachWalk = () => { Object.defineProperty(aip, 'next', { value: n0, writable: true, configurable: true }); }; }`;
 const SETUPS = [
+  ['a Symbol of the page\'s with no iterator before the start', 'start', NO_ITERATOR, 'same'],
+  ['a Symbol of the page\'s whose iterator is another symbol before the start', 'start', OTHER_ITERATOR, 'same'],
+  ['the array iterator\'s next an async generator\'s while the list is asked for', 'start', ASYNC_NEXT, 'same', [FIXED[0], FIXED[1]]],
   ['Symbol.iterator keeping the records for...of walks, which grow at a later word read', 'start', KEEP_ITER, 'same'],
   ['the array iterator\'s next keeping the records it gives, which grow at a later word read', 'start', KEEP_NEXT, 'same'],
   ['slice as String.prototype.slice before load', 'import', STRING_SLICE, 'same'],
@@ -296,11 +310,11 @@ export default ({ errors }) => {
 
   // Child Nodes: built-ins swapped, logged or removed, before load, before the start or after the first pass; each side
   // in a child of its own.
-  for (const [name, stage, code, how] of SETUPS) {
+  for (const [name, stage, code, how, grids = FIXED] of SETUPS) {
     let main, now;
-    try { main = child('main', stage, code); now = child('now', stage, code); } catch (e) { errors.push(`word room child (${name}): ${String(e.message).slice(-400)}`); continue; }
+    try { main = child('main', stage, code, grids); now = child('now', stage, code, grids); } catch (e) { errors.push(`word room child (${name}): ${String(e.message).slice(-400)}`); continue; }
     let bad = 0, more = 0;
-    if (main.rows.length !== FIXED.length || now.rows.length !== FIXED.length) errors.push(`word room child (${name}): ${now.rows.length} and ${main.rows.length} grids ran, not ${FIXED.length}`);
+    if (main.rows.length !== grids.length || now.rows.length !== grids.length) errors.push(`word room child (${name}): ${now.rows.length} and ${main.rows.length} grids ran, not ${grids.length}`);
     now.rows.forEach((n, g) => {
       const m = main.rows[g];
       if (!m || !n) { bad++; return; }
