@@ -93,6 +93,12 @@ const ROWS = {
   // Set up again before each run (each): a test that, at DELIM's first call, leaves DELIM.lastIndex an object with a
   // valueOf and puts the real test back; main's later tests run that valueOf (ToLength), so those lines go to DELIM.
   'a self-restoring test that leaves DELIM.lastIndex an object with a valueOf': { each: () => { const f = RegExp.prototype.test, src = ${DELIM_SRC}.source; RegExp.prototype.test = function test(s) { if (this.source === src) { RegExp.prototype.test = f; this.lastIndex = { valueOf() { said('lastIndex valueOf'); return 0; } }; } return $.apply(f, this, [s]); }; return () => { RegExp.prototype.test = f; }; } },
+  // A self-restoring test that, at DELIM's first call, compiles DELIM again in place (RegExp.prototype.compile): to
+  // '.*', which takes every line, or to its own source with g, which then reads from lastIndex and writes it. Under a
+  // paragraph a '===' or '---' line makes a heading, which folds on to the next heading; under a table it does not, so
+  // the folds show which way each line went (the plain row has the same text).
+  'the compile rows\' text, plain': { text: 'a | b\n|-|-|\n\nc | d\n| x\ny\n===\nz\n\ne | f\n|---|---|\ng\n---\nh\n' },
+  ...$.Object.fromEntries([['.*', ''], [${DELIM_SRC}.source, 'g']].map(([to, fl]) => ['a self-restoring test that compiles DELIM to /' + to + '/' + fl, { text: 'a | b\n|-|-|\n\nc | d\n| x\ny\n===\nz\n\ne | f\n|---|---|\ng\n---\nh\n', each: () => { const f = RegExp.prototype.test, src = ${DELIM_SRC}.source; RegExp.prototype.test = function test(s) { if (this.source === src && !this.global) { RegExp.prototype.test = f; said('compiled'); this.compile(to, fl); } return $.apply(f, this, [s]); }; return () => { RegExp.prototype.test = f; }; } }])),
   'lexical Object, Reflect, Function, RegExp, Symbol, String and Array': { when: 'after', odd: () => { runInThisContext('let Object = 1, Reflect = 2, Function = 3, RegExp = 4, Symbol = 5, String = 6, Array = 7, Proxy = 8;'); return null; } },
 };
 // Traps on Object.prototype: a read that reaches one is logged.
@@ -188,6 +194,15 @@ else if (JOB.count) {
   $.define(o, key, { __proto__: null, value: was, writable: true, configurable: true });
   const t = time(m.foldRanges, many(20000));
   result = { out, atLoad, atCall, ms: t.ms };
+} else if (JOB.throwing) {
+  // A getter that throws, put in a helper's place before load: the module still loads, as main does, and goes main's way.
+  const [path, key] = JOB.throwing, o = path === 'Function.prototype' ? Function.prototype : globalThis[path], was = o[key];
+  $.define(o, key, { __proto__: null, get() { said('getter ' + key); throw new Error('no ' + key); }, configurable: true });
+  let m = null, failed = null;
+  try { m = await load(JOB.which); } catch (e) { failed = e.message; }
+  const atLoad = $.from(log); log.length = 0;
+  $.define(o, key, { __proto__: null, value: was, writable: true, configurable: true });
+  result = failed ? { loaded: false, failed } : { loaded: true, atLoad, out: $.from(m.foldRanges(BASE, 'markdown')), ms: time(m.foldRanges, many(20000)).ms };
 } else if (JOB.async) {
   // Array.fromAsync in a helper's place before load: rejections nobody catches, once the call is over.
   let rejected = 0;
@@ -241,7 +256,7 @@ export default ({ errors }) => {
   const list = child({ list: true });
   if (list.failed) { say(list.failed); return; }
   if (!list.main) say('code-fold.js has no new block or delimTest call to take out, so main cannot be built');
-  if (list.rows.length < 43) say(`only ${list.rows.length} rows`);
+  if (list.rows.length < 46) say(`only ${list.rows.length} rows`);
   for (const row of list.rows) {
     const r = child({ row });
     if (r.failed) { say(`${row}: ${r.failed}`); continue; }
@@ -265,6 +280,11 @@ export default ({ errors }) => {
   seen('RegExp.prototype.exec deleted, a getter on Object.prototype', (o) => o.log.includes('proto exec'));
   seen('a Proxy as a line', (o) => o.log.some((l) => l.startsWith('line get')));
   seen('only lines DELIM turns down', (o) => o.out.length === 3);
+  const plain = child({ row: 'the compile rows\' text, plain' }).old?.out;
+  // To '.*' main's folds change; to its own source with g they are main's plain ones (main resets lastIndex on each
+  // failed line), but only while every line still goes to DELIM.
+  seen('a self-restoring test that compiles DELIM to /.*/', (o) => o.log.includes('compiled') && !!plain && !isDeepStrictEqual(o.out, plain));
+  seen(`a self-restoring test that compiles DELIM to /${DELIM_SRC.slice(1, -1)}/g`, (o) => o.log.includes('compiled') && isDeepStrictEqual(o.out, plain));
   seen('a self-restoring test that leaves DELIM.lastIndex an object with a valueOf', (o) => o.log.filter((l) => l === 'lastIndex valueOf').length >= 2);
   // delimShape and DELIM agree on every short string (the PR ran up to 9 characters, 12,093,235 strings).
   const d = child({ diff: 7 });
@@ -295,7 +315,7 @@ export default ({ errors }) => {
   if (pm.failed || pn.failed || !isDeepStrictEqual(pm.out, pn.out) || !isDeepStrictEqual(pm.log, pn.log.filter((l) => l.endsWith(' apply')))
     || !isDeepStrictEqual(extra, ['test getPrototypeOf', 'test gopd toString'])) say(`a Proxy as test: main ${JSON.stringify(pm).slice(0, 300)}, now ${JSON.stringify(pn).slice(0, 300)}`);
   // A Proxy in a helper's place: after load (before the first call) its getPrototypeOf and getOwnPropertyDescriptor
-  // ('toString') traps run once each; before load, apply traps too (the kit's tries). A getter there before load runs
+  // ('toString') traps run once each; before load, apply traps too (the kit's tries: 10, 15, 9, 3, 12 and 5 times). A getter there before load runs
   // once, at load, and never at the call. Each time the call then goes main's way; main meets none of them.
   const SLOTS = [['Object', 'getOwnPropertyDescriptor'], ['Object', 'hasOwn'], ['Object', 'getPrototypeOf'], ['Object', 'setPrototypeOf'], ['Reflect', 'apply'], ['Function.prototype', 'toString']];
   for (const [path, key] of SLOTS) {
@@ -304,9 +324,16 @@ export default ({ errors }) => {
     const two = [`${key} getPrototypeOf`, `${key} gopd toString`], tag = `a Proxy as ${path}.${key}`;
     if (old.failed || old.atLoad.length || old.atCall.length) say(`${tag}, main: ${JSON.stringify(old).slice(0, 300)}`);
     for (const r of [pre, post, get]) if (r.failed || !isDeepStrictEqual(r.out, old.out) || !(r.ms >= 60)) say(`${tag}: ${JSON.stringify(r).slice(0, 300)}`);
-    if (pre.failed || pre.atLoad.length || !isDeepStrictEqual(pre.atCall.filter((l) => l !== `${key} apply`), two) || !pre.atCall.includes(`${key} apply`)) say(`${tag} before load: ${JSON.stringify(pre).slice(0, 300)}`);
+    const applies = { getOwnPropertyDescriptor: 10, hasOwn: 15, getPrototypeOf: 9, setPrototypeOf: 3, apply: 12, toString: 5 }[key];
+    if (pre.failed || pre.atLoad.length || !isDeepStrictEqual(pre.atCall.filter((l) => l !== `${key} apply`), two) || pre.atCall.filter((l) => l === `${key} apply`).length !== applies) say(`${tag} before load: ${JSON.stringify(pre).slice(0, 300)}`);
     if (post.failed || post.atLoad.length || !isDeepStrictEqual(post.atCall, two)) say(`${tag} after load: ${JSON.stringify(post).slice(0, 300)}`);
     if (get.failed || !isDeepStrictEqual(get.atLoad, [`getter ${key}`]) || get.atCall.length) say(`a getter as ${path}.${key} before load: ${JSON.stringify(get).slice(0, 300)}`);
+  }
+  // A throwing getter in a helper's place before load: main loads, and so does this one, with main's folds and time.
+  for (const [path, key] of SLOTS) {
+    const tm = child({ throwing: [path, key], which: 'main' }), tn = child({ throwing: [path, key], which: 'now' });
+    if (tm.failed || !tm.loaded || tn.failed || !tn.loaded || !isDeepStrictEqual(tm.out, tn.out) || !(tn.ms >= 60) || !isDeepStrictEqual(tn.atLoad, [`getter ${key}`]))
+      say(`a throwing getter as ${path}.${key} before load: main ${JSON.stringify(tm).slice(0, 200)}, now ${JSON.stringify(tn).slice(0, 200)}`);
   }
   // Array.fromAsync in a helper's place before load: the folds are main's, and the slots the note names leave a
   // rejection nobody catches (main: none).
