@@ -2,6 +2,7 @@
 // a field's folds. A textarea can't hide lines, so while a field has folds it holds only what shows, with one wide clear
 // character where each fold's placeholder sits. Caret stops on either side of that character are the fold's two ends.
 // fullOf gives the real text, and everything that reads or writes a field goes through it.
+import { blankRunsQuick } from './md-blank-runs.js';
 
 // ---- What can fold. A line's fold, as [from, to] offsets; an outer one wins a line it shares with an inner one.
 const FENCE = /^ {0,3}(`{3,}|~{3,})/, ATX = /^ {0,3}(#{1,6})(?:[ \t]|$)/, RULE = /^ {0,3}([-*_])[ \t]*(?:\1[ \t]*){2,}$/;
@@ -17,7 +18,9 @@ const breaksPara = (t) => ATX.test(t) || FENCE.test(t) || QUOTE.test(t) || RULE.
 const indentOf = (t) => /^ */.exec(t)[0].length;
 
 // Rows are { n: line number, t: the line with whatever holds it taken off }. mark(a, b) says line a can fold through line b.
-function scanMd(rows, mark) {
+// quick (md-blank-runs.js blankRunsQuick): no code but the engine's and this file's runs in this call, so a list item's
+// blank line inside a run takes the look-ahead its run's first blank line made, which would read the same lines again.
+function scanMd(rows, mark, quick) {
   const nodes = [];
   let i = 0;
   const lazyFrom = (j, stop) => { while (j < rows.length && !BLANK.test(rows[j].t) && !stop(rows[j].t)) j++; return j; };
@@ -41,18 +44,21 @@ function scanMd(rows, mark) {
         inner.push({ n: rows[j].n, t: rows[j].t });
       }
       end = j - 1;
-      scanMd(inner, mark);
+      scanMd(inner, mark, quick);
     } else if ((m = ITEM.exec(t))) {
       const pad = m[1].length + m[2].length + (m[3] && m[3].length <= 4 ? m[3].length : 1);
       const inner = [{ n: rows[i].n, t: t.slice(pad) }];
-      let j = i + 1;
+      let j = i + 1, runTo = -1; // rows j to runTo - 1 are blank and the item goes on after them, as the last look-ahead read
       end = i;
       for (; j < rows.length; j++) {
         const u = rows[j].t;
         if (BLANK.test(u)) {
-          let k = j;
-          while (k < rows.length && BLANK.test(rows[k].t)) k++;
-          if (k === rows.length || indentOf(rows[k].t) < pad) break;
+          if (!quick || j >= runTo) {
+            let k = j;
+            while (k < rows.length && BLANK.test(rows[k].t)) k++;
+            if (k === rows.length || indentOf(rows[k].t) < pad) break;
+            runTo = k;
+          }
           inner.push({ n: rows[j].n, t: '' });
           continue;
         }
@@ -61,7 +67,7 @@ function scanMd(rows, mark) {
         inner.push({ n: rows[j].n, t: u });
         end = j;
       }
-      scanMd(inner, mark);
+      scanMd(inner, mark, quick);
     } else if (/^( {4}|\t)/.test(t)) {
       for (let j = i + 1; j < rows.length; j++) { if (BLANK.test(rows[j].t)) continue; if (!/^( {4}|\t)/.test(rows[j].t)) break; end = j; }
     } else if ((m = RAW.exec(t))) {
@@ -194,9 +200,11 @@ let memo = { text: null, lang: null, ranges: null };
 // Map from a line's index to its fold, [from, to].
 export function foldRanges(text, lang) {
   if (memo.text === text && memo.lang === lang) return memo.ranges;
+  // Asked before anything else runs, so the whole call is held to it (md-blank-runs.js).
+  const quick = lang === 'markdown' && blankRunsQuick(text);
   const ranges = new Map(), starts = lineStarts(text), endOf = (n) => (n + 1 < starts.length ? starts[n + 1] - 1 : text.length);
   if (lang === 'markdown') {
-    scanMd(text.split('\n').map((t, n) => ({ n, t })), (a, b) => { const was = ranges.get(a); if (!was || was[1] < endOf(b)) ranges.set(a, [endOf(a), endOf(b)]); });
+    scanMd(text.split('\n').map((t, n) => ({ n, t })), (a, b) => { const was = ranges.get(a); if (!was || was[1] < endOf(b)) ranges.set(a, [endOf(a), endOf(b)]); }, quick);
   } else if (lang === 'css' || lang === 'javascript' || lang === 'html') {
     const add = (from, to) => {
       const n = lineAt(starts, from);
