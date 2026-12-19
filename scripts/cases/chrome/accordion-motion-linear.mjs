@@ -2,7 +2,7 @@
 // accordion-motion.js) reads each item's first record in linear time. The observer asked
 // records.filter((x) => x.target === li)[0] for every item it moved, a scan of every record each time, and Expand all on
 // n items brings n records: 4,000 items took about 0.08 s, 8,000 about 0.3 s, 16,000 about 1.2 s (in Node, through a
-// target getter as a browser's MutationRecord has; now 16,000 take about 0.02 s and 60,000 about 0.08 s). The observer now answers from a table of each target's first record
+// target getter as a browser's MutationRecord has; now 16,000 take about 0.02 s and 60,000 about 0.06 s). The observer now answers from a table of each target's first record
 // while main's line cannot read otherwise, and goes main's way for the rest of the press if not.
 //
 // In plain Node there is no engine MutationObserver, so the table never turns on and every row must read as main's,
@@ -80,7 +80,7 @@ const RUN = `(bind, env, make, H) => {
   const log = []; H.log = log; H.reads = 0;
   const item = (name, o = {}) => {
     const dd = { style: {}, setAttribute() {}, removeAttribute() {}, getBoundingClientRect: () => ({ height: 40 }),
-      animate(k) { log.push(name + ' ' + k.height.join('>')); return { cancel() { log.push(name + ' cancel'); } }; } };
+      animate(k) { log.push(name + ' ' + k.height.join('>')); o.onAnimate?.(); return { cancel() { log.push(name + ' cancel'); } }; } };
     return { name, classList: { contains: (c) => { o.onClass?.(); return c === 'accordion-item' && (o.cls ? o.cls() : true); } },
       hasAttribute: (a) => { o.onHas?.(); return a === 'data-is-open' && (o.open ? o.open() : !!o.isOpen); },
       querySelector: (s) => (s.includes('dropdown') ? dd : null) };
@@ -226,11 +226,47 @@ export default ({ errors }) => {
   // the second item's hasAttribute): each side must move, throw and log as main does. Each runs in its own child.
   const L = 'H.log.push';
   const MID = `({ item, rec }) => { let n = 0; const l = [0, 1, 2, 3, 4].map((i) => item('m' + i, { isOpen: i % 2 === 0, onHas: () => { if (++n === 2) GT.__swap(); } })); return { batches: [() => [...l.map((li, i) => rec(li, i % 3 ? null : '')), rec(l[1], ''), rec(l[0], null)], () => l.map((li) => rec(li, ''))] }; }`;
+  // Three open items, a, b and c, one record each, c's opened from ''; b's hasAttribute swaps (MID's hook). GT.__items
+  // holds them for the page code a row puts in.
+  const MAKES = {
+    OLDV: `({ item, rec }) => { const it = { a: item('a', { isOpen: true }), b: item('b', { isOpen: true, onHas: () => GT.__swap() }), c: item('c', { isOpen: true }) }; GT.__items = it;
+      return { batches: [() => [rec(it.a, null), rec(it.b, ''), rec(it.c, '')]] }; }`,
+    // a moves; its move puts in page code (GT.__swap) that b's record's target read then runs.
+    SELF: `({ item, rec }) => { const it = { a: item('a', { isOpen: true, onAnimate: () => GT.__swap() }), b: item('b', { isOpen: true }), c: item('c', { isOpen: true }) }; GT.__items = it;
+      return { batches: [() => [rec(it.a, null), rec(it.b, null), rec(it.c, '')]] }; }`,
+    // A first press (the kit is made then), then GT.__second() and a press on a, b and c as OLDV's.
+    TWO: `({ item, rec }) => { const it = { a: item('a', { isOpen: true }), b: item('b', { isOpen: true }), c: item('c', { isOpen: true }) }; GT.__items = it;
+      return { batches: [() => [rec(it.a, ''), rec(it.b, ''), rec(it.c, '')], () => { GT.__second(); return [rec(it.a, null), rec(it.b, ''), rec(it.c, '')]; }] }; }`,
+    OWNOLDV: `({ item, rec, log }) => { const a = item('a', { isOpen: true }), b = item('b', { isOpen: true }), r = rec(a, null);
+      Object.defineProperty(r, 'oldValue', { get() { log.push('own oldValue'); Object.defineProperty(this, 'target', { value: b }); return null; } });
+      return { batches: [() => [r, rec(b, ''), rec(a, '')]] }; }`,
+  };
   const TAMPER = {
     'filter logged before load': { pre: `const F = Array.prototype.filter; Array.prototype.filter = function filter(...a) { ${L}('filter ' + this.length); return Reflect.apply(F, this, a); };` },
     'filter swapped for the typed arrays one': { pre: `Array.prototype.filter = Object.getPrototypeOf(Int8Array.prototype).filter;` },
     'filter logged mid-press': { swap: `const F = Array.prototype.filter; Array.prototype.filter = function filter(...a) { ${L}('filter mid ' + this.length); return Reflect.apply(F, this, a); };` },
     'filter swapped mid-press, changes the list and puts itself back': { swap: `const F = Array.prototype.filter; Array.prototype.filter = function filter(...a) { Array.prototype.filter = F; if (this.length > 3) { const C = this[2].constructor; this[2] = new C(this[2].target, this[2].oldValue === null ? '' : null); } return Reflect.apply(F, this, a); };` },
+    'oldValue getter gives an earlier record a later item as its target': { make: 'OLDV', after: `const P = GT.__env.MR.prototype, g = Object.getOwnPropertyDescriptor(P, 'oldValue').get; let n = 0;
+      Object.defineProperty(P, 'oldValue', { get() { if (n++ === 0) Object.defineProperty(this, 'target', { value: GT.__items.c }); return Reflect.apply(g, this, []); }, configurable: true });` },
+    'oldValue getter gives its record a throwing target': { make: 'OLDV', after: `const P = GT.__env.MR.prototype, g = Object.getOwnPropertyDescriptor(P, 'oldValue').get; let n = 0;
+      Object.defineProperty(P, 'oldValue', { get() { if (n++ === 0) Object.defineProperty(this, 'target', { get() { ${L}('throwing target'); throw new RangeError('target'); } }); return Reflect.apply(g, this, []); }, configurable: true });` },
+    'an own oldValue getter on a record': { make: 'OWNOLDV' },
+    'a target getter put in by a move, that puts itself back': { make: 'SELF', swap: `const P = GT.__env.MR.prototype, d = Object.getOwnPropertyDescriptor(P, 'target');
+      Object.defineProperty(P, 'target', { get() { Object.defineProperty(P, 'target', d); Object.defineProperty(this, 'target', { value: GT.__items.c }); return GT.__items.c; }, configurable: true });` },
+    'iterator next swapped after a press': { make: 'TWO', second: `const AIP = Object.getPrototypeOf([][Symbol.iterator]()), N = AIP.next; let n = 0, first = null;
+      AIP.next = function next() { const s = Reflect.apply(N, this, []); if (n === 0) first = s.value; if (n++ === 1 && first) Object.defineProperty(first, 'target', { value: GT.__items.c }); return s; };` },
+    'oldValue getter swapped after a press': { make: 'TWO', second: `const P = GT.__env.MR.prototype, g = Object.getOwnPropertyDescriptor(P, 'oldValue').get; let n = 0;
+      Object.defineProperty(P, 'oldValue', { get() { if (n++ === 0) Object.defineProperty(this, 'target', { value: GT.__items.c }); return Reflect.apply(g, this, []); }, configurable: true });` },
+    'iterator next swapped, giving an earlier record a later item as its target': { make: 'OLDV', after: `const AIP = Object.getPrototypeOf([][Symbol.iterator]()), N = AIP.next; let n = 0;
+      let first = null;
+      AIP.next = function next() { const s = Reflect.apply(N, this, []); if (n === 0) first = s.value; if (n++ === 1 && first) Object.defineProperty(first, 'target', { value: GT.__items.c }); return s; };` },
+    'iterator that puts itself back and keeps the list': { make: 'OLDV', after: `const V = Array.prototype.values, AP = Array.prototype;
+      AP[Symbol.iterator] = function values() { AP[Symbol.iterator] = V; GT.__list = this; return Reflect.apply(V, this, []); };`, swap: `const l = GT.__list; if (l) { const C = l[2].constructor; l[2] = new C(GT.__items.c, null); }` },
+    'Reflect.apply a page function on a prototype with a toString getter': { pre: `const A0 = Reflect.apply, P = Object.create(Function.prototype, { toString: { get() { ${L}('toString getter'); return Function.prototype.toString; } } });
+      const f = function apply(fn, t, a) { return A0(fn, t, a); }; Object.setPrototypeOf(f, P); Reflect.apply = f;` },
+    'filter moved onto a prototype with a toString getter': { pre: `const P = Object.create(Function.prototype, { toString: { get() { ${L}('toString getter'); return () => ''; } } }); Object.setPrototypeOf(Array.prototype.filter, P);` },
+    'species borrowed from Map before load': { reads: true, pre: `Object.defineProperty(Array, Symbol.species, { get: Object.getOwnPropertyDescriptor(Map, Symbol.species).get, configurable: true });` },
+    'species borrowed from Set before load': { reads: true, pre: `Object.defineProperty(Array, Symbol.species, { get: Object.getOwnPropertyDescriptor(Set, Symbol.species).get, configurable: true });` },
     'filter turned to a getter mid-press': { swap: `const F = Array.prototype.filter; Object.defineProperty(Array.prototype, 'filter', { get() { ${L}('filter get'); return F; }, configurable: true });` },
     'constructor a getter before load': { pre: `Object.defineProperty(Array.prototype, 'constructor', { get() { ${L}('ctor'); return Array; }, configurable: true });` },
     'constructor swapped mid-press': { swap: `class S extends Array {} Object.defineProperty(Array.prototype, 'constructor', { value: S, configurable: true, writable: true }); Object.defineProperty(S, Symbol.species, { get() { ${L}('S species'); return S; } });` },
@@ -244,34 +280,36 @@ export default ({ errors }) => {
     'Map logged before load': { pre: `const G = Map.prototype.get, S = Map.prototype.set, A = Map.prototype.has; Map.prototype.get = function get(k) { ${L}('map get'); return Reflect.apply(G, this, [k]); }; Map.prototype.set = function set(k, v) { ${L}('map set'); return Reflect.apply(S, this, [k, v]); }; Map.prototype.has = function has(k) { ${L}('map has'); return Reflect.apply(A, this, [k]); };` },
     'Map get borrowed from WeakMap before load': { pre: `Map.prototype.get = WeakMap.prototype.get;` },
     'Map itself swapped before load': { pre: `const M0 = Map; globalThis.Map = class Map extends M0 { constructor(...a) { super(...a); ${L}('new Map'); } };` },
-    'Reflect.apply logged before load': { pre: `const AP0 = Reflect.apply; Reflect.apply = function apply(f, t, a) { ${L}('apply'); return AP0(f, t, a); };` },
+    'Reflect.apply logged before load': { asked: 'apply', pre: `const AP0 = Reflect.apply; Reflect.apply = function apply(f, t, a) { ${L}('apply'); return AP0(f, t, a); };` },
     'Reflect.apply swapped for Function.prototype.apply': { pre: `Reflect.apply = Function.prototype.apply;` },
-    'getPrototypeOf logged before load': { pre: `const P0 = Object.getPrototypeOf; Object.getPrototypeOf = function getPrototypeOf(o) { ${L}('proto'); return P0(o); };` },
-    'getOwnPropertyDescriptor logged before load': { pre: `const D0 = Object.getOwnPropertyDescriptor; Object.getOwnPropertyDescriptor = function getOwnPropertyDescriptor(o, k) { ${L}('gopd'); return D0(o, k); };` },
-    'hasOwn throws before load': { pre: `Object.hasOwn = function hasOwn() { ${L}('hasOwn'); throw new Error('hasOwn'); };` },
+    'getPrototypeOf logged before load': { asked: 'proto', pre: `const P0 = Object.getPrototypeOf; Object.getPrototypeOf = function getPrototypeOf(o) { ${L}('proto'); return P0(o); };` },
+    'getOwnPropertyDescriptor logged before load': { asked: 'gopd', pre: `const D0 = Object.getOwnPropertyDescriptor; Object.getOwnPropertyDescriptor = function getOwnPropertyDescriptor(o, k) { ${L}('gopd'); return D0(o, k); };` },
+    'hasOwn throws before load': { asked: 'hasOwn', pre: `Object.hasOwn = function hasOwn() { ${L}('hasOwn'); throw new Error('hasOwn'); };` },
     'toString logged before load (no stand-in)': { stand: false, asked: 'toString', pre: `const T0 = Function.prototype.toString; Function.prototype.toString = function toString() { ${L}('toString'); return Reflect.apply(T0, this, []); };` },
-    'toString throws after the bind': { after: `Function.prototype.toString = function toString() { ${L}('toString throws'); throw new Error('toString'); };` },
+    'toString throws after the bind': { asked: 'toString throws', after: `Function.prototype.toString = function toString() { ${L}('toString throws'); throw new Error('toString'); };` },
     'globalThis taken off before load': { pre: `delete globalThis.globalThis;` },
     'globalThis throws before load': { pre: `Object.defineProperty(globalThis, 'globalThis', { get() { throw new Error('gt'); }, configurable: true });` },
     'Symbol swapped before load': { pre: `globalThis.Symbol = { species: Symbol('fake'), iterator: Symbol.iterator };` },
   };
   for (const [name, t] of Object.entries(TAMPER)) {
     try {
+      const second = `GT.__second = () => { ${t.second || ''} };`;
       const swap = t.swap ? `GT.__swap = () => { if (GT.__swapped) return; GT.__swapped = true; ${t.swap} };` : 'GT.__swap = () => {};';
       // Each side gets a fresh child, so what one side swapped never reaches the other.
-      const side = (which) => child(`${swap}
+      const side = (which) => child(`${swap} ${second}
         const env = engine(envOf(H)); GT.__env = env; const b = ${which};
-        const res = []; const makes = [${MID}, rows['an item twice: its first record counts'], rows['a target that is not an item, then is'], drawn(7), drawn(8)];
+        const res = []; const makes = ${t.make ? `[${MAKES[t.make]}]` : `[${MID}, rows['an item twice: its first record counts'], rows['a target that is not an item, then is'], drawn(7), drawn(8)]`};
         for (const make of makes) { GT.__swapped = false; const e2 = engine(envOf(H)); GT.__env = e2;
           res.push((() => { const log = []; H.log = log; H.reads = 0; let o;
             ${t.after ? `
             const f0 = make; let fired = false;
             o = run(b, e2, (x) => { const f = f0(x); const first = f.batches[0]; f.batches[0] = () => { if (!fired) { fired = true; ${t.after} } return first(); }; return f; }, H);` : 'o = run(b, e2, make, H);'}
-            return [o.out, o.log]; })()); }
+            return ${t.reads ? '[o.out, o.log, o.reads]' : '[o.out, o.log]'}; })()); }
         return res;`, { pre: t.pre || '', stand: t.stand !== false });
       const a = side('oldBind'), b = side('bind');
-      // A toString that is not the engine's is asked once, at the first press (the check that then turns the table off).
-      if (t.asked) for (const r of b) if (r[1][0] === t.asked) r[1].shift();
+      // The four helpers (getPrototypeOf, getOwnPropertyDescriptor, hasOwn, Reflect.apply) and toString are called at the
+      // first press before their sources can be read: a logged one shows those calls, and only those, first in each run.
+      if (t.asked) for (const r of b) while (r[1][0] === t.asked) r[1].shift();
       if (!isDeepStrictEqual(a, b)) say(`${name}: ${JSON.stringify(b).slice(0, 500)}, main gave ${JSON.stringify(a).slice(0, 500)}`);
     } catch (e) { say(`${name}: the child failed: ${String(e.message).slice(0, 400)}`); }
   }
@@ -295,7 +333,11 @@ export default ({ errors }) => {
       const wrap = (o, k) => { const f = o[k]; o[k] = function (...a) { calls.push(k); return Reflect.apply(f, this, a); }; };
       wrap(Object, 'getPrototypeOf'); wrap(Object, 'getOwnPropertyDescriptor'); wrap(Object, 'hasOwn'); wrap(Array, 'isArray');
       const AP0 = Reflect.apply; Reflect.apply = function apply(f, t, a) { calls.push('apply'); return AP0(f, t, a); };
-      const M0 = Map; globalThis.Map = class Map extends M0 { constructor(...a) { super(...a); calls.push('new Map'); } };` });
+      const M0 = Map; globalThis.Map = class Map extends M0 { constructor(...a) { super(...a); calls.push('new Map'); } };
+      // Every global the module reads, and Function.prototype.toString, made getters that log: the bind runs none of them.
+      for (const k of ['Object', 'Reflect', 'Function', 'Array', 'Symbol', 'Map', 'Set']) { const v = globalThis[k]; Object.defineProperty(globalThis, k, { get() { calls.push('read ' + k); return v; }, configurable: true }); }
+      const T1 = Function.prototype.toString; Object.defineProperty(Function.prototype, 'toString', { get() { calls.push('read toString'); return T1; }, configurable: true });` });
+    if (binds.new.length) say(`the bind ran ${JSON.stringify(binds.new)}`);
     if (!isDeepStrictEqual(binds.main, binds.new)) say(`the bind called ${JSON.stringify(binds.new)}, main ${JSON.stringify(binds.main)}`);
   } catch (e) { say(`the load child failed: ${String(e.message).slice(0, 400)}`); }
 };
