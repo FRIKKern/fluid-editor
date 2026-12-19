@@ -46,7 +46,7 @@ export const isSiteAssetPath = (path) => SITE_FILES.has(exportPathKey(path.split
 // Object.create, Reflect.ownKeys, Reflect.apply, Function.prototype.toString) swapped before this file loaded for one
 // that lies, one of the functions above swapped before then for one whose toString reads as the engine's own and that
 // passes the probes below, or a stand-in Symbol whose iterator was also put on Array's, Set's and String's prototypes
-// before then.
+// before then. Functions from another realm (node:vm) are refused where they would read another realm's prototypes.
 let GLOBAL = null, FAST = false, GOPD = null, HAS_OWN = null, PROTO_OF = null, CREATE = null, OWN_KEYS = null, APPLY = null, SIZE = null;
 let SET_PROTO = null, SET_HAS = null, SET_VALUES = null, ITER = null, SET_ITER_PROTO = null, SET_NEXT = null;
 let STRING_PROTO = null, STR_INDEX_OF = null, STR_SLICE = null;
@@ -76,27 +76,43 @@ try {
     if (native(gopd, 'getOwnPropertyDescriptor') && native(hasOwn, 'hasOwn') && native(protoOf, 'getPrototypeOf') && native(create, 'create')
       && native(ownKeys, 'ownKeys') && native(apply, 'apply') && native(source, 'toString') && native(SET, 'Set')) {
       // The String and Array prototypes are the engine's, read off a string and an array, not off globalThis.String or
-      // globalThis.Array, which may be stand-ins. Set's is the one a new Set made here has.
-      const stringProto = protoOf(''), arrayProto = protoOf([]), probe = new SET(), setProto = own(SET, 'prototype');
+      // globalThis.Array, which may be stand-ins. Set's is the one a new Set made here has. Each must sit right on this
+      // file's Object.prototype (read off {}, which is always this realm's): a getPrototypeOf from another realm boxes ''
+      // with that realm's String.prototype, whose own prototype is that realm's Object.prototype, and is refused.
+      const objectProto = protoOf({}), stringProto = protoOf(''), arrayProto = protoOf([]), setProto = own(SET, 'prototype');
+      const probe = new SET(), probe2 = new SET();
+      // No 'length' and no numbered key on the Set's chain, so an Array iterator (this realm's or another's) put in as the
+      // Set's reads no values off a Set and is refused by the probes below.
+      const plainChain = (o) => { const ks = ownKeys(o); for (let i = 0; i < ks.length; i++) { const k = ks[i]; if (typeof k !== 'string') continue;
+        if (k === 'length') return false; let digits = k.length > 0; for (let j = 0; j < k.length; j++) if (!(k[j] >= '0' && k[j] <= '9')) digits = false; if (digits) return false; } return true; };
       // The iterator symbol is the engine's: Array's and Set's own values sit under it, and String's own iterator, whose
       // source names it [Symbol.iterator], does too. A stand-in Symbol's iterator is under none of them.
       const iter = own(SYMBOL, 'iterator'), isSym = typeof iter === 'symbol';
       const arrayValues = own(arrayProto, 'values'), values = isSym ? own(setProto, iter) : undefined;
       const has = own(setProto, 'has'), add = own(setProto, 'add'), size = getter(setProto, 'size');
       const indexOf = own(stringProto, 'indexOf'), slice = own(stringProto, 'slice');
-      if (isSym && protoOf(probe) === setProto && native(arrayValues, 'values') && own(arrayProto, iter) === arrayValues
+      if (isSym && objectProto !== null && protoOf(objectProto) === null && protoOf(stringProto) === objectProto && protoOf(arrayProto) === objectProto
+        && protoOf(setProto) === objectProto && plainChain(setProto) && plainChain(objectProto)
+        && protoOf(probe) === setProto && protoOf(probe2) === setProto && ownKeys(probe).length === 0 && ownKeys(probe2).length === 0
+        && native(arrayValues, 'values') && own(arrayProto, iter) === arrayValues
         && native(own(stringProto, iter), '[Symbol.iterator]')
         && native(has, 'has') && native(add, 'add') && native(values, 'values') && values === own(setProto, 'values') && values !== arrayValues
         && native(size, 'getsize') && native(indexOf, 'indexOf') && native(slice, 'slice')) {
         // Probes that only the Set's and the String's own functions pass (Map's, Array's, Reflect's and the typed arrays'
         // functions of the same names throw or answer otherwise here). The Set holds one value, so an iterator that
-        // does not read the Set's own values ends at once and is refused.
+        // does not read the Set's own values ends at once and is refused. Two Sets with different values, so no fixed answer
+        // passes both.
         apply(add, probe, ['x']);
+        apply(add, probe2, ['y']);
         const it = apply(values, probe, []), itProto = protoOf(it), next = own(itProto, 'next');
         const first = native(next, 'next') && ownKeys(it).length === 0 ? apply(next, it, []) : null;
         const last = isObj(first) ? apply(next, it, []) : null;
+        const it2 = apply(values, probe2, []), second = protoOf(it2) === itProto && ownKeys(it2).length === 0 ? apply(next, it2, []) : null;
+        const end2 = isObj(second) ? apply(next, it2, []) : null;
         if (apply(size, probe, []) === 1 && apply(has, probe, ['x']) === true && apply(has, probe, ['y']) === false
+          && apply(size, probe2, []) === 1 && apply(has, probe2, ['y']) === true && apply(has, probe2, ['x']) === false
           && isObj(first) && own(first, 'done') === false && own(first, 'value') === 'x' && isObj(last) && own(last, 'done') === true
+          && isObj(second) && own(second, 'done') === false && own(second, 'value') === 'y' && isObj(end2) && own(end2, 'done') === true
           && apply(indexOf, 'ab/c', ['/c']) === 2 && apply(indexOf, 'ab/c', ['/', 3]) === -1 && apply(slice, 'ab/c', [0, 2]) === 'ab') {
           GOPD = gopd; HAS_OWN = hasOwn; PROTO_OF = protoOf; CREATE = create; OWN_KEYS = ownKeys; APPLY = apply; SIZE = size;
           SET_PROTO = setProto; SET_HAS = has; SET_VALUES = values; ITER = iter; SET_ITER_PROTO = itProto; SET_NEXT = next;
