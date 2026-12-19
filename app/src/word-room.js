@@ -38,6 +38,153 @@ export function bindWordRoom(doc) {
     for (const b of blk.querySelectorAll('.fe-hlink')) { const q = b.getBoundingClientRect(); if (q.width > 0.5 && q.height > 0.5) out.push(q); }
     return out;
   };
+  // The blocks above B (those that start on an earlier row, span B's first row and share a column with it) were found
+  // with blocks.slice(0, i).filter(...) for every B, a copy and a scan of every block before it: a grid of n blocks took
+  // the square of n each pass, and a pass runs on load, on resize and on every change to the page. The blocks come
+  // sorted by their first row, so only the blocks that started on an earlier row and still span B's first row can be
+  // above it. above(i, B) keeps that list as the rows go down, each block put in once and taken out once, and asks
+  // main's filter of that list, so the same blocks come back in the same order.
+  //
+  // It does so only while that cannot differ from main's slice and filter. Nothing is called when this script starts:
+  // globalThis, and off it Object, Reflect, Array, Function, Symbol, getOwnPropertyDescriptor, hasOwn, getPrototypeOf,
+  // setPrototypeOf, Reflect.apply, Function.prototype and its toString, Array.prototype with its slice and filter, and
+  // Symbol.species are saved as plain reads. At the first pass, in this order: getPrototypeOf and setPrototypeOf are
+  // asked of { __proto__: null } literals; Reflect.apply calls a fresh arrow of ours whose prototype is null, with a
+  // { __proto__: null, length: 0 } argument list, and adds two numbers through one of length 2; toString through it
+  // must give a fresh null-prototype arrow's text and throw on ' a ', then 1, then { __proto__: null }. Then each
+  // holder (globalThis's Object, Reflect, Array, Function and Symbol, and the helpers on them) must hold its value as
+  // its own data and agree with a plain read; Array.prototype, Object.prototype and Function.prototype must sit as the
+  // engine has them; Array.prototype.constructor must be Array, and Array[Symbol.species] its getter. Only then is each
+  // helper's source asked, of the saved toString through the saved Reflect.apply, and only of one that sits right on
+  // Function.prototype with no toString of its own: each must read as native. No RegExp is run.
+  //
+  // At each block it checks again that Array.prototype's slice, filter and constructor and Array's species getter are
+  // the ones checked, and once a pass that blocks is a plain array in row order, with no holes, each entry an object
+  // whose rows and columns are its own data. Each place written in the list must be free on Array.prototype and
+  // Object.prototype. Otherwise, or on any throw, blocks.slice(0, i).filter(...) is asked as main asks it, and from
+  // then on for the rest of that pass.
+  //
+  // Known limits:
+  // - A getter put before this script starts on one of the saved slots runs once when it starts; a `let globalThis`
+  //   declared before it is what gets saved.
+  // - getOwnPropertyDescriptor, hasOwn, getPrototypeOf, setPrototypeOf, Reflect.apply or toString swapped before it
+  //   starts for a function of the page's (a logging wrapper, say) is called by the first-pass checks above before it
+  //   is refused. One that is async (as Array.fromAsync is) gives a promise, so it is refused, but the promise's
+  //   rejection is left unhandled.
+  // - A toString swapped before it starts that gives the engine's text for every function, itself included, is not
+  //   refused, and every stand-in it vouches for is trusted: the list can then answer otherwise than main's filter.
+  // - A Proxy whose traps log or change their answers runs on other reads than main's: around blocks or its entries, in
+  //   a helper's slot (a function, or a getter), or a transparent Proxy around Object, Reflect, Array, Function or
+  //   Symbol on globalThis, which passes the holder checks while its traps log each read.
+  // - No RegExp is replaced, so RegExp.$1 to $9 and lastMatch are as main leaves them.
+  let K = null;
+  try {
+    const G = globalThis, O = G.Object, R = G.Reflect, A = G.Array, F = G.Function, Y = G.Symbol;
+    const fnProto = F.prototype, ap = A.prototype;
+    K = {
+      G, O, R, A, F, Y, gopd: O.getOwnPropertyDescriptor, has: O.hasOwn, proto: O.getPrototypeOf, setProto: O.setPrototypeOf,
+      apply: R.apply, fnProto, src: fnProto.toString, ap, slice: ap.slice, filter: ap.filter, species: Y.species,
+    };
+  } catch { K = null; }
+  let kit = 0; // 0 not asked yet, 1 checked, -1 off for good
+  const NO_ARGS = { __proto__: null, length: 0 };
+  const bare = (t) => {
+    if (typeof t !== 'string') return '';
+    let out = '';
+    for (let j = 0; j < t.length; j++) { const c = t[j]; if (c !== ' ' && c !== '\n' && c !== '\t' && c !== '\r') out += c; }
+    return out;
+  };
+  const kitGood = () => {
+    if (kit) return kit > 0;
+    kit = -1;
+    try {
+      if (!K) return false;
+      const { G, O, R, A, F, Y, gopd, has, proto, setProto, apply, fnProto, src, ap, slice, filter, species } = K;
+      if (typeof proto !== 'function' || typeof setProto !== 'function' || typeof apply !== 'function' || typeof src !== 'function') return false;
+      // (1) getPrototypeOf and setPrototypeOf on null-prototype literals only.
+      const z = { __proto__: null };
+      if (proto(z) !== null || setProto(z, null) !== z || proto(z) !== null) return false;
+      // (2) Reflect.apply on a fresh null-prototype arrow, with null-prototype argument lists.
+      const seven = () => 7, add = (a, b) => a + b;
+      if (setProto(seven, null) !== seven || setProto(add, null) !== add) return false;
+      if (apply(seven, undefined, NO_ARGS) !== 7 || apply(add, undefined, { __proto__: null, length: 2, 0: 2, 1: 3 }) !== 5) return false;
+      // (3) toString on a fresh null-prototype arrow, then on ' a ', 1 and a null-prototype object, which must throw.
+      const arrow = () => {};
+      if (setProto(arrow, null) !== arrow || apply(src, arrow, NO_ARGS) !== '() => {}') return false;
+      const throws = (x) => { try { apply(src, x, NO_ARGS); } catch { return true; } return false; };
+      if (!throws(' a ') || !throws(1) || !throws({ __proto__: null })) return false;
+      // (4) Each holder holds its value as own data, agreeing with a plain read.
+      const same = (o, k, v) => { const d = gopd(o, k); return !!d && has(d, 'value') && d.value === v && o[k] === v; };
+      if (!same(G, 'Object', O) || !same(G, 'Reflect', R) || !same(G, 'Array', A) || !same(G, 'Function', F) || !same(G, 'Symbol', Y)
+        || !same(O, 'getOwnPropertyDescriptor', gopd) || !same(O, 'hasOwn', has) || !same(O, 'getPrototypeOf', proto)
+        || !same(O, 'setPrototypeOf', setProto) || !same(R, 'apply', apply) || !same(F, 'prototype', fnProto)
+        || !same(fnProto, 'toString', src) || !same(A, 'prototype', ap) || !same(ap, 'slice', slice) || !same(ap, 'filter', filter)
+        || !same(ap, 'constructor', A) || !same(Y, 'species', species) || typeof species !== 'symbol') return false;
+      const op = proto({});
+      if (!op || proto(ap) !== op || proto(op) !== null || proto([]) !== ap || proto(fnProto) !== op) return false;
+      const sd = gopd(A, species), get = sd && !has(sd, 'value') && has(sd, 'get') ? sd.get : undefined;
+      if (typeof get !== 'function') return false;
+      // Only then each helper's source, asked of the saved toString through the saved Reflect.apply.
+      const native = (f, name, also = name) => {
+        if (typeof f !== 'function' || proto(f) !== fnProto || has(f, 'toString')) return false;
+        const t = bare(apply(src, f, NO_ARGS));
+        return t === `function${name}(){[nativecode]}` || t === `function${also}(){[nativecode]}`;
+      };
+      if (!native(src, 'toString') || !native(apply, 'apply') || !native(gopd, 'getOwnPropertyDescriptor') || !native(has, 'hasOwn')
+        || !native(proto, 'getPrototypeOf') || !native(setProto, 'setPrototypeOf') || !native(slice, 'slice') || !native(filter, 'filter')
+        || !native(A, 'Array') || !native(get, 'get[Symbol.species]', '[Symbol.species]')) return false;
+      K.op = op; K.get = get;
+      kit = 1;
+      return true;
+    } catch { return false; }
+  };
+  // Array.prototype's slice, filter and constructor and Array's species getter as checked; blocks right on Array.prototype
+  // with none of them of its own.
+  const stillPlain = (blocks) => {
+    const { gopd, has, proto, A, ap, slice, filter, species, get } = K, own = (o, k) => { const d = gopd(o, k); return d && has(d, 'value') ? d.value : undefined; };
+    const sd = gopd(A, species);
+    return own(ap, 'slice') === slice && own(ap, 'filter') === filter && own(ap, 'constructor') === A && !!sd && !has(sd, 'value') && sd.get === get
+      && proto(blocks) === ap && !has(blocks, 'slice') && !has(blocks, 'filter') && !has(blocks, 'constructor') && !has(blocks, species);
+  };
+  // above(i, B) for one pass over blocks: blocks.slice(0, i).filter(fits), asked in order of i.
+  const aboveOf = (blocks) => {
+    let fast = false, n = 0, act = [], p = 0, row = NaN;
+    try {
+      if (kitGood() && stillPlain(blocks)) {
+        const { gopd, has } = K, ld = gopd(blocks, 'length');
+        n = ld && has(ld, 'value') ? ld.value : -1;
+        fast = typeof n === 'number' && n >= 0 && n === blocks.length;
+        for (let j = 0; fast && j < n; j++) {
+          const d = gopd(blocks, j), k = d && has(d, 'value') ? d.value : null;
+          if (k === null || typeof k !== 'object' || k !== blocks[j]) { fast = false; break; }
+          const mine = (f) => { const e = gopd(k, f); return !!e && has(e, 'value') && e.value === k[f]; };
+          if (!mine('rs') || !mine('re') || !mine('cs') || !mine('ce')) { fast = false; break; }
+          if (fast && j && !(blocks[j - 1].rs <= k.rs)) fast = false;
+        }
+      }
+    } catch { fast = false; }
+    const free = (j) => K.gopd(K.ap, j) === undefined && K.gopd(K.op, j) === undefined;
+    return (i, B, fits) => {
+      if (fast) {
+        try {
+          if (stillPlain(blocks) && blocks.length === n && blocks[i] === B) {
+            if (B.rs !== row) {
+              row = B.rs;
+              const next = [];
+              let m = 0, ok = true;
+              for (let j = 0; ok && j < act.length; j++) { const X = act[j]; if (row < X.re) { if (free(m)) next[m++] = X; else ok = false; } }
+              for (; ok && p < n && blocks[p].rs < row; p++) { const X = blocks[p]; if (row < X.re) { if (free(m)) next[m++] = X; else ok = false; } }
+              if (!ok) throw 0;
+              act = next;
+            }
+            return K.apply(K.filter, act, { __proto__: null, length: 1, 0: fits });
+          }
+        } catch {}
+        fast = false;
+      }
+      return blocks.slice(0, i).filter(fits);
+    };
+  };
   const hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
   const run = () => {
     for (const b of doc.querySelectorAll('.fe-room')) { b.classList.remove('fe-room'); b.style.marginTop = ''; }
@@ -52,8 +199,9 @@ export function bindWordRoom(doc) {
       // A margin grows the rows the block spans, and the earlier block may span one of them: the grid then shares that
       // block's height out again and the row the later block starts on can move up. So it is measured again after each
       // margin, at most four times.
+      const aboveAt = aboveOf(blocks);
       blocks.forEach((B, i) => {
-        const above = blocks.slice(0, i).filter((A) => A.rs < B.rs && B.rs < A.re && A.cs < B.ce && B.cs < A.ce);
+        const above = aboveAt(i, B, (A) => A.rs < B.rs && B.rs < A.re && A.cs < B.ce && B.cs < A.ce);
         let margin = 0;
         for (let round = 0; above.length && round < 4; round++) {
           const mine = words(B.b);
