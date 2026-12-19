@@ -31,8 +31,12 @@ export function countUpRows(d) {
 
 // These four run on the page as source (COUNT_UP_SCRIPT), so they name nothing outside themselves.
 // A number's parts: '$1,500+' is { pre: '$', n: 1500, dec: 0, sep: ',', post: '+' }; null for words that are not one.
+// The tail (.*)$ takes no line break, so a text holding one is no number: said first, where the regex gave back its
+// digits one at a time and read the tail again from each.
 export function parseCount(text) {
-  const m = /^([$€£¥]?)(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?(.*)$/.exec(String(text));
+  const s = String(text);
+  if (/[\n\r\u2028\u2029]/.test(s)) return null;
+  const m = /^([$€£¥]?)(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?(.*)$/.exec(s);
   if (!m) return null;
   return { pre: m[1], n: Number(m[2].replace(/,/g, '') + (m[3] ? `.${m[3]}` : '')), dec: m[3] ? m[3].length : 0, sep: m[2].includes(',') ? ',' : '', post: m[4] };
 }
@@ -46,8 +50,8 @@ export function countText(p, t) {
 // a date, a time, a range) is not one, nor a year (1800 to 2099 written plain), nor zero.
 export function findCounts(text) {
   const re = /(?<![\w$€£¥/.,:#&+-])[$€£¥]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:%|\+|[kKMB]\+?)?(?![\w/:%-]|[.,]\d)/g;
-  const out = [];
-  for (const m of String(text).matchAll(re)) {
+  const s = String(text), out = [];
+  for (let m = re.exec(s); m; m = re.exec(s)) {
     if (/^(?:1[89]|20)\d\d$/.test(m[0]) || !/[1-9]/.test(m[0])) continue;
     out.push({ i: m.index, text: m[0] });
   }
@@ -68,16 +72,29 @@ export function bindCountUp(doc, findCounts, parseCount, countText) {
   for (const block of doc.querySelectorAll('.fe-block[data-count-up]')) {
     const box = block.querySelector('.sqs-html-content');
     if (!box) continue;
-    const walk = doc.createTreeWalker(box, 4), nodes = [];
-    for (let t = walk.nextNode(); t; t = walk.nextNode()) if (!t.parentElement?.closest(SKIP) && findCounts(t.data).length) nodes.push(t);
+    // The box's text in document order, leaving out text in or under a SKIP element. The box's own line up is asked once
+    // and a SKIP element is not gone into, where closest(SKIP) from each text walked every element above it.
+    const nodes = [];
+    if (!box.closest(SKIP)) {
+      for (let n = box.firstChild; n;) {
+        if (n.nodeType === 3) nodes.push(n);
+        if (n.nodeType === 1 && n.firstChild && !n.matches(SKIP)) { n = n.firstChild; continue; }
+        while (n !== box && !n.nextSibling) n = n.parentNode;
+        n = n === box ? null : n.nextSibling;
+      }
+    }
     const counts = [];
     for (const t of nodes) {
-      const frag = doc.createDocumentFragment();
+      // Read each text once. For a standalone number, keep the fragment's empty text siblings without building it.
+      const data = t.data, matches = findCounts(data);
+      if (!matches.length) continue;
+      const whole = matches.length === 1 && matches[0].text.length === data.length;
+      const frag = whole ? null : doc.createDocumentFragment();
       let at = 0;
-      for (const { i, text } of findCounts(t.data)) {
+      for (const { i, text } of matches) {
         const p = parseCount(text);
         if (!p) continue;
-        frag.append(t.data.slice(at, i));
+        if (frag) frag.append(data.slice(at, i));
         const wrap = doc.createElement('span'), real = doc.createElement('span'), run = doc.createElement('span');
         wrap.className = 'fe-count';
         real.className = 'fe-count-sr';
@@ -86,12 +103,14 @@ export function bindCountUp(doc, findCounts, parseCount, countText) {
         run.setAttribute('aria-hidden', 'true');
         run.textContent = countText(p, 0);
         wrap.append(real, run);
-        frag.append(wrap);
+        if (frag) frag.append(wrap); else t.replaceWith('', wrap, '');
         counts.push({ wrap, run, p, text });
         at = i + text.length;
       }
-      frag.append(t.data.slice(at));
-      t.replaceWith(frag);
+      if (frag) {
+        frag.append(data.slice(at));
+        t.replaceWith(frag);
+      }
     }
     if (counts.length) blocks.set(block, { counts, ms: (Number(block.dataset.countUp) || 2) * 1000 });
   }
@@ -118,8 +137,48 @@ export function bindCountUp(doc, findCounts, parseCount, countText) {
 // A Line with Draw in (line-draw.js) grows in from the same page script.
 export const COUNT_UP_SCRIPT = `(${bindCountUp})(document, ${findCounts}, ${parseCount}, ${countText});\n${LINE_DRAW_SCRIPT}`;
 
+// A link, code or the like, from its opening tag through the first '>' and on to its own closing tag (any case), becomes a
+// space, as /<(a|code|kbd|pre|samp|time|var|script|style|textarea)\b[^>]*>[\s\S]*?<\/\1>/gi reads it; one with no '>' or
+// no closing tag after it stays. The next '>' and each name's next closing tag are looked up once and kept while the scan
+// is before them, so a long run of '<a' or '<code>' never closed is not read to the end at each one.
+const SKIP_OPEN = /<(a|code|kbd|pre|samp|time|var|script|style|textarea)\b/gi;
+function skipOff(s) {
+  const close = new Map();
+  let out = '', at = 0, gt = -2;
+  SKIP_OPEN.lastIndex = 0;
+  for (let m = SKIP_OPEN.exec(s); m; m = SKIP_OPEN.exec(s)) {
+    const from = m.index + m[0].length;
+    if (gt === -2 || (gt >= 0 && gt < from)) gt = s.indexOf('>', from);
+    if (gt < 0) break; // no '>' after this one, nor after any later one
+    const name = m[1].toLowerCase();
+    let shut = close.get(name);
+    if (!shut) close.set(name, shut = { re: new RegExp(`</${name}>`, 'gi'), at: -2 });
+    if (shut.at === -2 || (shut.at >= 0 && shut.at <= gt)) {
+      shut.re.lastIndex = gt + 1;
+      const c = shut.re.exec(s);
+      shut.at = c ? c.index : -1;
+    }
+    if (shut.at < 0) continue;
+    out += `${s.slice(at, m.index)} `;
+    at = SKIP_OPEN.lastIndex = shut.at + name.length + 3;
+  }
+  return out + s.slice(at);
+}
+// The words between tags, as split(/<[^>]*>/) cuts them: a tag is a '<' to the first '>' after it, and a '<' with no '>'
+// after it starts no tag, nor does any '<' after it. One pass, where the regex read to the end from each such '<'.
+function between(s) {
+  const out = [];
+  let at = 0;
+  for (let lt = s.indexOf('<'); lt >= 0; lt = s.indexOf('<', at)) {
+    const gt = s.indexOf('>', lt + 1);
+    if (gt < 0) break;
+    out.push(s.slice(at, lt));
+    at = gt + 1;
+  }
+  out.push(s.slice(at));
+  return out;
+}
 // The numbers a block's words would count, in order (the check's view of what the page script wraps).
 export function countTargets(html) {
-  const words = String(html).replace(/<(a|code|kbd|pre|samp|time|var|script|style|textarea)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ');
-  return words.split(/<[^>]*>/).flatMap((w) => findCounts(w).map((m) => m.text));
+  return between(skipOff(String(html))).flatMap((w) => findCounts(w).map((m) => m.text));
 }
