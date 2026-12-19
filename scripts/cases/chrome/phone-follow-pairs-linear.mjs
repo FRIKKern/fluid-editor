@@ -114,6 +114,8 @@ console.log(out ? out.slice(0, 600) : 'OK');`;
   try { return execFileSync(process.execPath, ['--input-type=module', '-e', src], { encoding: 'utf8', timeout: 60000 }).trim(); } catch (e) { return `child failed: ${String(e.stderr || e.message).slice(0, 400)}`; }
 };
 const putBack = "keep.Object.defineProperty(keep.g, 'globalThis', keep.desc); if (!keep.g.Object) keep.g.Object = keep.Object; if (!keep.g.Reflect) keep.g.Reflect = keep.Reflect;";
+// The typed arrays' methods of another realm (a node:vm context), whose sources read as the engine's own.
+const realmTyped = "const T = (await import('node:vm')).runInNewContext('Object.getPrototypeOf(Uint8Array.prototype)'); ";
 const logged = (name) => `{ const f = Array.prototype.${name}; Array.prototype.${name} = function ${name}(...a) { calls.push('${name}'); return f.apply(this, a); }; }`;
 
 export default async ({ errors }) => {
@@ -175,6 +177,13 @@ export default async ({ errors }) => {
     ['some taken away after load', '', 'delete Array.prototype.some;'],
     ['typed arrays\' find before load', "Array.prototype.find = Object.getPrototypeOf(Uint8Array.prototype).find;"],
     ['typed arrays\' some after load', '', "Array.prototype.some = Object.getPrototypeOf(Uint8Array.prototype).some;"],
+    ['species logged before load', "Object.defineProperty(Array, Symbol.species, { get() { calls.push('species'); return Array; }, configurable: true });"],
+    ['species logged before load, put back after', "{ const d = Object.getOwnPropertyDescriptor(Array, Symbol.species); Object.defineProperty(Array, Symbol.species, { get() { calls.push('species'); return Array; }, configurable: true }); keep.species = d; }", '', 'Object.defineProperty(Array, Symbol.species, keep.species);'],
+    ['Object.create throws after load', "{ const c = Object.create; let n = 0; Object.create = function create(...a) { if (++n > 1) throw new Error('no create'); return c.apply(this, a); }; }"],
+    ['another realm\'s typed arrays\' find before load', `${realmTyped}Array.prototype.find = T.find;`],
+    ['another realm\'s typed arrays\' find after load', '', `${realmTyped}Array.prototype.find = T.find;`],
+    ['another realm\'s typed arrays\' some and filter after load', '', `${realmTyped}Array.prototype.some = T.some; Array.prototype.filter = T.filter;`],
+    ['another realm\'s Array find before load', "Array.prototype.find = (await import('node:vm')).runInNewContext('Array.prototype.find');"],
     ['species swapped after load', '', "Object.defineProperty(Array, Symbol.species, { get() { calls.push('species'); return Array; }, configurable: true });"],
     ['constructor swapped after load', '', "Array.prototype.constructor = { get [Symbol.species]() { calls.push('species'); return undefined; } };"],
     ['a numbered key on Object.prototype', '', "Object.defineProperty(Object.prototype, '0', { get() { calls.push('get 0'); return undefined; }, set(v) { calls.push('set 0'); }, configurable: true });"],

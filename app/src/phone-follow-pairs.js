@@ -9,8 +9,9 @@
 // stays false and every call goes main's way: the two lines as phoneFollowsMove had them.
 // What this cannot see: a helper read here (globalThis, Object.getOwnPropertyDescriptor, Object.hasOwn,
 // Object.getPrototypeOf, Object.getOwnPropertyNames, Object.create, Array.isArray, Reflect.apply,
-// Function.prototype.toString) swapped before this file loaded for one that lies; an Array find, some, filter or flatMap
-// swapped in before then whose source is made to read as the engine's own and that acts as it on two values; a Proxy
+// Function.prototype.toString) swapped before this file loaded for one that lies; an Array find, some, filter or flatMap,
+// or Array's species getter, swapped in before then whose source is made to read as the engine's own and that acts as it
+// on two values; a Proxy
 // standing for a section, its list of blocks or a block (its traps run on different reads than main's).
 let READY = false, GOPD = null, HAS_OWN = null, PROTO_OF = null, CREATE = null, NAMES = null, IS_ARRAY = null,
   ARRAY = null, ARRAY_PROTO = null, OBJECT_PROTO = null, SPECIES = null, SPECIES_GET = null, NATIVES = null;
@@ -35,7 +36,8 @@ try {
     const sd = typeof species === 'symbol' && typeof array === 'function' ? gopd(array, species) : undefined;
     const speciesGet = sd && hasOwn(sd, 'get') && typeof sd.get === 'function' ? sd.get : null;
     const source = ownValue(protoOf(gopd), 'toString');
-    // The engine's own function: its source reads 'function name() { [native code] }', white space aside.
+    // The engine's own function: its source reads 'function name() { [native code] }', white space aside (the species
+    // getter's reads 'function get [Symbol.species]() { [native code] }').
     const native = (f, name) => {
       if (typeof f !== 'function' || typeof source !== 'function') return false;
       const src = apply(source, f, []);
@@ -47,7 +49,7 @@ try {
     const find = ownValue(arrayProto, 'find'), some = ownValue(arrayProto, 'some');
     const filter = ownValue(arrayProto, 'filter'), flatMap = ownValue(arrayProto, 'flatMap');
     if (objectProto && protoOf(objectProto) === null && protoOf(arrayProto) === objectProto && protoOf(stringProto) === objectProto
-      && ownValue(array, 'prototype') === arrayProto && typeof isArray === 'function' && speciesGet
+      && ownValue(array, 'prototype') === arrayProto && typeof isArray === 'function' && native(speciesGet, 'get[Symbol.species]')
       && native(find, 'find') && native(some, 'some') && native(filter, 'filter') && native(flatMap, 'flatMap')) {
       // Each asked of a plain array of two values, so a typed arrays' method (whose source reads the same) throws here.
       const a = {}, b = {}, two = [a, b];
@@ -107,25 +109,33 @@ const plainList = (holder) => {
 // { same, gone } as phoneFollowsMove read them from section s now and was before: same, [block, its copy before] for each
 // block now that was there, in s's order (the first copy when ids repeat); gone, the phone area of each block before
 // whose id is not on s now, in was's order. On plain data the tables give these; anything else goes main's way.
-export function followPairs(s, was) {
-  let now = null, old = null;
+// The guard, the tables and every lookup run inside one try: a throw anywhere there (a helper read at load that throws
+// on a later call) gives null, and the call goes main's way. None of it runs code of the page's, so nothing is read
+// twice. The phone areas are read after, outside the try, so a getter there runs once, as in main.
+const tablePairs = (s, was) => {
   try {
-    if (READY && pristine()) { now = plainList(s); old = now && plainList(was); }
-  } catch { now = old = null; }
-  if (!now || !old) {
-    // main's way, the two lines as they were, each read as main read it.
+    if (!READY || !pristine()) return null;
+    const now = plainList(s), old = now && plainList(was);
+    if (!now || !old) return null;
+    const before = CREATE(null), here = CREATE(null);
+    for (let k = 0; k < old.ids.length; k++) if (!(old.ids[k] in before)) before[old.ids[k]] = old.els[k];
+    for (let k = 0; k < now.ids.length; k++) here[now.ids[k]] = true;
+    const same = [], left = [];
+    for (let k = 0; k < now.ids.length; k++) {
+      const id = now.ids[k];
+      if (id in before) same[same.length] = [now.els[k], before[id]];
+    }
+    for (let k = 0; k < old.ids.length; k++) if (!(old.ids[k] in here)) left[left.length] = old.els[k];
+    return { same, left };
+  } catch { return null; }
+};
+export function followPairs(s, was) {
+  const t = tablePairs(s, was);
+  if (!t) {
+    // main's way, the two lines as they were, each read as main read it; once here, the call never goes back to a table.
     const same = s.blocks.flatMap((b) => { const o = was.blocks.find((x) => x.id === b.id); return o ? [[b, o]] : []; });
     const gone = was.blocks.filter((o) => !s.blocks.some((b) => b.id === o.id)).map((o) => o.layout.mobile.area);
     return { same, gone };
   }
-  const before = CREATE(null), here = CREATE(null);
-  for (let k = 0; k < old.ids.length; k++) if (!(old.ids[k] in before)) before[old.ids[k]] = old.els[k];
-  for (let k = 0; k < now.ids.length; k++) here[now.ids[k]] = true;
-  const same = [], left = [];
-  for (let k = 0; k < now.ids.length; k++) {
-    const id = now.ids[k];
-    if (id in before) same[same.length] = [now.els[k], before[id]];
-  }
-  for (let k = 0; k < old.ids.length; k++) if (!(old.ids[k] in here)) left[left.length] = old.els[k];
-  return { same, gone: left.map((o) => o.layout.mobile.area) };
+  return { same: t.same, gone: t.left.map((o) => o.layout.mobile.area) };
 }
