@@ -33,7 +33,9 @@
 // Array.prototype hold no toJSON and no numbered key), the box's dataset is that getter's and its key can be set without
 // code, and every built-in above is still the one checked (boxes iterated by the array iterator). A box that is not
 // quiet, or one find answered, makes the table be made again before the next box: still linear while the boxes are
-// quiet, and exact either way. touched() says code ran (the case file's own edits between two boxes).
+// quiet, and exact either way. Once a box is not quiet, the rest of that draw is not quiet either: page code that ran may
+// have swapped a built-in begin checked, so from then on the table is made again before every box (exact, no longer
+// linear). touched() says code ran (the case file's own edits between two boxes).
 //
 // What this cannot see: a helper swapped before the kit is read for one that lies, or whose source is made to read as
 // native; and a box, row, dataset, section or sections array that is a Proxy, or sits on one (its descriptor reads are
@@ -170,7 +172,7 @@ export function sectionFind(kit) {
       rowSet = false; threw = false; row = thrown = undefined;
       try { r = tryFast(list, slot); } catch { r = NONE; }
       if (r !== NONE) return r.v;
-      dirty = true;
+      dirty = true; quiet = false; // find may run page code, which may swap a built-in begin checked
       if (threw) throw thrown;
       if (rowSet) return mainFrom(list, slot, row);
     }
@@ -247,8 +249,8 @@ export function sectionFind(kit) {
     if (!kit || !quiet || dirty) return;
     let ok = false;
     try { ok = json(s, 0, []) && keyOk(slot) && (!cached || isFn(slot, 'append', kit.CANVAS.append)); } catch { ok = false; }
-    if (!ok) dirty = true;
+    if (!ok) { dirty = true; quiet = false; } // page code may run, and swap a built-in begin checked
   };
-  const touched = () => { dirty = true; };
+  const touched = () => { dirty = true; quiet = false; };
   return { pick, begin, ran, touched };
 }

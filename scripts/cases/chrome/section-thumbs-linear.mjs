@@ -210,9 +210,9 @@ const CHILDREN = [
 // fill itself, in a child. 'native': the stand-in DOM stands as Element and HTMLElement, its closest and dataset made to
 // read as native before load (Function.prototype.toString says so for those two only), so sectionFindKit() takes them
 // and the table is used. 'plain': no DOM to trust, so every box asks find: main's fill as it was. A fixture's source,
-// (dom, log, m) => { sections, boxes }, builds the draw; what each box was given (its key), what was logged and what
+// (dom, log, m) => { sections, boxes, done }, builds the draw (done puts back what it changed, after fill); what each box was given (its key), what was logged and what
 // was thrown come back, and the draw is timed. The two modes must give the same.
-const FILL = (mode, fixture) => `
+const FILL = (mode, fixture, sab = null) => `
 const dom = ${DOM};
 ${mode === 'native' ? `{
   const real = Function.prototype.toString;
@@ -228,8 +228,19 @@ ${mode === 'native' ? `{
   globalThis.Element = Element; globalThis.HTMLElement = HTMLElement;
 }` : ''}
 globalThis.window = { requestIdleCallback() {} }; globalThis.requestIdleCallback = () => {};
-const { bindSectionThumbs } = await import(${JSON.stringify(THUMBS)});
-const { sectionFindKit } = await import(${JSON.stringify(FIND)});
+let thumbsUrl = ${JSON.stringify(THUMBS)}, findUrl = ${JSON.stringify(FIND)};
+${sab ? `{
+  // A sabotaged copy: section-thumb-find.js with ${JSON.stringify(sab)} undone, and section-thumbs.js importing it.
+  const { readFileSync } = await import('node:fs');
+  const abs = (src, base) => src.replace(/from '(\\.\\/[\\w.-]+)'/g, (all, rel) => 'from ' + JSON.stringify(new URL(rel, base).href));
+  let find = readFileSync(new URL(findUrl), 'utf8');
+  for (const [a, b] of ${JSON.stringify(sab)}) { if (!find.includes(a)) throw new Error('sabotage text not found: ' + a); find = find.replace(a, b); }
+  findUrl = 'data:text/javascript,' + encodeURIComponent(abs(find, findUrl));
+  let thumbs = readFileSync(new URL(thumbsUrl), 'utf8').replace("from './section-thumb-find.js'", 'from ' + JSON.stringify(findUrl));
+  thumbsUrl = 'data:text/javascript,' + encodeURIComponent(abs(thumbs, thumbsUrl));
+}` : ''}
+const { bindSectionThumbs } = await import(thumbsUrl);
+const { sectionFindKit } = await import(findUrl);
 const log = [], m = { sections: [], siteStyles: null };
 const f = (${fixture})(dom, log, m);
 m.sections = f.sections;
@@ -239,11 +250,12 @@ let threw = null;
 const t0 = performance.now();
 try { fill(el); } catch (e) { threw = String(e?.message); }
 const ms = performance.now() - t0;
+f.done?.(); // a draw that changed built-ins puts them back
 const keys = f.boxes.map((b) => (b && b.data && typeof b.data === 'object' ? b.data.key ?? null : null));
 process.stdout.write(JSON.stringify({ ms, keys, log, threw, kit: sectionFindKit() !== null }));
 `;
-const fillRun = (mode, fixture) => {
-  const r = spawnSync(process.execPath, ['--input-type=module', '-e', FILL(mode, fixture)], { encoding: 'utf8', timeout: 180000, maxBuffer: 1 << 28 });
+const fillRun = (mode, fixture, sab) => {
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', FILL(mode, fixture, sab)], { encoding: 'utf8', timeout: 180000, maxBuffer: 1 << 28 });
   if (r.status !== 0) return { failed: `${r.status} ${r.signal ?? ''} ${(r.stderr || '').slice(0, 400)}` };
   return JSON.parse(r.stdout);
 };
@@ -276,6 +288,29 @@ const FILLS = {
     Object.prototype.toJSON = function () { if (this && this.id === 's2') { log.push('proto toJSON'); m0.sections[0].id = 's3'; } return this; };
     const sections = Array.from({ length: 5 }, (_, i) => ({ id: 's' + i })), m0 = { sections };
     return { sections, boxes: ['s2', 's3', 's0'].map(dom.box) };
+  }`,
+  'a toJSON puts a toJSON on Object.prototype that renames section 0 at a later box': `(dom, log) => {
+    const sections = Array.from({ length: 8 }, (_, i) => ({ id: 's' + i }));
+    sections[2].toJSON = function () {
+      log.push('own toJSON');
+      Object.defineProperty(Object.prototype, 'toJSON', { value: function () { if (this.id === 's4') { log.push('proto toJSON'); sections[0].id = 's6'; } return { id: this.id }; }, writable: true, configurable: true });
+      return { id: 's2' };
+    };
+    return { sections, boxes: ['s2', 's4', 's6', 's0'].map(dom.box), done: () => { delete Object.prototype.toJSON; } };
+  }`,
+  'an id getter puts in a Set.prototype.add that renames section 0 at a later box': `(dom, log) => {
+    const sections = Array.from({ length: 6 }, (_, i) => ({ id: 's' + i }));
+    let once = true;
+    const realAdd = Set.prototype.add;
+    Object.defineProperty(sections[3], 'id', { get() {
+      if (once) {
+        once = false; log.push('id getter');
+        const add = Set.prototype.add;
+        Set.prototype.add = function (k) { if (String(k).includes('"s2"')) { log.push('add renames'); sections[0].id = 's1'; } return add.call(this, k); };
+      }
+      return 's3';
+    }, enumerable: true });
+    return { sections, boxes: ['s3', 's2', 's1', 's0'].map(dom.box), done: () => { Set.prototype.add = realAdd; } };
   }`,
   'sections with no id, and boxes with no sid': `(dom) => { const sections = Array.from({ length: 200 }, (_, i) => (i % 2 ? { blocks: [i] } : { id: 's' + i })); return { sections, boxes: Array.from({ length: 200 }, (_, i) => (i % 3 ? dom.box('s' + i) : dom.box(undefined))) }; }`,
   'an id behind a getter halfway': `(dom, log) => {
@@ -334,6 +369,16 @@ export default ({ errors }) => {
     if (a.failed || b.failed) { say(`fill ${name}: a child failed: ${a.failed || ''} ${b.failed || ''}`); continue; }
     if (a.kit || !b.kit) say(`fill ${name}: kit ${a.kit} plain, ${b.kit} native`);
     for (const k of ['keys', 'log', 'threw']) if (!isDeepStrictEqual(a[k], b[k])) say(`fill ${name}, ${k}: ${JSON.stringify(b[k]).slice(0, 300)}, main gave ${JSON.stringify(a[k]).slice(0, 300)}`);
+  }
+  // The two draws that swap a built-in mid-draw are caught: with the rest of the draw kept quiet after a box that was not
+  // (ran's or pick's quiet = false undone), the box after the swap gets another key than main's.
+  for (const [name, sab] of [
+    ['a toJSON puts a toJSON on Object.prototype that renames section 0 at a later box', [['    if (!ok) { dirty = true; quiet = false; }', '    if (!ok) { dirty = true; }']]],
+    ['an id getter puts in a Set.prototype.add that renames section 0 at a later box', [['      dirty = true; quiet = false; // find', '      dirty = true; // find']]],
+  ]) {
+    const a = fillRun('plain', FILLS[name]), b = fillRun('native', FILLS[name], sab);
+    if (a.failed || b.failed) { say(`sabotaged fill ${name}: a child failed: ${a.failed || ''} ${b.failed || ''}`); continue; }
+    if (!b.kit || isDeepStrictEqual(a.keys, b.keys)) say(`sabotaged fill ${name}: kept quiet after page code, and still gave main's keys (kit ${b.kit})`);
   }
   // Linear budget for fill: 60,000 sections with ids, and 60,000 with no id at all (boxes that find none, and boxes with no
   // sid, which find the first section with no id), each under 3 s.
