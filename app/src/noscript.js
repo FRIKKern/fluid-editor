@@ -19,6 +19,8 @@ const RULES = [
 export const NOSCRIPT_HEAD = `<noscript><style>\n${RULES.join('\n')}\n</style></noscript>`;
 
 // A video player with its own buttons is written with the browser's controls as well, so it can still be played with
-// scripts off; the export's first script takes them off again, leaving the player's own buttons.
-export const nativeControls = (html) => html.replace(/<video ([^>]*)><\/video><button type="button" class="vp-play"/g, '<video controls data-noscript-controls $1></video><button type="button" class="vp-play"');
+// scripts off; the export's first script takes them off again, leaving the player's own buttons. A <video with an earlier
+// <video before it and no > between them is skipped (the lookbehind): both read on to the same >, so the earlier one's
+// match or miss decides it, and from each <video reading on to the end made 40,000 "<video " with no > take about 4 s.
+export const nativeControls = (html) => html.replace(/<video (?<!<video [^>]*?<video )([^>]*)><\/video><button type="button" class="vp-play"/g, '<video controls data-noscript-controls $1></video><button type="button" class="vp-play"');
 export const NATIVE_CONTROLS_OFF_SCRIPT = "for (const v of document.querySelectorAll('video[data-noscript-controls]')) { v.removeAttribute('controls'); v.controls = false; }";

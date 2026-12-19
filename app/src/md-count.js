@@ -27,7 +27,15 @@ function dropComments(s) {
 export function mdWordCount(text) {
   const shown = dropComments(String(text ?? ''))
     .replace(/^[ \t]*(?:```|~~~).*$/gm, ' ')
-    .replace(/^[ \t]*\[[^\]\n]+\]:.*$/gm, ' ')
+    // A definition's line ([label]: address). With the m flag a line also starts after a \r, U+2028 or U+2029, which the
+    // label may run through, so the old /^[ \t]*\[[^\]\n]+\]:.*$/gm read on from every such line's [ to the same next ] or
+    // line feed: 40,000 lines of '[a' ended by \r took about 4 s. The look back drops a line whose [ has an earlier line's [
+    // before it with no ] or line feed between: the scan tried that earlier [ first, it reaches the same ] or line feed,
+    // and it failed (had it matched, its match would have run past this line). So the replace finds the same matches and
+    // gives the same text, in linear time. Limits: only a scan from the start is the same (started part way, by lastIndex,
+    // the pattern would skip a line whose earlier [ that scan never tried; this replace always starts at 0), and code that
+    // reads the pattern's source (a RegExp.prototype method swapped by a page) sees the new text.
+    .replace(/^[ \t]*\[(?<!^[ \t]*\[[^\]\n]*?[\r\u2028\u2029][ \t]*\[)[^\]\n]+\]:.*$/gm, ' ')
     // A link's text and address stop at the next [, so a line of many unclosed [a]( is read once.
     .replace(/!?\[([^[\]\n]*)\]\([^)[\n]*\)/g, ' $1 ')
     .replace(/\[([^[\]\n]*)\]\[[^[\]\n]*\]/g, ' $1 ')

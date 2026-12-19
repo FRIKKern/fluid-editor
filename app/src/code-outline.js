@@ -57,12 +57,19 @@ export function cssOutline(text) {
 }
 
 const ID = '[A-Za-z_$][\\w$]*';
+// A function's '*' and a method's words take the spaces after them as \s*(?:\*\s*)?, not \s*\*?\s*: two \s* with only an
+// optional '*' between them split a run of spaces every way when no name follows, so a line of n spaces took n * n
+// steps. A comment or string is blanked to spaces first, so one long comment line in a class (40,000 characters) took
+// about 1.3 s, on every draw of the Outline. Both say the same thing (a run of spaces, one '*' at most, then spaces), so
+// every line gives the same match, name and index as before; the patterns are made once at load, as before, and
+// exec is called as before. Known limits: only each pattern's source text differs (as .source reads it).
 const JS_LINE = [
-  new RegExp(`^\\s*(?:export\\s+)?(?:default\\s+)?(?:async\\s+)?function\\s*\\*?\\s*(${ID})`),
+  new RegExp(`^\\s*(?:export\\s+)?(?:default\\s+)?(?:async\\s+)?function\\s*(?:\\*\\s*)?(${ID})`),
   new RegExp(`^\\s*(?:export\\s+)?(?:default\\s+)?class\\s+(${ID})`),
   new RegExp(`^\\s*(?:export\\s+)?(?:const|let|var)\\s+(${ID})\\s*=\\s*(?:async\\s+)?(?:function\\b|(?:\\([^)]*\\)|${ID})\\s*=>)`),
 ];
-const METHOD = new RegExp(`^\\s*(?:static\\s+)?(?:async\\s+)?(?:[gs]et\\s+)?\\*?\\s*(#?${ID})\\s*\\([^)]*\\)\\s*\\{`);
+// Each word before a method's name ends in \s+ and the line starts with \s*, so the \s* left after '*' added nothing.
+const METHOD = new RegExp(`^\\s*(?:static\\s+)?(?:async\\s+)?(?:[gs]et\\s+)?(?:\\*\\s*)?(#?${ID})\\s*\\([^)]*\\)\\s*\\{`);
 const NOT_METHOD = /^(?:if|for|while|switch|catch|with|function|return)$/;
 // JavaScript, line by line: an item's depth is how many listed items hold it; a method counts inside a class's body only.
 export function jsOutline(text) {

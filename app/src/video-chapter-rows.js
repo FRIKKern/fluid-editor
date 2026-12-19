@@ -27,8 +27,15 @@ export const setChapter = (text, i, t, name) => {
   all[c.line] = lineOf(t, String(name ?? '').trim());
   return all.join('\n');
 };
+// The text without its last line breaks, read back from the end: /\n+$/ tried every line break of a run that does not
+// end the text, so a long run of blank lines before a word took time with the square of its length.
+const trimBreaks = (s) => {
+  let end = s.length;
+  while (end && s.charCodeAt(end - 1) === 10) end--;
+  return s.slice(0, end);
+};
 // A new chapter line at the end.
-export const addChapter = (text, t, name) => { const s = String(text ?? '').replace(/\n+$/, ''); return `${s ? `${s}\n` : ''}${lineOf(t, String(name ?? '').trim())}`; };
+export const addChapter = (text, t, name) => { const s = trimBreaks(String(text ?? '')); return `${s ? `${s}\n` : ''}${lineOf(t, String(name ?? '').trim())}`; };
 // The i-th chapter's line taken out.
 export const removeChapter = (text, i) => {
   const c = chaptersFromText(text)[i], all = lines(text);
@@ -36,10 +43,11 @@ export const removeChapter = (text, i) => {
   all.splice(c.line, 1);
   return all.join('\n');
 };
-// The chapter lines in time order, in the places chapter lines held; the other lines stay put.
+// The chapter lines in time order, in the places chapter lines held; the other lines stay put. The text is split once:
+// splitting it again for each chapter took time with the number of chapters times the text's length.
 export const sortChapters = (text) => {
-  const all = lines(text), cs = chaptersFromText(text), sorted = [...cs].sort((a, b) => a.t - b.t);
-  cs.forEach((c, k) => { all[c.line] = lines(text)[sorted[k].line]; });
+  const was = lines(text), all = [...was], cs = chaptersFromText(text), sorted = [...cs].sort((a, b) => a.t - b.t);
+  cs.forEach((c, k) => { all[c.line] = was[sorted[k].line]; });
   return all.join('\n');
 };
 
