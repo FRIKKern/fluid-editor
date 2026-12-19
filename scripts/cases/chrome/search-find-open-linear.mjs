@@ -229,7 +229,7 @@ export default ({ errors }) => {
     ['Set taken off before load', `delete globalThis.Set;`, ''],
     ['Reflect.apply logged before load', `const ra = Reflect.apply; Reflect.apply = function apply(...a) { log0.push('apply'); return ra(...a); };`, ''],
     ['Reflect.apply logged after load', '', `const ra = Reflect.apply; Reflect.apply = function apply(...a) { log0.push('apply'); return ra(...a); };`],
-    ['Object.getOwnPropertyDescriptor logged before load', `const g = Object.getOwnPropertyDescriptor; Object.getOwnPropertyDescriptor = function getOwnPropertyDescriptor(o, k) { log0.push('gopd'); return g(o, k); };`, ''],
+
     ['Object.getOwnPropertyDescriptor throws after load', '', `Object.getOwnPropertyDescriptor = () => { throw new Error('no gopd'); };`],
     ['Object.hasOwn taken off before load', `delete Object.hasOwn;`, ''],
     ['Object.getPrototypeOf from another realm before load', `const vm = await import('node:vm'); Object.getPrototypeOf = vm.runInNewContext('Object.getPrototypeOf');`, ''],
@@ -237,12 +237,31 @@ export default ({ errors }) => {
     ['the typed arrays’ includes as Array includes before load', `Array.prototype.includes = Object.getPrototypeOf(Uint8Array.prototype).includes;`, ''],
     ['Symbol taken off before load', `delete globalThis.Symbol;`, ''],
     ['Function.prototype.toString throws after load', '', `Function.prototype.toString = () => { throw new Error('no source'); };`],
+    ['Function.prototype.toString logged after load', '', `const real = Function.prototype.toString; Function.prototype.toString = function toString() { log0.push('toString ' + real.call(this).slice(0, 40)); return real.call(this); };`],
+    ['Function.prototype.toString behind a getter after load', '', `const real = Function.prototype.toString; Object.defineProperty(Function.prototype, 'toString', { get() { log0.push('get toString'); return real; }, configurable: true });`],
+    ['Object.getOwnPropertyDescriptor logged after load', '', `const g = Object.getOwnPropertyDescriptor; Object.getOwnPropertyDescriptor = function getOwnPropertyDescriptor(o, k) { log0.push('gopd'); return g(o, k); };`],
+    ['Object.getOwnPropertyDescriptor behind a getter after load', '', `const g = Object.getOwnPropertyDescriptor; Object.defineProperty(Object, 'getOwnPropertyDescriptor', { get() { log0.push('get gopd'); return g; }, configurable: true });`],
+    ['Object.hasOwn and getPrototypeOf logged after load', '', `const h = Object.hasOwn, gp = Object.getPrototypeOf; Object.hasOwn = function hasOwn(o, k) { log0.push('hasOwn'); return h(o, k); }; Object.getPrototypeOf = function getPrototypeOf(o) { log0.push('getPrototypeOf'); return gp(o); };`],
+    ['Object, Function and Reflect behind getters after load', '', `for (const k of ['Object', 'Function', 'Reflect']) { const v = globalThis[k]; Object.defineProperty(globalThis, k, { get() { log0.push('get ' + k); return v; }, configurable: true }); }`],
+    ['Reflect behind a throwing getter after load', '', `Object.defineProperty(globalThis, 'Reflect', { get() { throw new Error('no Reflect'); }, configurable: true });`],
+    ['toString on a built-in of its own after load', '', `const real = Function.prototype.toString; Object.defineProperty(Array.prototype.includes, 'toString', { value() { log0.push('own toString'); return real.call(this); }, configurable: true });`],
+    ['a toString getter on a built-in of its own after load', '', `const real = Function.prototype.toString; Object.defineProperty(Array.prototype.includes, 'toString', { get() { log0.push('own get toString'); return real; }, configurable: true });`],
     ['globalThis taken off before load', `delete globalThis.globalThis;`, ''],
     ['globalThis behind a throwing getter before load', `Object.defineProperty(globalThis, 'globalThis', { get() { throw new Error('no globalThis'); }, configurable: true });`, ''],
   ];
-  for (const [name, before, after, extra] of CHILDREN) {
+  // Put in before bindSearchFind runs, a logging toString or getOwnPropertyDescriptor is still called at the first save
+  // (the trade-off the comments in search-find.js name): those calls are the only difference, and every answer, throw and
+  // other call is main's.
+  CHILDREN.push(['Object.getOwnPropertyDescriptor logged before load', `const g = Object.getOwnPropertyDescriptor; Object.getOwnPropertyDescriptor = function getOwnPropertyDescriptor(o, k) { log0.push('gopd'); return g(o, k); };`, '', '', 'gopd']);
+  CHILDREN.push(['Function.prototype.toString logged before load', `const real = Function.prototype.toString; Function.prototype.toString = function toString() { log0.push('toString'); return real.call(this); };`, '', '', 'toString']);
+  for (const [name, before, after, extra, allowed] of CHILDREN) {
     let a, b;
     try { a = child(before, after, 'old', extra); b = child(before, after, 'new', extra); } catch (e) { say(`${name}: the child failed: ${String(e.message).slice(0, 400)}`); continue; }
+    if (allowed) {
+      const calls = (side) => Object.entries(side).filter(([k]) => k !== '(load)').reduce((n, [, r]) => n + (r.log0 || []).filter((l) => l === allowed).length, 0);
+      if (calls(a) !== 0 || calls(b) === 0) say(`${name}: ${allowed} was called ${calls(a)} times on main's side and ${calls(b)} on this one, not 0 and some`);
+      for (const side of [a, b]) for (const [k, row] of Object.entries(side)) if (k !== '(load)' && row.log0) row.log0 = row.log0.filter((l) => l !== allowed);
+    }
     for (const row of Object.keys(a)) if (!isDeepStrictEqual(a[row], b[row])) say(`${name}, ${row}: ${JSON.stringify(b[row]).slice(0, 600)}, main gave ${JSON.stringify(a[row]).slice(0, 600)}`);
     if (!isDeepStrictEqual(Object.keys(a), Object.keys(b))) say(`${name}: the two children ran different rows`);
   }

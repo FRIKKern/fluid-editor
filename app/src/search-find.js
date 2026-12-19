@@ -26,12 +26,16 @@ export function bindSearchFind(doc, stem) {
   // of the open ones per item, so a list of n items with most open took the square of n (in Node, 50,000 about 0.4 s,
   // 100,000 about 1.7 s, 200,000 about 4.5 s). keepOpen answers each from a Set of was while that cannot differ.
   //
-  // searchOpenKit() reads, at the first save (never when the page loads), the built-ins this leans on, all inside
-  // try/catch, globalThis too: Function.prototype.toString (asked as a method), Object's getOwnPropertyDescriptor, hasOwn
-  // and getPrototypeOf, Reflect.apply, Array with its Symbol.species getter, Array.prototype's constructor, filter and
-  // includes, and Set with add and has. Each must read as native before it is first called; every descriptor's value or
-  // get is read only when it is the descriptor's own. The prototypes come off [] and {}, chained as the engine has them;
-  // includes, filter and Set get a probe each. Anything odd, or a throw, gives null: every item then asks includes.
+  // openSaved reads, when bindSearchFind runs, globalThis, Object, Function.prototype, Reflect, Object's
+  // getOwnPropertyDescriptor, hasOwn and getPrototypeOf, Function.prototype.toString and Reflect.apply, as plain property
+  // reads (nothing is called then). searchOpenKit(), at the first save, first checks with the saved
+  // getOwnPropertyDescriptor and hasOwn that each of those still sits where it was read as an own data property, so a
+  // getter or stand-in put in after that is never run; only then are sources read, through the saved toString and
+  // Reflect.apply. The saved helpers must read as native, and so must every built-in read next before it is first called:
+  // Array with its Symbol.species getter, Array.prototype's constructor, filter and includes, and Set with add and has.
+  // Every descriptor's value or get is read only when it is the descriptor's own. The prototypes come off [] and {},
+  // chained as the engine has them; includes, filter and Set get a probe each. Anything odd, or a throw, gives null: every
+  // item then asks includes.
   //
   // keepOpen(ul, itemsOf, setOpen, kitOf) makes the same calls as main's save, itemsOf's spread and filter written out
   // so the kit can look at the built-ins right before each filter: while filter, constructor and the species getter are
@@ -39,29 +43,53 @@ export function bindSearchFind(doc, stem) {
   // and only includes, asked on it, could tell a Set from it. The put-back takes the Set while Array.prototype's own
   // includes is still the one read (checked before each item, as setOpen may run page code); once it is not, or on any
   // throw, was.includes(li) is asked as before for the rest of that put-back. Set.has and includes both match by
-  // SameValueZero. What this cannot see: a built-in swapped before the first save for one whose source is made to read as
-  // native, or a globalThis, Object or Function behind a getter (read once there, where main reads none).
+  // SameValueZero. What this cannot see: a helper swapped before bindSearchFind runs for one whose source is made to read
+  // as native; a stand-in for getOwnPropertyDescriptor, hasOwn or toString put in before then, which the first save
+  // still calls (where main calls none) before it is refused (Reflect.apply and getPrototypeOf are refused uncalled); and a globalThis, Object, Function, Reflect or
+  // saved helper behind a getter put in before then, read once as bindSearchFind runs, where main reads none.
+  //
+  // The helpers the kit starts from, read when bindSearchFind runs (as the page script starts) as plain property reads,
+  // nothing called; a throw gives null.
+  const openSaved = (() => {
+    try {
+      const G = globalThis, OBJECT = G.Object, FUNCTION = G.Function, REFLECT = G.Reflect, FN_PROTO = FUNCTION.prototype;
+      return { G, OBJECT, FUNCTION, REFLECT, FN_PROTO, GOPD: OBJECT.getOwnPropertyDescriptor, HAS_OWN: OBJECT.hasOwn,
+        PROTO_OF: OBJECT.getPrototypeOf, SOURCE: FN_PROTO.toString, APPLY: REFLECT.apply };
+    } catch {
+      return null;
+    }
+  })();
   const searchOpenKit = () => {
     try {
-      const G = globalThis, source = G.Function.prototype.toString;
+      const S = openSaved;
+      if (!S) return null;
+      const { G, OBJECT, FUNCTION, REFLECT, FN_PROTO, GOPD, HAS_OWN, PROTO_OF: protoOf, SOURCE: source, APPLY } = S;
+      if (typeof GOPD !== 'function' || typeof HAS_OWN !== 'function' || typeof source !== 'function' || typeof APPLY !== 'function') return null;
       const bare = (s) => {
         if (typeof s !== 'string') return '';
         let out = '';
         for (let i = 0; i < s.length; i++) if (!(s[i] === ' ' || s[i] === '\n' || s[i] === '\t' || s[i] === '\r')) out += s[i];
         return out;
       };
-      const native = (f, name) => typeof f === 'function' && f.toString === source && bare(f.toString()) === `function${name}(){[nativecode]}`;
-      if (!native(source, 'toString')) return null;
-      const GOPD = G.Object.getOwnPropertyDescriptor, HAS_OWN = G.Object.hasOwn;
-      if (!native(GOPD, 'getOwnPropertyDescriptor') || !native(HAS_OWN, 'hasOwn')) return null;
+      // Each saved helper must still sit where it was read, as an own data property, checked with the saved
+      // getOwnPropertyDescriptor and hasOwn before anything else is read or called, so a getter or a stand-in put in after
+      // the page script started is never run.
+      const at = (o, k, v) => { const d = GOPD(o, k); return !!d && HAS_OWN(d, 'value') && d.value === v; };
+      if (!at(G, 'Object', OBJECT) || !at(G, 'Function', FUNCTION) || !at(G, 'Reflect', REFLECT) || !at(FUNCTION, 'prototype', FN_PROTO)
+        || !at(OBJECT, 'getOwnPropertyDescriptor', GOPD) || !at(OBJECT, 'hasOwn', HAS_OWN) || !at(OBJECT, 'getPrototypeOf', protoOf)
+        || !at(FN_PROTO, 'toString', source) || !at(REFLECT, 'apply', APPLY)) return null;
+      // A function's source, asked as a method (f.toString(), no Reflect.apply or call) of a function with no toString of
+      // its own, so it finds the saved one, just checked to sit on Function.prototype.
+      const native = (f, name) => typeof f === 'function' && !HAS_OWN(f, 'toString') && f.toString === source
+        && bare(f.toString()) === `function${name}(){[nativecode]}`;
+      if (!native(source, 'toString') || !native(GOPD, 'getOwnPropertyDescriptor') || !native(HAS_OWN, 'hasOwn') || !native(APPLY, 'apply')
+        || !native(protoOf, 'getPrototypeOf')) return null;
       const own = (o, k) => { if (o == null) return undefined; const d = GOPD(o, k); return d && HAS_OWN(d, 'value') ? d.value : undefined; };
-      const OBJECT = own(G, 'Object'), REFLECT = own(G, 'Reflect'), SET = own(G, 'Set'), SYMBOL = own(G, 'Symbol');
-      const protoOf = own(OBJECT, 'getPrototypeOf'), APPLY = own(REFLECT, 'apply');
-      if (own(OBJECT, 'getOwnPropertyDescriptor') !== GOPD || own(OBJECT, 'hasOwn') !== HAS_OWN || !native(protoOf, 'getPrototypeOf')
-        || !native(APPLY, 'apply') || !native(SET, 'Set') || !native(SYMBOL, 'Symbol')) return null;
-      const OBJECT_PROTO = protoOf({}), ARRAY_PROTO = protoOf([]), FN_PROTO = protoOf(protoOf);
+      const SET = own(G, 'Set'), SYMBOL = own(G, 'Symbol');
+      if (!native(SET, 'Set') || !native(SYMBOL, 'Symbol')) return null;
+      const OBJECT_PROTO = protoOf({}), ARRAY_PROTO = protoOf([]);
       if (!OBJECT_PROTO || !ARRAY_PROTO || OBJECT_PROTO === ARRAY_PROTO || protoOf(OBJECT_PROTO) !== null || protoOf(ARRAY_PROTO) !== OBJECT_PROTO
-        || protoOf(FN_PROTO) !== OBJECT_PROTO || own(FN_PROTO, 'toString') !== source) return null;
+        || protoOf(FN_PROTO) !== OBJECT_PROTO || protoOf(protoOf) !== FN_PROTO) return null;
       const ARRAY = own(ARRAY_PROTO, 'constructor'), SPECIES = own(SYMBOL, 'species');
       if (!native(ARRAY, 'Array') || own(ARRAY, 'prototype') !== ARRAY_PROTO || typeof SPECIES !== 'symbol') return null;
       const sd = GOPD(ARRAY, SPECIES), SPECIES_GET = sd && !HAS_OWN(sd, 'value') && HAS_OWN(sd, 'get') ? sd.get : undefined;
@@ -71,7 +99,7 @@ export function bindSearchFind(doc, stem) {
         || !native(HAS, 'has') || !SET_PROTO || protoOf(SET_PROTO) !== OBJECT_PROTO) return null;
       const data = (o, k, v) => { const d = GOPD(o, k); return !!d && HAS_OWN(d, 'value') && d.value === v; };
       const plain = () => data(ARRAY_PROTO, 'filter', FILTER) && data(ARRAY_PROTO, 'constructor', ARRAY)
-        && (() => { const d = GOPD(ARRAY, SPECIES); return !!d && !HAS_OWN(d, 'value') && HAS_OWN(d, 'get') && GOPD(d, 'get').value === SPECIES_GET; })();
+        && (() => { const d = GOPD(ARRAY, SPECIES); return !!d && !HAS_OWN(d, 'value') && at(d, 'get', SPECIES_GET); })();
       if (!plain()) return null;
       // A probe each: includes and filter on two plain arrays, a Set with two values.
       const a = {}, b = {}, s = new SET();
