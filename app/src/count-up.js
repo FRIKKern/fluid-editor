@@ -50,8 +50,8 @@ export function countText(p, t) {
 // a date, a time, a range) is not one, nor a year (1800 to 2099 written plain), nor zero.
 export function findCounts(text) {
   const re = /(?<![\w$€£¥/.,:#&+-])[$€£¥]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:%|\+|[kKMB]\+?)?(?![\w/:%-]|[.,]\d)/g;
-  const out = [];
-  for (const m of String(text).matchAll(re)) {
+  const s = String(text), out = [];
+  for (let m = re.exec(s); m; m = re.exec(s)) {
     if (/^(?:1[89]|20)\d\d$/.test(m[0]) || !/[1-9]/.test(m[0])) continue;
     out.push({ i: m.index, text: m[0] });
   }
@@ -77,7 +77,7 @@ export function bindCountUp(doc, findCounts, parseCount, countText) {
     const nodes = [];
     if (!box.closest(SKIP)) {
       for (let n = box.firstChild; n;) {
-        if (n.nodeType === 3 && findCounts(n.data).length) nodes.push(n);
+        if (n.nodeType === 3) nodes.push(n);
         if (n.nodeType === 1 && n.firstChild && !n.matches(SKIP)) { n = n.firstChild; continue; }
         while (n !== box && !n.nextSibling) n = n.parentNode;
         n = n === box ? null : n.nextSibling;
@@ -85,12 +85,16 @@ export function bindCountUp(doc, findCounts, parseCount, countText) {
     }
     const counts = [];
     for (const t of nodes) {
-      const frag = doc.createDocumentFragment();
+      // Read each text once. A number filling the node needs only its wrapper, with no fragment or empty text.
+      const data = t.data, matches = findCounts(data);
+      if (!matches.length) continue;
+      const whole = matches.length === 1 && matches[0].text.length === data.length;
+      const frag = whole ? null : doc.createDocumentFragment();
       let at = 0;
-      for (const { i, text } of findCounts(t.data)) {
+      for (const { i, text } of matches) {
         const p = parseCount(text);
         if (!p) continue;
-        frag.append(t.data.slice(at, i));
+        if (frag) frag.append(data.slice(at, i));
         const wrap = doc.createElement('span'), real = doc.createElement('span'), run = doc.createElement('span');
         wrap.className = 'fe-count';
         real.className = 'fe-count-sr';
@@ -99,12 +103,14 @@ export function bindCountUp(doc, findCounts, parseCount, countText) {
         run.setAttribute('aria-hidden', 'true');
         run.textContent = countText(p, 0);
         wrap.append(real, run);
-        frag.append(wrap);
+        if (frag) frag.append(wrap); else t.replaceWith(wrap);
         counts.push({ wrap, run, p, text });
         at = i + text.length;
       }
-      frag.append(t.data.slice(at));
-      t.replaceWith(frag);
+      if (frag) {
+        frag.append(data.slice(at));
+        t.replaceWith(frag);
+      }
     }
     if (counts.length) blocks.set(block, { counts, ms: (Number(block.dataset.countUp) || 2) * 1000 });
   }

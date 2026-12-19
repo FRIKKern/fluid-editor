@@ -59,13 +59,13 @@ export default ({ errors }) => {
 
   // The page script on a stand-in DOM: the same marks, in the same order, and nothing in a link, code or the like.
   const W = (t, run) => `<span class="fe-count"><span class="fe-count-sr">${t}</span><span class="fe-count-run" aria-hidden="true">${run}</span></span>`;
-  const bound = (make) => {
+  const bound = (make, find = findCounts) => {
     const D = fakeDom(), box = D.el('div', 'sqs-html-content'), block = D.el('div', 'fe-block');
     block.dataset.countUp = '1.5';
     block.append(box);
     D.doc.body.append(make(D, box, block) || block);
     const t = performance.now();
-    bindCountUp(D.doc, findCounts, parseCount, countText);
+    bindCountUp(D.doc, find, parseCount, countText);
     return { ms: performance.now() - t, html: D.html(D.doc.body), seen: D.seen.length };
   };
   const sample = bound((D, box) => {
@@ -79,6 +79,20 @@ export default ({ errors }) => {
   if (sample.html !== sampleWant || sample.seen !== 1) say(`bindCountUp on a sample block is ${j(sample.html)}, ${sample.seen} seen`);
   const inLink = bound((D, box, block) => { box.append('12 and 7'); const a = D.el('a'); a.append(block); return a; });
   if (inLink.html !== '<a><div class="fe-block"><div class="sqs-html-content">12 and 7</div></div></a>' || inLink.seen !== 0) say(`bindCountUp on a block in a link is ${j(inLink.html)}, ${inLink.seen} seen`);
+
+  // A whole number replaces its text node directly. Only mixed text needs a fragment, and each text is read once.
+  {
+    const reads = [];
+    let fragments = 0;
+    const mixed = bound((D, box) => {
+      const create = D.doc.createDocumentFragment;
+      D.doc.createDocumentFragment = () => { fragments++; return create(); };
+      box.append('7', ' and ', '8 of 10');
+    }, (text) => { reads.push(text); return findCounts(text); });
+    const want = `<div class="fe-block"><div class="sqs-html-content">${W('7', '0')} and ${W('8', '0')} of ${W('10', '0')}</div></div>`;
+    if (mixed.html !== want || mixed.seen !== 1) say(`whole and mixed counts: ${j(mixed.html)}, ${mixed.seen} seen`);
+    if (j(reads) !== j(['7', ' and ', '8 of 10']) || fragments !== 1) say(`whole and mixed counts: read ${j(reads)}, made ${fragments} fragments`);
+  }
 
   const deep = 20000;
   const nest = (D, at) => { for (let k = 0; k < deep; k++) { const sp = D.el('span'); sp.append('7'); at.append(sp); at = sp; } };
