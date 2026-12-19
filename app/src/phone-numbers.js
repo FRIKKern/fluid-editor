@@ -7,19 +7,25 @@
 const KEY = 'fluid-editor:phone-order:v1';
 
 // The built-ins the numbers' block lookup leans on, read once here from their own data properties (globalThis saved as
-// GLOBAL). The lookup stands for s.blocks.find((x) => x.id === bid) and, between two numbers, for the reads of
+// GLOBAL, read inside the try, so a globalThis taken off or behind a throwing getter only leaves the lookup off). The
+// lookup stands for s.blocks.find((x) => x.id === bid) and, between two numbers, for the reads of
 // b.layout.mobile.area.join(' / '), so it is taken only while find and join are still the functions read here and those
-// are the engine's own Array find and join. If any read here throws or comes back odd, it is never taken and every number
-// asks find, as before.
+// are the engine's own Array find and join: a native source, and they answer on a plain array, which the typed arrays'
+// find and join of any realm refuse with a TypeError. The helpers read here must have native sources too. If any read
+// here throws or comes back odd, the lookup is never taken and every number asks find, as before; a throw while a draw
+// uses the lookup turns it off for the rest of that draw, and that number asks find.
 // What this cannot see: a helper read here (Object.getOwnPropertyDescriptor, Object.hasOwn, Object.getPrototypeOf,
 // Object.getOwnPropertyNames, Object.create, Array.isArray, Reflect.apply, Function.prototype.toString) swapped before this
-// file loaded for one that lies; a find or join swapped in before then whose toString is made to read as the engine's own;
-// a section, blocks list or block that is a Proxy (its descriptor reads are new); and the page's own DOM changing a
-// section's blocks while its numbers are drawn (a DOMNodeInserted listener, or a fake host whose append edits a block).
-const GLOBAL = globalThis;
-let GOPD = null, HAS_OWN = null, PROTO_OF = null, CREATE = null, KEYS = null, IS_ARRAY = null;
+// file loaded for one that lies, or whose toString is made to read as native; a find or join swapped in before then
+// that lies the same way and still answers the probe as the engine's own would; a section, blocks list or block that is
+// a Proxy (its descriptor reads are new); and page code run between two numbers (a DOMNodeInserted listener, a fake
+// host's append, a getter it put in) that, in place, gives a block before the one a number found that number's id, or
+// takes a block's id away when no block was found. A block put in place of the found one, or the found one losing its
+// id, a new list, or a list of another length is seen at the next number, which then asks find.
+let GLOBAL = null, GOPD = null, HAS_OWN = null, PROTO_OF = null, CREATE = null, KEYS = null, IS_ARRAY = null;
 let ARRAY_PROTO = null, OBJECT_PROTO = null, FIND = null, JOIN = null;
 try {
+  GLOBAL = globalThis;
   const OBJECT_D = Object.getOwnPropertyDescriptor(GLOBAL, 'Object'), GOPD0 = Object.getOwnPropertyDescriptor, HAS0 = Object.hasOwn; // the first reads
   const OBJECT = OBJECT_D && HAS0(OBJECT_D, 'value') && typeof OBJECT_D.value === 'function' ? OBJECT_D.value : null;
   const ownValue = (o, k) => { const d = o == null ? undefined : GOPD0(o, k); return d && HAS0(d, 'value') ? d.value : undefined; };
@@ -29,8 +35,9 @@ try {
   if (gopd === GOPD0 && hasOwn === HAS0 && typeof gopd === 'function' && typeof hasOwn === 'function' && typeof protoOf === 'function'
     && typeof create === 'function' && typeof keys === 'function' && typeof isArray === 'function') {
     const arrayProto = ownValue(ARRAY, 'prototype'), objectProto = ownValue(OBJECT, 'prototype');
-    // The engine's own Array find and join: each source reads 'function find() { [native code] }' (spaces aside), and is
-    // not the typed arrays' find or join, whose sources read the same.
+    // The engine's own Array find and join: each source reads 'function find() { [native code] }' (spaces aside), it is
+    // not this realm's typed arrays' find or join, whose sources read the same, and it answers on a plain array (the typed
+    // arrays' of any realm throw there).
     const apply = ownValue(ownValue(GLOBAL, 'Reflect'), 'apply'), source = ownValue(protoOf(gopd), 'toString');
     const u8 = ownValue(GLOBAL, 'Uint8Array'), typed = typeof u8 === 'function' ? protoOf(ownValue(u8, 'prototype')) : null;
     const typedFind = ownValue(typed, 'find'), typedJoin = ownValue(typed, 'join');
@@ -44,7 +51,9 @@ try {
     };
     const find = ownValue(arrayProto, 'find'), join = ownValue(arrayProto, 'join');
     if (arrayProto && objectProto && protoOf(arrayProto) === objectProto && protoOf(objectProto) === null
-      && find !== join && native(find, 'find') && native(join, 'join')) {
+      && find !== join && native(find, 'find') && native(join, 'join') && native(protoOf, 'getPrototypeOf') && native(create, 'create')
+      && native(keys, 'getOwnPropertyNames') && native(isArray, 'isArray')
+      && apply(find, [5, 6], [(x) => x === 6]) === 6 && apply(join, [5, 6], ['-']) === '5-6') {
       GOPD = gopd; HAS_OWN = hasOwn; PROTO_OF = protoOf; CREATE = create; KEYS = keys; IS_ARRAY = isArray;
       ARRAY_PROTO = arrayProto; OBJECT_PROTO = objectProto; FIND = find; JOIN = join;
     }
@@ -84,8 +93,8 @@ const plainLayout = (b) => {
   }
   return true;
 };
-// The first block of s.blocks for each string id and each number id (NaN left out, as === never matched it), in one pass:
-// { s, blocks, n, strs, nums }. null when the table could answer differently from find: blocks behind a getter or not a
+// The place in s.blocks of the first block for each string id and each number id (NaN left out, as === never matched
+// it), in one pass: { s, blocks, n, strs, nums }. null when the table could answer differently from find: blocks behind a getter or not a
 // plain array, a hole, a block that is not an object, an id behind a getter or not its own, an id neither a string nor a
 // number, or a layout whose reads could run the page's code.
 const tableOf = (s) => {
@@ -99,8 +108,8 @@ const tableOf = (s) => {
     const idd = ownData(b, 'id');
     if (!idd || !plainLayout(b)) return null;
     const id = idd.value;
-    if (typeof id === 'string') { if (!(id in strs)) strs[id] = b; }
-    else if (typeof id === 'number') { const k = '' + id; if (id === id && !(k in nums)) nums[k] = b; }
+    if (typeof id === 'string') { if (!(id in strs)) strs[id] = i; }
+    else if (typeof id === 'number') { const k = '' + id; if (id === id && !(k in nums)) nums[k] = i; }
     else return null;
   }
   return { s, blocks, n, strs, nums };
@@ -111,19 +120,34 @@ const still = (t) => {
   return !!d && d.value === t.blocks && plainArray(t.blocks) && ownData(t.blocks, 'length').value === t.n && sameBuiltins();
 };
 
+// The block now at place i of the table's list when it is a plain object whose own id is still bid; else false.
+const blockAt = (t, i, bid) => {
+  const at = ownData(t.blocks, i), b = at && at.value;
+  if (!at || b === null || typeof b !== 'object') return false;
+  const idd = ownData(b, 'id');
+  return !!idd && idd.value === bid && b;
+};
 // For one draw: lookIn(s) gives look(bid), s.blocks.find((x) => x.id === bid) for one section's numbers. The section's
 // blocks go into a table at its first number, so a section's numbers take time with its block count, not with its square
-// (40,000 blocks took about 1.7 s). Once a number asks find (a check above fails), every later number in this draw asks
-// it too, and the table is never used again.
+// (40,000 blocks took about 1.7 s). Each number reads the block now at the place the table holds, so a block put there
+// since is the one found, as find would find it. Once a number asks find (a check above fails, or one throws), every
+// later number in this draw asks it too, and the table is never used again.
 const blockFinder = () => {
   let off = !FIND;
   return (s) => {
     let t = null;
     return (bid) => {
       if (!off) {
-        if (!t && sameBuiltins()) t = tableOf(s);
-        if (t && still(t)) return typeof bid === 'string' ? (bid in t.strs ? t.strs[bid] : undefined)
-          : typeof bid === 'number' && bid === bid && ('' + bid) in t.nums ? t.nums['' + bid] : undefined;
+        try {
+          if (!t && sameBuiltins()) t = tableOf(s);
+          if (t && still(t)) {
+            const i = typeof bid === 'string' ? (bid in t.strs ? t.strs[bid] : -1)
+              : typeof bid === 'number' && bid === bid && ('' + bid) in t.nums ? t.nums['' + bid] : -1;
+            if (i < 0) return undefined;
+            const b = blockAt(t, i, bid);
+            if (b) return b;
+          }
+        } catch {}
         off = true; t = null;
       }
       return s.blocks.find((x) => x.id === bid);

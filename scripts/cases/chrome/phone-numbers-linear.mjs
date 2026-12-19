@@ -197,6 +197,29 @@ export default ({ errors }) => {
     check(`a host whose first append makes ${what}`, mk);
   }
 
+  // A host whose append puts another block in a place of the list, the length kept: the next number reads the place
+  // again, so it gets the block now there, as find does.
+  for (const [what, at, put] of [
+    ['the next block, same id, another area', 1, () => block('b', [9, 9, 10, 10])],
+    ['the next block, another id', 1, () => block('z', [9, 9, 10, 10])],
+    ['the next block, its id behind a getter', 1, () => { const b = block(null, [9, 9, 10, 10]); Object.defineProperty(b, 'id', { get: () => 'b' }); return b; }],
+    ['the last block, same id, another area', 2, () => block('c', [8, 8, 9, 9])],
+    ['the next block, null', 1, () => null],
+  ]) {
+    const mk = () => {
+      const s = { id: 's', blocks: [block('a', [1, 1, 2, 5]), block('b', [2, 1, 3, 5]), block('c', [3, 1, 4, 5])] };
+      let done = false;
+      return { sections: [s], opts: { edit: () => { if (!done) { done = true; s.blocks[at] = put(); } } } };
+    };
+    check(`a host whose first append puts in ${what}`, mk);
+  }
+  // A section or list whose descriptor read throws (a Proxy whose trap throws, where main's reads still work): the draw
+  // asks find, as main did, and does not break.
+  for (const [what, make] of [
+    ['a section', () => [new Proxy({ id: 's', blocks: [block('a', [2, 1, 3, 5]), block('b', [1, 1, 2, 5])] }, { getOwnPropertyDescriptor() { throw new Error('no descriptor'); } })]],
+    ['a blocks list', () => [{ id: 's', blocks: new Proxy([block('a', [2, 1, 3, 5]), block('b', [1, 1, 2, 5])], { getOwnPropertyDescriptor() { throw new Error('no descriptor'); } }) }]],
+  ]) check(`${what} whose descriptor read throws`, plain(make));
+
   // Drawn models against main's draw: shared, missing and odd ids, hidden and broken phone places, getters that log.
   const rnd = mulberry32(0x9e4b11);
   const pick = (a) => a[Math.floor(rnd() * a.length)];
@@ -250,13 +273,14 @@ export default ({ errors }) => {
   // each in its own Node so the change stays there. The change is made again before each draw, so one that puts itself
   // back is met by both. Every step, error and logged read must be main's.
   const child = (before, install, model) => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', `
+    const G = globalThis, vm = await import('node:vm');
     const { isDeepStrictEqual } = await import('node:util');
     const log = [], realFind = Array.prototype.find, realJoin = Array.prototype.join;
     const HARNESS = ${j(HARNESS)}, OLD = ${j(`(KEY) => ${OLD_SOURCE}`)};
     const makeRunner = (0, eval)(HARNESS)(${j(KEY)}), oldBind = (0, eval)(OLD)(${j(KEY)});
     ${before}
     const { bindPhoneOrder, phoneOrder } = await import(${j(MODULE)});
-    const newBind = (_po, doc, store) => (opts) => { globalThis.document = doc; globalThis.sessionStorage = store; try { return bindPhoneOrder(opts); } finally { delete globalThis.document; delete globalThis.sessionStorage; } };
+    const newBind = (_po, doc, store) => (opts) => { G.document = doc; G.sessionStorage = store; try { return bindPhoneOrder(opts); } finally { delete G.document; delete G.sessionStorage; } };
     const model = () => (${model});
     const install = () => { ${install} };
     install();
@@ -280,8 +304,8 @@ export default ({ errors }) => {
     'join swapped after load': ['', JOIN_SWAP, true],
     'join swapped before load': [JOIN_SWAP, '', true],
     // A join that edits the next block's id: the table must not answer for it.
-    'join that changes an id and puts itself back': ['', 'Array.prototype.join = function join(s) { log.push("edit"); Array.prototype.join = realJoin; globalThis.__m[0].blocks[2].id = "b"; return realJoin.call(this, s); };', true,
-      `globalThis.__m = [{ id: 's', blocks: [{ id: 'a', layout: { mobile: { area: [1, 1, 2, 5] } } }, { id: 'b', layout: { mobile: { area: [3, 1, 4, 5] } } }, { id: 'c', layout: { mobile: { area: [2, 1, 3, 5] } } }] }]`],
+    'join that changes an id and puts itself back': ['', 'Array.prototype.join = function join(s) { log.push("edit"); Array.prototype.join = realJoin; G.__m[0].blocks[2].id = "b"; return realJoin.call(this, s); };', true,
+      `G.__m = [{ id: 's', blocks: [{ id: 'a', layout: { mobile: { area: [1, 1, 2, 5] } } }, { id: 'b', layout: { mobile: { area: [3, 1, 4, 5] } } }, { id: 'c', layout: { mobile: { area: [2, 1, 3, 5] } } }] }]`],
     // The typed arrays' find and join read as 'function find() { [native code] }' too, and refuse a plain array.
     "the typed arrays' find as the arrays' find, before load": ['Array.prototype.find = Object.getPrototypeOf(Uint8Array.prototype).find;', '', false],
     "the typed arrays' join as the arrays' join, before load": ['Array.prototype.join = Object.getPrototypeOf(Uint8Array.prototype).join;', '', false],
@@ -292,7 +316,7 @@ export default ({ errors }) => {
     'Array.isArray behind a throwing getter, before load': ['Object.defineProperty(Array, "isArray", { get() { throw new Error("no isArray"); }, configurable: true });', '', false],
     'Function.prototype.toString that throws, before load': ['Function.prototype.toString = () => { throw new Error("no source"); };', '', false],
     'globalThis.Array behind a getter, before load': ['{ const A = Array; Object.defineProperty(globalThis, "Array", { get() { log.push("get Array"); return A; }, configurable: true }); }', '', false],
-    'Object.prototype behind no Object, before load': ['{ const O = Object; delete globalThis.Object; globalThis.__O = O; }', 'if (globalThis.__O && !globalThis.Object) globalThis.Object = globalThis.__O;', false],
+    'Object.prototype behind no Object, before load': ['{ const O = Object; delete globalThis.Object; globalThis.__O = O; }', 'if (G.__O && !G.Object) G.Object = G.__O;', false],
     // A numbered key on a prototype: a hole in the list or an area is read through it.
     'a numbered key on Array.prototype': ['', 'Array.prototype[1] = { id: "b", layout: { mobile: { area: [8, 8, 8, 8] } } };', false,
       `(() => { const bl = [{ id: 'a', layout: { mobile: { area: [1, 1, 2, 5] } } }]; bl[2] = { id: 'b', layout: { mobile: { area: [2, 1, 3, 5] } } }; return [{ id: 's', blocks: bl }]; })()`],
@@ -302,6 +326,21 @@ export default ({ errors }) => {
       `(() => { const bl = [{ id: 'a', layout: { mobile: { area: [1, 1, 2, 5] } } }]; bl[2] = { id: 'b', layout: { mobile: { area: [2, 1, 3, 5] } } }; return [{ id: 's', blocks: bl }]; })()`],
     'a Map and Set that log, before load': ['globalThis.Map = class extends Map { get(k) { log.push("map " + k); return super.get(k); } }; globalThis.Set = class extends Set { has(k) { log.push("set " + k); return super.has(k); } };', '', false],
     'Object.create swapped after load': ['', 'Object.create = () => { log.push("create"); return {}; };', false],
+    // globalThis itself taken off or behind a throwing getter before load: the file still loads (main's read no
+    // globalThis), and asks find.
+    'globalThis taken off, before load': ['delete globalThis.globalThis;', '', false],
+    'globalThis behind a throwing getter, before load': ['Object.defineProperty(globalThis, "globalThis", { get() { throw new Error("no globalThis"); }, configurable: true });', '', false],
+    // Another realm's typed arrays' find or join (a node:vm context) reads as native and is not this realm's; on a plain
+    // array it throws a TypeError, as main's draw does. So does this realm's once Uint8Array is gone.
+    "another realm's typed arrays' find as the arrays' find, before load": ['Array.prototype.find = Object.getPrototypeOf(vm.runInNewContext("Uint8Array").prototype).find;', '', false],
+    "another realm's typed arrays' join as the arrays' join, before load": ['Array.prototype.join = Object.getPrototypeOf(vm.runInNewContext("Uint8Array").prototype).join;', '', false],
+    "the typed arrays' find, then Uint8Array taken off, before load": ['Array.prototype.find = Object.getPrototypeOf(Uint8Array.prototype).find; delete globalThis.Uint8Array;', '', false],
+    // Another realm's own Array find and join act as this realm's: the table may answer.
+    "another realm's Array find and join, before load": ['{ const P = vm.runInNewContext("Array.prototype"); Array.prototype.find = P.find; Array.prototype.join = P.join; }', '', false],
+    // A helper this file reads at load that throws when called: the file loads, and the draw asks find, unbroken.
+    'Object.create that throws, before load': ['Object.create = () => { throw new Error("no create"); };', '', false],
+    'Object.getOwnPropertyNames that throws, before load': ['Object.getOwnPropertyNames = () => { throw new Error("no names"); };', '', false],
+    'Object.getPrototypeOf that throws, before load': ['{ const p = Object.getPrototypeOf; Object.getPrototypeOf = function getPrototypeOf(o) { if (G.__boom) throw new Error("no proto"); return p(o); }; }', 'G.__boom = true;', false],
     'nothing changed': ['', '', false],
   };
   for (const [what, [before, install, logs, model = MODEL]] of Object.entries(cases)) {
