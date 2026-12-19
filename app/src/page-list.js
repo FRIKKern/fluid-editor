@@ -88,12 +88,19 @@ export const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/
 // can, is made exactly as before (the same names, in the same order); after each stored call that says taken, the
 // table is made again from the pages as they then stand.
 //
-// The kit (made at the first call, never at load; at load the module only reads globalThis.Object, .Reflect and
-// .Function.prototype and their getOwnPropertyDescriptor, hasOwn, getPrototypeOf, apply and toString, calling nothing)
-// first tries each of those five on targets with no prototype, so a look-alike of another name (Reflect's
-// getOwnPropertyDescriptor or getPrototypeOf, Function.prototype.apply, Object's or Error's toString) shows itself
-// without running any page code, and reads their source as native. Then each built-in the checks would meet must be
-// found as data where it lives, the same by a plain read, a function of Function.prototype, read as native, and give
+// The kit is made at the first call, never at load. At load the module only reads globalThis.Object, .Reflect and
+// .Function.prototype and their getOwnPropertyDescriptor, hasOwn, getPrototypeOf, setPrototypeOf, apply and toString,
+// calling nothing. At the first call it first tries the helpers by what they do, on objects of its own with no
+// prototype, so no look-alike of another name (Reflect.has or Reflect's getOwnPropertyDescriptor, Function.prototype.apply)
+// meets anything of the page's. Then toString is tried on an arrow function of its own whose prototype it has taken
+// away: only Function.prototype.toString gives back its source, and any other built-in in its place (String.prototype.trim,
+// Object's or Error's toString, an Iterator method) can reach nothing there but the arrow's own name and length, so a
+// Symbol.toPrimitive, toString or next getter on Function.prototype or Object.prototype never runs; toString must also
+// throw for an object with no prototype, for ' a ' and for 1. Only then is toString called on any other function, and
+// only on one whose prototype is Function.prototype and that has no toString of its own. Each helper must then still
+// sit, as data, where it was read (globalThis, Object, Reflect and Function.prototype the same by a plain read too), so
+// one that puts itself back once called shows itself, and read as native. Then each built-in the checks would meet
+// must be found as data where it lives, the same by a plain read, a function of Function.prototype, read as native, and give
 // the right answer on a target with no prototype: Array.isArray, Array.prototype.some (Iterator.prototype.some has the
 // same name and throws there), String.prototype.toLowerCase and replace, Symbol.replace and RegExp.prototype's
 // [Symbol.replace], exec and its flag getters (hasIndices and unicodeSets, where this engine has none, must be on
@@ -106,10 +113,13 @@ export const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/
 //
 // What this cannot see: a built-in swapped before then for one that lies, or whose source is made to read as native;
 // a Proxy as pages or as a page (its traps are run by the kit's reads); and a getter put on globalThis.Object,
-// globalThis.Reflect, globalThis.Function, Function.prototype or the five helpers before this module loads (read once,
-// at load).
+// globalThis.Reflect, globalThis.Function, Function.prototype or the six helpers before this module loads (read once,
+// at load). And at the first call the saved helpers (getOwnPropertyDescriptor, getPrototypeOf, setPrototypeOf, hasOwn,
+// Reflect.apply and toString) are each called to try them before any is trusted, so a helper swapped before load, even
+// an honest logging wrapper, sees those calls (the kit then finds it odd and the call goes main's way).
 const GLOBAL = globalThis, OBJECT = GLOBAL.Object, REFLECT = GLOBAL.Reflect, FN_PROTO = GLOBAL.Function?.prototype;
-const GOPD = OBJECT?.getOwnPropertyDescriptor, HAS_OWN = OBJECT?.hasOwn, PROTO_OF = OBJECT?.getPrototypeOf, APPLY = REFLECT?.apply, SOURCE = FN_PROTO?.toString;
+const GOPD = OBJECT?.getOwnPropertyDescriptor, HAS_OWN = OBJECT?.hasOwn, PROTO_OF = OBJECT?.getPrototypeOf, SET_PROTO = OBJECT?.setPrototypeOf;
+const APPLY = REFLECT?.apply, SOURCE = FN_PROTO?.toString;
 // The flag getters RegExp.prototype[Symbol.replace] reads; the last two only where this engine has them.
 const FLAGS = ['flags', 'global', 'ignoreCase', 'multiline', 'dotAll', 'unicode', 'sticky', 'hasIndices', 'unicodeSets'];
 let freeKit; // undefined until freeName's first call, null when anything is odd
@@ -121,22 +131,31 @@ const bareSource = (s) => {
 };
 function makeFreeKit() {
   try {
-    if (typeof GOPD !== 'function' || typeof HAS_OWN !== 'function' || typeof PROTO_OF !== 'function' || typeof APPLY !== 'function'
-      || typeof SOURCE !== 'function') return null;
-    // The five helpers, tried before any is trusted. Reflect.apply gives back this; Function.prototype.apply, called
-    // so, throws. Function.prototype.toString throws for an object; Object's, Error's, RegExp's and Array's do not.
+    if (typeof GOPD !== 'function' || typeof HAS_OWN !== 'function' || typeof PROTO_OF !== 'function' || typeof SET_PROTO !== 'function'
+      || typeof APPLY !== 'function' || typeof SOURCE !== 'function') return null;
+    // The helpers by what they do, on objects with no prototype. Reflect.apply gives back this (Function.prototype.apply,
+    // called so, throws); hasOwn says no for a key only inherited (Reflect.has says yes); getOwnPropertyDescriptor gives
+    // a descriptor of its own value; setPrototypeOf sets it (Reflect.get and the rest of two arguments throw on a key
+    // with no prototype, or change nothing).
     if (APPLY(function self() { return this; }, 5, []) !== 5) return null;
-    let threw = false;
-    try { APPLY(SOURCE, { __proto__: null }, []); } catch { threw = true; }
-    if (!threw) return null;
-    const text = (f) => bareSource(APPLY(SOURCE, f, []));
-    if (text(SOURCE) !== 'functiontoString(){[nativecode]}' || text(APPLY) !== 'functionapply(){[nativecode]}'
-      || text(GOPD) !== 'functiongetOwnPropertyDescriptor(){[nativecode]}' || text(HAS_OWN) !== 'functionhasOwn(){[nativecode]}'
-      || text(PROTO_OF) !== 'functiongetPrototypeOf(){[nativecode]}') return null;
-    // Reflect's getOwnPropertyDescriptor and getPrototypeOf throw for a primitive; Object's do not.
-    if (APPLY(GOPD, undefined, [1, 'x']) !== undefined || APPLY(PROTO_OF, undefined, ['']) === null) return null;
-    if (HAS_OWN({ __proto__: null, a: 1 }, 'a') !== true || HAS_OWN({ __proto__: null }, 'a') !== false) return null;
-    const isFn = (f) => typeof f === 'function' && PROTO_OF(f) === FN_PROTO;
+    const none = { __proto__: null }, under = { __proto__: { __proto__: null, a: 1 } }, mine = { __proto__: null };
+    if (PROTO_OF({ __proto__: none }) !== none || PROTO_OF(mine) !== null) return null;
+    if (HAS_OWN({ __proto__: null, a: 1 }, 'a') !== true || HAS_OWN(under, 'a') !== false || HAS_OWN(none, 'a') !== false) return null;
+    const seven = GOPD({ __proto__: null, a: 7 }, 'a');
+    if (seven === null || typeof seven !== 'object' || !HAS_OWN(seven, 'value') || seven.value !== 7 || GOPD(under, 'a') !== undefined
+      || APPLY(GOPD, undefined, [1, 'x']) !== undefined) return null; // Reflect's throws for a primitive
+    SET_PROTO(mine, none);
+    if (PROTO_OF(mine) !== none) return null;
+    // toString on an arrow of its own with no prototype: only Function.prototype.toString gives back '() => {}', and
+    // nothing in its place can reach past the arrow's own name and length.
+    const probe = () => {};
+    SET_PROTO(probe, null);
+    if (PROTO_OF(probe) !== null || APPLY(SOURCE, probe, []) !== '() => {}') return null;
+    const throws = (x) => { try { APPLY(SOURCE, x, []); } catch { return true; } return false; };
+    if (!throws({ __proto__: null }) || !throws(' a ') || !throws(1)) return null;
+    // From here toString is called only on a function of Function.prototype with no toString of its own.
+    const isFn = (f) => typeof f === 'function' && PROTO_OF(f) === FN_PROTO && !HAS_OWN(f, 'toString');
+    const text = (f) => (isFn(f) ? bareSource(APPLY(SOURCE, f, [])) : '');
     // o[k] as data, the same by a plain read, a function of Function.prototype, its source native and named name.
     const data = (o, k) => { const d = GOPD(o, k); return d !== undefined && HAS_OWN(d, 'value') ? d.value : undefined; };
     const native = (o, k, name) => {
@@ -146,11 +165,16 @@ function makeFreeKit() {
     const getter = (o, k) => {
       const d = GOPD(o, k);
       if (d === undefined || HAS_OWN(d, 'value') || !HAS_OWN(d, 'get')) return null;
-      const f = d.get, s = isFn(f) ? text(f) : '';
+      const f = d.get, s = text(f);
       return s === `functionget${k}(){[nativecode]}` || s === `function${k}(){[nativecode]}` ? f : null;
     };
+    // Each helper still where it was read, as data, and the same by a plain read: one that put itself back shows here.
+    const same = (o, k, v) => data(o, k) === v && o[k] === v;
+    if (!same(GLOBAL, 'globalThis', GLOBAL) || !same(GLOBAL, 'Object', OBJECT) || !same(GLOBAL, 'Reflect', REFLECT)
+      || !same(data(GLOBAL, 'Function'), 'prototype', FN_PROTO)) return null;
     if (native(FN_PROTO, 'toString', 'toString') !== SOURCE || native(OBJECT, 'getOwnPropertyDescriptor', 'getOwnPropertyDescriptor') !== GOPD
-      || native(OBJECT, 'hasOwn', 'hasOwn') !== HAS_OWN || native(OBJECT, 'getPrototypeOf', 'getPrototypeOf') !== PROTO_OF || native(REFLECT, 'apply', 'apply') !== APPLY) return null;
+      || native(OBJECT, 'hasOwn', 'hasOwn') !== HAS_OWN || native(OBJECT, 'getPrototypeOf', 'getPrototypeOf') !== PROTO_OF
+      || native(OBJECT, 'setPrototypeOf', 'setPrototypeOf') !== SET_PROTO || native(REFLECT, 'apply', 'apply') !== APPLY) return null;
     // The intrinsics, from literals: no global name is asked.
     const OP = PROTO_OF({}), AP = PROTO_OF([]), SP = PROTO_OF(''), RXP = PROTO_OF(/a/g);
     if (PROTO_OF(OP) !== null || PROTO_OF(FN_PROTO) !== OP || PROTO_OF(AP) !== OP || PROTO_OF(SP) !== OP || PROTO_OF(RXP) !== OP) return null;

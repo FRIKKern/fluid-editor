@@ -25,21 +25,24 @@ return freeName;`;
 
 const CHILD = String.raw`
 const JOB = JSON.parse(JOB_JSON);
-// The child's own globals, kept: a row puts lexical names over them.
-const $ = { Object, Reflect, JSON, Array, String };
+// The child's own globals and helpers, kept: a row puts lexical names over them, or swaps a helper.
+const $ = { Object, Reflect, JSON, Array, String, gopd: Object.getOwnPropertyDescriptor, define: Object.defineProperty, apply: Reflect.apply, setProto: Object.setPrototypeOf };
+let current = []; // the pages of the run going on
 const { runInThisContext } = await import('node:vm');
 const OLD = new Function(OLD_SRC)();
 const log = [];
 const realToString = Function.prototype.toString, NATIVE = new Map();
 const nativeLike = () => {
-  const toString = function toString() { if (this === toString) return 'function toString() { [native code] }'; const n = NATIVE.get(this); return n !== undefined ? 'function ' + n + '() { [native code] }' : Reflect.apply(realToString, this, []); };
+  const toString = function toString() { if (this === toString) return 'function toString() { [native code] }'; const n = NATIVE.get(this); return n !== undefined ? 'function ' + n + '() { [native code] }' : $.apply(realToString, this, []); };
   Function.prototype.toString = toString;
 };
 // A logging stand-in for a built-in method (it reads as native only when NATIVE has it and nativeLike ran).
 // A wrap made from inside stored is undone after its run (later), so main's run and this one each start alike; a
 // row's odd built-in stays for both runs.
 const later = [];
-const wrap = (o, k, name, look) => { const f = o[k]; const w = { [name]: function (...a) { if (!look || $.Array.isArray(this) || typeof this === 'string') log.push(name); return $.Reflect.apply(f, this, a); } }[name]; o[k] = w; if (look) NATIVE.set(w, name); const undo = () => { o[k] = f; }; later.push(undo); return undo; };
+const wrap = (o, k, name, look) => { const f = o[k]; const w = { [name]: function (...a) { if (!look || $.Array.isArray(this) || typeof this === 'string') log.push(name); return $.apply(f, this, a); } }[name]; o[k] = w; if (look) NATIVE.set(w, name); const undo = () => { o[k] = f; }; later.push(undo); return undo; };
+// A helper that, once called, puts the one it stood for back (logged as 'helper ...').
+const selfRestoring = (o, k, name) => () => { const f = o[k]; o[k] = { [name]: function (...a) { log.push('helper ' + name); o[k] = f; return $.apply(f, this, a); } }[name]; return () => { o[k] = f; }; };
 const SITE = () => [{ name: null, title: 'How Fluid Engine works' }, ...['About', 'Contact', 'Home', 'Services'].map((title) => ({ name: title.toLowerCase(), title }))];
 const many = (base, k) => $.Array.from({ length: k }, (_, i) => ({ name: (base.toLowerCase() + (i ? '-' + (i + 1) : '')), title: base + (i ? ' ' + (i + 1) : '') }));
 const said = (answer) => (n) => { log.push('stored ' + n); return answer(n); };
@@ -97,19 +100,33 @@ const ROWS = {
   'Function.prototype.apply as Reflect.apply': { typed: 'Home', pages: SITE, when: 'load', odd: () => { const f = Reflect.apply; Reflect.apply = Function.prototype.apply; return () => { Reflect.apply = f; }; } },
   'String.prototype.toLocaleLowerCase as toLowerCase': { typed: 'HOME', pages: SITE, odd: () => { const f = String.prototype.toLowerCase; String.prototype.toLowerCase = String.prototype.toLocaleLowerCase; return () => { String.prototype.toLowerCase = f; }; } },
   'String.prototype.replaceAll as replace': { typed: 'Home', pages: SITE, when: 'after', odd: () => { const f = String.prototype.replace; String.prototype.replace = String.prototype.replaceAll; return () => { String.prototype.replace = f; }; } },
+  // The first call's tries: a look-alike of toString meets nothing of the page's, a getter inherited by a function
+  // never runs, and a helper that puts itself back once called is still found odd (helper: its own calls aside, the
+  // log is main's, and the call goes main's way).
+  'String.prototype.trim as Function.prototype.toString, a Symbol.toPrimitive getter that renames a page': { typed: 'Home', pages: SITE, odd: () => { Function.prototype.toString = String.prototype.trim; return () => { Function.prototype.toString = realToString; }; }, then: () => { $.define(Function.prototype, Symbol.toPrimitive, { __proto__: null, get() { log.push('toPrimitive'); for (const p of current) if (p.title === 'Home') p.title = 'Homestead'; return undefined; }, configurable: true }); return () => { delete Function.prototype[Symbol.toPrimitive]; }; } },
+  'Iterator.prototype.toArray as Function.prototype.toString, a next getter on Function.prototype': { typed: 'Home', pages: SITE, odd: () => { Function.prototype.toString = Iterator.prototype.toArray; return () => { Function.prototype.toString = realToString; }; }, then: () => { $.define(Function.prototype, 'next', { __proto__: null, get() { log.push('next'); for (const p of current) if (p.title === 'Home') p.title = 'Homestead'; return undefined; }, configurable: true }); return () => { delete Function.prototype.next; }; } },
+  'an inherited toString getter on a swapped prototype': { typed: 'Home', pages: SITE, when: 'after', odd: () => { const f = Array.prototype.some, P = { __proto__: Function.prototype, get toString() { log.push('toString getter'); return realToString; } }; $.setProto(f, P); return () => { $.setProto(f, Function.prototype); }; } },
+  'a toString of its own on a built-in': { typed: 'Home', pages: SITE, when: 'after', odd: () => { const f = String.prototype.toLowerCase; f.toString = function toString() { log.push('own toString'); return 'function toLowerCase() { [native code] }'; }; return () => { delete f.toString; }; } },
+  'a self-restoring Object.getOwnPropertyDescriptor': { typed: 'Home', pages: SITE, helper: true, odd: selfRestoring(Object, 'getOwnPropertyDescriptor', 'getOwnPropertyDescriptor') },
+  'a self-restoring Object.hasOwn': { typed: 'Home', pages: SITE, helper: true, odd: selfRestoring(Object, 'hasOwn', 'hasOwn') },
+  'a self-restoring Object.getPrototypeOf': { typed: 'Home', pages: SITE, helper: true, odd: selfRestoring(Object, 'getPrototypeOf', 'getPrototypeOf') },
+  'a self-restoring Object.setPrototypeOf': { typed: 'Home', pages: SITE, helper: true, odd: selfRestoring(Object, 'setPrototypeOf', 'setPrototypeOf') },
+  'a self-restoring Reflect.apply': { typed: 'Home', pages: SITE, helper: true, odd: selfRestoring(Reflect, 'apply', 'apply') },
+  'a self-restoring Function.prototype.toString': { typed: 'Home', pages: SITE, helper: true, odd: selfRestoring(Function.prototype, 'toString', 'toString') },
   // Lexical names over the globals: never asked, so the table still runs and nothing differs.
   'lexical Array, String, Object, RegExp, Symbol, Reflect and Function': { typed: 'Untitled', pages: () => [...SITE(), ...many('Untitled', 30)], when: 'after', odd: () => { runInThisContext("let Array = 1, String = 2, Object = 3, RegExp = 4, Symbol = 5, Reflect = 6, Function = 7, JSON = 8, Map = 9, Set = 10, Math = 11; true"); return () => {}; } },
 };
 // Traps on Object.prototype: a read that reaches one is logged (none should, but main's own reads where a row makes them).
 const TRAPS = ['next', 'toString', 'valueOf', 'name', 'message', 'value', 'get', 'set', 'flags', 'source', 'some', 'toLowerCase', 'replace', 'exec', 'lastIndex', 'index', 'groups', 'input', Symbol.toPrimitive, Symbol.replace, Symbol.toStringTag];
 const trapOn = () => {
-  const OP = $.Object.prototype, had = TRAPS.map((k) => [k, $.Object.getOwnPropertyDescriptor(OP, k)]);
-  for (const [k, d] of had) if (!d) $.Object.defineProperty(OP, k, { __proto__: null, get() { log.push('trap ' + $.String(k)); return undefined; }, configurable: true });
+  const OP = $.Object.prototype, had = TRAPS.map((k) => [k, $.gopd(OP, k)]);
+  for (const [k, d] of had) if (!d) $.define(OP, k, { __proto__: null, get() { log.push('trap ' + $.String(k)); return undefined; }, configurable: true });
   return () => { for (const [k, d] of had) if (!d) delete OP[k]; };
 };
 const call = (f, row) => {
   log.length = 0;
   const pages = row.pages(), stored = row.stored ? row.stored(pages) : undefined, off = trapOn();
+  current = pages;
   let out;
   try { out = stored ? f(row.typed, pages, stored) : f(row.typed, pages); } catch (e) { out = { threw: e }; }
   off();
@@ -149,10 +166,14 @@ else if (JOB.count) {
   if (row.odd && (row.when ?? 'load') === 'load') { undo = row.odd(); later.length = 0; }
   const { freeName } = await import(LIST);
   if (row.odd && row.when === 'after') { undo = row.odd(); later.length = 0; }
+  const undoThen = row.then ? row.then() : null;
   // Main first, then this one, with the odd built-in in place for both (a row with no when sets it before load).
   const old = call(OLD, row), now = call(freeName, row);
+  if (undoThen) undoThen();
   if (undo) undo();
   result = { old, now };
+  // A helper row: the call after goes main's way too (2,000 pages of one name: main's way takes about 200 ms, the table 1).
+  if (row.helper) { const pages = [...SITE(), ...many('Untitled', 2000)], t = performance.now(); freeName('Untitled', pages); result.ms = performance.now() - t; result.helper = true; }
 }
 process.stdout.write($.JSON.stringify(result));
 `;
@@ -169,9 +190,15 @@ const child = (job) => {
 export default ({ errors }) => {
   const say = (what) => errors.push(`page free name linear: ${what}`);
   const { rows } = child({ list: true });
-  if (rows.length < 45) say(`only ${rows.length} rows`);
+  if (rows.length < 59) say(`only ${rows.length} rows`);
   for (const row of rows) {
-    const { old, now } = child({ row });
+    const { old, now, helper, ms } = child({ row });
+    if (helper) {
+      const mine = now.log.filter((l) => !l.startsWith('helper '));
+      if (!isDeepStrictEqual(old.out, now.out) || !isDeepStrictEqual(old.log, mine)) say(`${row}: ${JSON.stringify(now).slice(0, 500)} want ${JSON.stringify(old).slice(0, 500)}`);
+      if (!(ms >= 40)) say(`${row}: the next call took ${Math.round(ms)} ms, so the table ran with the helper odd`);
+      continue;
+    }
     if (!isDeepStrictEqual(old, now)) say(`${row}: ${JSON.stringify(now).slice(0, 500)} want ${JSON.stringify(old).slice(0, 500)}`);
   }
   // The rows meet what they are made to: a throw, a stored call, a logged read, where each is meant to be.
@@ -183,6 +210,8 @@ export default ({ errors }) => {
   seen('stored wraps Array.prototype.some', (o) => o.log.includes('some'));
   seen('RegExp.prototype.global deleted, a getter on Object.prototype', (o) => o.log.includes('proto global'));
   seen('a page whose name it inherits', (o) => o.log.includes('get name'));
+  seen('String.prototype.trim as Function.prototype.toString, a Symbol.toPrimitive getter that renames a page', (o) => o.out.title === 'Home 2' && !o.log.includes('toPrimitive'));
+  seen('an inherited toString getter on a swapped prototype', (o) => o.out.title === 'Home 2' && !o.log.includes('toString getter'));
   seen('a hole in pages, a numbered getter on Array.prototype', (o) => o.log.includes('get 5') && o.out.title === 'Zed 2');
   // The table runs: with toLowerCase and some made to read as native, main lower-cases about k * k / 2 times, this one
   // about 2k; some is never asked. Same name given.
