@@ -13,7 +13,13 @@ const LOCAL_PATH = /^\/(?!\/)/;
 const FORMAT = "write it as '/old-path -> /new-path 301'";
 
 // A path or page file as the address it is served at: '/about/', '/about.html' and 'about/index.html' are all 'about'.
-const served = (p) => p.replace(/^\/+/, '').replace(/\/+$/, '').replace(/\.html$/i, '').replace(/(^|\/)index$/i, '') || 'index';
+// The slashes at the end are cut by a walk back, not /\/+$/, which retries every run of slashes inside a long address.
+const served = (p) => {
+  const t = p.replace(/^\/+/, '');
+  let end = t.length;
+  while (end && t[end - 1] === '/') end--;
+  return t.slice(0, end).replace(/\.html$/i, '').replace(/(^|\/)index$/i, '') || 'index';
+};
 
 // An old path's file in the zip: '/old-about' is old-about.html, '/old/' old/index.html.
 function fileFor(from) {

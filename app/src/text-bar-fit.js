@@ -28,11 +28,82 @@ export function firstRow(items, room) {
   if (natural <= room) return null;
   const order = [...FIRST.filter((a) => tools.some((t) => t.act === a)), ...tools.map((t) => t.act).filter((a) => !FIRST.includes(a))];
   const kept = new Set();
+  const grow = plainBar(items, room) ? rowGrowth(items) : null;
   for (const act of order) {
     kept.add(act);
-    if (rowWidth(items, kept) > room) { kept.delete(act); break; }
+    if ((grow ? grow(act) : rowWidth(items, kept)) > room) { kept.delete(act); break; }
   }
   return kept;
+}
+
+// Measuring the whole row again for each act took time with the square of the bar's length. On a plain bar the row's
+// width grows by each act's tools and the separators it adds or splits, read from the neighbouring kept tools. Every
+// width there is a whole number of 2^-20 px and the sums stay under 2^32 px, so they are exact in any order and match
+// rowWidth's. Any other bar (getters, holes, an odd iterator, a non-number width or room) is measured as before.
+const SCALE = 2 ** 20, LIMIT = 2 ** 32;
+const ARRAY_ITER = Array.prototype[Symbol.iterator];
+const ARRAY_NEXT = Object.getPrototypeOf([][Symbol.iterator]()).next;
+const ITEM_KEYS = ['sep', 'act', 'w'];
+const plainItem = (i) => {
+  if (typeof i !== 'object' || i === null) return false;
+  const proto = Object.getPrototypeOf(i);
+  if (proto !== Object.prototype && proto !== null) return false;
+  return ITEM_KEYS.every((k) => {
+    const d = Object.getOwnPropertyDescriptor(i, k);
+    return d ? 'value' in d : proto === null || !(k in Object.prototype);
+  });
+};
+function plainBar(items, room) {
+  if (typeof room !== 'number' || !Array.isArray(items) || Object.getPrototypeOf(items) !== Array.prototype) return false;
+  if (items[Symbol.iterator] !== ARRAY_ITER || Object.getPrototypeOf([][Symbol.iterator]()).next !== ARRAY_NEXT) return false;
+  if (![PAD, SEP, MORE].every(Number.isInteger)) return false;
+  let total = PAD + SEP + MORE;
+  for (let n = 0; n < items.length; n++) {
+    const d = Object.getOwnPropertyDescriptor(items, n);
+    if (!d || !('value' in d) || !plainItem(d.value)) return false;
+    const i = d.value;
+    if (i.sep) { total += SEP; continue; }
+    if (typeof i.w !== 'number' || !Number.isFinite(i.w) || !Number.isInteger(i.w * SCALE)) return false;
+    total += Math.abs(i.w);
+    if (total >= LIMIT) return false;
+  }
+  return true;
+}
+// A function that keeps one more act and gives the row's width with it, as rowWidth(items, kept) would.
+function rowGrowth(items) {
+  const n = items.length, seps = new Int32Array(n + 1), byAct = new Map(), tree = new Int32Array(n + 1);
+  for (let k = 0; k < n; k++) {
+    const i = items[k];
+    seps[k + 1] = seps[k] + (i.sep ? 1 : 0);
+    if (i.sep) continue;
+    const at = byAct.get(i.act);
+    if (at) at.push(k); else byAct.set(i.act, [k]);
+  }
+  // Kept tools as a Fenwick tree of counts: how many sit before a place, and the place of the c-th.
+  const before = (k) => { let c = 0; for (let x = k; x > 0; x -= x & -x) c += tree[x]; return c; };
+  const place = (c) => {
+    let at = 0;
+    for (let step = 1 << Math.floor(Math.log2(n || 1)); step; step >>= 1) if (at + step <= n && tree[at + step] < c) { at += step; c -= tree[at]; }
+    return at;
+  };
+  const gap = (a, b) => (seps[b] - seps[a + 1] > 0 ? SEP : 0);
+  let width = PAD + SEP + MORE, count = 0;
+  const done = new Set();
+  return (act) => {
+    if (done.has(act)) return width;
+    done.add(act);
+    for (const k of byAct.get(act) ?? []) {
+      const c = before(k);
+      const prev = c > 0 ? place(c) : -1, next = c < count ? place(c + 1) : -1;
+      if (prev >= 0 && next >= 0) width -= gap(prev, next);
+      if (prev >= 0) width += gap(prev, k);
+      if (next >= 0) width += gap(k, next);
+      width += items[k].w;
+      for (let x = k + 1; x <= n; x += x & -x) tree[x]++;
+      count++;
+    }
+    return width;
+  };
 }
 
 // The first row's width with `kept`: its tools, one separator where the bar had one or more between two of them, and a

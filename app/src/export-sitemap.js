@@ -21,7 +21,12 @@ export function siteAddress(typed) {
   try {
     const u = new URL(t);
     if ((u.protocol !== 'http:' && u.protocol !== 'https:') || !u.host) return null;
-    return `${u.origin}${u.pathname}`.replace(/\/+$/, '');
+    // The slashes at the end are cut by a walk back, not /\/+$/, which V8 retried at every / of a run that does not end
+    // the address, each time reading to the run's end: a path of many slashes then a letter took the square of its length.
+    const a = `${u.origin}${u.pathname}`;
+    let end = a.length;
+    while (end > 0 && a.charCodeAt(end - 1) === 47) end--;
+    return a.slice(0, end);
   } catch { return null; }
 }
 

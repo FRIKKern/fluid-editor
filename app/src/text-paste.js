@@ -15,17 +15,82 @@ import { mdToText } from './paste-md.js';
 import { safeUrl } from './markdown.js';
 import { keepTint, tintOfUrl } from './image-tint.js';
 import { LAST_LINE, embedVideo, escapeHtml } from './render.js';
+import { playerAt } from './video-start.js';
 
 const W = 6, H = 2;
 
-// The first desktop area W by H, row by row from the top and left to right, that no block's area overlaps.
+// The first desktop area W by H, row by row from the top and left to right, that no block's area overlaps. Read in one
+// sweep down the rows: each block holds a run of rows and a set of columns, so a section of many blocks is not read again
+// for every place (8,000 blocks one under another took about 1.7 s, and time grew with the square). An area that is not a
+// plain list of four numbers, or a size that is not a finite number, is read cell by cell as before.
 export function freeArea(blocks, w = W, h = H) {
   const areas = blocks.map((b) => b.layout.desktop.area);
   const bottom = Math.max(1, ...areas.map((a) => a[2]));
+  return sweepFree(areas, bottom, w, h) ?? scanFree(areas, bottom, w, h);
+}
+
+function scanFree(areas, bottom, w, h) {
   for (let r = 1; r < bottom; r++) {
     for (let c = 2; c + w <= LAST_LINE.desktop - 1; c++) {
       if (!areas.some(([r0, c0, r1, c1]) => r < r1 && r0 < r + h && c < c1 && c0 < c + w)) return [r, c, r + h, c + w];
     }
+  }
+  return [bottom, 2, bottom + h, 2 + w];
+}
+
+const own = (o, k) => Object.getOwnPropertyDescriptor(o, k);
+const ARRAY_VALUES = own(Array.prototype, Symbol.iterator)?.value;
+const ARRAY_ITERATOR = Object.getPrototypeOf([][Symbol.iterator]());
+const ARRAY_NEXT = own(ARRAY_ITERATOR, 'next')?.value;
+const ARRAY_SOME = own(Array.prototype, 'some')?.value;
+const plainArray = (a) => Array.isArray(a) && Object.getPrototypeOf(a) === Array.prototype && !Object.getOwnPropertySymbols(a).length
+  && !Object.hasOwn(a, 'some');
+// The smallest whole number in [from, to] for which yes holds, yes being false and then true; to + 1 when none does.
+const firstYes = (from, to, yes) => {
+  let low = from, high = to + 1;
+  while (low < high) { const mid = Math.floor((low + high) / 2); if (yes(mid)) high = mid; else low = mid + 1; }
+  return low;
+};
+
+// null when an area, the size or the grid is not plain, for scanFree to read exactly as before.
+function sweepFree(areas, bottom, w, h) {
+  const last = own(LAST_LINE, 'desktop');
+  if (!last || !('value' in last) || typeof last.value !== 'number' || !Number.isFinite(last.value)) return null;
+  if (typeof w !== 'number' || typeof h !== 'number' || !Number.isFinite(w) || !Number.isFinite(h)) return null;
+  if (typeof bottom !== 'number' || !(bottom < 2 ** 52) || !plainArray(areas)) return null;
+  if (own(Array.prototype, Symbol.iterator)?.value !== ARRAY_VALUES || own(ARRAY_ITERATOR, 'next')?.value !== ARRAY_NEXT
+    || own(Array.prototype, 'some')?.value !== ARRAY_SOME) return null;
+  const end = last.value - 1, cols = [];
+  for (let c = 2; c + w <= end; c++) { if (cols.length === 64) return null; cols.push(c); }
+  const rows = Math.ceil(bottom) - 1; // the r with r < bottom: 1 to rows
+  if (!cols.length || rows < 1) return [bottom, 2, bottom + h, 2 + w];
+  const held = [];
+  for (let i = 0; i < areas.length; i++) {
+    const d = own(areas, i);
+    if (!d || !('value' in d) || !plainArray(d.value) || d.value.length < 4) return null;
+    const v = [];
+    for (let k = 0; k < 4; k++) {
+      const e = own(d.value, k);
+      if (!e || !('value' in e) || typeof e.value !== 'number') return null;
+      v.push(e.value);
+    }
+    const [r0, c0, r1, c1] = v;
+    // The rows it holds, r < r1 && r0 < r + h, are one run: the second turns true once and the first false once.
+    const from = firstYes(1, rows, (r) => r0 < r + h), to = firstYes(from, rows, (r) => !(r < r1)) - 1;
+    if (from > to) continue;
+    const at = [];
+    cols.forEach((c, k) => { if (c < c1 && c0 < c + w) at.push(k); });
+    if (at.length) held.push({ from, to, at });
+  }
+  const starts = [...held].sort((a, b) => a.from - b.from), ends = [...held].sort((a, b) => a.to - b.to), count = cols.map(() => 0);
+  let s = 0, e = 0;
+  for (let r = 1; r <= rows;) {
+    while (s < starts.length && starts[s].from <= r) for (const k of starts[s++].at) count[k]++;
+    while (e < ends.length && ends[e].to < r) for (const k of ends[e++].at) count[k]--;
+    const k = count.indexOf(0);
+    if (k >= 0) return [r, cols[k], r + h, cols[k] + w];
+    // Every place on this row is taken until a block starts or ends.
+    r = Math.min(s < starts.length ? starts[s].from : Infinity, e < ends.length ? ends[e].to + 1 : Infinity);
   }
   return [bottom, 2, bottom + h, 2 + w];
 }
@@ -38,7 +103,7 @@ export function linkBlock(text) {
   let u;
   try { u = new URL(t); } catch { return null; }
   if (/\.(?:png|jpe?g|gif|webp|svg)$/i.test(u.pathname)) return ['Image', (b) => { b.src = t; delete b.tint; delete b.empty; tintOfUrl(t).then((c) => { if (c && b.src === t) keepTint(b, 'tint', c); }); }];
-  const player = embedVideo(t);
+  const player = playerAt(embedVideo(t), t);
   if (player) return ['Video', (b) => { b.videoUrl = t; b.html = `<iframe src="${escapeHtml(player)}" title="Embedded video" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen style="display:block;width:100%;aspect-ratio:16/9;border:0"></iframe>`; }];
   return null;
 }

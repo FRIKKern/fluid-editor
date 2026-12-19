@@ -26,8 +26,45 @@ export function copyAsHtml(blocks, model = {}, base = '') {
     .replace(/(\s(?:href|src|data-src|poster)\s*=\s*)(["'])([^"']*)\2/gi, (m, pre, q, u) => `${pre}${q}${whole(u.replace(/&amp;/g, '&'), base).replace(/&/g, '&amp;')}${q}`);
 }
 
-// Nothing to copy: no words or pictures, a Line's rule alone (a Line, a Spacer).
-export const hasCopy = (blocks, model = {}) => !!copyAsMarkdown(blocks, model).replace(/^\s*-{3,}\s*$/gm, '').trim();
+// Nothing to copy: no words or pictures, a Line's rule alone (a Line, a Spacer). Something is left once every rule
+// /^\s*-{3,}\s*$/gm finds is taken out and the rest trimmed. That regex ran its \s* to the end of the text from every
+// line of a long run of blank lines (a Code block of 80,000 took about 4 s), so the same rules are found here in one
+// pass: a line's leading \s* stops at the first non-space after it, so every line before one non-space ends the same way
+// and is worked out once.
+const SPACE = /\s/, BREAK = /[\n\r\u2028\u2029]/;
+function keepsWords(s) {
+  const n = s.length, solid = new Int32Array(n + 1); // solid[i]: the first non-space at or after i, n if none
+  solid[n] = n;
+  for (let i = n - 1; i >= 0; i--) solid[i] = SPACE.test(s[i]) ? solid[i + 1] : i;
+  let lastQ = -1, lastEnd = -1;
+  // Where a rule ends whose leading \s* stops at q, or -1: at least 3 dashes, then \s* backs off to the last line break
+  // before the next non-space, or runs to the end of the text.
+  const ruleEnd = (q) => {
+    if (q === lastQ) return lastEnd;
+    lastQ = q, lastEnd = -1;
+    let r = q;
+    while (r < n && s[r] === '-') r++;
+    if (r - q < 3) return lastEnd;
+    const w = solid[r];
+    if (w === n) return (lastEnd = n);
+    for (let k = w - 1; k >= r; k--) if (BREAK.test(s[k])) return (lastEnd = k);
+    return lastEnd;
+  };
+  let from = 0;
+  for (let p = 0; p <= n;) {
+    if (p === 0 || BREAK.test(s[p - 1])) {
+      const k = ruleEnd(solid[p]);
+      if (k >= 0) {
+        if (solid[from] < p) return true;
+        from = p = k;
+        continue;
+      }
+    }
+    p++;
+  }
+  return solid[from] < n;
+}
+export const hasCopy = (blocks, model = {}) => keepsWords(copyAsMarkdown(blocks, model));
 
 // The Copy as submenu's entries, grey when the blocks hold nothing to copy.
 export function copyAsRows(blocks, model = {}) {

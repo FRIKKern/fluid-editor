@@ -5,8 +5,11 @@
 const SIGNS = '$€£¥₹₩₽₺₪₫฿₦₴₱¢';
 const AT_START = new RegExp(`^[${SIGNS}]`), AT_END = new RegExp(`[${SIGNS}]$`);
 const MINUS = /^[-−]\s*/;
-const DOT = [/^\d{1,3}([, ])\d{3}(?:\1\d{3})*(?:\.\d+)?$/, /^\d*\.?\d+$/];
-const COMMA = [/^\d{1,3}([. ])\d{3}(?:\1\d{3})*(?:,\d+)?$/, /^\d*,?\d+$/];
+// A plain number is digits with at most one decimal mark and a digit last. Written \d*\.?\d+, the digits of a long run
+// that is no number split between \d* and \d+ every way, so time grew with the square of the run; \d*(?:\.\d+|\d) reads
+// the same texts in one pass.
+const DOT = [/^\d{1,3}([, ])\d{3}(?:\1\d{3})*(?:\.\d+)?$/, /^\d*(?:\.\d+|\d)$/];
+const COMMA = [/^\d{1,3}([. ])\d{3}(?:\1\d{3})*(?:,\d+)?$/, /^\d*(?:,\d+|\d)$/];
 const bodyOf = (t, comma) => (comma ? COMMA : DOT).some((re) => re.test(t)) ? (comma ? t.replace(/[. ]/g, '').replace(',', '.') : t.replace(/[, ]/g, '')) : null;
 
 // The number a cell's text stands for, or null. decimalComma: the series writes decimals with a comma ('1.200,50').
@@ -29,9 +32,15 @@ export function readNumber(text, decimalComma = false) {
   return neg && v ? -v : v;
 }
 
+// Brackets come off as /^\(\s*|\s*\)$/g took them, without its retry of \s*\)$ at every space of a long run (trimStart and
+// trimEnd remove the same characters as \s).
+const unbracket = (t) => {
+  const open = t.startsWith('(') ? t.slice(1).trimStart() : t;
+  return open.endsWith(')') ? open.slice(0, -1).trimEnd() : open;
+};
 // The sign a cell's text carries, as a Chart unit: { prefix: '$' }, { suffix: '%' }, { suffix: '€' }; null for none.
 export function unitOf(text) {
-  const t = String(text ?? '').trim().replace(/^\(\s*|\s*\)$/g, '').replace(MINUS, '');
+  const t = unbracket(String(text ?? '').trim()).replace(MINUS, '');
   const pre = AT_START.exec(t)?.[0];
   if (pre) return { prefix: pre };
   if (t.endsWith('%')) return { suffix: '%' };

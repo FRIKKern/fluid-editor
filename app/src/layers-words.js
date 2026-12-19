@@ -6,8 +6,23 @@ import { findText } from './find-lookin.js';
 const MARKS = /[\u0300-\u036f]/g;
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+// Each tag, a '<' then at least one character up to the first '>' after it, becomes a space, as /<[^>]+>/g does, in one
+// walk: that pattern walked from every '<' to the end when no '>' followed, so text with many '<' took the square of
+// its length. A '<' with no '>' after it, or right before one ('<>'), stays.
+function tagsToSpaces(html) {
+  let out = '', at = 0;
+  for (let lt = html.indexOf('<'); lt >= 0; lt = html.indexOf('<', at)) {
+    const gt = html.indexOf('>', lt + 1);
+    if (gt < 0) break;
+    if (gt === lt + 1) { out += html.slice(at, gt); at = gt; continue; }
+    out += `${html.slice(at, lt)} `;
+    at = gt + 1;
+  }
+  return out + html.slice(at);
+}
+
 // The text a block holds, its places one after another (words: a block's words as Find reads them, section-layouts.js).
-export function blockHay(b, words = (x) => String(x.html || '').replace(/<[^>]+>/g, ' ')) {
+export function blockHay(b, words = (x) => tagsToSpaces(String(x.html || ''))) {
   const parts = [findText(b, words)];
   if (b.type === 'button') parts.push(b.href);
   if (b.type === 'image') parts.push(b.alt, b.caption, b.href);

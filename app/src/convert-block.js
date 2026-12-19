@@ -8,19 +8,84 @@ export const kindOf = (b) => (b?.type === 'text' ? 'Text' : b?.type === 'button'
 export const convertTargets = (b) => KINDS[kindOf(b)] || [];
 
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", apos: "'", nbsp: ' ' };
-const plain = (h) => String(h).replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&(amp|lt|gt|quot|#39|apos|nbsp);/g, (m, k) => ENT[k]);
+// The first `ch` at or after `from` in s, looked up again only once passed; `from` never goes back between calls.
+const nextOf = (s, ch) => {
+  let at = -2;
+  return (from) => { if (at !== -1 && at < from) at = s.indexOf(ch, from); return at; };
+};
+// The text with each tag dropped, as /<[^>]+>/g did: a < and at least one more character run to the first > after them.
+// Once no > is left the rest stays (the pattern read to the end from every < before it).
+function dropTags(s) {
+  let out = '', from = 0;
+  for (let i = s.indexOf('<'); i !== -1; i = s.indexOf('<', i + 1)) {
+    if (i + 1 >= s.length || s[i + 1] === '>') continue;
+    const j = s.indexOf('>', i + 2);
+    if (j === -1) break;
+    out += s.slice(from, i);
+    from = j + 1;
+    i = j;
+  }
+  return out + s.slice(from);
+}
+const plain = (h) => dropTags(String(h).replace(/<br\s*\/?>/gi, '\n')).replace(/&(amp|lt|gt|quot|#39|apos|nbsp);/g, (m, k) => ENT[k]);
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const WORD = /[A-Za-z0-9_]/;
+const lowerAscii = (s) => s.replace(/[A-Z]/g, (c) => c.toLowerCase());
+// The name of a <p, <h1-<h6, <li or <pre starting at i, lower case, or '' (the names of /<(p|h[1-6]|li|pre)\b/i).
+function partName(low, i) {
+  const ends = (n) => low.startsWith(n, i + 1) && !WORD.test(low[i + 1 + n.length] ?? '');
+  return ends('p') ? 'p' : /^h[1-6]$/.test(low.slice(i + 1, i + 3)) && ends(low.slice(i + 1, i + 3)) ? low.slice(i + 1, i + 3) : ends('li') ? 'li' : ends('pre') ? 'pre' : '';
+}
+// Each part as /<(p|h[1-6]|li|pre)\b[^>]*>([\s\S]*?)<\/\1>/gi matched it, in one pass: [name, words]. A part's tag runs to
+// the first > after its name and its words to the first close of its name after that; one with no close is passed
+// over. The pattern read to the end of the text from every such tag with no > or no close after it.
+function* textParts(s) {
+  const low = lowerAscii(s), gt = nextOf(low, '>'), close = {};
+  for (let i = low.indexOf('<'); i !== -1; i = low.indexOf('<', i + 1)) {
+    const name = partName(low, i);
+    if (!name) continue;
+    const open = gt(i + 1 + name.length);
+    if (open === -1) return;
+    const shut = (close[name] ??= nextOf(low, `</${name}>`))(open + 1);
+    if (shut === -1) continue;
+    yield [name, s.slice(open + 1, shut)];
+    i = shut + name.length + 2;
+  }
+}
 // A Text's lines in order, each with whether it is a heading; empty lines dropped.
 export function textLines(html) {
-  const out = [], re = /<(p|h[1-6]|li|pre)\b[^>]*>([\s\S]*?)<\/\1>/gi;
-  let m, any = false;
-  while ((m = re.exec(html || ''))) {
+  const out = [];
+  let any = false;
+  for (const [name, words] of textParts(`${html || ''}`)) {
     any = true;
-    const head = /^h/i.test(m[1]);
-    for (const t of plain(m[2]).split('\n')) if (t.trim()) out.push({ text: t.trim(), head });
+    const head = name[0] === 'h';
+    for (const t of plain(words).split('\n')) if (t.trim()) out.push({ text: t.trim(), head });
   }
   if (!any) for (const t of plain(html || '').split('\n')) if (t.trim()) out.push({ text: t.trim(), head: false });
   return out;
+}
+// The first link as /<a\b[^>]*\bhref="([^"]*)"[^>]*>/i.exec found it, or null: [the tag, its address]. An <a tag runs to
+// the first > after it and takes its last href=" whose address has a closing " and a > after that, else the href=" before
+// it (its own " closes that one's address). The pattern read to the end of the text from every <a with no > after it,
+// and back again through each href=" in it.
+function firstLink(s) {
+  const hrefs = [...s.matchAll(/\bhref="/gi)].map((m) => m.index), lastGt = s.lastIndexOf('>');
+  const gt = nextOf(s, '>'), quote = nextOf(s, '"');
+  let h = 0;
+  for (const { index: i } of s.matchAll(/<a\b/gi)) {
+    const end = gt(i + 2);
+    if (end === -1) return null;
+    while (h < hrefs.length && hrefs[h] < end) h++;
+    if (!h || hrefs[h - 1] < i + 2) continue;
+    let k = hrefs[h - 1], q = quote(k + 6);
+    if (q === -1 || q > lastGt) {
+      if (h < 2 || hrefs[h - 2] < i + 2) continue;
+      k = hrefs[h - 2];
+      q = s.indexOf('"', k + 6);
+    }
+    return [s.slice(i, s.indexOf('>', q + 1) + 1), s.slice(k + 6, q)];
+  }
+  return null;
 }
 const para = (t) => `<p style="white-space:pre-wrap;">${esc(t)}</p>`;
 
@@ -29,7 +94,7 @@ export function convert(b, to, id) {
   if (!convertTargets(b).includes(to)) return null;
   let body;
   if (kindOf(b) === 'Text') {
-    const lines = textLines(b.html), a = /<a\b[^>]*\bhref="([^"]*)"[^>]*>/i.exec(b.html || '');
+    const lines = textLines(b.html), a = firstLink(`${b.html || ''}`);
     if (to === 'Button') {
       body = { type: 'button', label: lines[0]?.text || 'Learn more' };
       if (a) { body.href = plain(a[1]); if (/\btarget="_blank"/i.test(a[0])) body.newTab = true; }

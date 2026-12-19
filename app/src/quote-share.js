@@ -6,14 +6,37 @@
 import { GLYPHS } from './social-networks.js';
 import { textFragment } from './quote-link.js';
 
-// X's post box with '“quote” — source' and the page address. The text part is cut to 280 letters with an ellipsis.
+// X's post box with '“quote” — source' and the page address. X counts the post as twitter-text v3 does: 280, the
+// address 23 and the space before it 1, a link in the quote (with or without https://) at least 23, a letter in Latin,
+// Greek, Cyrillic and the like or general punctuation 1, any other (Chinese, Japanese, emoji, the ellipsis itself) 2.
+// The text is cut by that count with an ellipsis, so the post X opens can be sent; an emoji made of several characters
+// or a word that only looks like a domain (Node.js) may count a little over, never under. A blank address is no address.
 // Runs as page source too (QUOTE_SHARE_SCRIPT): it uses nothing outside itself.
 export function xIntent(quote, source, url) {
   const q = String(quote || '').replace(/\s+/g, ' ').trim(), s = String(source || '').replace(/\s+/g, ' ').trim();
+  const link = String(url ?? '').trim().toWellFormed();
   let text = `“${q}”${s ? ` — ${s}` : ''}`.toWellFormed();
-  const letters = Array.from(text);
-  if (letters.length > 280) text = `${letters.slice(0, 279).join('').trimEnd()}…`;
-  return `https://x.com/intent/post?text=${encodeURIComponent(text)}${url ? `&url=${encodeURIComponent(String(url).toWellFormed())}` : ''}`;
+  const letters = Array.from(text), room = 280 - (link ? 24 : 0);
+  const weight = (ch) => { const c = ch.codePointAt(0); return c <= 4351 || (c >= 8192 && c <= 8205) || (c >= 8208 && c <= 8223) || (c >= 8242 && c <= 8247) ? 1 : 2; };
+  // A link's ASCII part, its trailing punctuation left to count on its own, is at least 23. The domain is taken whole
+  // ((?=(…))\1, which never gives back): a shorter one reads the same run up to an @, so it could only fail again, once
+  // per letter of a long 'aa.aa.…@'.
+  const LINK = /https?:\/\/[\w\-.~:/?#[\]@!$&'()*+,;=%]+|(?<![\w@.-])(?=((?:[a-z\d-]+\.)+[a-z]{2,}))\1(?![\w.-]*@)(?:[/?#][\w\-.~:/?#[\]@!$&'()*+,;=%]*)?/gi;
+  // A link's core ends at its last ASCII letter, digit or /: read back to it, not a trailing run from each start.
+  const coreOf = (m) => { let i = m.length; while (i > 0 && !/[a-z\d/]/i.test(m[i - 1])) i--; return i; };
+  const count = (t) => {
+    let n = Array.from(t).reduce((m, ch) => m + weight(ch), 0);
+    for (const [m] of t.matchAll(LINK)) { const core = coreOf(m); if (core) n += Math.max(0, 23 - core); }
+    return n;
+  };
+  if (count(text) > room) {
+    let n = 2, k = 0; // the ellipsis counts 2
+    while (k < letters.length && n + weight(letters[k]) <= room) n += weight(letters[k++]);
+    const cut = (j) => `${letters.slice(0, j).join('').trimEnd()}…`;
+    while (k > 0 && count(cut(k)) > room) k--;
+    text = cut(k);
+  }
+  return `https://x.com/intent/post?text=${encodeURIComponent(text)}${link ? `&url=${encodeURIComponent(link)}` : ''}`;
 }
 export const linkedinShare = (url) => `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(String(url || '').toWellFormed())}`;
 export const quoteLinkOf = (quote, url, fragmentOf = textFragment) => {

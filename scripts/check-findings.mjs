@@ -1,4 +1,4 @@
-// Things a person shouldn't have to remember before a push: no conflict markers in any text file git knows, every finding
+// Keep raw captures out of Git (O3), no conflict markers in any text file Git knows, every finding
 // parses, no finding names the trial site or holds an SVG path string (O2: measurements and labels only), and UNREAD's
 // counts match its rows and each row names known items, a known state and a yes/no safeRead.
 import { execFileSync } from 'node:child_process';
@@ -8,6 +8,7 @@ import { findingJson } from './oracle/finding-json.mjs';
 const ROOT = new URL('..', import.meta.url);
 const BINARY = /\.(png|jpe?g|gif|webp|ico|woff2?|ttf|otf|mp4|webm)$/i;
 
+const rawFixture = (path) => /^fixtures\/raw(?:\/|$)/i.test(path);
 const MARKER = /^(<{7}|>{7})/m;
 const PATH_DATA = /<path\b|\bd=["']|(?:^|[^A-Za-z])[Mm]\s*-?[\d.]+[ ,]+-?[\d.]+\s*[LlCcQqAaZzHhVvSsTtMm-]/;
 
@@ -45,6 +46,8 @@ const fails = [];
 // Proof that each guard can fail, on planted text. The marker is built here, so this file holds none.
 const planted = `a\n${'<'.repeat(7)} HEAD\nb\n`;
 const proof = (name, ok) => { if (!ok) fails.push(`the guard itself: ${name}`); };
+proof('raw captures stay local', rawFixture('fixtures/raw/site.html') && rawFixture('fixtures/raw/sub/site.json'));
+proof('other fixture paths pass', !rawFixture('fixtures/raw-data.css') && !rawFixture('fixtures/css/site.css'));
 proof('a marker at a line start', MARKER.test(planted));
 proof('a marker inside a line is fine', !MARKER.test(`x ${'<'.repeat(7)} y`));
 proof('path data', hasPath({ a: ['M171,0 H334 A8,8 0 0 1 342,8'] }));
@@ -68,9 +71,13 @@ try {
   fails.push(`capture redaction wrote invalid JSON for quoted hrefs: ${e.message}`);
 }
 
-// Tracked and new unignored files, as check-docs lists them, so the ignored fixtures/raw pages stay out.
-const listed = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
+// .gitignore hides local captures, but a force-added page still appears in the index.
+const listed = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' }).split('\0').filter(Boolean);
 for (const path of listed) {
+  if (rawFixture(path)) {
+    fails.push('O3: keep fixtures/raw/ out of Git. Commit extracted fixtures only.');
+    continue;
+  }
   const u = new URL(path, ROOT);
   if (BINARY.test(path) || !existsSync(u)) continue;
   const buf = readFileSync(u);
@@ -94,5 +101,5 @@ for (const name of readdirSync(FINDINGS).filter((n) => n.endsWith('.json'))) {
 }
 
 for (const f of fails) console.log(f);
-console.log(fails.length ? `check-findings: ${fails.length} failed` : `findings ok: ${count} files, no markers, no path strings`);
+console.log(fails.length ? `check-findings: ${fails.length} failed` : `findings ok: ${count} files, no raw fixtures in Git, no markers, no path strings`);
 process.exit(fails.length ? 1 : 0);

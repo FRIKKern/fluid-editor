@@ -16,9 +16,16 @@ function hslParts([h, s, l]) {
   return [degrees < 0 ? degrees + 360 : degrees, clamp(s.n, 100), clamp(l.n, 100)];
 }
 
+// The same parts as s.split(/\s*<sep>\s*/), read once: the regex tries \s* from every space before it finds no <sep>,
+// so a long run of spaces between two values took time that grew with its square. \s and trim() drop the same spaces.
+const splitTrim = (s, sep) => {
+  const parts = s.split(sep), last = parts.length - 1;
+  return parts.map((p, i) => (i && i < last ? p.trim() : i ? p.trimStart() : i < last ? p.trimEnd() : p));
+};
+
 export const formatPaletteHsl = ([h, s, l]) => `${h},${s}%,${l}%`;
 export const paletteHslParts = (value) => {
-  const parts = typeof value === 'string' ? value.trim().split(/\s*,\s*/) : [];
+  const parts = typeof value === 'string' ? splitTrim(value.trim(), ',') : [];
   return parts.length === 3 ? hslParts(parts.map(component)) : null;
 };
 
@@ -30,7 +37,7 @@ export function paletteRgb(token) {
   const fn = /^(rgb|hsl)a?\(([^()]*)\)$/i.exec(token);
   if (!fn) return null;
   const body = fn[2].trim(), comma = body.includes(',');
-  const groups = body.split(comma ? /\s*,\s*/ : /\s*\/\s*/);
+  const groups = splitTrim(body, comma ? ',' : '/');
   const channels = comma ? groups.slice(0, 3) : groups[0].split(/\s+/);
   const alphaAt = comma ? 3 : 1;
   if (channels.length !== 3 || groups.length > alphaAt + 1) return null;

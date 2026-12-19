@@ -150,8 +150,9 @@ export function sealPage(win, { keep }) {
     get: () => [...jar].map(([k, v]) => `${k}=${v}`).join('; '),
     set: (s) => {
       const m = /^\s*([^=;\s]+)\s*=\s*([^;]*)/.exec(String(s));
+      // [^;]* takes the spaces after expires=, so a long run of them is read once, not once per space.
       if (!m) return;
-      if (/;\s*(max-age\s*=\s*(-\d+|0)\b|expires\s*=\s*[^;]*1970)/i.test(String(s))) jar.delete(m[1]); else jar.set(m[1], m[2]);
+      if (/;\s*(max-age\s*=\s*(-\d+|0)\b|expires\s*=[^;]*1970)/i.test(String(s))) jar.delete(m[1]); else jar.set(m[1], m[2]);
     },
   });
   const parent = win.parent, post = (msg) => parent.postMessage(msg, '*');

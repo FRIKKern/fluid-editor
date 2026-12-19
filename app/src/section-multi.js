@@ -7,10 +7,18 @@
 
 export const pickChip = (n) => `${n} ${n === 1 ? 'section' : 'sections'}`;
 
+// The picked ids go in a Set once (each look was a scan of ids, so a long pick in a long page took the square of its length);
+// anything but an array keeps its own includes, as before.
+const pickedIn = (ids) => {
+  if (!Array.isArray(ids)) return (s) => ids.includes(s.id);
+  const set = new Set(ids);
+  return (s) => set.has(s.id);
+};
+
 // The picked sections one place up (dir -1) or down (dir 1), keeping their order. A section fixed in place (locked) is not
 // passed; a picked one held by it holds the picked ones behind it too. held: a lock stopped a move.
 export function movePicked(sections, ids, dir, fixed = (s) => !!s.locked) {
-  const out = sections.slice(), on = (s) => ids.includes(s.id);
+  const out = sections.slice(), on = pickedIn(ids);
   let held = false;
   const order = dir > 0 ? [...out.keys()].reverse() : [...out.keys()];
   for (const i of order) {
@@ -24,12 +32,42 @@ export function movePicked(sections, ids, dir, fixed = (s) => !!s.locked) {
 
 // Copies of the picked sections, in their order, right after the last of them. copy(s, all) gives a copy with new ids.
 export function duplicatePicked(sections, ids, copy) {
-  const picked = sections.filter((s) => ids.includes(s.id));
+  const on = pickedIn(ids), picked = sections.filter(on);
   if (!picked.length) return [];
-  const at = Math.max(...picked.map((s) => sections.indexOf(s))) + 1, copies = [];
-  for (const s of picked) copies.push(copy(s, [...sections, ...copies]));
+  // Each section's first place, read in one pass (indexOf per picked one was a scan each). indexOf never finds NaN.
+  const first = new Map();
+  for (let i = 0; i < sections.length; i++) if (i in sections && !first.has(sections[i])) first.set(sections[i], i);
+  const at = Math.max(...picked.map((s) => (s === s ? first.get(s) : -1))) + 1, copies = [];
+  // copy(s, all) reads the sections and the copies made before it: one list that grows, not a new list per copy.
+  const all = [...sections];
+  for (const s of picked) { const c = copy(s, all); copies.push(c); all.push(c); }
   sections.splice(at, 0, ...copies);
   return copies;
+}
+
+// Takes the first `count` of list out of sections, each at its first place, as a splice(indexOf) per one does. One pass when
+// every one is there and the list has no holes; else (one missing, where indexOf's -1 takes the last) one at a time, as before.
+function removeFirst(sections, list, count) {
+  const need = new Map();
+  let ok = Array.isArray(sections);
+  for (let i = 0; ok && i < count; i++) { const s = list[i]; if (s !== s) ok = false; else need.set(s, (need.get(s) || 0) + 1); }
+  if (ok) {
+    const have = new Map();
+    for (let i = 0; ok && i < sections.length; i++) {
+      if (!(i in sections)) ok = false;
+      else if (need.has(sections[i])) have.set(sections[i], (have.get(sections[i]) || 0) + 1);
+    }
+    for (const [s, k] of need) if (ok && (have.get(s) || 0) < k) ok = false;
+  }
+  if (!ok) { for (let i = 0; i < count; i++) sections.splice(sections.indexOf(list[i]), 1); return; }
+  let w = 0;
+  for (let i = 0; i < sections.length; i++) {
+    const s = sections[i], k = need.get(s);
+    if (k) { need.set(s, k - 1); continue; }
+    if (w !== i) sections[w] = s;
+    w++;
+  }
+  sections.length = w;
 }
 
 // The editor's side: model() the page, can(sid) whether a section may join (not the footer), change(label, fn) one undo
@@ -38,14 +76,14 @@ export function duplicatePicked(sections, ids, copy) {
 // data-key), redraw() after a pick.
 export function bindSectionMulti({ model, can, change, copy, gone, held, removed, sectionEl, card, redraw }) {
   let ids = [];
-  const live = () => { const all = model().sections.map((s) => s.id); ids = ids.filter((id) => all.includes(id)); return ids; };
+  const live = () => { const all = new Set(model().sections.map((s) => s.id)); ids = ids.filter((id) => all.has(id)); return ids; };
   const draw = () => {
     live();
-    const chip = ids.length ? pickChip(ids.length) : null;
+    const chip = ids.length ? pickChip(ids.length) : null, on = new Set(ids);
     for (const s of model().sections) {
       const el = sectionEl(s.id);
       if (!el) continue;
-      if (chip && ids.includes(s.id)) el.setAttribute('data-fe-picked', chip); else el.removeAttribute('data-fe-picked');
+      if (chip && on.has(s.id)) el.setAttribute('data-fe-picked', chip); else el.removeAttribute('data-fe-picked');
     }
     const c = card();
     if (!c) return;
@@ -68,7 +106,7 @@ export function bindSectionMulti({ model, can, change, copy, gone, held, removed
   // A chrome card's Move Up, Move Down, Duplicate or Remove on a picked section, two or more picked: true when taken here.
   const act = (name, sid) => {
     if (!['up', 'down', 'duplicate', 'remove'].includes(name) || !many(sid)) return false;
-    const picked = model().sections.filter((s) => ids.includes(s.id)), n = picked.length;
+    const on = new Set(ids), picked = model().sections.filter((s) => on.has(s.id)), n = picked.length;
     if (name !== 'duplicate' && picked.some((s) => s.locked)) { held(); return true; }
     if (name === 'up' || name === 'down') {
       const { order, held: stopped } = movePicked(model().sections, ids, name === 'up' ? -1 : 1);
@@ -77,7 +115,11 @@ export function bindSectionMulti({ model, can, change, copy, gone, held, removed
     }
     if (name === 'duplicate') change(`Duplicated ${n} sections`, (m) => { duplicatePicked(m.sections, ids, copy); });
     if (name === 'remove') {
-      change(`Removed ${n} sections`, (m) => { for (const s of picked) { gone(s); m.sections.splice(m.sections.indexOf(s), 1); } });
+      // Each picked one is let go in order, then those let go leave in one pass (a splice each moved the rest of the page).
+      change(`Removed ${n} sections`, (m) => {
+        let done = 0;
+        try { for (const s of picked) { gone(s); done++; } } finally { removeFirst(m.sections, picked, done); }
+      });
       ids = [];
       removed(n);
     }
@@ -85,6 +127,6 @@ export function bindSectionMulti({ model, can, change, copy, gone, held, removed
     return true;
   };
   // Paste Style on a picked section, two or more picked: every picked section; else that one alone.
-  const pasteTargets = (s) => (many(s.id) ? model().sections.filter((x) => ids.includes(x.id)) : [s]);
+  const pasteTargets = (s) => { if (!many(s.id)) return [s]; const on = new Set(ids); return model().sections.filter((x) => on.has(x.id)); };
   return { ids: () => live().slice(), has: (sid) => ids.includes(sid), toggle, clear, act, draw, pasteTargets };
 }

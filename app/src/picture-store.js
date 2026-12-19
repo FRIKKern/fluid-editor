@@ -235,8 +235,9 @@ function markupPictures(html, swap) {
         next = swapped === decoded ? address : swapped;
       }
       if (lower === 'style') next = styleAttributePictures(address, swap);
-      if (lower === 'srcset') next = address.replace(/(^|,\s*)(\s*)(data:image\/[a-z0-9.+-]+;base64,[a-z0-9+/=]+|store:[0-9a-f]+)(?=[\s,]|$)/gi,
-        (_, start, space, src) => start + space + swap(src));
+      // One run of white space before each address: two runs side by side split a long run every way, its square in time.
+      if (lower === 'srcset') next = address.replace(/(^\s*|,\s*)(data:image\/[a-z0-9.+-]+;base64,[a-z0-9+/=]+|store:[0-9a-f]+)(?=[\s,]|$)/gi,
+        (_, lead, src) => lead + swap(src));
       if (next === address) return attr;
       const delimiter = quote || (next ? '' : '"');
       return attr.slice(0, attr.length - address.length - (quote ? 2 : 0)) + delimiter + next + delimiter;

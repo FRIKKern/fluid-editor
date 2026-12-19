@@ -6,6 +6,7 @@ import { embedVideo } from './render.js';
 import { soundcloudPlayer } from './soundcloud-block.js';
 import { morePlayer } from './embed-more.js';
 import { postPlayer } from './embed-posts.js';
+import { playerAt } from './video-start.js';
 
 const ok = (id) => /^[\w-]+$/.test(id || '');
 // Regional Maps hosts listed at google.com/supported_domains.
@@ -28,7 +29,8 @@ export function embedPlayer(url) {
     const list = q('list');
     return ok(list) ? { src: `https://www.youtube-nocookie.com/embed/videoseries?list=${list}`, kind: 'playlist', height: null } : null;
   }
-  const video = embedVideo(u.href);
+  // A video starts at its link's time (t=, start=), as the published lightbox does (video-start.js).
+  const video = playerAt(embedVideo(u.href), u.href);
   if (video) return { src: video, kind: 'video', height: null };
   if (host === 'vimeo.com' && path[0] === 'showcase' && /^\d+$/.test(path[1] || '')) {
     return { src: `https://vimeo.com/showcase/${path[1]}/embed`, kind: 'playlist', height: null };
@@ -47,9 +49,10 @@ export function embedPlayer(url) {
   if (host === 'loom.com' && (path[0] === 'share' || path[0] === 'embed') && ok(path[1])) {
     return { src: `https://www.loom.com/embed/${path[1]}`, kind: 'loom', height: null };
   }
-  // Google Maps: an embed link stays as it is; a place or search link plays as its query.
-  const region = /^maps\.google\.(.+)$/.exec(u.hostname)?.[1];
-  if ((host === 'google.com' && path[0] === 'maps') || mapsRegions.has(region)) {
+  // Google Maps: an embed link stays as it is; a place or search link plays as its query. Its Maps pages sit on
+  // google.com/maps, any regional google.<region>/maps (www.google.co.uk/maps) and maps.google.<region>.
+  const region = /^maps\.google\.(.+)$/.exec(u.hostname)?.[1], site = /^google\.(.+)$/.exec(host)?.[1];
+  if ((mapsRegions.has(site) && path[0] === 'maps') || mapsRegions.has(region)) {
     if (path[0] === 'maps' && path[1] === 'embed') return { src: u.href, kind: 'map', height: null };
     let place = q('q');
     if (path[0] === 'maps' && ['place', 'search'].includes(path[1]) && path[2]) {

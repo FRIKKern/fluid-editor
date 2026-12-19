@@ -15,12 +15,16 @@ const KINDS = { text: 'Text', button: 'Button', shape: 'Shape', image: 'Image', 
 // A section setting by its plain name; one not listed reads by its own camelCase split into words.
 const SECTION_SETTINGS = { customHeight: 'height', height: 'height', rows: 'rows', gap: 'gap', rowGap: 'row gap', valign: 'alignment', theme: 'theme', bgFilter: 'background filter', bgFilterStrength: 'background filter strength', bgOverlayOpacity: 'overlay', bgSpeed: 'background speed', art: 'background art', artShuffle: 'background art', artSeg: 'background art', artPreset: 'background art', artFilter: 'background art', artInvert: 'background art colors' };
 
+// A space or , . ; : ! ? - that ends the cut words; read back from the end, one character at a time, so a long run of them
+// costs one pass (/[\s,.;:!?-]+$/ tried every start in the run and read on to its end: the square of its length).
+const TRAIL = /[\s,.;:!?-]/;
+const trimTrail = (s) => { let e = s.length; while (e > 0 && TRAIL.test(s[e - 1])) e--; return s.slice(0, e); };
 export function cut(text, n = WORDS_CUT) {
   const t = String(text || '').replace(/\s+/g, ' ').trim();
   if (t.length <= n) return t;
   // A cut between an emoji's two halves drops the lone first half, so no broken character shows.
   const head = t.slice(0, n).replace(/[\uD800-\uDBFF]$/, ''), sp = head.lastIndexOf(' ');
-  return `${(sp > 0 ? head.slice(0, sp) : head).replace(/[\s,.;:!?-]+$/, '')}…`;
+  return `${trimTrail(sp > 0 ? head.slice(0, sp) : head)}\u2026`;
 }
 const plain = (html) => String(html || '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
 

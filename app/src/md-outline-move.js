@@ -2,7 +2,31 @@
 // its line and every line under it up to the next heading of the same or a higher level, so its subheadings go with it.
 import { markdownLineKinds } from './markdown.js';
 
-const ATX = /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$/;
+// An ATX heading line, read as /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$/ reads it, in one pass: that
+// pattern tried every end of its lazy text against the rest of the line, so a long run of spaces or tabs inside a
+// heading took time with its square (40,000 took about 3 s). [the line, its #s, its text or undefined], or null.
+const WS = (c) => c === ' ' || c === '\t';
+function atxOf(l) {
+  let s = 0;
+  while (s < l.length && l[s] === ' ') s++;
+  if (s > 3 || l[s] !== '#') return null;
+  let h = s;
+  while (h < l.length && l[h] === '#') h++;
+  if (h - s > 6) return null;
+  const rest = l.slice(h);
+  if (!rest) return [l, l.slice(s, h), undefined];
+  if (!WS(rest[0]) || /[\n\r\u2028\u2029]/.test(rest)) return null;
+  let w = 0;
+  while (w < rest.length && WS(rest[w])) w++;
+  // The text ends where the rest is only spaces and tabs, or where it is spaces or tabs, #s and spaces or tabs.
+  let e = rest.length;
+  while (e > w && WS(rest[e - 1])) e--;
+  let k = e;
+  while (k > w && rest[k - 1] === '#') k--;
+  let b = k;
+  while (b > w && WS(rest[b - 1])) b--;
+  return [l, l.slice(s, h), rest.slice(w, k < e && b < k ? b : e)];
+}
 const SETEXT = /^ {0,3}(=+|-+) *$/;
 // A line that starts a block of its own, so it is no paragraph line a Setext underline could make a heading of.
 const STARTS = /^ {0,3}(?:#{1,6}(?:[ \t]|$)|>|[-+*](?:[ \t]|$)|\d{1,9}[.)](?:[ \t]|$)|([-*_])(?: *\1){2,} *$|<)/;
@@ -15,7 +39,7 @@ export function headingsOf(text) {
   let para = null; // the first line of the open paragraph
   lines.forEach((l, i) => {
     if (kinds[i]) { para = null; return; }
-    const atx = l.match(ATX);
+    const atx = atxOf(l);
     if (atx) { para = null; if (atx[2]?.trim()) out.push({ line: i, level: atx[1].length, text: atx[2].trim() }); return; }
     const set = l.match(SETEXT);
     if (set && para != null) {

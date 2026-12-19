@@ -40,11 +40,62 @@ export function shufflePalette(v, rand, keepAccent = false) {
 // path is hex codes joined by dashes) sets the palette. Sorted by lightness, the lightest is Light and the darkest Dark;
 // of five, the most saturated of the middle three is Accent (the middle one on a tie), the lighter of the other two
 // Light accent, the darker Dark accent. Two to four fill Light, Dark, then Accent and Light accent. Else null.
-const COLOR_IN_TEXT = /(?<![0-9a-z#])(?:rgb|hsl)a?\([^)]*\)|#[\da-f]{3,8}(?![0-9a-z])|(?<![0-9a-z#])([\da-f]{6}|[a-z]{3,20})(?![0-9a-z])/gi;
+// The colours in pasted text, in order, as [token, bare] (bare: a six-digit hex code or a word, with no '#'). One walk,
+// the tokens and order of matchAll(/(?<![0-9a-z#])(?:rgb|hsl)a?\([^)]*\)|#[\da-f]{3,8}(?![0-9a-z])|(?<![0-9a-z#])
+// ([\da-f]{6}|[a-z]{3,20})(?![0-9a-z])/gi), which retried [^)]* to the end at each 'rgb(' with no ')' after it.
+const isDigit = (c) => c >= 48 && c <= 57;
+const isLetter = (c) => (c | 32) >= 97 && (c | 32) <= 122;
+const isAlnum = (c) => isDigit(c) || isLetter(c);
+const isHex = (c) => isDigit(c) || ((c | 32) >= 97 && (c | 32) <= 102);
+function colorTokens(s) {
+  const out = [], n = s.length, at = (i) => (i < n ? s.charCodeAt(i) : -1);
+  let close = -2; // the first ')' at or after the last place asked, -1 when there is none
+  const closeFrom = (i) => {
+    if (close !== -1 && close < i) close = s.indexOf(')', i);
+    return close;
+  };
+  for (let p = 0; p < n;) {
+    const c = at(p), free = p === 0 || (!isAlnum(at(p - 1)) && at(p - 1) !== 35);
+    let end = -1, bare;
+    if (free && n - p >= 4) {
+      const a = c | 32, b = at(p + 1) | 32, d = at(p + 2) | 32;
+      if ((a === 114 && b === 103 && d === 98) || (a === 104 && b === 115 && d === 108)) {
+        let q = p + 3;
+        if ((at(q) | 32) === 97 && at(q + 1) === 40) q++;
+        if (at(q) === 40) {
+          const k = closeFrom(q + 1);
+          if (k !== -1) end = k + 1;
+        }
+      }
+    }
+    if (end < 0 && c === 35) {
+      let k = 0;
+      while (k < 9 && isHex(at(p + 1 + k))) k++;
+      if (k >= 3 && k <= 8 && !isAlnum(at(p + 1 + k))) end = p + 1 + k;
+    }
+    if (end < 0 && free) {
+      let k = 0;
+      while (k < 6 && isHex(at(p + k))) k++;
+      if (k === 6 && !isAlnum(at(p + 6))) end = p + 6;
+      else {
+        k = 0;
+        while (k < 21 && isLetter(at(p + k))) k++;
+        if (k >= 3 && k <= 20 && !isAlnum(at(p + k))) end = p + k;
+      }
+      if (end >= 0) bare = s.slice(p, end);
+    }
+    if (end < 0) { p++; continue; }
+    out.push([s.slice(p, end), bare]);
+    p = end;
+  }
+  return out;
+}
 export function paletteFromText(text) {
   const found = [];
-  for (const [token, bare] of String(text).matchAll(COLOR_IN_TEXT)) {
-    const rgb = bare ? hexToRgb(`#${bare}`) || namedColor(bare) : paletteRgb(token);
+  for (const [token, bare] of colorTokens(String(text))) {
+    // paletteRgb splits on /\s*\/\s*/ and /\s*,\s*/, which retry at each space of a long run with no '/' or ','. One space
+    // reads as the run did: it parts the same pieces, and a piece with space inside is no number either way.
+    const rgb = bare ? hexToRgb(`#${bare}`) || namedColor(bare) : paletteRgb(token.replace(/\s+/g, ' '));
     if (rgb) found.push(rgb);
   }
   if (found.length < 2 || found.length > 5) return null;
