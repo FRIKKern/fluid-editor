@@ -51,8 +51,11 @@ export function bindListenFrom(doc, at = sentenceAt, said = startSaid) {
   const sentences = () => {
     const page = doc.getElementById('page');
     if (!page) return [];
+    // An item inside another (a quote's paragraphs) is read with it. The items come in page order, so the one round it,
+    // if any, is the last item kept: one contains() per item, not one per pair.
+    let outer = null;
     const all = [...page.querySelectorAll(ITEMS)].filter((e) => shown(e));
-    return all.filter((e) => !all.some((o) => o !== e && o.contains(e))).flatMap((node) => {
+    return all.filter((e) => { if (outer?.contains(e)) return false; outer = e; return true; }).flatMap((node) => {
       if (node.tagName === 'IMG') return node.alt.replace(/\s+/g, ' ').trim() ? [{ node, from: 0, to: 1 }] : [];
       return split(textNodes(node).map((n) => n.nodeValue).join('')).map(([from, to]) => ({ node, from, to }));
     });

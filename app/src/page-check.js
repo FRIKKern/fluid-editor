@@ -15,7 +15,7 @@ import { sectionName } from './section-outline.js';
 import { phoneIssues } from './page-check-phone.js';
 import { wordIssues } from './page-check-words.js';
 import { pickedWidth } from './phone-width.js';
-import { anchorsOf, linkIssues, pageNames } from './check-links.js';
+import { pageLinkIssues, pageNames } from './check-links.js';
 import { blockWeight, emptySection, storedSize } from './check-weight.js';
 import { applyHeadingFixes, fixAllPlan } from './page-check-fix.js';
 import { embedPlayer } from './embed-players.js';
@@ -64,7 +64,7 @@ function lowestContrast(el, sectionEl, win) {
 
 // The rows: { sid, bid, what, where, tab, field }, in page order. doc and blockEl give the drawn page for contrast.
 export function pageIssues(model, words, { doc, win, blockEl, pages = pageNames(), sizeOf = storedSize, phoneWidth = pickedWidth() ?? 375 } = {}) {
-  const out = [], links = { anchors: anchorsOf(model), pages };
+  const out = [], linkIssues = pageLinkIssues(model, pages);
   let level = 0, h1 = 0;
   for (const s of model.sections || []) {
     const where = sectionName(s, words), sEl = doc?.querySelector(`section[data-section-id="${s.id}"]`);
@@ -81,11 +81,11 @@ export function pageIssues(model, words, { doc, win, blockEl, pages = pageNames(
       if (b.type === 'embed' && !b.html && !(b.embedAs !== 'code' && embedPlayer(b.embedUrl))) row('Embed with nothing in it', 'Content', b.embedAs === 'code' ? '[data-embed="data"]' : 'input[data-content="embedUrl"]');
       if (b.type === 'code' && String(b.html ?? '').trim() === CODE_STARTER) row('Code block still says Hello, World!', 'Content', 'textarea[data-content="code"]');
       if (b.type === 'map' && !hasPlace(placeOf(b))) row('Map with no address', 'Content', 'input[data-content="mapAddress"]');
-      if (b.type === 'image' && !b.lightbox) linkRow(linkIssues(b.href, links));
+      if (b.type === 'image' && !b.lightbox) linkRow(linkIssues(b.href));
       if (b.type === 'button') {
         if (!String(b.label || '').trim()) row('Button with no words', 'Content', 'input[data-content="label"]');
         else if (!String(b.href || '').trim()) row('Button with no address', 'Content', '[data-link="open"], [data-link="edit"]');
-        else linkRow(linkIssues(b.href, links));
+        else linkRow(linkIssues(b.href));
       }
       for (const [what, tab, field] of blockWeight(b, sizeOf)) row(what, tab, field);
       const h = html(b);
@@ -94,7 +94,7 @@ export function pageIssues(model, words, { doc, win, blockEl, pages = pageNames(
       for (const a of parsed.querySelectorAll('a')) {
         if (!a.textContent.trim() && !a.querySelector('img[alt]:not([alt=""])')) row('Empty link');
         else if (!String(a.getAttribute('href') || '').trim()) row('Link with no address');
-        else { const w = linkIssues(a.getAttribute('href'), links); if (w) row(w); }
+        else { const w = linkIssues(a.getAttribute('href')); if (w) row(w); }
       }
       for (const [i, el] of [...parsed.querySelectorAll('h1, h2, h3, h4, h5, h6')].entries()) {
         const n = Number(el.tagName[1]), own = b.type === 'text' && b.textHtml == null; // a Text's own heading gets a Fix (page-check-fix.js)

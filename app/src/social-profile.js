@@ -37,6 +37,11 @@ export function profileProblem(url) {
   return { kind, profile };
 }
 
+// A list pasted into the one-line Add box: each run of spaces that holds a line break becomes ", " for Enter to split on, and
+// the ends are trimmed. It reads as text.trim().split(/\s*[\r\n]+\s*/).join(', ') did, but each run is read once: V8 retried
+// that split at every space of a long run with no line break in it, so time grew with the square of the run.
+export const pastedLinks = (text) => String(text).trim().replace(/\s+/g, (run) => (/[\r\n]/.test(run) ? ', ' : run));
+
 // The address as the offer names it: no scheme and no www.
 const shortUrl = (url) => url.replace(/^https?:\/\//i, '').replace(/^www\./i, '');
 

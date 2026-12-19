@@ -32,8 +32,26 @@ function clipSeconds(v) {
   return Number.isFinite(end) && end > start ? end - start : null;
 }
 
+// The page's description and title as a video with none of its own takes them, each read at most once, at the first
+// video that needs it (a page whose videos all have their own is never read). videoSchema shares one set across the
+// page's videos: read at each video, the description copied the page's sections and read them all again, and the title
+// was made one-spaced again, so a page of n such videos read itself n times. Both give the same text at each read.
+function pageFacts(model) {
+  let description, title;
+  return {
+    description: () => (description ??= pageDescription({
+      ...model, sections: records(model?.sections).map((section) => ({ ...section, blocks: records(section.blocks) })),
+    })),
+    title: () => (title ??= text(model?.title)),
+  };
+}
+
 // Block b's VideoObject, the page's video number n, or null.
 export function videoItem(b, model, n, at) {
+  return item(b, model, n, at, pageFacts(model));
+}
+
+function item(b, model, n, at, page) {
   let url, thumb, duration = null;
   if (b?.type === 'video' && !b.html && b.video?.src) {
     url = { contentUrl: address(b.video.src) };
@@ -47,11 +65,9 @@ export function videoItem(b, model, n, at) {
     thumb = (b.embedThumb && address(b.embedThumbSrc)) || (yt ? `https://img.youtube.com/vi/${yt}/hqdefault.jpg` : null);
   } else return null;
   if (!url.contentUrl && !url.embedUrl) return null;
-  const description = text(b.description) || pageDescription({
-    ...model, sections: records(model?.sections).map((section) => ({ ...section, blocks: records(section.blocks) })),
-  });
+  const description = text(b.description) || page.description();
   if (!thumb && !description) return null;
-  const name = text(b.title) || `${text(model?.title) || 'Page'} video ${n}`;
+  const name = text(b.title) || `${page.title() || 'Page'} video ${n}`;
   const saved = new Date(Number.isFinite(at) ? at : NaN);
   const uploadDate = Number.isFinite(saved.getTime()) ? saved.toISOString() : null;
   return { '@type': 'VideoObject', name, ...(description && { description }), ...(thumb && { thumbnailUrl: thumb }), ...url, ...(duration && { duration }), ...(uploadDate && { uploadDate }) };
@@ -76,7 +92,7 @@ export function* videoBlocks(model) {
 // The page's VideoObjects, in page order, a Stack's children included; a section hidden (or hidden on mobile and
 // desktop) adds none, as in the video sitemap (sitemap-videos.js).
 export function videoSchema(model, at = savedTime(openPage())) {
-  const out = [];
-  for (const b of videoBlocks(model)) { const v = videoItem(b, model, out.length + 1, at); if (v) out.push(v); }
+  const out = [], page = pageFacts(model);
+  for (const b of videoBlocks(model)) { const v = item(b, model, out.length + 1, at, page); if (v) out.push(v); }
   return out;
 }
