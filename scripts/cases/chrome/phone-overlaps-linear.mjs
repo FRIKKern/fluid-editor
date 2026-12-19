@@ -10,7 +10,8 @@
 // is read through Object.prototype; a stand-in species key, a block whose Proxy reads otherwise than its descriptors say,
 // and areas with no width, no height or turned round (one, a tenth or all of 60,000) all answer as main, in n log n
 // (n log² n for those turned round on the rows). A Proxy over the list that reads otherwise than its descriptors answers
-// as main too.
+// as main too, as does one whose length is not a whole number (2.5, Object(2), '2.5'), and one that throws leaves the
+// sweep on for the next call.
 import { execFileSync } from 'node:child_process';
 import { isDeepStrictEqual } from 'node:util';
 import { phoneOverlaps } from '../../../app/src/phone-order.js';
@@ -275,10 +276,27 @@ const t = performance.now(), r = phoneOverlaps(s); process.stdout.write(JSON.str
       'has saying place 1 is missing': [[same, same], { has: (t, k) => k !== '1' && Reflect.has(t, k) }],
       'has saying place 0 is missing': [[same, same], { has: (t, k) => k !== '0' && Reflect.has(t, k) }],
     };
+    // Lengths that are not an array's: the old walk reads them as main does (some and slice read up to the length as a
+    // whole number of it); one that throws in the sweep's reads leaves the sweep on for the next call.
+    const flat = { layout: { mobile: { area: [NaN, 2, 3, 10] } } };
+    const lengthOf = (v) => ({ get: (t, k) => (k === 'length' ? v : Reflect.get(t, k)), getOwnPropertyDescriptor: (t, k) => (k === 'length' ? { value: v, writable: true, enumerable: false, configurable: false } : Reflect.getOwnPropertyDescriptor(t, k)) });
+    traps['a length of 2.5'] = [[same, flat, same], lengthOf(2.5)];
+    traps['a length of Object(2)'] = [[same, same], lengthOf(Object(2))];
+    traps["a length of '2.5'"] = [[same, flat, same], lengthOf('2.5')];
+    traps['a length of -1'] = [[same, same], lengthOf(-1)];
+    {
+      const { proxy, revoke } = Proxy.revocable([same, same], {});
+      revoke();
+      const got = outcome(() => phoneOverlaps({ blocks: proxy })), want = outcome(() => oldOverlaps({ blocks: proxy }));
+      if (!isDeepStrictEqual(got, want)) say(`a revoked Proxy as the list: ${JSON.stringify(got)}, main ${JSON.stringify(want)}`);
+    }
     for (const [label, [target, handler]] of Object.entries(traps)) {
       const got = outcome(() => phoneOverlaps({ blocks: new Proxy([...target], handler) })), want = outcome(() => oldOverlaps({ blocks: new Proxy([...target], handler) }));
       if (!isDeepStrictEqual(got, want)) say(`a Proxy over the list with ${label}: ${JSON.stringify(got)}, main ${JSON.stringify(want)}`);
     }
+    const big = section(Array.from({ length: 40000 }, (_, i) => [1 + 2 * i, 2, 3 + 2 * i, 10]));
+    const t = performance.now(), r = phoneOverlaps(big), ms = performance.now() - t;
+    if (r !== false || ms > 1500) say(`after those lists, 40,000 stacked blocks answered ${r} in ${ms.toFixed(0)} ms (want false, under 1500: the sweep still on)`);
     const lying = (area, seen) => new Proxy({ area: [1 + seen, 2, 2 + seen, 10] }, { get: (t, k) => (k === 'area' ? area : t[k]) });
     const s = { blocks: [0, 3].map((k) => ({ layout: { mobile: lying([1, 2, 3, 10], k) } })) };
     if (phoneOverlaps(s) !== oldOverlaps(s) || oldOverlaps(s) !== true) say(`a Proxy's area: ${phoneOverlaps(s)}, main ${oldOverlaps(s)}`);

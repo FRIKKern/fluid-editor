@@ -460,7 +460,8 @@ const SWEEP = (() => {
       SOME: NATIVE.some, SLICE: NATIVE.slice };
   } catch { return null; }
 })();
-// undefined until the first call checks SWEEP, then true or false for good; false too once the sweep throws.
+// undefined until the first call checks SWEEP, then true or false for good (false too when those checks throw). A call
+// whose reads throw (a revoked Proxy, say) takes the old walk for that call alone.
 let sweepOn = SWEEP === null ? false : undefined;
 
 // The first call's checks, run once: each function must read as the engine's own (isNative above, with the toString read at
@@ -508,9 +509,11 @@ function sweepReady(K) {
 function sweepOverlaps(all) {
   if (sweepOn === false) return null;
   const K = SWEEP;
+  if (sweepOn === undefined) {
+    try { sweepOn = sweepReady(K); } catch { sweepOn = false; }
+  }
+  if (!sweepOn) return null;
   try {
-    if (sweepOn === undefined) sweepOn = sweepReady(K);
-    if (!sweepOn) return null;
     const { GOPD, HAS_OWN, PROTO_OF } = K;
     const data = (o, k) => { const d = GOPD(o, k); return d && HAS_OWN(d, 'value') ? d : null; };
     // An own data value that reads the same as its descriptor says (NaN as NaN), or NO.
@@ -529,7 +532,7 @@ function sweepOverlaps(all) {
     // As plain reads too, as the old walk reads them (a Proxy over the list may answer otherwise).
     if (all.some !== K.SOME || all.slice !== K.SLICE || all.constructor !== K.ARRAY) return null;
     const n = field(all, 'length'); // the list's length and blocks, too, must read as their descriptors say (a Proxy)
-    if (n === NO) return null;
+    if (n === NO || typeof n !== 'number' || n >>> 0 !== n) return null; // a whole number from 0 to 2³² - 1, as an array's
     const R0 = new K.F64(n), C1 = new K.F64(n), R2 = new K.F64(n), C3 = new K.F64(n);
     let m = 0;
     for (let i = 0; i < n; i++) {
@@ -544,7 +547,6 @@ function sweepOverlaps(all) {
     }
     return sweep(K, m, R0, C1, R2, C3);
   } catch {
-    sweepOn = false;
     return null;
   }
 }
