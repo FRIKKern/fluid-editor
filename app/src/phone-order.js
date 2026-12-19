@@ -546,23 +546,21 @@ function sweepOverlaps(all) {
   }
 }
 
-// m areas, rows R0 to R2 and columns C1 to C3, none NaN: whether two meet as overlaps has it. An area that ends before it
-// starts either way (turned round) is read against every other one, as the old walk does. The rest are taken by their
-// top row, then their bottom (so one with no height goes before the ones that start where it does), each read against
-// the ones above whose bottom is still below its top: of those, the largest right edge among the ones whose left edge is
-// left of its right edge, kept in a tree of maxima with one place per area in the order of the left edges. An area with
-// no height or width meets another as overlaps has it: it is read too, and one with no height is never kept, since none
-// taken after it starts above its bottom.
+// m areas, rows R0 to R2 and columns C1 to C3, none NaN: whether two meet as overlaps has it (a[0] < b[2], b[0] < a[2],
+// a[1] < b[3], b[1] < a[3]). Each pair is read once, at the later of the two by top row, then bottom, so an area with no
+// height goes before the ones that start where it does.
+// - The later one starts before it ends (or has no height): it is read against the earlier ones whose bottom is still
+//   below its top, kept as they come (one that does not start before it ends is never kept: none after it can meet it
+//   on the rows). Of those, the largest right edge among the ones whose left edge is left of its right edge is read from a
+//   tree of maxima with one place per area in the order of the left edges. The columns' two tests are exactly overlaps'
+//   own, so an area turned round, with no width, or both, is read like any other there.
+// - The later one is turned round on the rows (its bottom above its top): the earlier one must also have a top above
+//   this bottom, which the keeping above does not test, so these are read after (turnedRows).
 function sweep(K, m, R0, C1, R2, C3) {
   if (m < 2) return false;
-  const turned = new K.I32(m);
-  let p = 0;
-  for (let i = 0; i < m; i++) if (R2[i] < R0[i] || C3[i] < C1[i]) turned[p++] = i;
-  for (let t = 0; t < p; t++) {
-    const i = turned[t];
-    for (let j = 0; j < m; j++) if (j !== i && R0[i] < R2[j] && R0[j] < R2[i] && C1[i] < C3[j] && C1[j] < C3[i]) return true;
-  }
-  const byTop = sortedBy(K, m, R0, R2), byBottom = sortedBy(K, m, R2, null), byLeft = sortedBy(K, m, C1, null);
+  const byTop = sortIds(K, idsTo(K, m), m, (x, y) => R0[x] < R0[y] || (R0[x] === R0[y] && R2[x] < R2[y]));
+  const byBottom = sortIds(K, idsTo(K, m), m, (x, y) => R2[x] < R2[y]);
+  const byLeft = sortIds(K, idsTo(K, m), m, (x, y) => C1[x] < C1[y]);
   const lefts = new K.F64(m), slot = new K.I32(m);
   for (let t = 0; t < m; t++) { const i = byLeft[t]; lefts[t] = C1[i]; slot[i] = t; }
   let size = 1;
@@ -579,32 +577,92 @@ function sweep(K, m, R0, C1, R2, C3) {
     }
     return best;
   };
-  let q = 0;
+  let q = 0, flipped = 0;
   for (let t = 0; t < m; t++) {
     const i = byTop[t], top = R0[i];
-    if (R2[i] < top || C3[i] < C1[i]) continue; // turned round: read above
     // Those whose bottom is not below this top meet none from here down (their tops are not below it).
     while (q < m && R2[byBottom[q]] <= top) put(slot[byBottom[q++]], -Infinity);
-    let lo = 0, hi = m;
-    while (lo < hi) { const mid = (lo + hi) >> 1; if (lefts[mid] < C3[i]) lo = mid + 1; else hi = mid; }
-    if (lo > 0 && most(lo) > C1[i]) return true;
+    if (R2[i] < top) { flipped++; continue; }
+    const k = lo(lefts, m, C3[i]);
+    if (k > 0 && most(k) > C1[i]) return true;
     if (top < R2[i]) put(slot[i], C3[i]);
   }
-  return false;
+  return flipped > 0 && turnedRows(K, m, R0, C1, R2, C3);
 }
 
-// 0 to m - 1 by key, then by then (when given), a merge sort into typed arrays (no array method is called).
-function sortedBy(K, m, key, then) {
-  let a = new K.I32(m), b = new K.I32(m);
+// How many of the m sorted values are below v.
+function lo(sorted, m, v) {
+  let a = 0, b = m;
+  while (a < b) { const mid = (a + b) >> 1; if (sorted[mid] < v) a = mid + 1; else b = mid; }
+  return a;
+}
+
+// Whether an area b turned round on the rows (R2 < R0) meets another one a: a[0] < b[2], b[0] < a[2], a[1] < b[3] and
+// b[1] < a[3]. (Two turned round on the rows never meet: a[0] < b[2] < b[0] < a[2] < a[0].) Read by divide and conquer
+// in n log² n: every area is a point at its top and every turned one a question at its bottom, in that order (a question
+// before a point at the same place, for a[0] < b[2]); each half's points answer the other half's questions taken from
+// the highest b[0] down, the points with a[2] above it put in a tree of maxima of a[3] by a[1], read below b[3].
+function turnedRows(K, m, R0, C1, R2, C3) {
+  // Events: i for area i's point, -1 - i for its question.
+  let e = 0;
+  for (let i = 0; i < m; i++) if (R2[i] < R0[i]) e++;
+  const ev = new K.I32(m + e), at = (x) => (x >= 0 ? R0[x] : R2[-1 - x]);
+  let n = 0;
+  for (let i = 0; i < m; i++) { ev[n++] = i; if (R2[i] < R0[i]) ev[n++] = -1 - i; }
+  const order = sortIds(K, ev, n, (x, y) => at(x) < at(y) || (at(x) === at(y) && x < 0 && y >= 0));
+  const byLeft = sortIds(K, idsTo(K, m), m, (x, y) => C1[x] < C1[y]);
+  const lefts = new K.F64(m), place = new K.I32(m);
+  for (let t = 0; t < m; t++) { lefts[t] = C1[byLeft[t]]; place[byLeft[t]] = t + 1; }
+  const tree = new K.F64(m + 1);
+  for (let k = 0; k <= m; k++) tree[k] = -Infinity;
+  const raise = (k, v) => { for (; k <= m; k += k & -k) if (tree[k] < v) tree[k] = v; };
+  const clear = (k) => { for (; k <= m; k += k & -k) tree[k] = -Infinity; };
+  const most = (k) => { let best = -Infinity; for (; k > 0; k -= k & -k) if (tree[k] > best) best = tree[k]; return best; };
+  const solve = (from, to) => {
+    if (to - from < 2) return false;
+    const mid = (from + to) >> 1;
+    if (solve(from, mid) || solve(mid, to)) return true;
+    let a = 0, b = 0;
+    for (let t = from; t < mid; t++) if (order[t] >= 0) a++;
+    for (let t = mid; t < to; t++) if (order[t] < 0) b++;
+    if (!a || !b) return false;
+    const pts = new K.I32(a), qs = new K.I32(b);
+    a = 0; b = 0;
+    for (let t = from; t < mid; t++) if (order[t] >= 0) pts[a++] = order[t];
+    for (let t = mid; t < to; t++) if (order[t] < 0) qs[b++] = -1 - order[t];
+    const P = sortIds(K, pts, a, (x, y) => R2[x] > R2[y]), Q = sortIds(K, qs, b, (x, y) => R0[x] > R0[y]);
+    let p = 0, found = false;
+    for (let t = 0; t < b && !found; t++) {
+      const j = Q[t];
+      while (p < a && R2[P[p]] > R0[j]) { raise(place[P[p]], C3[P[p]]); p++; }
+      const k = lo(lefts, m, C3[j]);
+      if (k > 0 && most(k) > C1[j]) found = true;
+    }
+    for (let t = 0; t < p; t++) clear(place[P[t]]);
+    return found;
+  };
+  return solve(0, n);
+}
+
+// 0 to m - 1, in a new Int32Array.
+function idsTo(K, m) {
+  const a = new K.I32(m);
   for (let i = 0; i < m; i++) a[i] = i;
-  const less = (y, x) => key[y] < key[x] || (then !== null && key[y] === key[x] && then[y] < then[x]);
-  for (let w = 1; w < m; w *= 2) {
-    for (let lo = 0; lo < m; lo += 2 * w) {
-      const mid = lo + w < m ? lo + w : m, hi = lo + 2 * w < m ? lo + 2 * w : m;
-      let x = lo, y = mid, o = lo;
-      while (x < mid && y < hi) b[o++] = less(a[y], a[x]) ? a[y++] : a[x++];
+  return a;
+}
+
+// The first n of ids in a new Int32Array, ordered by less (stable), by a merge sort into typed arrays (no array method is
+// called).
+function sortIds(K, ids, n, less) {
+  let a = new K.I32(n), b = new K.I32(n);
+  for (let i = 0; i < n; i++) a[i] = ids[i];
+  for (let w = 1; w < n; w *= 2) {
+    for (let from = 0; from < n; from += 2 * w) {
+      const mid = from + w < n ? from + w : n, to = from + 2 * w < n ? from + 2 * w : n;
+      let x = from, y = mid, o = from;
+      while (x < mid && y < to) b[o++] = less(a[y], a[x]) ? a[y++] : a[x++];
       while (x < mid) b[o++] = a[x++];
-      while (y < hi) b[o++] = a[y++];
+      while (y < to) b[o++] = a[y++];
     }
     const t = a; a = b; b = t;
   }

@@ -7,7 +7,7 @@
 // or the typed arrays gone, throwing, lying or from another realm before load the file still loads and answers as main.
 // Loading the file calls Function.prototype.toString only as main's lines do (8 times), and no descriptor's get or value
 // is read through Object.prototype; a stand-in species key, a block whose Proxy reads otherwise than its descriptors say,
-// and areas with no width, no height or turned round all answer as main, the last two still in n log n.
+// and areas with no width, no height or turned round (one, a tenth or all of 60,000) all answer as main, in n log n.
 import { execFileSync } from 'node:child_process';
 import { isDeepStrictEqual } from 'node:util';
 import { phoneOverlaps } from '../../../app/src/phone-order.js';
@@ -197,6 +197,45 @@ const t = performance.now(), r = phoneOverlaps(s); process.stdout.write(JSON.str
     const [r, ms] = JSON.parse(quick);
     if (r !== false || ms > 1500) say(`a fresh process: 40,000 blocks answered ${r} in ${ms.toFixed(0)} ms (want false, under 1500)`);
   }
+  // Many areas turned round (bottom above top, or right edge left of left edge, or both) take n log n too, each with main's
+  // answer: 60,000 all turned on the rows, on the columns or both, a tenth turned among the rest, and turned ones inside
+  // one tall block (which meets every one of them). Each 2,000-block slice of them gives main's answer too.
+  {
+    const shapes = [
+      ['60,000 turned round on the rows', (i) => [3 + 2 * i, 2, 1 + 2 * i, 10], false],
+      ['60,000 turned round on the columns', (i) => [1 + 2 * i, 10, 3 + 2 * i, 2], false],
+      ['60,000 turned round both ways', (i) => [3 + 2 * i, 10, 1 + 2 * i, 2], false],
+      ['60,000 with every tenth turned round between two', (i) => (i % 10 ? [1 + 4 * i, 2, 3 + 4 * i, 10] : [3.5 + 4 * i, 2, 3.2 + 4 * i, 10]), false],
+      ['60,000 with every tenth turned round inside one', (i) => (i % 10 ? [1 + 4 * i, 2, 3 + 4 * i, 10] : [2.5 + 4 * (i + 1), 3, 1.5 + 4 * (i + 1), 5]), true],
+      ['60,000 turned round on the rows and one tall block', (i) => (i === 59999 ? [0, 0, 1e9, 100] : [3 + 2 * i, 2, 1 + 2 * i, 10]), true],
+      ['60,000 turned round both ways, every tenth a plain block around the one before', (i) => (i % 10 === 5 ? [2 * (i - 1), 1, 4 + 2 * (i - 1), 11] : [3 + 2 * i, 10, 1 + 2 * i, 2]), true],
+    ];
+    for (const [label, f, want] of shapes) {
+      const areas = Array.from({ length: 60000 }, (_, i) => f(i));
+      const t = performance.now(), got = phoneOverlaps(section(areas)), ms = performance.now() - t;
+      if (got !== want) say(`${label}: answered ${got}, want ${want}`);
+      if (ms > 1500) say(`${label} took ${ms.toFixed(0)} ms (want under 1500)`);
+      const slice = areas.slice(0, 2000);
+      if (label.includes('tall')) slice.push(areas[59999]);
+      if (phoneOverlaps(section(slice)) !== oldOverlaps(section(slice))) say(`${label}: a 2,000-block slice differs from main's`);
+    }
+    // Drawn sections where a half, a tenth or all of the areas are turned one way or both: main's answers.
+    const rnd = random(4219);
+    let bad = 0;
+    for (let round = 0; round < 3000 && bad < 3; round++) {
+      const n = 2 + Math.floor(rnd() * 24), share = [0.1, 0.5, 1][round % 3], way = round % 3;
+      const areas = [];
+      for (let i = 0; i < n; i++) {
+        const r = Math.floor(rnd() * 14) + (rnd() < 0.2 ? 0.5 : 0), c = Math.floor(rnd() * 9);
+        let a = [r, c, r + Math.floor(rnd() * 5), c + Math.floor(rnd() * 5)];
+        if (rnd() < share) a = way === 0 ? [a[2], a[1], a[0], a[3]] : way === 1 ? [a[0], a[3], a[2], a[1]] : [a[2], a[3], a[0], a[1]];
+        areas.push(a);
+      }
+      const got = phoneOverlaps(section(areas)), want = oldOverlaps(section(areas));
+      if (got !== want) { bad++; say(`drawn section with areas turned round ${JSON.stringify(areas)}: ${got}, main ${want}`); }
+    }
+  }
+
   // Areas with no width or no height meet others as overlaps has it, and do not slow the sweep: 60,000 stacked blocks
   // and one with no width inside the middle one (overlapping it, as main says: 1 < 6 < 10), or on its edge (not).
   {
