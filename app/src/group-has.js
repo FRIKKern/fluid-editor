@@ -99,11 +99,13 @@ function hasKit() {
     // toString of its own, so the read finds the saved toString, checked above.
     const sourceOf = (f) => typeof f === 'function' && protoOf(f) === FN_PROTO && gopd(f, 'toString') === undefined ? f.toString() : '';
     if (bare(sourceOf(source)) !== 'functiontoString(){[nativecode]}' || bare(sourceOf(apply)) !== 'functionapply(){[nativecode]}') return null;
-    // Reflect.apply on an arrow of ours with a null-prototype argument list; toString through it must throw on ' a ' and 1.
-    if (apply((x, y) => x + y, undefined, { __proto__: null, length: 2, 0: 2, 1: 3 }) !== 5) return null;
+    // Reflect.apply on a null-prototype arrow of ours with null-prototype argument lists, so a String, JSON.stringify or
+    // Object.defineProperty in its place finds nothing to look up; toString through it must throw on ' a ' and 1.
+    const sum = (x, y) => x + y, noArgs = { __proto__: null, length: 0 };
+    if (setProtoOf(sum, null) !== sum || protoOf(sum) !== null || apply(sum, undefined, { __proto__: null, length: 2, 0: 2, 1: 3 }) !== 5) return null;
     for (const t of [' a ', 1]) {
       let threw2 = false;
-      try { apply(source, t, []); } catch { threw2 = true; }
+      try { apply(source, t, noArgs); } catch { threw2 = true; }
       if (!threw2) return null;
     }
     // From here every source is asked of the saved toString by the saved Reflect.apply, and must sit on the saved
