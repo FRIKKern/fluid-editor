@@ -30,12 +30,13 @@ export function bindSearchFind(doc, stem) {
   // getOwnPropertyDescriptor, hasOwn and getPrototypeOf, Function.prototype.toString and Reflect.apply, as plain property
   // reads (nothing is called then). searchOpenKit(), at the first save, first checks with the saved
   // getOwnPropertyDescriptor and hasOwn that each of those still sits where it was read as an own data property, so a
-  // getter or stand-in put in after that is never run; only then are sources read, through the saved toString and
-  // Reflect.apply. The saved helpers must read as native, and so must every built-in read next before it is first called:
-  // Array with its Symbol.species getter, Array.prototype's constructor, filter and includes, and Set with add and has.
-  // Every descriptor's value or get is read only when it is the descriptor's own. The prototypes come off [] and {},
-  // chained as the engine has them; includes, filter and Set get a probe each. Anything odd, or a throw, gives null: every
-  // item then asks includes.
+  // getter or stand-in put in after that is never run. Only then are sources read: toString's and Reflect.apply's as a
+  // method call once each sits right on Function.prototype, every other one through the saved toString and
+  // Reflect.apply, so no toString on a function or its prototypes is read. The saved helpers must read as native, and so
+  // must every built-in read next before it is first called: Array with its Symbol.species getter, Array.prototype's
+  // constructor, filter and includes, and Set with add and has. Every descriptor's value or get is read only when it is
+  // the descriptor's own. The prototypes come off [] and {}, chained as the engine has them; includes, filter and Set get
+  // a probe each. Anything odd, or a throw, gives null: every item then asks includes.
   //
   // keepOpen(ul, itemsOf, setOpen, kitOf) makes the same calls as main's save, itemsOf's spread and filter written out
   // so the kit can look at the built-ins right before each filter: while filter, constructor and the species getter are
@@ -44,8 +45,8 @@ export function bindSearchFind(doc, stem) {
   // includes is still the one read (checked before each item, as setOpen may run page code); once it is not, or on any
   // throw, was.includes(li) is asked as before for the rest of that put-back. Set.has and includes both match by
   // SameValueZero. What this cannot see: a helper swapped before bindSearchFind runs for one whose source is made to read
-  // as native; a stand-in for getOwnPropertyDescriptor, hasOwn or toString put in before then, which the first save
-  // still calls (where main calls none) before it is refused (Reflect.apply and getPrototypeOf are refused uncalled); and a globalThis, Object, Function, Reflect or
+  // as native; a stand-in for getOwnPropertyDescriptor, hasOwn, getPrototypeOf or toString put in before then, which
+  // the first save still calls (where main calls none) before it is refused (Reflect.apply is refused uncalled); and a globalThis, Object, Function, Reflect or
   // saved helper behind a getter put in before then, read once as bindSearchFind runs, where main reads none.
   //
   // The helpers the kit starts from, read when bindSearchFind runs (as the page script starts) as plain property reads,
@@ -78,12 +79,16 @@ export function bindSearchFind(doc, stem) {
       if (!at(G, 'Object', OBJECT) || !at(G, 'Function', FUNCTION) || !at(G, 'Reflect', REFLECT) || !at(FUNCTION, 'prototype', FN_PROTO)
         || !at(OBJECT, 'getOwnPropertyDescriptor', GOPD) || !at(OBJECT, 'hasOwn', HAS_OWN) || !at(OBJECT, 'getPrototypeOf', protoOf)
         || !at(FN_PROTO, 'toString', source) || !at(REFLECT, 'apply', APPLY)) return null;
-      // A function's source, asked as a method (f.toString(), no Reflect.apply or call) of a function with no toString of
-      // its own, so it finds the saved one, just checked to sit on Function.prototype.
-      const native = (f, name) => typeof f === 'function' && !HAS_OWN(f, 'toString') && f.toString === source
+      // toString and Reflect.apply first: each must sit right on the saved Function.prototype (asked with the saved
+      // getPrototypeOf) with no toString of its own, so f.toString can only find the saved one, just checked to sit there;
+      // then it is asked as a method (f.toString(), no Reflect.apply or call).
+      const boot = (f, name) => typeof f === 'function' && protoOf(f) === FN_PROTO && !HAS_OWN(f, 'toString') && f.toString === source
         && bare(f.toString()) === `function${name}(){[nativecode]}`;
-      if (!native(source, 'toString') || !native(GOPD, 'getOwnPropertyDescriptor') || !native(HAS_OWN, 'hasOwn') || !native(APPLY, 'apply')
-        || !native(protoOf, 'getPrototypeOf')) return null;
+      if (!boot(source, 'toString') || !boot(APPLY, 'apply')) return null;
+      // Every other function's source through those two, Reflect.apply(toString, f, []): nothing on f or its prototypes,
+      // an inherited toString getter included, is read or run.
+      const native = (f, name) => typeof f === 'function' && bare(APPLY(source, f, [])) === `function${name}(){[nativecode]}`;
+      if (!native(GOPD, 'getOwnPropertyDescriptor') || !native(HAS_OWN, 'hasOwn') || !native(protoOf, 'getPrototypeOf')) return null;
       const own = (o, k) => { if (o == null) return undefined; const d = GOPD(o, k); return d && HAS_OWN(d, 'value') ? d.value : undefined; };
       const SET = own(G, 'Set'), SYMBOL = own(G, 'Symbol');
       if (!native(SET, 'Set') || !native(SYMBOL, 'Symbol')) return null;
