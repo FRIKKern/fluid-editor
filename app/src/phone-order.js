@@ -17,9 +17,22 @@ const phoneRank = (b) => b.layout.mobile?.area ?? [Infinity, Infinity];
 // chain of held blocks stays in order even when its two ends don't overlap.
 // made: the section was made here (its phoneFollows is set, true or false), where a desktop overlap holds nothing;
 // read while it still follows, inferred once it stops.
+// It is a topological sort: a held pair is an edge from the block that comes first to the other, and each turn takes, of
+// the blocks with no edge left into them, the first by phone rows (by place among equals). The pairs are found once, by
+// a sweep down each layout's rows, and the turns read a heap, so a section of 800 blocks no longer reads every pair of
+// blocks each turn (about 2.4 s; it grew with the cube of the blocks): the time follows the blocks and the pairs whose
+// rows meet. Blocks the sweep cannot read without running code (a getter, a prototype that is not Object's, an area not
+// four numbers, a phone row that is NaN) or array methods that are not the language's take the old walk, as does
+// anything that would throw there.
 export function phoneOrder(blocks, made = false) {
-  const held = holdsIn(made ? ['mobile'] : ['desktop', 'mobile']);
-  const left = [...blocks], out = [];
+  const names = made ? ['mobile'] : ['desktop', 'mobile'];
+  const left = [...blocks];
+  return heapOrder(left, names) ?? walkOrder(left, names);
+}
+
+// The old walk: each turn reads every block against the ones before it.
+function walkOrder(left, names) {
+  const held = holdsIn(names), out = [];
   while (left.length) {
     const free = left.filter((b, k) => !left.slice(0, k).some((o) => held(o, b)));
     const next = free.reduce((best, b) => {
@@ -28,6 +41,165 @@ export function phoneOrder(blocks, made = false) {
     });
     out.push(next);
     left.splice(left.indexOf(next), 1);
+  }
+  return out;
+}
+
+// The language's own functions, read once without running code, to see at each call that the old walk would run no
+// other: a getter or a replaced method of Array.prototype, Array or its species takes the old walk instead. The new
+// code calls none but push and sort (checked too), and no iterator.
+const { getOwnPropertyDescriptor: ownOf, getPrototypeOf: protoOf, hasOwn, getOwnPropertyNames: namesOf, create } = Object;
+const OBJECT_PROTO = protoOf({}), ARRAY_PROTO = protoOf([]), FUNCTION_PROTO = protoOf(ownOf);
+const dataOf = (o, key) => { const d = o == null ? undefined : ownOf(o, key); return d && hasOwn(d, 'value') ? d.value : undefined; };
+const ARRAY_C = dataOf(ARRAY_PROTO, 'constructor'), IS_ARRAY = dataOf(ARRAY_C, 'isArray'), SPECIES = Symbol.species;
+const SPECIES_GET = (() => { const d = ARRAY_C == null ? undefined : ownOf(ARRAY_C, SPECIES); return d && !hasOwn(d, 'value') ? d.get : undefined; })();
+const toText = dataOf(FUNCTION_PROTO, 'toString'), apply = dataOf(dataOf(globalThis, 'Reflect'), 'apply');
+// A function the engine made: its own name, and its text the engine's for a built-in (V8's on one line; Firefox's and
+// Safari's on three).
+const isNative = (f, name) => {
+  if (typeof f !== 'function' || typeof toText !== 'function' || typeof apply !== 'function' || dataOf(f, 'name') !== name) return false;
+  try {
+    const t = apply(toText, f, []);
+    return t === `function ${name}() { [native code] }` || t === `function ${name}() {\n    [native code]\n}`;
+  } catch { return false; }
+};
+const METHODS = ['filter', 'slice', 'some', 'reduce', 'splice', 'indexOf', 'push', 'sort'];
+// Kept by name on an object with no prototype, so no setter on a number key of Array.prototype or Object.prototype runs.
+const NATIVE = create(null);
+for (let k = 0; k < METHODS.length; k++) { const m = METHODS[k], f = dataOf(ARRAY_PROTO, m); NATIVE[m] = isNative(f, m) ? f : null; }
+// Whether o has an own array index (a key '0' to '4294967294'): the new code writes its own arrays by index and by push,
+// which would run a setter there, or read a value there through a hole.
+const hasIndex = (o) => {
+  const keys = namesOf(o);
+  for (let k = 0; k < keys.length; k++) { const key = keys[k]; if (`${+key >>> 0}` === key && key !== '4294967295') return true; }
+  return false;
+};
+const builtinsAsLoaded = () => {
+  if (!isNative(ARRAY_C, 'Array') || !isNative(IS_ARRAY, 'isArray') || !isNative(SPECIES_GET, 'get [Symbol.species]')) return false;
+  const c = ownOf(ARRAY_PROTO, 'constructor'), sp = ownOf(ARRAY_C, SPECIES);
+  if (!c || !hasOwn(c, 'value') || c.value !== ARRAY_C || !sp || hasOwn(sp, 'value') || sp.get !== SPECIES_GET) return false;
+  for (let k = 0; k < METHODS.length; k++) {
+    const m = METHODS[k], d = ownOf(ARRAY_PROTO, m);
+    if (!NATIVE[m] || !d || !hasOwn(d, 'value') || d.value !== NATIVE[m]) return false;
+  }
+  // Array.prototype's own length is left alone: an index once put on it and taken away leaves it at 1, and the new code
+  // never reads it.
+  // No prototype in between, whose index keys the checks above would not see.
+  return protoOf(ARRAY_PROTO) === OBJECT_PROTO && protoOf(OBJECT_PROTO) === null && !hasIndex(ARRAY_PROTO) && !hasIndex(OBJECT_PROTO);
+};
+// o[key] when reading it runs no code: an own value, or none on an object whose prototype is Object's (without that key)
+// or null. NO otherwise.
+const NO = Symbol('no');
+const plain = (o) => o !== null && typeof o === 'object' && !IS_ARRAY(o) && (protoOf(o) === OBJECT_PROTO || protoOf(o) === null);
+const valueOf = (o, key) => {
+  const d = ownOf(o, key);
+  if (d) return hasOwn(d, 'value') ? d.value : NO;
+  const p = protoOf(o);
+  if (p === null) return undefined;
+  if (p !== OBJECT_PROTO) return NO;
+  const e = ownOf(OBJECT_PROTO, key);
+  return !e ? undefined : hasOwn(e, 'value') ? e.value : NO;
+};
+// A layout as { z, area } when it is a plain object with an area of four own numbers; null when it is falsy (it holds
+// nothing); NO for anything else.
+const layoutOf = (layout, name) => {
+  const L = valueOf(layout, name);
+  if (L === NO) return NO;
+  if (!L) return null;
+  if (!plain(L)) return NO;
+  const z = valueOf(L, 'z'), a = valueOf(L, 'area');
+  if (z === NO || a === NO || !IS_ARRAY(a) || protoOf(a) !== ARRAY_PROTO) return NO;
+  const area = [];
+  for (let k = 0; k < 4; k++) {
+    const d = ownOf(a, k);
+    if (!d || !hasOwn(d, 'value') || typeof d.value !== 'number') return NO;
+    area[k] = d.value;
+  }
+  return { z, area };
+};
+
+// phoneOrder by a sweep and a heap, or null where the old walk has to run.
+function heapOrder(left, names) {
+  if (!builtinsAsLoaded()) return null;
+  const n = left.length, lays = [], rank = [], next = [], into = [];
+  for (let k = 0; k < names.length; k++) lays[k] = [];
+  const mobile = names.length - 1; // names ends with 'mobile'
+  for (let i = 0; i < n; i++) {
+    const b = left[i];
+    if (!plain(b)) return null;
+    const layout = valueOf(b, 'layout');
+    if (layout === NO || !plain(layout)) return null;
+    for (let k = 0; k < names.length; k++) { const l = layoutOf(layout, names[k]); if (l === NO) return null; lays[k][i] = l; }
+    // phoneRank: the phone area's first two numbers, [Infinity, Infinity] with no phone layout. A falsy phone layout
+    // that is not null or undefined, and a NaN, take the old walk (its reduce keeps no order with a NaN).
+    const m = valueOf(layout, 'mobile');
+    if (m == null) rank[i] = [Infinity, Infinity];
+    else if (!m) return null;
+    else {
+      const a = lays[mobile][i].area;
+      if (a[0] !== a[0] || a[1] !== a[1]) return null;
+      rank[i] = a;
+    }
+    next[i] = [];
+    into[i] = 0;
+  }
+  // The held pairs, as edges from the first of the two to the other: per layout, the blocks taken by their top row, each
+  // read against the ones above whose bottom is still below its top. A pair held on both layouts is two edges, both taken
+  // away when its first block is out. A top or bottom that is NaN overlaps nothing.
+  for (let k = 0; k < lays.length; k++) {
+    const lay = lays[k], order = [];
+    for (let i = 0; i < n; i++) { const l = lay[i]; if (l && l.area[0] === l.area[0] && l.area[2] === l.area[2]) order.push(i); }
+    order.sort((p, q) => lay[p].area[0] - lay[q].area[0] || p - q);
+    let open = [];
+    for (let t = 0; t < order.length; t++) {
+      const j = order[t], B = lay[j].area, still = [];
+      for (let u = 0; u < open.length; u++) {
+        const i = open[u], A = lay[i].area;
+        if (!(A[2] > B[0])) continue; // no block from here down starts above its bottom
+        still.push(i);
+        if (lay[i].z === lay[j].z && overlaps(A, B)) { if (i < j) { next[i].push(j); into[j]++; } else { next[j].push(i); into[i]++; } }
+      }
+      still.push(j);
+      open = still;
+    }
+  }
+  // The blocks with no edge left into them, first by phone rows, then by place.
+  const before = (p, q) => {
+    const a = rank[p], b = rank[q];
+    return a[0] < b[0] || (!(b[0] < a[0]) && (a[1] < b[1] || (!(b[1] < a[1]) && p < q)));
+  };
+  const heap = [];
+  const add = (i) => {
+    let k = heap.length;
+    heap.push(i);
+    while (k > 0) {
+      const up = (k - 1) >> 1;
+      if (!before(heap[k], heap[up])) break;
+      const x = heap[k]; heap[k] = heap[up]; heap[up] = x;
+      k = up;
+    }
+  };
+  const take = () => {
+    const top = heap[0], size = heap.length - 1;
+    heap[0] = heap[size];
+    heap.length = size;
+    for (let k = 0; ;) {
+      const l = 2 * k + 1, r = l + 1;
+      let m = k;
+      if (l < size && before(heap[l], heap[m])) m = l;
+      if (r < size && before(heap[r], heap[m])) m = r;
+      if (m === k) break;
+      const x = heap[k]; heap[k] = heap[m]; heap[m] = x;
+      k = m;
+    }
+    return top;
+  };
+  for (let i = 0; i < n; i++) if (!into[i]) add(i);
+  const out = [];
+  while (heap.length) {
+    const i = take(), after = next[i];
+    out.push(left[i]);
+    for (let u = 0; u < after.length; u++) if (!--into[after[u]]) add(after[u]);
   }
   return out;
 }
