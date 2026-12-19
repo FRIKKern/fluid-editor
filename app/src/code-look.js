@@ -215,8 +215,8 @@ function closesOf(s, from, to) {
 }
 // A '<!--' with no '-->' after it read the rest of the paragraph through /^<!--[\s\S]*?-->/ at every '<', so a long run of
 // them took the square of its length. The comment ends at the first '-->' from four past its '<', inside the paragraph, as
-// that pattern's shortest match does; the first '-->' at or after a place is kept until the walk passes it, and none after
-// one place means none after a later one. Only a plain string with the language's exec, slice and indexOf takes it.
+// that pattern's shortest match does. Search only this inline range: looking to the end of the document once per
+// paragraph was quadratic too. Consume a hit or remember a miss for the rest of the range.
 let NATIVE = null;
 try {
   const GLOBAL = globalThis, O = GLOBAL.Object, desc = O.getOwnPropertyDescriptor, has = O.hasOwn;
@@ -238,7 +238,7 @@ const nativeText = (s) => {
 };
 function markInline(p, from, to, skipTags = false) {
   const s = p.text, runs = [], plain = nativeText(s);
-  let i = from, closes = null, shut;
+  let i = from, closes = null, noCommentEnd = false;
   while (i < to) {
     const c = s[i];
     if (c === '\\' && i + 1 < to && /[!-/:-@[-`{-~]/.test(s[i + 1])) { p.add(i, i + 2, 'c-str2'); i += 2; continue; }
@@ -255,9 +255,10 @@ function markInline(p, from, to, skipTags = false) {
       const auto = /^<([a-z][a-z\d+.-]{1,31}:[^\s<>]*|[^\s<>@]+@[^\s<>]+)>/i.exec(rest);
       if (auto) { p.add(i, i + 1, 'c-meta'); p.add(i + 1, i + 1 + auto[1].length, 'c-url'); p.add(i + 1 + auto[1].length, i + 2 + auto[1].length, 'c-meta'); i += auto[0].length; continue; }
       if (plain) {
-        if (i + 3 < to && s[i + 1] === '!' && s[i + 2] === '-' && s[i + 3] === '-') {
-          if (shut === undefined || (shut >= 0 && shut < i + 4)) shut = s.indexOf('-->', i + 4);
-          if (shut >= 0 && shut + 3 <= to) { p.add(i, shut + 3, 'c-com'); i = shut + 3; continue; }
+        if (!noCommentEnd && i + 3 < to && s[i + 1] === '!' && s[i + 2] === '-' && s[i + 3] === '-') {
+          const end = rest.indexOf('-->', 4);
+          if (end >= 0) { p.add(i, i + end + 3, 'c-com'); i += end + 3; continue; }
+          noCommentEnd = true;
         }
       } else {
         const com = /^<!--[\s\S]*?-->/.exec(rest);

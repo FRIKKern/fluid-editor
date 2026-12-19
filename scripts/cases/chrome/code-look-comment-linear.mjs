@@ -1,10 +1,11 @@
 // scripts/cases/chrome/code-look-comment-linear.mjs: a Markdown Code block's colours (code-look.js codeLines) read an
 // unclosed '<!--' in linear time. markInline tried /^<!--[\s\S]*?-->/ at every '<', and with no '-->' after it each try read
 // the rest of the paragraph, so a long run of '<!--' took the square of its length: 100,000 characters about 0.5 s, 200,000
-// about 2 s, each time the block is drawn. The first '-->' after a place is now kept until the walk passes it.
+// about 2 s, each time the block is drawn. Look only inside the current paragraph, stopping after the first miss.
 // main's reader is this same file with its fast path off (plain = false: every '<' runs main's pattern), so both run the same
 // walk. Each output, or the error thrown, is compared with isDeepStrictEqual. The rows that change a built-in (exec, slice or
 // indexOf patched, or a getter on one set before code-look.js is imported, one that throws) each run in a child Node process.
+import { rejects } from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
@@ -16,7 +17,17 @@ const NEW_LINE = '  const s = p.text, runs = [], plain = nativeText(s);';
 const MAIN_LINE = '  const s = p.text, runs = [], plain = false;';
 const MODES = ['main', 'exec-patched', 'slice-patched', 'indexOf-patched', 'indexOf-getter', 'exec-getter-throws', 'globalThis-getter'];
 
-export default ({ errors }) => {
+async function load(text, tag) {
+  if (!text.trim()) throw new Error(`${tag} source is empty`);
+  const mod = await import(`data:text/javascript;charset=utf-8,${encodeURIComponent(`${text}\n// ${tag}`)}`);
+  if (typeof mod.codeLines !== 'function') throw new Error(`${tag} has no codeLines function`);
+  return mod;
+}
+
+export default async ({ errors }) => {
+  await rejects(load('', 'new'), /new source is empty/);
+  await rejects(load('  \n', 'main'), /main source is empty/);
+  await rejects(load('// no reader', 'new'), /new has no codeLines function/);
   for (const mode of MODES) {
     let out;
     try {
@@ -48,14 +59,9 @@ async function child(mode) {
 
   const text = readFileSync(SRC, 'utf8');
   // main's module: this file with its fast path off (on main itself, the file as it is).
-  let mainText = null;
-  if (!text.includes('nativeText')) mainText = text;
-  else if (text.split(NEW_LINE).length === 2) mainText = text.replace(NEW_LINE, MAIN_LINE);
-  else say('code-look.js holds its fast-path line not exactly once');
-  const load = (t, tag) => import(`data:text/javascript;charset=utf-8,${encodeURIComponent(`${t}\n// ${tag}`)}`);
-  let NEW, MAIN;
-  try { NEW = await load(text, 'new'); MAIN = mainText ? await load(mainText, 'main') : null; } catch (e) { say(`import threw: ${e?.message}`); }
-  if (!NEW || !MAIN) { console.log(JSON.stringify({ errors: errs, done: true })); return; }
+  if (text.includes('nativeText') && text.split(NEW_LINE).length !== 2) throw new Error('expected one fast-path line in code-look.js');
+  const mainText = text.replace(NEW_LINE, MAIN_LINE);
+  const NEW = await load(text, 'new'), MAIN = await load(mainText, 'main');
   // A throwing getter throws only while codeLines runs: Node's own loader and this file read exec too.
   const run = (mod, t, lang) => {
     log = [];
@@ -88,6 +94,25 @@ async function child(mode) {
     fast(`${N.toLocaleString('en-US')} characters of '<!--'`, '<!--'.repeat(N / 4));
     fast(`${N.toLocaleString('en-US')} characters of 'a <!-- b' in one paragraph`, 'a <!-- b '.repeat(N / 9));
     fast(`${N.toLocaleString('en-US')} characters of '<!--' then one '-->'`, `${'<!--'.repeat(N / 4)}-->`);
+    // An unbounded indexOf read the rest of the document once per paragraph. For 8x the input, allow up to
+    // 16x the time (quadratic growth is 64x). Warm up, then alternate the order and compare five-run medians.
+    const sizes = [1000, 2000, 4000, 8000];
+    const cases = sizes.map((n) => ({ n, text: 'see <!-- note\n\n'.repeat(n), times: [] }));
+    const measure = ({ n, text }) => {
+      const start = performance.now();
+      const lines = NEW.codeLines(text, 'markdown');
+      const ms = performance.now() - start;
+      if (!text.length || lines.length !== 2 * n + 1 || lines[0] !== 'see &lt;!-- note') throw new Error(`bad ${n}-paragraph fixture or output`);
+      return ms;
+    };
+    for (const c of cases) measure(c);
+    for (let k = 0; k < 5; k++) {
+      for (const c of k % 2 ? [...cases].reverse() : cases) c.times.push(measure(c));
+    }
+    const times = cases.map((c) => c.times.sort((a, b) => a - b)[2]);
+    if (!(times[0] > 0 && times[3] <= 16 * times[0])) say(`unclosed comments in ${sizes.join('/')} paragraphs took ${times.join('/')} ms, limit 16x for 8x the input`);
+    same('a comment cannot close across a blank line', 'see <!-- note\n\nnext --> and <!-- closed -->');
+
     // Smaller copies of the same, against main's reader.
     same("20,000 characters of '<!--'", '<!--'.repeat(5000));
     same("20,000 characters of '<!--' then '-->'", `${'<!--'.repeat(5000)}-->`);
