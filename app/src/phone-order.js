@@ -327,9 +327,15 @@ const inside = (a, b, box) => {
 // getOwnPropertyDescriptor, hasOwn, getPrototypeOf, setPrototypeOf or getOwnPropertyNames swapped before load for a
 // function of the page's (a logging wrapper, say) is called at the first call, by the probes on the null-prototype
 // literals and as the saved helpers are looked up, before it is refused (a toString swapped so is called three times: the
-// two probes and its own source; a Reflect.apply swapped so is never called); a let globalThis declared by a script
-// before load is what is saved; and a Proxy as a block, a layout, an area, the areas, Math or a prototype: its traps run
-// on other reads than main's, and fewer of them.
+// two probes and its own source; a Reflect.apply swapped so is never called); a toString swapped before load for a
+// wrapper that lies, giving the engine's text for the functions it vouches for (itself among them), is not refused: it is
+// asked for every source at the first call (24 times), and whatever it vouches for is trusted, so a Reflect.apply
+// stand-in it vouches for is trusted too and called at the first call (31 times) and, with areas, once per block on
+// every call after; an async built-in (Array.fromAsync, say) put in place of a saved helper before load returns a
+// promise at the first call's probes, which then refuse it, but a rejected promise is left that nothing handles (the
+// page sees an unhandledrejection; answers are main's); a let globalThis declared by a script before load is what is
+// saved; and a Proxy as a block, a layout, an area, the areas, Math or a prototype: its traps run on other reads than
+// main's, and fewer of them.
 let G_H = null, GOPD_H = null, HAS_H = null, PROTO_OF_H = null, SET_PROTO_OF_H = null, NAMES_H = null, FN_PROTO_H = null, SOURCE_H = null, APPLY_H = null;
 let OBJECT_H = null;
 try {
