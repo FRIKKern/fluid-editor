@@ -10,6 +10,7 @@ import { loopRounds, loopRoundsDone, loopFinished, END_AT } from './anim-loop-co
 import { waitOf, roundLength, inWait } from './loop-wait.js';
 import { tiltAt, tiltMax } from './anim-tilt.js';
 import { reducedPlan, fadeRow } from './anim-reduced.js';
+import { loopSeenKit, loopSeen } from './anim-loop-seen.js';
 export const TRIGGERS = [['hover', 'On Hover'], ['press', 'On Press'], ['loop', 'Loop'], ['scroll', 'On Scroll'], ['appear', 'On Appear'], ['follow', 'Follow']];
 export const triggerName = (t) => TRIGGERS.find((x) => x[0] === t)[1];
 export const REST = ['100%', '0°', '100%', '100%', '0px', '0px', '0°', '0°'];
@@ -635,6 +636,7 @@ function followPreview(el, a, end) {
   step(t0);
 }
 let motion = null;
+const LOOP_KIT = loopSeenKit(); // the built-ins a Loop's observer leans on, read once (anim-loop-seen.js)
 export function stopPageMotion() {
   if (!motion) return;
   motion.off();
@@ -706,8 +708,9 @@ export function startPageMotion(doc, rowsOf, { calm = false, less = false } = {}
     doc.addEventListener('visibilitychange', shown);
     if (doc.hidden) shown();
     if (loops.length && win.IntersectionObserver) {
+      const loopOf = loopSeen(loops, LOOP_KIT); // loops.find((x) => x.el === e.target), from a table (anim-loop-seen.js)
       seen = new win.IntersectionObserver((entries) => {
-        for (const e of entries) { const l = loops.find((x) => x.el === e.target); if (l) l.off = !e.isIntersecting; }
+        for (const e of entries) { const l = loopOf(e); if (l) l.off = !e.isIntersecting; }
         shown();
       });
       for (const l of loops) seen.observe(l.el);
@@ -723,7 +726,8 @@ export const MOTION_SCRIPT = [
   `const SHARE = ${JSON.stringify(SHARE)}, FOLLOW_TICK = ${FOLLOW_TICK}, FOLLOW_WDT = ${JSON.stringify(FOLLOW_WDT)};`,
   `const len = ${len}, css = ${css}, pct = ${pct}, rad = ${rad}, between = ${between}, seconds = ${seconds}, splitStep = ${splitStep};`,
   ...[rowOn, playing, bezier, spring, curve, scrollCurve, numbers, stateOf, write, stop, clear, morph, watched, startMatrix, appearSpan,
-    scrollSpan, scrollProgress, reducedPlan, fadeRow, lineGroups, splitLines, splitText, splitOf, poseParts, playSplit, runLoop, loopRounds, loopRoundsDone, loopFinished, waitOf, roundLength, inWait, holdLoops, motionButton, followPose, tiltAt, tiltMax, tiltPose, followSpring, chaser, followBox, stopPageMotion, startPageMotion, pressFlip, pressHeld, bindTriggers].map(String),
+    scrollSpan, scrollProgress, reducedPlan, fadeRow, lineGroups, splitLines, splitText, splitOf, poseParts, playSplit, runLoop, loopRounds, loopRoundsDone, loopFinished, waitOf, roundLength, inWait, holdLoops, motionButton, loopSeenKit, loopSeen, followPose, tiltAt, tiltMax, tiltPose, followSpring, chaser, followBox, stopPageMotion, startPageMotion, pressFlip, pressHeld, bindTriggers].map(String),
   'const REST_N = numbers(REST), live = new WeakMap(), splits = new WeakMap();',
   'let motion = null;',
+  'const LOOP_KIT = loopSeenKit();',
 ].join('\n');
