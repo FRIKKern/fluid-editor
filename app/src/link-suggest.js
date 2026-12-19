@@ -66,10 +66,29 @@ export function linkOpener(panel, el) {
   return same || panel.querySelector('[data-link]');
 }
 
+// Each tag becomes a space, as .replace(/<[^>]*>/g, ' ') did: a '<' and all up to the next '>'. That regex tried every
+// '<' with no '>' after it on to the text's end, so a long run of '<' took time with the square of its length; once no
+// '>' is left nothing more is cut, so the walk stops there. A RegExp still, so a value that is not a string throws or
+// replaces as before.
+class Tags extends RegExp {
+  [Symbol.replace](t, by) {
+    if (typeof t !== 'string' || by !== ' ') return super[Symbol.replace](t, by);
+    let out = '', from = 0;
+    for (let at = t.indexOf('<'); at >= 0; at = t.indexOf('<', from)) {
+      const end = t.indexOf('>', at + 1);
+      if (end < 0) break;
+      out += t.slice(from, at) + ' ';
+      from = end + 1;
+    }
+    return out + t.slice(from);
+  }
+}
+const TAGS = new Tags('<[^>]*>', 'g');
+
 // This page's sections with an Anchor Link, for the 'This page' group above the site's pages: '#services', with the
 // section's first words beside it. Ours, not read on the oracle.
 const words = (s) => {
-  const text = s.blocks.map((b) => (b.html || b.label || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&[a-z#0-9]+;/gi, '')).join(' ');
+  const text = s.blocks.map((b) => (b.html || b.label || '').replace(TAGS, ' ').replace(/&nbsp;/g, ' ').replace(/&[a-z#0-9]+;/gi, '')).join(' ');
   const all = text.split(/\s+/).filter(Boolean);
   return all.slice(0, 5).join(' ') + (all.length > 5 ? '…' : '');
 };

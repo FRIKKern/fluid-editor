@@ -8,19 +8,30 @@
 // read; a closed accordion item's text is.
 
 // Letters typed wrong, missing, extra or two swapped, each one step (optimal string alignment). Page Not Found's 'Did you
-// mean' (missing-search.js) uses it too.
+// mean' (missing-search.js) uses it too. The full (a + 1) by (b + 1) grid was held in memory, so comparing a word of 40,000
+// code points against another of 40,000 held 1.6 billion cells; three rolling rows of the shorter side ((min + 1) each) hold
+// what the Damerau transposition needs (the row two back, one back and this one), so the memory is linear in the shorter
+// side while the cells are read in the same order and give the same answer.
 export function editDistance(a, b) {
   a = [...String(a ?? '').normalize()]; b = [...String(b ?? '').normalize()];
-  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
-  for (let j = 1; j <= b.length; j++) d[0][j] = j;
-  for (let i = 1; i <= a.length; i++) {
-    for (let j = 1; j <= b.length; j++) {
+  // The grid was read as d[i][j], i over a and j over b; the transposition peeks at d[i - 2][j - 2]. Swapping so b is the
+  // shorter side keeps the row width at min(a, b) + 1, as editDistance(a, b) === editDistance(b, a) for Damerau too
+  // (insertion and deletion swap, substitution and transposition are both symmetric).
+  if (a.length < b.length) { const t = a; a = b; b = t; }
+  const n = a.length, m = b.length;
+  let prev2 = new Array(m + 1).fill(0), prev1 = new Array(m + 1), row = new Array(m + 1).fill(0);
+  for (let j = 0; j <= m; j++) prev1[j] = j;
+  for (let i = 1; i <= n; i++) {
+    row[0] = i;
+    for (let j = 1; j <= m; j++) {
       const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+      let v = Math.min(prev1[j] + 1, row[j - 1] + 1, prev1[j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, prev2[j - 2] + 1);
+      row[j] = v;
     }
+    const t = prev2; prev2 = prev1; prev1 = row; row = t;
   }
-  return d[a.length][b.length];
+  return prev1[m];
 }
 
 // The page's words, lowercased, each with how often it is used: { shoes: 4 }.

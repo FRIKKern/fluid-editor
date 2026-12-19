@@ -96,8 +96,9 @@ export function bindFormErrors(doc, wordsFor, websiteValid) {
   // Every field in box gets its line, or loses it; the first control held back, or null. A form's steps (form-steps.js)
   // check one step at a time with it.
   const check = (box) => {
-    const items = [];
-    for (const c of box.querySelectorAll('input, select, textarea')) { if (!c.form?.matches?.(FORMS)) continue; const i = itemOf(c); if (!items.includes(i)) items.push(i); }
+    // Each field once, in the order of its first control; a Set, as a list searched for each control grew with the square.
+    const items = new Set();
+    for (const c of box.querySelectorAll('input, select, textarea')) { if (c.form?.matches?.(FORMS)) items.add(itemOf(c)); }
     let first = null;
     for (const i of items) { const c = show(i); first ||= c; }
     return first;

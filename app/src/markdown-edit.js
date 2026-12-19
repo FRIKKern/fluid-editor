@@ -323,7 +323,12 @@ export function mdPasteLink(v, s, e, plain) {
 // is above it, over any selection. One line, or a line with no tab (tab-indented code, a nested list), is null: the paste
 // goes in as text.
 export function mdPasteTable(v, s, e, plain) {
-  const lines = (plain || '').replace(/\r\n?/g, '\n').replace(/\n+$/, '').split('\n');
+  // The line ends at the end are cut by a walk back from the end: /\n+$/ was retried by V8 from every line end in a run
+  // that text follows, so a paste with a long run of blank lines inside it took the square of the run's length.
+  const text = (plain || '').replace(/\r\n?/g, '\n');
+  let end = text.length;
+  while (end > 0 && text.charCodeAt(end - 1) === 10) end--;
+  const lines = text.slice(0, end).split('\n');
   if (lines.length < 2 || !lines.every((l) => l.includes('\t'))) return null;
   const rows = lines.map((l) => l.split('\t').map((c) => c.trim().replace(/\|/g, '\\|'))), width = Math.max(...rows.map((r) => r.length));
   const line = (r) => `| ${[...r, ...Array(width - r.length).fill('')].join(' | ')} |`;

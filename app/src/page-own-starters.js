@@ -1,9 +1,9 @@
 // The owner's own page starters (Pages > Keep as Starter, page-list.js): a copy of a page's sections kept in this
 // browser under a name, offered in New Page after the built-in starters (page-starters.js) under a 'Yours' line. Only
 // sections are kept, so a page made from one gets the site's own header and footer; pictures stay as the sections name
-// them in the picture store. A pick copies the sections again with new section and block ids (copySectionIds), phone
+// them in the picture store. A pick copies the sections again with new section and block ids (sectionCopies), phone
 // layouts and section names as kept. Ours, not read on the oracle.
-import { copySectionIds } from './block-ids.js';
+import { sectionCopies } from './block-ids.js';
 
 export const OWN_KEY = 'fluid-editor:own-starters:v1';
 export const OWN_PREFIX = 'own:';
@@ -28,9 +28,7 @@ export function keepStarter(list, name, model) {
 // A kept starter as a page model: a deep copy whose sections and blocks all have new ids from newId. Null for none.
 export function ownStarterModel(entry, newId) {
   if (!entry || !Array.isArray(entry.sections)) return null;
-  const sections = [];
-  for (const s of JSON.parse(JSON.stringify(entry.sections))) sections.push(copySectionIds(s, sections, newId));
-  return { version: 1, sections };
+  return { version: 1, sections: sectionCopies(entry.sections, newId) };
 }
 export const ownEntry = (kind, store) => (String(kind).startsWith(OWN_PREFIX) ? readOwn(store).find((x) => OWN_PREFIX + x.name === kind) || null : null);
 

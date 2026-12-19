@@ -18,12 +18,63 @@ export const storedSize = (src) => { const d = pictureOf(src); return d && /^dat
 // An Image block's picture bytes as sizeOf gives them (src -> bytes or null); null for any other block or no picture.
 export const pictureBytes = (b, sizeOf = storedSize) => (b?.type === 'image' && b.src ? sizeOf(b.src) ?? null : null);
 
+// A heading's letters: each tag, a '<' to the first '>' after it, dropped (a '<' with no '>' after it stays, and so does
+// every '<' after it), an entity one letter, runs of space one. One pass: /<[^>]*>/g scanned to the end of the text from
+// every '<' with no '>' after it.
+const ENTITY = /&(#\d+|#x[0-9a-f]+|[a-z]+);/gi, SPACES = /\s+/g;
+const letters = (body) => {
+  const parts = [];
+  let from = 0;
+  for (let lt = body.indexOf('<'); lt >= 0; lt = body.indexOf('<', from)) {
+    const gt = body.indexOf('>', lt + 1);
+    if (gt < 0) break;
+    parts.push(body.slice(from, lt));
+    from = gt + 1;
+  }
+  parts.push(body.slice(from));
+  return [...parts.join('').replace(ENTITY, '_').replace(SPACES, ' ').trim()].length;
+};
+
+// Where each </hN> (any space before its >) starts and ends, level by level, in order. The space after one </hN is
+// never another's, so every character is looked at a bounded number of times.
+const SPACE = /\s/;
+const closersOf = (s) => {
+  const out = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
+  for (let at = s.indexOf('</'); at >= 0; at = s.indexOf('</', at + 1)) {
+    const level = s[at + 3];
+    if ((s[at + 2] !== 'h' && s[at + 2] !== 'H') || !out[level]) continue;
+    let end = at + 4;
+    while (end < s.length && SPACE.test(s[end])) end++;
+    if (s[end] === '>') out[level].push(at, end + 1);
+  }
+  return out;
+};
+
 // The letters in the longest heading of a block's html (tags dropped, an entity one letter, runs of space one); 0 for none.
+// Each heading is what /<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1\s*>/gi matched: an <hN to its first '>', then the text to the
+// first </hN> of the same level after it. Read in one pass: the regex scanned to the end of the text from every <hN with
+// no '>' after it and from every <hN> never closed, which took seconds on a long run of either.
+const WORD = /[A-Za-z0-9_]/;
 export function headingLength(h) {
-  let most = 0;
-  for (const m of String(h || '').matchAll(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1\s*>/gi)) {
-    const text = m[2].replace(/<[^>]*>/g, '').replace(/&(#\d+|#x[0-9a-f]+|[a-z]+);/gi, '_').replace(/\s+/g, ' ').trim();
-    most = Math.max(most, [...text].length);
+  const s = String(h || ''), closers = closersOf(s), next = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
+  let most = 0, gt = -1;
+  for (let lt = s.indexOf('<'); lt >= 0;) {
+    const level = s[lt + 2];
+    let end = -1;
+    if ((s[lt + 1] === 'h' || s[lt + 1] === 'H') && closers[level] && (lt + 3 >= s.length || !WORD.test(s[lt + 3]))) {
+      // The first '>' after the opener; the openers only move right, so this does too.
+      if (gt < lt + 3) gt = s.indexOf('>', lt + 3);
+      if (gt < 0) break;
+      const list = closers[level];
+      let k = next[level];
+      while (k < list.length && list[k] <= gt) k += 2;
+      next[level] = k;
+      if (k < list.length) {
+        most = Math.max(most, letters(s.slice(gt + 1, list[k])));
+        end = list[k + 1];
+      }
+    }
+    lt = s.indexOf('<', end < 0 ? lt + 1 : end);
   }
   return most;
 }

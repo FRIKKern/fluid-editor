@@ -81,15 +81,45 @@ const INLINE_IMAGE_DATA = /^data:image\/(?:apng|avif|bmp|gif|jpe?g|png|webp|x-ic
 const ATTRS = /([^\s=/"'<>`]+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s"'=<>`]+))?/g;
 // Stored rich text as the page writes it: an <a> whose href safeUrl refuses (javascript:, data: and the like)
 // gives way to its words. Text saved before the link guards can still hold one.
-const LINK_TAG = /<a(?=[\s/>])((?:"[^"]*"|'[^']*'|[^"'>])*)>|<\/a\s*>/gi;
+// An opening <a (then a space, / or >) runs to the first > outside quotes, and is no tag when a quote is left open or the
+// text ends first; a closing </a> is </a, spaces and >. A < inside a tag is the tag's, so where each <a ends is read for
+// the whole text at once, from the right: a long run of unclosed <a is read once, not once for every <a.
+const LINK_CLOSE = /<\/a\s*>/iy;
+function tagEnds(s) {
+  const end = new Int32Array(s.length + 1).fill(-1);
+  for (let i = s.length - 1, dq = -1, sq = -1; i >= 0; i--) {
+    const c = s[i];
+    if (c === '>') end[i] = i;
+    else if (c === '"') { end[i] = dq < 0 ? -1 : end[dq + 1]; dq = i; }
+    else if (c === "'") { end[i] = sq < 0 ? -1 : end[sq + 1]; sq = i; }
+    else end[i] = end[i + 1];
+  }
+  return end;
+}
 export function unwrapUnsafeLinks(html) {
-  const open = [];
-  return String(html ?? '').replace(LINK_TAG, (m, attrs) => {
-    if (attrs === undefined) return open.pop() ? '' : m;
-    const bad = [...attrs.matchAll(ATTRS)].some(([, k, raw]) => k.toLowerCase() === 'href' && raw !== undefined && !safeUrl(raw.replace(/^["']|["']$/g, '')));
-    open.push(bad);
-    return bad ? '' : m;
-  });
+  const s = String(html ?? ''), open = [];
+  let out = '', from = 0, ends = null;
+  for (let p = s.indexOf('<'); p >= 0; p = s.indexOf('<', p)) {
+    let m = null, attrs;
+    if ((s[p + 1] === 'a' || s[p + 1] === 'A') && p + 2 < s.length && /[\s/>]/.test(s[p + 2])) {
+      ends ??= tagEnds(s);
+      const e = ends[p + 2];
+      if (e >= 0) { m = s.slice(p, e + 1); attrs = s.slice(p + 2, e); }
+    } else {
+      LINK_CLOSE.lastIndex = p;
+      m = LINK_CLOSE.exec(s)?.[0] ?? null;
+    }
+    if (m === null) { p++; continue; }
+    let bad;
+    if (attrs === undefined) bad = open.pop();
+    else {
+      bad = [...attrs.matchAll(ATTRS)].some(([, k, raw]) => k.toLowerCase() === 'href' && raw !== undefined && !safeUrl(raw.replace(/^["']|["']$/g, '')));
+      open.push(bad);
+    }
+    out += s.slice(from, p) + (bad ? '' : m);
+    from = p += m.length;
+  }
+  return out + s.slice(from);
 }
 const TAG = /^<(\/?)([a-z][a-z\d-]*)((?:\s+[^\s=/"'<>`]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*(\/?)>/i;
 const TAG_AT = new RegExp(TAG.source.slice(1), 'iy');
@@ -168,13 +198,18 @@ function inline(s, ctx) {
   if (ctx.scanInline) return '';
   ctx = { ...ctx, failedTitle: newFailedTitle(), nesting: (ctx.nesting ?? 0) + 1 };
   const nests = ctx.nesting <= INLINE_NESTING;
-  let out = '';
+  // done: the lines read so far, each with its break; out: the line being read. doneBr: done ends in <br>.
+  let done = '', doneBr = false, out = '';
   let scope, delimiters, closes;
   // Each [ is matched once for the whole text: scanning on from every unclosed [ took time in the square of its length.
   const labelAt = (at) => {
     closes ??= labelCloses(s);
     return closes[at] === -2 ? labelEnd(s, at) : closes[at];
   };
+  // Where the first --> at or after a comment's body stands (-1: none; -2: not looked yet). A <!-- is a comment up to the
+  // first --> from 4 on, as /^<!--[\s\S]*?-->/ read it, but that regex ran to the text's end from every unclosed <!--,
+  // so time grew with the square of a run of them. i only grows, so one --> answers every <!-- before it.
+  let shut = -2;
   for (let i = 0; i < s.length;) {
     const c = s[i], rest = s.slice(i);
     if (c === '\\' && s[i + 1] === '\n') { out += '<br>'; i += 2; continue; }
@@ -194,8 +229,10 @@ function inline(s, ctx) {
       LIKE_TAG.lastIndex = i;
       const like = LIKE_TAG.exec(s);
       if (like) { out += `&lt;${inline(like[1], ctx)} data-preserve-html-node="true"&gt;`; i += like[0].length; continue; }
-      const comment = rest.match(/^<!--[\s\S]*?-->/);
-      if (comment) { i += comment[0].length; continue; }
+      if (s.startsWith('<!--', i)) {
+        if (shut === -2 || (shut >= 0 && shut < i + 4)) shut = s.indexOf('-->', i + 4);
+        if (shut >= 0) { i = shut + 3; continue; }
+      }
       out += '&lt;'; i++; continue;
     }
     if (c === '!' && s[i + 1] === '[') {
@@ -225,7 +262,17 @@ function inline(s, ctx) {
       }
       out += s.slice(i, run); i = run; continue;
     }
-    if (c === '\n') { out = out.replace(/ {2,}$/, '<br>').replace(/ $/, '') ; out += out.endsWith('<br>') ? '' : '\n'; i++; while (s[i] === ' ') i++; continue; }
+    if (c === '\n') {
+      // Two or more spaces before the line break make a <br>, one is dropped, and a line ending in <br> takes no \n.
+      // Only this line's end is read; the lines before it are kept apart in done and never read again: / {2,}$/ on
+      // all the text so far read it whole at every line, in time the square of a paragraph's lines.
+      let k = out.length;
+      while (k && out[k - 1] === ' ') k--;
+      if (k < out.length) out = out.slice(0, k) + (out.length - k > 1 ? '<br>' : '');
+      if (out) doneBr = out.endsWith('<br>');
+      done += doneBr ? out : `${out}\n`;
+      out = ''; i++; while (s[i] === ' ') i++; continue;
+    }
     if (!WORD_IN_ADDRESS.test(s[i - 1] || ' ')) {
       const length = autolinkLength(s, i, s.length);
       if (length) {
@@ -242,7 +289,7 @@ function inline(s, ctx) {
     const run = next < 0 ? rest : rest.slice(0, next + 1);
     out += text(run); i += run.length;
   }
-  return out;
+  return done + out;
 }
 function runEnd(source, at, limit) {
   const mark = source[at++];
@@ -490,6 +537,39 @@ function link(s, i, ctx, j = labelEnd(s, i), limit = s.length, canMatchLabel = t
 const HR = /^ {0,3}([-*_])(?: *\1){2,} *$/;
 const FENCE = /^ {0,3}(`{3,}|~{3,})[ ]*([^\s`]*)([^`]*)$/;
 const HEADING = /^ {0,3}(#{1,6})(?:[ ]+(.*?))??(?:[ ]+#+)?[ ]*$/d;
+// HEADING read in one pass: the pattern backtracks over a long run of spaces (quadratic, and cubic before a \r or
+// U+2028 its . can't cross). A string gets the same match: [line, marks, text] with indices[2]; anything else runs the pattern.
+const LINE_BREAK = /[\n\r\u2028\u2029]/;
+function headingMatch(line) {
+  if (typeof line !== 'string') return line.match(HEADING);
+  let p = 0;
+  while (p < 4 && line[p] === ' ') p++;
+  if (p > 3) return null;
+  let r = p;
+  while (r < line.length && r - p < 7 && line[r] === '#') r++;
+  if (r === p || r - p > 6) return null;
+  const n = line.length, spacesFrom = (i) => { while (i < n && line[i] === ' ') i++; return i; };
+  const hashesFrom = (i) => { while (i < n && line[i] === '#') i++; return i; };
+  const found = (from, to) => {
+    const m = [line, line.slice(p, r), from < 0 ? undefined : line.slice(from, to)];
+    m.index = 0; m.input = line; m.groups = undefined;
+    m.indices = [[0, n], [p, r], from < 0 ? undefined : [from, to]];
+    m.indices.groups = undefined;
+    return m;
+  };
+  // No text: spaces, or spaces then closing #s then spaces.
+  const k = spacesFrom(r);
+  if (k === n || (k > r && spacesFrom(hashesFrom(k)) === n && hashesFrom(k) > k)) return found(-1);
+  if (k === r || LINE_BREAK.test(line.slice(k))) return null;
+  // Text from k: drop trailing spaces, then a closing run of #s that has a space before it.
+  let e = n;
+  while (line[e - 1] === ' ') e--;
+  let h = e;
+  while (h > k && line[h - 1] === '#') h--;
+  if (h < e && h > k && line[h - 1] === ' ') { let s = h; while (line[s - 1] === ' ') s--; return found(k, s); }
+  return found(k, e);
+}
+const isHeading = (line) => (typeof line === 'string' ? headingMatch(line) !== null : HEADING.test(line));
 const QUOTE = /^ {0,3}>/;
 const ITEM = /^( {0,3})([-+*]|\d{1,9}[.)])( +|$)/;
 const ITEM_AT = new RegExp(ITEM.source.slice(1), 'y');
@@ -525,7 +605,7 @@ const splitRow = (line, scanCell) => {
   });
 };
 export const isTable = (lines, i) => lines[i].includes('|') && i + 1 < lines.length && DELIM.test(lines[i + 1]) && lines[i + 1].includes('-') && splitRow(lines[i]).length === splitRow(lines[i + 1]).length;
-export const startsBlock = (line) => HEADING.test(line) || FENCE.test(line) || HR.test(line) || QUOTE.test(line) || htmlBlock(line);
+export const startsBlock = (line) => isHeading(line) || FENCE.test(line) || HR.test(line) || QUOTE.test(line) || htmlBlock(line);
 
 function lazyListLine(line, hasPreviousText) {
   if (!hasPreviousText) return null;
@@ -571,7 +651,7 @@ function blocks(lines, ctx, tight = false, offset = 0, depth = 0) {
       out.push(`<pre><code${fence[2] ? ` class="language-${attr(fence[2])}"` : ''}${file ? ` data-file="${attr(file)}"` : ''}>${body.length ? `${code(body.join('\n'))}\n` : ''}</code></pre>\n`);
       continue;
     }
-    const h = HR.test(line) ? null : line.match(HEADING);
+    const h = HR.test(line) ? null : headingMatch(line);
     if (h) {
       if (h.indices[2]) ctx.scanInline?.(offset + i, [line], ...h.indices[2]);
       out.push(`<h${h[1].length}>${inline(h[2] || '', ctx)}</h${h[1].length}>\n`); i++; continue;
@@ -730,7 +810,7 @@ export function markdownLineKinds(lines, literalItems) {
     }
     // A definition can't interrupt a paragraph (CAP-T10MD9.json).
     const ref = raw.match(REF);
-    if (ref && (!above?.trim() || HEADING.test(above) || HR.test(above))) {
+    if (ref && (!above?.trim() || isHeading(above) || HR.test(above))) {
       kinds.push({ label: ref[1], href: ref[2].replace(/^<|>$/g, ''), title: ref[3] ? ref[3].slice(1, -1) : null });
       continue;
     }

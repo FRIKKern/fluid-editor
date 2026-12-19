@@ -22,7 +22,9 @@ export function menuInsert(text, caret, kind) {
   let end = lineEnd(caret);
   const start0 = text.lastIndexOf('\n', caret - 1) + 1;
   if (text.slice(start0, end).trim()) while (end < text.length && text.slice(end + 1, lineEnd(end + 1)).trim()) end = lineEnd(end + 1);
-  const head = text.slice(0, end).replace(/\s+$/, ''), tail = text.slice(end).replace(/^\s+/, '');
+  // The head's last spaces are cut by trimEnd, which drops the same white space as /\s+$/ did, in one pass: that regex
+  // retried at every space of a run that did not end the head, so 60,000 spaces between two words took about 5 s.
+  const head = text.slice(0, end).trimEnd(), tail = text.slice(end).replace(/^\s+/, '');
   const before = head ? head + gap : '', start = before.length;
   return { text: before + name + rest + (tail ? '\n\n' + tail : ''), start, end: start + name.length };
 }

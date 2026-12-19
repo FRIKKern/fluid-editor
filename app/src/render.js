@@ -311,10 +311,14 @@ export function embedVideo(url) {
 // with liveView off (page.html, Export) the script stays and runs.
 const SCRIPT_NOTE = '<div class="removed-script">Script Disabled</div>';
 const SCRIPT_STATUS = `<div class="sqs-blockStatus"><div class="sqs-blockStatus-box"><div class="sqs-blockStatus-box-title">Embedded Scripts</div><div class="sqs-blockStatus-box-message">This block contains embedded scripts. Embedded scripts are disabled while you're logged in and editing your site.</div><div class="sqs-blockStatus-box-button" role="button">Preview in safe mode</div></div></div>`;
+// A '<script' with an earlier '<script' and no '>' between them never starts a match: the earlier one, tried first, reads
+// on to the same '>' (or to the end) and takes this one in. The lookbehind skips it at once, reading back only to the
+// nearest earlier '<script'; before it, each read on to the text's end, so 80,000 unclosed '<script ' took about 18 s.
+// Same matches, index and text; no groups, as before.
 function withoutScripts(html) {
   if (!liveView) return html;
   let found = false;
-  const out = String(html).replace(/<script\b[^>]*>[\s\S]*?(?:<\/script\s*>|$)/gi, () => { found = true; return SCRIPT_NOTE; });
+  const out = String(html).replace(/<script\b(?<!<script\b[^>]*?<script)[^>]*>[\s\S]*?(?:<\/script\s*>|$)/gi, () => { found = true; return SCRIPT_NOTE; });
   return found ? SCRIPT_STATUS + out : out;
 }
 // IDs reserved by the page's sections and footer sections.
@@ -380,6 +384,10 @@ export const safeHref = (u) => (u && safeUrl(String(u)) ? String(u) : '');
 // A bare domain is kept with https:// (socialUrl). A piece with no address socialUrl knows stays whole, so 'not a
 // link' is left as one piece, not three. A refused scheme (javascript:, data:, vbscript:) keeps the rest of its word:
 // its commas are its own, so data:text/html,evil.com is one refused piece, never a link to evil.com.
+// A refused piece's last commas are cut by a walk back from its end: /,+$/ was retried by V8 at every comma of a run that
+// does not end the piece, and read on to the run's end each time, so 'javascript:' then 40,000 commas and an x took
+// about 0.6 s, the square of the run.
+const noEndCommas = (s) => { let e = s.length; while (e && s.charCodeAt(e - 1) === 44) e--; return s.slice(0, e); };
 export function splitSocialLinks(text) {
   const urls = [], left = [];
   const read = (w) => socialUrl(trimAddress(w)); // a word's marks are not part of its address (trimAddress)
@@ -396,7 +404,7 @@ export function splitSocialLinks(text) {
       const parts = word.split(',');
       for (let i = 0; i < parts.length; i++) {
         if (i) piece();
-        if (refused(parts[i])) { words.push(parts.slice(i).join(',').replace(/,+$/, '')); if (/,$/.test(word)) piece(); break; }
+        if (refused(parts[i])) { words.push(noEndCommas(parts.slice(i).join(','))); if (/,$/.test(word)) piece(); break; }
         if (parts[i]) words.push(parts[i]);
       }
     }
@@ -1071,7 +1079,12 @@ function kidDesign(b, c) {
 
 // A published link that opens a new window carries rel="noopener noreferrer", so the opened page cannot
 // reach window.opener. The editor's frame keeps the text as stored (target first, no rel; text-format.js).
-export const noopener = (html) => String(html ?? '').replace(/<a\b[^>]*>/gi, (tag) => (/\starget\s*=\s*["']?_blank\b/i.test(tag) && !/\srel\s*=/i.test(tag) ? tag.replace(/^<a\b/i, '<a rel="noopener noreferrer"') : tag));
+// A tag ends at a '>', so the text after the last '>' holds none: reading only up to it keeps every <a open
+// there from scanning on to the end, which made a long run of unclosed '<a' quadratic (80,000 took 4.7 s).
+export const noopener = (html) => {
+  const s = String(html ?? ''), end = s.lastIndexOf('>') + 1;
+  return s.slice(0, end).replace(/<a\b[^>]*>/gi, (tag) => (/\starget\s*=\s*["']?_blank\b/i.test(tag) && !/\srel\s*=/i.test(tag) ? tag.replace(/^<a\b/i, '<a rel="noopener noreferrer"') : tag)) + s.slice(end);
+};
 
 export function renderBlock(b, model) {
   const blend = blendCss(b, !!liveView);
@@ -1487,16 +1500,59 @@ export function renderFooter(model, pager = null) {
 // the guarded page reads. The cut counts whole characters, so an emoji is never halved. llms.txt reserves one for an ellipsis.
 const descAt = (b) => b.layout?.desktop?.area || [0, 0];
 const descOrder = (x, y) => descAt(x)[0] - descAt(y)[0] || descAt(x)[1] - descAt(y)[1];
+// The first /<p\b[^>]*>([\s\S]*?)<\/p>/i match, found in one pass. That regex read on to the text's end from every '<p'
+// with no '>' or no '</p>' after it, so a long run of them took time growing with its square. The first '<p\b' decides:
+// its tag ends at the next '>', and its text at the first '</p>' after that; if either is missing, no later '<p' has one.
+const firstParagraph = (html) => {
+  const open = /<p\b/i.exec(html);
+  const gt = open ? html.indexOf('>', open.index + 2) : -1;
+  if (gt < 0) return null;
+  const close = /<\/p>/gi;
+  close.lastIndex = gt + 1;
+  const end = close.exec(html);
+  return end ? [html.slice(open.index, end.index + 4), html.slice(gt + 1, end.index)] : null;
+};
+// The same pieces as s.split(/<br\b[^>]*>/i), in one pass. That regex read on to the text's end from every '<br' with no
+// '>' after it, so a long run of them took time growing with its square. A '<br\b' ends at the next '>'; when there is
+// none, no later '<br' has one either, and the rest is the last piece.
+const splitAtBreaks = (s) => {
+  const br = /<br\b/gi, out = [];
+  let from = 0;
+  for (let m; (m = br.exec(s));) {
+    const gt = s.indexOf('>', m.index + 3);
+    if (gt < 0) break;
+    out.push(s.slice(from, m.index));
+    from = br.lastIndex = gt + 1;
+  }
+  out.push(s.slice(from));
+  return out;
+};
+// The same text as s.replace(/<[^>]+>/g, ''), in one pass: that regex too read to the end from every '<' with no '>'
+// after it. A '<' with a '>' right after it ('<>') is no tag and stays; when no '>' is left, nothing more is a tag.
+const dropTags = (s) => {
+  let out = '', from = 0, at = s.indexOf('<');
+  while (at >= 0) {
+    const gt = s.indexOf('>', at + 1);
+    if (gt < 0) break;
+    if (gt > at + 1) { out += s.slice(from, at); from = gt + 1; }
+    at = s.indexOf('<', gt > at + 1 ? gt + 1 : at + 1);
+  }
+  return out + s.slice(from);
+};
+// A line that ends in one of these needs no ';' before the next. The lines were joined by adding each to the text so far
+// and testing that text with /[.!?:;,]$/, which read the whole of it again each time, so many short lines took time
+// growing with the square of their count. The text so far always ends in the line before, so that line is read instead.
+const ENDS_PHRASE = '.!?:;,';
 export function pageDescription(model, { ellipsis = false } = {}) {
   const own = String(model.description || '').replace(/\s+/g, ' ').trim();
   let text = own;
   if (!text) {
     for (const s of (model.sections || []).filter((x) => !x.hidden)) for (const b of [...(s.blocks || [])].sort(descOrder)) {
-      const p = !text && b.type === 'text' && shownAt(b) && /<p\b[^>]*>([\s\S]*?)<\/p>/i.exec(fillTokens(b.html || '', tokenCtx(model))); // text-tokens.js
+      const p = !text && b.type === 'text' && shownAt(b) && firstParagraph(fillTokens(b.html || '', tokenCtx(model))); // text-tokens.js
       if (!p) continue;
       // Each authored line break ends a phrase: '; ' joins the lines, unless a line already ends in punctuation.
-      const lines = p[1].split(/<br\b[^>]*>/i).map((x) => decodeHtmlEntities(x.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim()).filter(Boolean);
-      text = lines.reduce((all, x) => (!all ? x : `${all}${/[.!?:;,]$/.test(all) ? '' : ';'} ${x}`), '');
+      const lines = splitAtBreaks(p[1]).map((x) => decodeHtmlEntities(dropTags(x)).replace(/\s+/g, ' ').trim()).filter(Boolean);
+      text = lines.map((x, i) => (!i ? x : `${ENDS_PHRASE.includes(lines[i - 1].at(-1)) ? '' : ';'} ${x}`)).join('');
     }
     text = guardEmailText(text);
   }

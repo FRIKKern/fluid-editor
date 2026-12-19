@@ -175,9 +175,12 @@ function layHtml(s, lead) {
           const lay = n.name === 'style' ? layCss : !type || /javascript|ecmascript|module/.test(type) ? layJs : null;
           if (!body.trim() || !lay) { push(open + body + close); continue; }
           push(open);
-          const inner = lay(body.replace(/^[ \t\r]*\n/, '').replace(/\s+$/, ''), ind + STEP);
-          while (inner.length && !inner[0]) inner.shift();
-          out.push(...inner);
+          // trimEnd() drops what /\s+$/ dropped (both read \s as the spaces and line breaks of the spec), without trying
+          // every space run to the end; the empty lines at the start are counted, not shift()ed one by one.
+          const inner = lay(body.replace(/^[ \t\r]*\n/, '').trimEnd(), ind + STEP);
+          let first = 0;
+          while (first < inner.length && !inner[first]) first++;
+          out.push(...inner.slice(first));
           if (close) out.push(ind + close);
           continue;
         }
@@ -195,16 +198,27 @@ function layHtml(s, lead) {
 const LAY = { javascript: layJs, css: layCss, html: layHtml };
 const lay = (text, lang, lead) => {
   const lines = LAY[lang](text, lead);
-  while (lines.length && !lines[0].trim()) lines.shift();
-  while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
-  return lines.join('\n');
+  // The blank lines at each end dropped by counting, not by shift(), which moved every line left once per blank line.
+  let a = 0, b = lines.length;
+  while (a < b && !lines[a].trim()) a++;
+  while (b > a && !lines[b - 1].trim()) b--;
+  return lines.slice(a, b).join('\n');
+};
+
+// Whether the text ends in a line break with only spaces after it, as /\n\s*$/ read it, walked back from its end: the
+// regex tried every line break to the end, so a text of many blank lines took seconds.
+const SPACE = /\s/;
+const endsInBreak = (text) => {
+  const s = `${text}`;
+  for (let i = s.length - 1; i >= 0 && SPACE.test(s[i]); i--) if (s[i] === '\n') return true;
+  return false;
 };
 
 // The whole text laid out again; a text ending in a line break keeps it. Other modes come back as they were.
 export function formatCode(text, lang) {
   if (!LAY[lang]) return text;
   const out = lay(text, lang, '');
-  return out && /\n\s*$/.test(text) ? `${out}\n` : out;
+  return out && endsInBreak(text) ? `${out}\n` : out;
 }
 
 // For the key: with a caret the whole text, the caret staying after as many letters as it was; with a selection only the
