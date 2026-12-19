@@ -427,7 +427,7 @@ function freeRows(was, g) {
 // Blocks that overlap on the phone: from then on it no longer follows the desktop (CAP-A2EDITS2 o, CAP-A2ROUND1 b).
 // Every pair was read, and every block copied the rest of the list, so a phone stack with no overlap (the usual answer,
 // read after each phone edit) took the square of its blocks: 20,000 took about 1 s, 40,000 about 5 s. sweepOverlaps
-// answers in n log n; the old walk runs where it cannot.
+// answers in n log n (n log² n where areas are turned round on the rows); the old walk runs where it cannot.
 export function phoneOverlaps(s) {
   const all = s.blocks;
   const swept = sweepOverlaps(all);
@@ -526,13 +526,14 @@ function sweepOverlaps(all) {
     if (!some || some.value !== K.SOME || !slice || slice.value !== K.SLICE || !ctor || ctor.value !== K.ARRAY
       || !sp || !HAS_OWN(sp, 'get') || sp.get !== K.SPECIES_GET || PROTO_OF(K.ARRAY_PROTO) !== K.OBJECT_PROTO) return null;
     if (!K.IS_ARRAY(all) || PROTO_OF(all) !== K.ARRAY_PROTO || GOPD(all, 'some') || GOPD(all, 'slice') || GOPD(all, 'constructor')) return null;
-    const n = data(all, 'length').value;
+    const n = field(all, 'length'); // the list's length and blocks, too, must read as their descriptors say (a Proxy)
+    if (n === NO) return null;
     const R0 = new K.F64(n), C1 = new K.F64(n), R2 = new K.F64(n), C3 = new K.F64(n);
     let m = 0;
     for (let i = 0; i < n; i++) {
-      const b = data(all, i);
-      if (!b) return null;
-      const layout = field(b.value, 'layout'), mobile = layout === NO ? NO : field(layout, 'mobile'), a = mobile === NO ? NO : field(mobile, 'area');
+      const b = field(all, i);
+      if (b === NO) return null;
+      const layout = field(b, 'layout'), mobile = layout === NO ? NO : field(layout, 'mobile'), a = mobile === NO ? NO : field(mobile, 'area');
       if (a === NO || !K.IS_ARRAY(a)) return null;
       const r0 = field(a, 0), c1 = field(a, 1), r2 = field(a, 2), c3 = field(a, 3);
       if (typeof r0 !== 'number' || typeof c1 !== 'number' || typeof r2 !== 'number' || typeof c3 !== 'number') return null;

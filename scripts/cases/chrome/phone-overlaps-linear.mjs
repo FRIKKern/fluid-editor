@@ -1,5 +1,6 @@
 // scripts/cases/chrome/phone-overlaps-linear.mjs: whether a section's blocks overlap on the phone (phone-order.js
-// phoneOverlaps, read after each phone edit) is answered in n log n. Every pair was read and every block copied the rest
+// phoneOverlaps, read after each phone edit) is answered in n log n, or n log² n where areas are turned round on the
+// rows. Every pair was read and every block copied the rest
 // of the list, so a stack with no overlap, the usual answer, grew with the square of its blocks: 20,000 took about 1 s,
 // 40,000 about 5 s, 60,000 about 10 s. Now every drawn section gives main's answer, main's error and main's getter calls;
 // with Array.prototype's some or slice, Array's species or constructor swapped before or after the file loads, every swapped
@@ -7,7 +8,9 @@
 // or the typed arrays gone, throwing, lying or from another realm before load the file still loads and answers as main.
 // Loading the file calls Function.prototype.toString only as main's lines do (8 times), and no descriptor's get or value
 // is read through Object.prototype; a stand-in species key, a block whose Proxy reads otherwise than its descriptors say,
-// and areas with no width, no height or turned round (one, a tenth or all of 60,000) all answer as main, in n log n.
+// and areas with no width, no height or turned round (one, a tenth or all of 60,000) all answer as main, in n log n
+// (n log² n for those turned round on the rows). A Proxy over the list that reads otherwise than its descriptors answers
+// as main too.
 import { execFileSync } from 'node:child_process';
 import { isDeepStrictEqual } from 'node:util';
 import { phoneOverlaps } from '../../../app/src/phone-order.js';
@@ -197,7 +200,7 @@ const t = performance.now(), r = phoneOverlaps(s); process.stdout.write(JSON.str
     const [r, ms] = JSON.parse(quick);
     if (r !== false || ms > 1500) say(`a fresh process: 40,000 blocks answered ${r} in ${ms.toFixed(0)} ms (want false, under 1500)`);
   }
-  // Many areas turned round (bottom above top, or right edge left of left edge, or both) take n log n too, each with main's
+  // Many areas turned round (bottom above top, or right edge left of left edge, or both) take n log n (on the columns) or n log² n (on the rows), each with main's
   // answer: 60,000 all turned on the rows, on the columns or both, a tenth turned among the rest, and turned ones inside
   // one tall block (which meets every one of them). Each 2,000-block slice of them gives main's answer too.
   {
@@ -258,6 +261,11 @@ const t = performance.now(), r = phoneOverlaps(s); process.stdout.write(JSON.str
 
   // A Proxy that reads otherwise than its descriptors say: the old walk runs and gives main's answer.
   {
+    const one = { layout: { mobile: { area: [1, 2, 3, 10] } } }, two = { layout: { mobile: { area: [5, 2, 6, 10] } } };
+    const list = new Proxy([one, two], { get: (t, k) => (k === '1' ? one : Reflect.get(t, k)) });
+    if (phoneOverlaps({ blocks: list }) !== oldOverlaps({ blocks: list }) || oldOverlaps({ blocks: list }) !== true) say(`a Proxy over the list: ${phoneOverlaps({ blocks: list })}, main ${oldOverlaps({ blocks: list })}`);
+    const longer = new Proxy([one, two], { get: (t, k) => (k === 'length' ? 3 : k === '2' ? one : Reflect.get(t, k)) });
+    if (phoneOverlaps({ blocks: longer }) !== oldOverlaps({ blocks: longer })) say(`a Proxy over the list with another length: ${phoneOverlaps({ blocks: longer })}, main ${oldOverlaps({ blocks: longer })}`);
     const lying = (area, seen) => new Proxy({ area: [1 + seen, 2, 2 + seen, 10] }, { get: (t, k) => (k === 'area' ? area : t[k]) });
     const s = { blocks: [0, 3].map((k) => ({ layout: { mobile: lying([1, 2, 3, 10], k) } })) };
     if (phoneOverlaps(s) !== oldOverlaps(s) || oldOverlaps(s) !== true) say(`a Proxy's area: ${phoneOverlaps(s)}, main ${oldOverlaps(s)}`);
