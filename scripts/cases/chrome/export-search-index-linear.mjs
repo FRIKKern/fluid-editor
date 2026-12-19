@@ -5,6 +5,8 @@
 // each closer. withSearchIndex asked names.includes once or twice per file. 50,000 '<a' took about 5 s, 50,000 '<a "'
 // about 10 s, 50,000 open <div> with a word each about 1.4 s, 25,000 open <div> and 25,000 </p> about 5.5 s, a site of
 // 60,000 pages about 2 s. Every page reads as before: the same words, the same '<' kept, the same skipped parts.
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { pageWords, withSearchIndex, siteSearchIndex, INDEX_FILE, INDEX_SEARCH_SCRIPT, FIND_MARK_SCRIPT } from '../../../app/src/export-search-index.js';
 import { decodeExportText, encodeFilePath, exportAttributes, exportRawEnd, exportTags } from '../../../app/src/export-folders.js';
 import { escapeHtml } from '../../../app/src/render.js';
@@ -71,18 +73,58 @@ const mulberry32 = (a) => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 
+const j = (v) => JSON.stringify(v);
+const page = (search) => `<body>${search ? '<div class="search-block">s</div>' : ''}<p>w</p></body>`;
+// Whole outputs, NaN and undefined names kept apart, and whether the files came back as the same list.
+const whole = (files, f) => {
+  try {
+    const out = f();
+    return `${out === files ? 'same list ' : ''}${JSON.stringify(out, (k, v) => (typeof v === 'number' && !Number.isFinite(v) ? `#${v}` : v === undefined ? '#undefined' : v))}`;
+  } catch (e) { return `throws ${e?.constructor?.name}: ${e?.message}`; }
+};
+const fresh = (make) => {
+  const one = (index) => { const { site, models: ms, names } = make(); return `${whole(site, () => index(site, ms, names))} names ${j(names)}`; };
+  return [one(withSearchIndex), one(beforeIndex)];
+};
+
+// An own constructor on an array or changing Array[Symbol.species] disables V8's fast Array.map for the rest of
+// the process, even after restoration. Isolate both cases so later deep Markdown pastes retain their stack.
+const self = fileURLToPath(import.meta.url);
+if (process.argv[1] === self) {
+  const errors = [];
+  {
+    // filter and map read files.constructor (ArraySpeciesCreate) after the names are read.
+    const [got, want] = fresh(() => {
+      const names = ['a.html'];
+      const site = [{ name: 'a.html', text: page(true) }, { name: 'late.html', text: page(true) }];
+      Object.defineProperty(site, 'constructor', { get() { names.push('late.html'); return Array; } });
+      return { names, models: [{ title: 'A', sections: [] }], site };
+    });
+    if (got !== want) errors.push(`withSearchIndex with a constructor getter on files that adds a name gives ${got.slice(0, 200)}, want ${want.slice(0, 200)}`);
+  }
+  // Array[Symbol.species] changed for the run (and put back): a getter there runs inside filter and map.
+  {
+    const was = Object.getOwnPropertyDescriptor(Array, Symbol.species);
+    let names;
+    const make = () => {
+      names = ['a.html'];
+      return { names, models: [{ title: 'A', sections: [] }], site: [{ name: 'a.html', text: page(true) }, { name: 'late.html', text: page(true) }] };
+    };
+    const one = (index) => {
+      const { site, models: ms } = make();
+      Object.defineProperty(Array, Symbol.species, { get() { names.push('late.html'); return this; }, configurable: true });
+      try { return `${whole(site, () => index(site, ms, names))} names ${j(names)}`; } finally { Object.defineProperty(Array, Symbol.species, was); }
+    };
+    const got = one(withSearchIndex), want = one(beforeIndex);
+    if (got !== want) errors.push(`withSearchIndex with a changed Array[Symbol.species] gives ${got.slice(0, 200)}, want ${want.slice(0, 200)}`);
+  }
+  console.log(JSON.stringify(errors));
+}
+
 export default ({ errors }) => {
   const say = (what) => errors.push(`export search index linear: ${what}`);
-  const j = (v) => JSON.stringify(v);
   const short = (s) => j(typeof s === 'string' && s.length > 60 ? `${s.slice(0, 24)}… (${s.length})` : s);
   const run = (f) => { try { return j(f()); } catch (e) { return `throws ${e?.constructor?.name}: ${e?.message}`; } };
-  // Whole outputs, NaN and undefined names kept apart, and whether the files came back as the same list.
-  const whole = (files, f) => {
-    try {
-      const out = f();
-      return `${out === files ? 'same list ' : ''}${JSON.stringify(out, (k, v) => (typeof v === 'number' && !Number.isFinite(v) ? `#${v}` : v === undefined ? '#undefined' : v))}`;
-    } catch (e) { return `throws ${e?.constructor?.name}: ${e?.message}`; }
-  };
 
   for (const [html, want] of [
     ['', []],
@@ -136,7 +178,6 @@ export default ({ errors }) => {
   }
 
   // withSearchIndex: names that are not a list, or hold NaN, holes or a name twice, read as before.
-  const page = (search) => `<body>${search ? '<div class="search-block">s</div>' : ''}<p>w</p></body>`;
   const models = [{ title: 'Home', sections: [] }, { title: '', sections: [] }, null];
   const files = [{ name: 'index.html', text: page(true) }, { name: 'site.css', text: '' }, { name: 'about.html', text: page(false) },
     { name: NaN, text: page(true) }, { name: 'x.html', text: 5 }];
@@ -213,10 +254,6 @@ export default ({ errors }) => {
 
   // Code that changes names partway through a pass, where the file check cannot see it: each run gets a fresh site and
   // names, and the whole output (and the names it ends with) matches origin/main's.
-  const fresh = (make) => {
-    const one = (index) => { const { site, models: ms, names } = make(); return `${whole(site, () => index(site, ms, names))} names ${j(names)}`; };
-    return [one(withSearchIndex), one(beforeIndex)];
-  };
   for (const [what, make] of [
     // A model's title that is not a string stays the label; escapeHtml converts it in pass two, and its toString runs.
     ['a title whose toString adds a name', () => {
@@ -230,13 +267,6 @@ export default ({ errors }) => {
       const names = ['a.html'];
       const site = [{ name: 'a.html', text: page(true) }, null, { name: 'late.html', text: page(true) }];
       Object.defineProperty(site, 1, { get() { names.push('late.html'); return { name: 'x.html', text: page(false) }; }, enumerable: true });
-      return { names, models: [{ title: 'A', sections: [] }], site };
-    }],
-    // filter and map read files.constructor (ArraySpeciesCreate) after the names are read.
-    ['a constructor getter on files that adds a name', () => {
-      const names = ['a.html'];
-      const site = [{ name: 'a.html', text: page(true) }, { name: 'late.html', text: page(true) }];
-      Object.defineProperty(site, 'constructor', { get() { names.push('late.html'); return Array; } });
       return { names, models: [{ title: 'A', sections: [] }], site };
     }],
     // { ...f } in pass two reads symbol keys too.
@@ -259,22 +289,8 @@ export default ({ errors }) => {
     if (got !== want) say(`withSearchIndex with ${what} gives ${got.slice(0, 200)}, want ${want.slice(0, 200)}`);
   }
 
-  // Array[Symbol.species] changed for the run (and put back): a getter there runs inside filter and map.
-  {
-    const was = Object.getOwnPropertyDescriptor(Array, Symbol.species);
-    let names;
-    const make = () => {
-      names = ['a.html'];
-      return { names, models: [{ title: 'A', sections: [] }], site: [{ name: 'a.html', text: page(true) }, { name: 'late.html', text: page(true) }] };
-    };
-    const one = (index) => {
-      const { site, models: ms } = make();
-      Object.defineProperty(Array, Symbol.species, { get() { names.push('late.html'); return this; }, configurable: true });
-      try { return `${whole(site, () => index(site, ms, names))} names ${j(names)}`; } finally { Object.defineProperty(Array, Symbol.species, was); }
-    };
-    const got = one(withSearchIndex), want = one(beforeIndex);
-    if (got !== want) say(`withSearchIndex with a changed Array[Symbol.species] gives ${got.slice(0, 200)}, want ${want.slice(0, 200)}`);
-  }
+  const out = execFileSync(process.execPath, [self], { encoding: 'utf8', timeout: 30000 });
+  for (const error of JSON.parse(out)) say(error);
 
   const N = 50000, M = N / 2;
   const times = (n, ...parts) => Array.from({ length: n }, () => parts).flat();
