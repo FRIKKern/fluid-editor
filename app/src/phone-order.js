@@ -526,13 +526,15 @@ function sweepOverlaps(all) {
     if (!some || some.value !== K.SOME || !slice || slice.value !== K.SLICE || !ctor || ctor.value !== K.ARRAY
       || !sp || !HAS_OWN(sp, 'get') || sp.get !== K.SPECIES_GET || PROTO_OF(K.ARRAY_PROTO) !== K.OBJECT_PROTO) return null;
     if (!K.IS_ARRAY(all) || PROTO_OF(all) !== K.ARRAY_PROTO || GOPD(all, 'some') || GOPD(all, 'slice') || GOPD(all, 'constructor')) return null;
+    // As plain reads too, as the old walk reads them (a Proxy over the list may answer otherwise).
+    if (all.some !== K.SOME || all.slice !== K.SLICE || all.constructor !== K.ARRAY) return null;
     const n = field(all, 'length'); // the list's length and blocks, too, must read as their descriptors say (a Proxy)
     if (n === NO) return null;
     const R0 = new K.F64(n), C1 = new K.F64(n), R2 = new K.F64(n), C3 = new K.F64(n);
     let m = 0;
     for (let i = 0; i < n; i++) {
       const b = field(all, i);
-      if (b === NO) return null;
+      if (b === NO || !(i in all)) return null; // some and slice ask whether each place is there
       const layout = field(b, 'layout'), mobile = layout === NO ? NO : field(layout, 'mobile'), a = mobile === NO ? NO : field(mobile, 'area');
       if (a === NO || !K.IS_ARRAY(a)) return null;
       const r0 = field(a, 0), c1 = field(a, 1), r2 = field(a, 2), c3 = field(a, 3);

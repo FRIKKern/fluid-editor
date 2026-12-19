@@ -115,7 +115,7 @@ export default ({ errors }) => {
       const areas = [];
       for (let i = 0; i < n; i++) {
         const r0 = num(), c1 = num(), tall = rnd() < 0.85;
-        // Mostly areas that start before they end; some empty or turned round, which take the old walk.
+        // Mostly areas that start before they end; some with no height or width, or turned round, which the sweep reads too.
         areas.push(tall ? [r0, c1, r0 + 1 + Math.floor(rnd() * 4), c1 + 1 + Math.floor(rnd() * 5)] : [r0, c1, num(), num()]);
       }
       const got = outcome(() => phoneOverlaps(section(areas))), want = outcome(() => oldOverlaps(section(areas)));
@@ -266,6 +266,19 @@ const t = performance.now(), r = phoneOverlaps(s); process.stdout.write(JSON.str
     if (phoneOverlaps({ blocks: list }) !== oldOverlaps({ blocks: list }) || oldOverlaps({ blocks: list }) !== true) say(`a Proxy over the list: ${phoneOverlaps({ blocks: list })}, main ${oldOverlaps({ blocks: list })}`);
     const longer = new Proxy([one, two], { get: (t, k) => (k === 'length' ? 3 : k === '2' ? one : Reflect.get(t, k)) });
     if (phoneOverlaps({ blocks: longer }) !== oldOverlaps({ blocks: longer })) say(`a Proxy over the list with another length: ${phoneOverlaps({ blocks: longer })}, main ${oldOverlaps({ blocks: longer })}`);
+    // Proxies over the list whose some, slice, or has answer otherwise than the array under them: main's answers.
+    const same = { layout: { mobile: { area: [1, 2, 3, 10] } } };
+    const traps = {
+      'its own some, always true': [[one, two], { get: (t, k) => (k === 'some' ? () => true : Reflect.get(t, k)) }],
+      'its own slice, giving the whole list': [[one, two], { get: (t, k) => (k === 'slice' ? () => [one, one] : Reflect.get(t, k)) }],
+      'its own constructor': [[one, two], { get: (t, k) => (k === 'constructor' ? undefined : Reflect.get(t, k)) }],
+      'has saying place 1 is missing': [[same, same], { has: (t, k) => k !== '1' && Reflect.has(t, k) }],
+      'has saying place 0 is missing': [[same, same], { has: (t, k) => k !== '0' && Reflect.has(t, k) }],
+    };
+    for (const [label, [target, handler]] of Object.entries(traps)) {
+      const got = outcome(() => phoneOverlaps({ blocks: new Proxy([...target], handler) })), want = outcome(() => oldOverlaps({ blocks: new Proxy([...target], handler) }));
+      if (!isDeepStrictEqual(got, want)) say(`a Proxy over the list with ${label}: ${JSON.stringify(got)}, main ${JSON.stringify(want)}`);
+    }
     const lying = (area, seen) => new Proxy({ area: [1 + seen, 2, 2 + seen, 10] }, { get: (t, k) => (k === 'area' ? area : t[k]) });
     const s = { blocks: [0, 3].map((k) => ({ layout: { mobile: lying([1, 2, 3, 10], k) } })) };
     if (phoneOverlaps(s) !== oldOverlaps(s) || oldOverlaps(s) !== true) say(`a Proxy's area: ${phoneOverlaps(s)}, main ${oldOverlaps(s)}`);
