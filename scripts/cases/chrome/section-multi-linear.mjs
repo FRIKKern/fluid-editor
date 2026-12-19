@@ -62,6 +62,21 @@ export default ({ errors }) => {
     same('the pick is cleared', api.ids().length, 0);
   }
 
+  // A section can disappear between presses. Check the pick before ids() gets a chance to refresh it.
+  {
+    const model = { sections: page(2) };
+    const api = bindSectionMulti({
+      model: () => model, can: () => true, sectionEl: () => null, card: () => null, redraw: () => {},
+    });
+    api.toggle('s0');
+    model.sections.shift();
+    api.toggle('s1');
+    same('toggle drops the vanished section even without a card', api.has('s0'), false);
+    same('toggle picks the remaining section', api.has('s1'), true);
+    api.toggle('s1');
+    same('toggle releases the remaining section', api.has('s1'), false);
+  }
+
   // As before: small pages, locks, odd ids, and errors.
   const ref = (s) => s.map((x) => x.id).join('');
   const abc = () => [{ id: 'a' }, { id: 'b', locked: true }, { id: 'c' }, { id: 'd' }];
