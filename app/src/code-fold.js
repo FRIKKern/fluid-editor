@@ -17,6 +17,199 @@ const breaksPara = (t) => ATX.test(t) || FENCE.test(t) || QUOTE.test(t) || RULE.
   || (() => { const m = ITEM.exec(t); return !!m && !!m[3] && (/[-*+]/.test(m[2]) || /^1[.)]$/.test(m[2])); })();
 const indentOf = (t) => /^ */.exec(t)[0].length;
 
+// A table's delimiter row, as DELIM reads it, in linear time. DELIM's ' *' and '[ \t]*' both take spaces, and so do its
+// ':?[ \t]*' and '\|?[ \t]*$' at the end, so a line that fails after a long run of spaces was read once for each way to
+// share the run between the two: the square of the run. A '|' line under a '|' line ('a | b', then 10,000 spaces and
+// '|x') took about 41 ms in Node, 40,000 spaces about 0.8 s, 80,000 about 3.9 s, and the Code editor folds again on
+// every key (now 0.5 ms at 40,000 and 11 ms at 1,000,000). delimShape reads the line once, by index, and says whether DELIM would match it: the same strings, checked
+// against DELIM on every string of up to 9 of ' ', '\t', '|', ':', '-' and 'x' (scripts/cases/chrome/md-delim-linear.mjs
+// checks up to 7). A line it turns down is not given to DELIM; a line it takes is, so DELIM still runs on every line that
+// matches. On those it is linear: its first, greedy way through matches, and the only way back it takes on them is over the spaces
+// before a last '|' ends the line.
+//
+// Turning a line down without DELIM.test only reads the same while that call could show nothing: RegExp.prototype's
+// test and exec are the engine's own, as data, and DELIM has neither of its own and RegExp.prototype as its prototype.
+// DELIM.lastIndex must also be a number: test reads it and makes it a number (ToLength) even when it fails, so an
+// object put there (by a wrapper of test that then puts the real one back) has its valueOf run on main, and such a line
+// goes to DELIM. Then a test that fails runs no code of the page's, writes no lastIndex (DELIM is not global or
+// sticky) and leaves RegExp.$1-$9, lastMatch, lastParen, leftContext, rightContext and input as they were. A test that matches does set
+// them, and those lines still go to DELIM, so they read as on main. The line must be a string (rows hold the lines of
+// text.split; anything else goes to DELIM as before). Out-of-range indexes are never read, so a numbered getter on
+// String.prototype or Object.prototype is never met.
+//
+// The kit is made at the first line it is needed for, never at load. At load the module only reads globalThis.Object,
+// .Reflect, .Function, Function.prototype and getOwnPropertyDescriptor, hasOwn, getPrototypeOf, setPrototypeOf, apply and
+// toString, as plain reads inside a try, calling nothing. At the first call it first tries the helpers by what they do, every argument
+// an object or function of its own with no prototype: getPrototypeOf, then setPrototypeOf; Reflect.apply on a function
+// with no prototype and an argument list { __proto__: null, length: 0 }; then hasOwn and getOwnPropertyDescriptor. Then
+// toString on an arrow of its own with its prototype taken away (only Function.prototype.toString gives back
+// '() => {}'), which must also throw for ' a ', then 1, then an object with no prototype. Only then is toString called
+// on another function, and only on one found as data where it lives, the same by a plain read, whose prototype is
+// Function.prototype and that has no toString of its own. Each helper must still sit, as data, where it was read, and
+// read as native; so must RegExp.prototype's test and exec, which must throw on an object with no prototype and say no
+// on /b/ against 'a' (no try of the kit matches, so it never sets RegExp.$1); and RegExp.prototype's source getter and
+// its eight flag getters (hasIndices, global, ignoreCase, multiline, dotAll, unicode, unicodeSets, sticky), each an
+// accessor, native by its source and right on literals of the kit's own. At every line, test and exec must still be the
+// ones found, DELIM.lastIndex a number, and DELIM's source and flags, read by the getters kept, the ones it was written
+// with: RegExp.prototype.compile, called on DELIM by a wrapper of test that then puts the real one back, changes both
+// in place, and such a line goes to DELIM. (The flags getter is not used: it reads each flag by a property lookup.)
+// Anything odd, or a throw, and the line goes to DELIM as on main.
+//
+// Known limits (each measured in Node in md-delim-linear.mjs):
+// - A built-in swapped before the first call for one that lies, or whose source is made to read as native (a
+//   Function.prototype.toString put in before load that answers for a logging test): the kit takes it as the engine's,
+//   and lines turned down never reach that test.
+// - A Proxy put before load in place of globalThis.Object, Reflect or Function: at load its get traps run (Object's for
+//   the four helpers read from it, Reflect's for apply, Function's for prototype), reads main never made; at the first
+//   call its getOwnPropertyDescriptor and get traps run again for the same keys. A pass-through Proxy passes those
+//   checks, so the kit runs as it would with the real holder. A Proxy whose traps keep state, or answer otherwise on a
+//   later read, can make the call read otherwise than main (one that wraps test from its getOwnPropertyDescriptor trap,
+//   which main never meets, has test logged where main logs nothing). A Proxy put there after load is a different
+//   holder and is turned down before any of its traps runs, so the call goes main's way. Symbol is never read.
+// - A Proxy put in test's or exec's place has its getPrototypeOf and getOwnPropertyDescriptor ('toString') traps run
+//   once, at the first call; it never reads as native, so every line then goes to DELIM as on main. A getter in test's
+//   place is never called by the kit (only its descriptor is read). A Proxy as a line is no string, and typeof runs none
+//   of its traps.
+// - A Proxy put in a helper's place (Object.getOwnPropertyDescriptor, hasOwn, getPrototypeOf, setPrototypeOf,
+//   Reflect.apply or Function.prototype.toString), after load and before the first call, has its getPrototypeOf and
+//   getOwnPropertyDescriptor ('toString') traps run once each at the first call. One put there before load has those
+//   two run once each too, and its apply trap run by the kit's tries: 3 times for setPrototypeOf, 5 for toString, 9 for
+//   getPrototypeOf, 10 for getOwnPropertyDescriptor, 12 for Reflect.apply and 15 for hasOwn. It never reads as native,
+//   so every line then goes to DELIM as on main.
+// - A Proxy put as the get of RegExp.prototype's source or one of its eight flag accessors (hasIndices, global,
+//   ignoreCase, multiline, dotAll, unicode, unicodeSets, sticky), before load or after it and before the first call,
+//   has its getPrototypeOf and getOwnPropertyDescriptor ('toString') traps run once each at the first call and none
+//   after; main runs none. It never reads as native, so every line then goes to DELIM as on main, with main's folds.
+// - A getter put in a helper's place before load runs once, at load (the plain read), and never at the call; the kit
+//   finds no data there and goes main's way. One that throws stops the reads at load, inside a try, so the module still
+//   loads as on main, and the kit goes main's way.
+// - The helpers are each called at the first call to try them, before any is trusted, so a helper swapped before load,
+//   even an honest logging wrapper, sees those calls (the kit then finds it odd and goes main's way).
+// - Array.fromAsync put before load in place of getOwnPropertyDescriptor, hasOwn, setPrototypeOf, Reflect.apply or
+//   Function.prototype.toString leaves a promise that is rejected after the call with nothing to catch it (in
+//   getPrototypeOf's place its promise settles with no rejection). The folds are main's.
+// - When the kit is odd, every '|' line under a '|' line goes to DELIM and takes the time it took on main.
+const GLOBAL = globalThis;
+let OBJECT, REFLECT, FUNCTION, FN_PROTO, GOPD, HAS_OWN, PROTO_OF, SET_PROTO, APPLY, SOURCE;
+// A getter that throws at one of these reads leaves it and the reads after it undefined, so the kit is odd (main's way);
+// the module still loads, as on main.
+try {
+  OBJECT = GLOBAL.Object; REFLECT = GLOBAL.Reflect; FUNCTION = GLOBAL.Function; FN_PROTO = FUNCTION?.prototype;
+  GOPD = OBJECT?.getOwnPropertyDescriptor; HAS_OWN = OBJECT?.hasOwn; PROTO_OF = OBJECT?.getPrototypeOf; SET_PROTO = OBJECT?.setPrototypeOf;
+  APPLY = REFLECT?.apply; SOURCE = FN_PROTO?.toString;
+} catch { /* main's way */ }
+// DELIM's source as written, and the flag getters RegExp.prototype has (each reads the regex's own flags, running no code).
+const DELIM_SOURCE = '^ *\\|?[ \\t]*:?-+:?[ \\t]*(\\|[ \\t]*:?-+:?[ \\t]*)*\\|?[ \\t]*$';
+const FLAG_KEYS = ['hasIndices', 'global', 'ignoreCase', 'multiline', 'dotAll', 'unicode', 'unicodeSets', 'sticky'];
+const bareSource = (s) => {
+  if (typeof s !== 'string') return '';
+  let out = '';
+  for (let i = 0; i < s.length; i++) if (!(s[i] === ' ' || s[i] === '\n' || s[i] === '\t' || s[i] === '\r')) out += s[i];
+  return out;
+};
+function makeDelimKit() {
+  try {
+    if (typeof GOPD !== 'function' || typeof HAS_OWN !== 'function' || typeof PROTO_OF !== 'function' || typeof SET_PROTO !== 'function'
+      || typeof APPLY !== 'function' || typeof SOURCE !== 'function') return null;
+    const none = { __proto__: null }, under = { __proto__: { __proto__: null, a: 1 } }, mine = { __proto__: null };
+    if (PROTO_OF({ __proto__: none }) !== none || PROTO_OF(mine) !== null) return null;
+    SET_PROTO(mine, none);
+    if (PROTO_OF(mine) !== none) return null;
+    const self = function self() { return this; };
+    SET_PROTO(self, null);
+    if (PROTO_OF(self) !== null || APPLY(self, 5, { __proto__: null, length: 0 }) !== 5) return null;
+    if (HAS_OWN({ __proto__: null, a: 1 }, 'a') !== true || HAS_OWN(under, 'a') !== false || HAS_OWN(none, 'a') !== false) return null;
+    const seven = GOPD({ __proto__: null, a: 7 }, 'a');
+    if (seven === null || typeof seven !== 'object' || !HAS_OWN(seven, 'value') || seven.value !== 7 || GOPD(under, 'a') !== undefined
+      || APPLY(GOPD, undefined, [1, 'x']) !== undefined) return null; // Reflect's throws for a primitive
+    const probe = () => {};
+    SET_PROTO(probe, null);
+    if (PROTO_OF(probe) !== null || APPLY(SOURCE, probe, []) !== '() => {}') return null;
+    const throws = (x) => { try { APPLY(SOURCE, x, []); } catch { return true; } return false; };
+    if (!throws(' a ') || !throws(1) || !throws({ __proto__: null })) return null;
+    const data = (o, k) => { const d = GOPD(o, k); return d !== undefined && HAS_OWN(d, 'value') ? d.value : undefined; };
+    // o[k] as data, the same by a plain read, of Function.prototype with no toString of its own, and only then its source.
+    const native = (o, k, name) => {
+      const f = data(o, k);
+      if (typeof f !== 'function' || o[k] !== f || PROTO_OF(f) !== FN_PROTO || HAS_OWN(f, 'toString')) return null;
+      return bareSource(APPLY(SOURCE, f, [])) === `function${name}(){[nativecode]}` ? f : null;
+    };
+    const same = (o, k, v) => data(o, k) === v && o[k] === v;
+    if (!same(GLOBAL, 'globalThis', GLOBAL) || !same(GLOBAL, 'Object', OBJECT) || !same(GLOBAL, 'Reflect', REFLECT)
+      || !same(GLOBAL, 'Function', FUNCTION) || !same(FUNCTION, 'prototype', FN_PROTO)) return null;
+    if (native(FN_PROTO, 'toString', 'toString') !== SOURCE || native(OBJECT, 'getOwnPropertyDescriptor', 'getOwnPropertyDescriptor') !== GOPD
+      || native(OBJECT, 'hasOwn', 'hasOwn') !== HAS_OWN || native(OBJECT, 'getPrototypeOf', 'getPrototypeOf') !== PROTO_OF
+      || native(OBJECT, 'setPrototypeOf', 'setPrototypeOf') !== SET_PROTO || native(REFLECT, 'apply', 'apply') !== APPLY) return null;
+    const RXP = PROTO_OF(/a/);
+    if (PROTO_OF(DELIM) !== RXP || GOPD(DELIM, 'test') !== undefined || GOPD(DELIM, 'exec') !== undefined) return null;
+    const test = native(RXP, 'test', 'test'), exec = native(RXP, 'exec', 'exec');
+    if (!test || !exec) return null;
+    const refuses = (f) => { try { APPLY(f, { __proto__: null }, ['a']); } catch { return true; } return false; };
+    if (!refuses(test) || !refuses(exec) || APPLY(test, /b/, ['a']) !== false || APPLY(exec, /b/, ['a']) !== null) return null;
+    // RegExp.prototype's source and flag getters, as accessors, native by their source, each giving the right answer
+    // on literals of the kit's own; kept in an object with no prototype and read by index, so no array code runs.
+    const getter = (o, k) => {
+      const d = GOPD(o, k);
+      if (d === undefined || HAS_OWN(d, 'value') || !HAS_OWN(d, 'get')) return null;
+      const f = d.get;
+      if (typeof f !== 'function' || PROTO_OF(f) !== FN_PROTO || HAS_OWN(f, 'toString')) return null;
+      const t = bareSource(APPLY(SOURCE, f, []));
+      return t === `functionget${k}(){[nativecode]}` || t === `function${k}(){[nativecode]}` ? f : null;
+    };
+    const sourceOf = getter(RXP, 'source');
+    if (!sourceOf || APPLY(sourceOf, /b/, []) !== 'b' || APPLY(sourceOf, DELIM, []) !== DELIM_SOURCE) return null;
+    const on = { __proto__: null, hasIndices: /b/d, global: /b/g, ignoreCase: /b/i, multiline: /b/m, dotAll: /b/s, unicode: /b/u, unicodeSets: null, sticky: /b/y };
+    const flags = { __proto__: null };
+    for (let i = 0; i < 8; i++) {
+      const k = FLAG_KEYS[i], g = getter(RXP, k);
+      if (!g || APPLY(g, /b/, []) !== false || (on[k] ? APPLY(g, on[k], []) !== true : APPLY(g, /b/u, []) !== false)) return null;
+      flags[i] = g;
+    }
+    // At each line: lastIndex is DELIM's own data and can never be a getter, so the read runs no code; test makes it a
+    // number (ToLength) even when it fails, so anything but a number (an object with a valueOf) goes to DELIM as on main.
+    // DELIM's source and flags as written (RegExp.prototype.compile can change both in place), read by the getters kept.
+    return () => {
+      if (typeof DELIM.lastIndex !== 'number' || APPLY(sourceOf, DELIM, []) !== DELIM_SOURCE) return false;
+      for (let i = 0; i < 8; i++) if (APPLY(flags[i], DELIM, []) !== false) return false;
+      return data(RXP, 'test') === test && data(RXP, 'exec') === exec && GOPD(DELIM, 'test') === undefined
+        && GOPD(DELIM, 'exec') === undefined && PROTO_OF(DELIM) === RXP;
+    };
+  } catch { return null; }
+}
+let delimKit; // undefined until first needed, null when anything was odd
+// ':?-+:?' from i: the index after it, or -1.
+const delimCell = (t, i) => {
+  const n = t.length;
+  if (i < n && t[i] === ':') i++;
+  if (!(i < n && t[i] === '-')) return -1;
+  while (i < n && t[i] === '-') i++;
+  return i < n && t[i] === ':' ? i + 1 : i;
+};
+const delimGap = (t, i) => { while (i < t.length && (t[i] === ' ' || t[i] === '\t')) i++; return i; };
+// Whether DELIM matches t, a string, read once from its start.
+export function delimShape(t) {
+  let i = 0;
+  while (i < t.length && t[i] === ' ') i++;
+  if (i < t.length && t[i] === '|') i++;
+  i = delimCell(t, delimGap(t, i));
+  while (i >= 0) {
+    i = delimGap(t, i);
+    if (i === t.length) return true;
+    if (t[i] !== '|') return false;
+    i = delimGap(t, i + 1);
+    if (i === t.length) return true;
+    i = delimCell(t, i);
+  }
+  return false;
+}
+const delimTest = (t) => {
+  if (typeof t === 'string' && !delimShape(t)) {
+    if (delimKit === undefined) delimKit = makeDelimKit();
+    try { if (delimKit && delimKit() === true) return false; } catch { /* main's way */ }
+  }
+  return DELIM.test(t);
+};
+
 // Rows are { n: line number, t: the line with whatever holds it taken off }. mark(a, b) says line a can fold through line b.
 // quick (md-blank-runs.js blankRunsQuick): no code but the engine's and this file's runs in this call, so a list item's
 // blank line inside a run takes the look-ahead its run's first blank line made, which would read the same lines again.
@@ -82,7 +275,7 @@ function scanMd(rows, mark, quick) {
     } else if (NAMED.test(t) || ALONE.test(t)) {
       end = lazyFrom(i + 1, () => false) - 1;
     } else if (LINKDEF.test(t)) end = i;
-    else if (t.includes('|') && rows[i + 1]?.t.includes('|') && DELIM.test(rows[i + 1].t)) {
+    else if (t.includes('|') && rows[i + 1]?.t.includes('|') && delimTest(rows[i + 1].t)) {
       end = lazyFrom(i + 2, breaksPara) - 1;
     } else {
       // A paragraph, unless a line of = or - closes it: then it's a heading.
