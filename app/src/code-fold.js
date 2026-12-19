@@ -29,8 +29,10 @@ const indentOf = (t) => /^ */.exec(t)[0].length;
 //
 // Turning a line down without DELIM.test only reads the same while that call could show nothing: RegExp.prototype's
 // test and exec are the engine's own, as data, and DELIM has neither of its own and RegExp.prototype as its prototype.
-// Then a test that fails runs no code of the page's, writes no lastIndex (DELIM is not global or sticky) and leaves
-// RegExp.$1-$9, lastMatch, lastParen, leftContext, rightContext and input as they were. A test that matches does set
+// DELIM.lastIndex must also be a number: test reads it and makes it a number (ToLength) even when it fails, so an
+// object put there (by a wrapper of test that then puts the real one back) has its valueOf run on main, and such a line
+// goes to DELIM. Then a test that fails runs no code of the page's, writes no lastIndex (DELIM is not global or
+// sticky) and leaves RegExp.$1-$9, lastMatch, lastParen, leftContext, rightContext and input as they were. A test that matches does set
 // them, and those lines still go to DELIM, so they read as on main. The line must be a string (rows hold the lines of
 // text.split; anything else goes to DELIM as before). Out-of-range indexes are never read, so a numbered getter on
 // String.prototype or Object.prototype is never met.
@@ -63,6 +65,13 @@ const indentOf = (t) => /^ */.exec(t)[0].length;
 //   once, at the first call; it never reads as native, so every line then goes to DELIM as on main. A getter in test's
 //   place is never called by the kit (only its descriptor is read). A Proxy as a line is no string, and typeof runs none
 //   of its traps.
+// - A Proxy put in a helper's place (Object.getOwnPropertyDescriptor, hasOwn, getPrototypeOf, setPrototypeOf,
+//   Reflect.apply or Function.prototype.toString), after load and before the first call, has its getPrototypeOf and
+//   getOwnPropertyDescriptor ('toString') traps run once each at the first call. One put there before load has those
+//   two run once each too, and its apply trap run by the kit's tries (3 to 14 times, by helper). It never reads as
+//   native, so every line then goes to DELIM as on main.
+// - A getter put in a helper's place before load runs once, at load (the plain read);
+//   the kit then finds no data there and goes main's way, never calling it again.
 // - The helpers are each called at the first call to try them, before any is trusted, so a helper swapped before load,
 //   even an honest logging wrapper, sees those calls (the kit then finds it odd and goes main's way).
 // - Array.fromAsync put before load in place of getOwnPropertyDescriptor, hasOwn, setPrototypeOf, Reflect.apply or
@@ -117,8 +126,10 @@ function makeDelimKit() {
     if (!test || !exec) return null;
     const refuses = (f) => { try { APPLY(f, { __proto__: null }, ['a']); } catch { return true; } return false; };
     if (!refuses(test) || !refuses(exec) || APPLY(test, /b/, ['a']) !== false || APPLY(exec, /b/, ['a']) !== null) return null;
-    return () => data(RXP, 'test') === test && data(RXP, 'exec') === exec && GOPD(DELIM, 'test') === undefined
-      && GOPD(DELIM, 'exec') === undefined && PROTO_OF(DELIM) === RXP;
+    // lastIndex is DELIM's own data and can never be a getter, so the read runs no code; test makes it a number (ToLength)
+    // even when it fails, so anything but a number (an object with a valueOf) goes to DELIM as on main.
+    return () => typeof DELIM.lastIndex === 'number' && data(RXP, 'test') === test && data(RXP, 'exec') === exec
+      && GOPD(DELIM, 'test') === undefined && GOPD(DELIM, 'exec') === undefined && PROTO_OF(DELIM) === RXP;
   } catch { return null; }
 }
 let delimKit; // undefined until first needed, null when anything was odd

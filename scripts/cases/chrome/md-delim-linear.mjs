@@ -90,6 +90,9 @@ const ROWS = {
   // 'helper ...'), the rest of the log is main's, and the call goes main's way (helper: true).
   ...$.Object.fromEntries([[Object, 'getOwnPropertyDescriptor'], [Object, 'hasOwn'], [Object, 'getPrototypeOf'], [Object, 'setPrototypeOf'], [Reflect, 'apply'], [Function.prototype, 'toString']]
     .flatMap(([o, k]) => [['a logging ' + k + ' before load', { helper: true, odd: helper(o, k, k, false) }], ['a self-restoring ' + k + ' before load', { helper: true, odd: helper(o, k, k, true) }]])),
+  // Set up again before each run (each): a test that, at DELIM's first call, leaves DELIM.lastIndex an object with a
+  // valueOf and puts the real test back; main's later tests run that valueOf (ToLength), so those lines go to DELIM.
+  'a self-restoring test that leaves DELIM.lastIndex an object with a valueOf': { each: () => { const f = RegExp.prototype.test, src = ${DELIM_SRC}.source; RegExp.prototype.test = function test(s) { if (this.source === src) { RegExp.prototype.test = f; this.lastIndex = { valueOf() { said('lastIndex valueOf'); return 0; } }; } return $.apply(f, this, [s]); }; return () => { RegExp.prototype.test = f; }; } },
   'lexical Object, Reflect, Function, RegExp, Symbol, String and Array': { when: 'after', odd: () => { runInThisContext('let Object = 1, Reflect = 2, Function = 3, RegExp = 4, Symbol = 5, String = 6, Array = 7, Proxy = 8;'); return null; } },
 };
 // Traps on Object.prototype: a read that reaches one is logged.
@@ -108,10 +111,11 @@ const proxyText = () => {
 const call = (f, row, text) => {
   log.length = 0;
   $.apply($.exec, /(p)(q)(r)?/, ['xpqy']); // RegExp.$1 and the rest before the call
-  const off = trapOn();
+  const undoEach = row.each ? row.each() : null, off = trapOn();
   let out;
   try { out = $.from(f(text, 'markdown')); } catch (e) { out = { threw: e.constructor.name + ': ' + e.message }; }
   off();
+  if (undoEach) undoEach();
   return { out, log: $.from(log), statics: statics() };
 };
 const time = (f, text) => { const t = performance.now(), r = f(text, 'markdown'); return { ms: performance.now() - t, size: r.size }; };
@@ -170,6 +174,20 @@ else if (JOB.count) {
   const out = $.from(m.foldRanges(BASE, 'markdown'));
   RegExp.prototype.test = f;
   result = { out, log: $.from(log) };
+} else if (JOB.slot) {
+  // A pass-through Proxy (or, with getter, a getter that gives the real one) in a helper's place, put in before load or
+  // after it (before the first call): the traps or getter calls at load and at the call.
+  const [path, key] = JOB.slot, o = path === 'Function.prototype' ? Function.prototype : globalThis[path], was = o[key];
+  const put = () => { if (JOB.getter) $.define(o, key, { __proto__: null, get() { said('getter ' + key); return was; }, configurable: true }); else o[key] = passThrough(was, key); };
+  if (JOB.when === 'load') put();
+  const m = await load(JOB.which);
+  const atLoad = $.from(log); log.length = 0;
+  if (JOB.when === 'after') put();
+  const out = $.from(m.foldRanges(BASE, 'markdown'));
+  const atCall = $.from(log);
+  $.define(o, key, { __proto__: null, value: was, writable: true, configurable: true });
+  const t = time(m.foldRanges, many(20000));
+  result = { out, atLoad, atCall, ms: t.ms };
 } else if (JOB.async) {
   // Array.fromAsync in a helper's place before load: rejections nobody catches, once the call is over.
   let rejected = 0;
@@ -223,7 +241,7 @@ export default ({ errors }) => {
   const list = child({ list: true });
   if (list.failed) { say(list.failed); return; }
   if (!list.main) say('code-fold.js has no new block or delimTest call to take out, so main cannot be built');
-  if (list.rows.length < 40) say(`only ${list.rows.length} rows`);
+  if (list.rows.length < 43) say(`only ${list.rows.length} rows`);
   for (const row of list.rows) {
     const r = child({ row });
     if (r.failed) { say(`${row}: ${r.failed}`); continue; }
@@ -247,6 +265,7 @@ export default ({ errors }) => {
   seen('RegExp.prototype.exec deleted, a getter on Object.prototype', (o) => o.log.includes('proto exec'));
   seen('a Proxy as a line', (o) => o.log.some((l) => l.startsWith('line get')));
   seen('only lines DELIM turns down', (o) => o.out.length === 3);
+  seen('a self-restoring test that leaves DELIM.lastIndex an object with a valueOf', (o) => o.log.filter((l) => l === 'lastIndex valueOf').length >= 2);
   // delimShape and DELIM agree on every short string (the PR ran up to 9 characters, 12,093,235 strings).
   const d = child({ diff: 7 });
   if (d.failed || d.bad.length || d.n !== 335923 || d.yes < 5000) say(`delimShape against DELIM: ${JSON.stringify(d)}`);
@@ -275,6 +294,20 @@ export default ({ errors }) => {
   const extra = pn.log && pn.log.filter((l) => !l.endsWith(' apply'));
   if (pm.failed || pn.failed || !isDeepStrictEqual(pm.out, pn.out) || !isDeepStrictEqual(pm.log, pn.log.filter((l) => l.endsWith(' apply')))
     || !isDeepStrictEqual(extra, ['test getPrototypeOf', 'test gopd toString'])) say(`a Proxy as test: main ${JSON.stringify(pm).slice(0, 300)}, now ${JSON.stringify(pn).slice(0, 300)}`);
+  // A Proxy in a helper's place: after load (before the first call) its getPrototypeOf and getOwnPropertyDescriptor
+  // ('toString') traps run once each; before load, apply traps too (the kit's tries). A getter there before load runs
+  // once, at load, and never at the call. Each time the call then goes main's way; main meets none of them.
+  const SLOTS = [['Object', 'getOwnPropertyDescriptor'], ['Object', 'hasOwn'], ['Object', 'getPrototypeOf'], ['Object', 'setPrototypeOf'], ['Reflect', 'apply'], ['Function.prototype', 'toString']];
+  for (const [path, key] of SLOTS) {
+    const at = (when, which, getter) => child({ slot: [path, key], when, which, getter });
+    const old = at('load', 'main'), pre = at('load', 'now'), post = at('after', 'now'), get = at('load', 'now', true);
+    const two = [`${key} getPrototypeOf`, `${key} gopd toString`], tag = `a Proxy as ${path}.${key}`;
+    if (old.failed || old.atLoad.length || old.atCall.length) say(`${tag}, main: ${JSON.stringify(old).slice(0, 300)}`);
+    for (const r of [pre, post, get]) if (r.failed || !isDeepStrictEqual(r.out, old.out) || !(r.ms >= 60)) say(`${tag}: ${JSON.stringify(r).slice(0, 300)}`);
+    if (pre.failed || pre.atLoad.length || !isDeepStrictEqual(pre.atCall.filter((l) => l !== `${key} apply`), two) || !pre.atCall.includes(`${key} apply`)) say(`${tag} before load: ${JSON.stringify(pre).slice(0, 300)}`);
+    if (post.failed || post.atLoad.length || !isDeepStrictEqual(post.atCall, two)) say(`${tag} after load: ${JSON.stringify(post).slice(0, 300)}`);
+    if (get.failed || !isDeepStrictEqual(get.atLoad, [`getter ${key}`]) || get.atCall.length) say(`a getter as ${path}.${key} before load: ${JSON.stringify(get).slice(0, 300)}`);
+  }
   // Array.fromAsync in a helper's place before load: the folds are main's, and the slots the note names leave a
   // rejection nobody catches (main: none).
   const ASYNC_LEAVES = ['Object.getOwnPropertyDescriptor', 'Object.hasOwn', 'Object.setPrototypeOf', 'Reflect.apply', 'Function.prototype.toString'];
