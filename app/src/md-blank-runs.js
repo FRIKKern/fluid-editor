@@ -25,7 +25,9 @@
 // (f.toString()) of itself, Object.getOwnPropertyDescriptor, Object.hasOwn, Object.getPrototypeOf, Reflect.apply and
 // Object.getOwnPropertyNames, each before it is first called; every function is then asked with Reflect.apply(source,
 // f, []) and must read as native, by its name, and sit right on Function.prototype (another realm's, a bound function or
-// a Proxy fails). Each descriptor's value or get is read only when the descriptor holds it as its own. The kit keeps
+// a Proxy fails). Then each is asked once on small values of its own, so a native of the same name from another
+// prototype (Array.prototype.slice put in as String.prototype.slice) fails too. Each descriptor's value or get is read
+// only when the descriptor holds it as its own. The kit keeps
 // each function it found; each later call reads the descriptors again (no code runs for that) and must find the same
 // ones. A kit that fails, or a throw, leaves every later call on main's loop.
 //
@@ -101,14 +103,34 @@ export function blankRunKit() {
     const AP = own(ARRAY, 'prototype'), SP = own(STRING, 'prototype'), RP = own(REGEXP, 'prototype'), MP = own(MAP, 'prototype');
     if (protoOf(OP) !== null || protoOf([]) !== AP || protoOf('') !== SP || protoOf(/a/) !== RP || protoOf(AP) !== OP || protoOf(SP) !== OP
       || protoOf(RP) !== OP || protoOf(MP) !== OP || protoOf(FP) !== OP) return null;
-    const fns = [[SP, 'split'], [SP, 'slice'], [SP, 'includes'], [SP, 'indexOf'], [AP, 'map'], [AP, 'push'], [AP, 'at'], [AP, 'some'], [AP, 'find'],
-      [AP, 'forEach'], [RP, 'test'], [RP, 'exec'], [MP, 'get'], [MP, 'set']];
-    for (let i = 0; i < fns.length; i++) if (!pin(fns[i][0], fns[i][1], fns[i][1])) return null;
-    if (pin(AP, 'constructor', 'Array') !== ARRAY || !pin(ARRAY, SPECIES, 'get[Symbol.species]', 'get')) return null;
+    const split = pin(SP, 'split', 'split'), slice = pin(SP, 'slice', 'slice'), includes = pin(SP, 'includes', 'includes'), indexOf = pin(SP, 'indexOf', 'indexOf');
+    const map = pin(AP, 'map', 'map'), push = pin(AP, 'push', 'push'), at = pin(AP, 'at', 'at'), some = pin(AP, 'some', 'some'), find = pin(AP, 'find', 'find');
+    const forEach = pin(AP, 'forEach', 'forEach'), test = pin(RP, 'test', 'test'), exec = pin(RP, 'exec', 'exec'), get = pin(MP, 'get', 'get'), set = pin(MP, 'set', 'set');
+    if (!split || !slice || !includes || !indexOf || !map || !push || !at || !some || !find || !forEach || !test || !exec || !get || !set) return null;
+    const species = pin(ARRAY, SPECIES, 'get[Symbol.species]', 'get');
+    if (pin(AP, 'constructor', 'Array') !== ARRAY || !species) return null;
     const values = pin(AP, ITER, 'values');
     if (!values) return null;
-    const AIP = protoOf(apply(values, [], [])), IP = AIP && protoOf(AIP);
-    if (!IP || protoOf(IP) !== OP || !pin(AIP, 'next', 'next')) return null;
+    const AIP = protoOf(apply(values, [], [])), IP = AIP && protoOf(AIP), next = IP && protoOf(IP) === OP ? pin(AIP, 'next', 'next') : undefined;
+    if (!next) return null;
+    // What each one does, once: a native of the same name from another prototype (Array.prototype.slice put in as
+    // String.prototype.slice, String.prototype.at as Array.prototype.at, Iterator.prototype.some as Array.prototype.some,
+    // WeakMap's get as Map's) reads as native, but answers otherwise here, or throws. The Array methods are asked on
+    // array-likes with no prototype, so a String method or an iterator helper throws there without running any code;
+    // the String methods on strings, where an Array method makes an array or answers otherwise. Asked after the reads
+    // below (same()) find no Symbol.split, numbered key or 'return' a probe could reach.
+    const like = (a, b) => ({ __proto__: null, length: 2, 0: a, 1: b });
+    let sum = 0, step;
+    const ok = () => {
+      const parts = apply(split, 'a\nb', ['\n']), more = apply(map, like(1, 2), [(x) => x + 1]), into = like(0, 0), m = new MAP(), found = apply(exec, /b(c)/, ['abc']);
+      step = apply(next, apply(values, ['v'], []), []);
+      return parts && parts.length === 2 && parts[0] === 'a' && parts[1] === 'b' && apply(slice, 'abc', [1]) === 'bc' && apply(includes, 'abc', ['bc']) === true
+        && apply(indexOf, 'abc', ['bc']) === 1 && more && more.length === 2 && more[0] === 2 && more[1] === 3 && apply(push, into, [7]) === 3 && into[2] === 7
+        && apply(at, like(1, 2), [-1]) === 2 && apply(some, like(1, 2), [(x) => x === 2]) === true && apply(find, like(1, 2), [(x) => x > 1]) === 2
+        && apply(forEach, like(1, 2), [(x) => { sum += x; }]) === undefined && sum === 3 && apply(test, /b/, ['abc']) === true && apply(test, /^b/, ['abc']) === false
+        && found && found[0] === 'bc' && found[1] === 'c' && found.index === 1 && apply(set, m, ['k', 5]) === m && apply(get, m, ['k']) === 5
+        && step && step.value === 'v' && step.done === false && apply(species, ARRAY, []) === ARRAY;
+    };
     const digits = (k) => { if (!k.length) return false; for (let i = 0; i < k.length; i++) if (!(k[i] >= '0' && k[i] <= '9')) return false; return true; };
     const numbered = (o) => { const ks = names(o); for (let i = 0; i < ks.length; i++) if (digits(ks[i])) return true; return false; };
     const chain = [[OP, null], [AP, OP], [SP, OP], [RP, OP], [MP, OP], [FP, OP], [AIP, IP], [IP, OP]];
@@ -120,7 +142,7 @@ export function blankRunKit() {
       for (let i = 0; i < chain.length; i++) if (protoOf(chain[i][0]) !== chain[i][1]) return false;
       return !has(SP, SPLIT) && !has(OP, SPLIT) && !has(AIP, 'return') && !has(IP, 'return') && !has(OP, 'return') && !numbered(AP) && !numbered(OP);
     };
-    return same() ? { same } : null;
+    return same() && ok() === true && same() ? { same } : null;
   } catch {
     return null;
   }

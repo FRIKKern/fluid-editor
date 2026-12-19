@@ -54,10 +54,11 @@ function scanMd(rows, mark, quick) {
         const u = rows[j].t;
         if (BLANK.test(u)) {
           if (!quick || j >= runTo) {
-            let k = j;
-            while (k < rows.length && BLANK.test(rows[k].t)) k++;
+            // The run's rows and the row after it must hold strings (typeof runs no code), or no later blank line skips.
+            let k = j, v, strings = true;
+            while (k < rows.length && BLANK.test(v = rows[k].t)) { if (typeof v !== 'string') strings = false; k++; }
             if (k === rows.length || indentOf(rows[k].t) < pad) break;
-            runTo = k;
+            runTo = strings && typeof v === 'string' ? k : -1;
           }
           inner.push({ n: rows[j].n, t: '' });
           continue;

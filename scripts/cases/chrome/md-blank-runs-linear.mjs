@@ -216,7 +216,7 @@ export default ({ errors }) => {
 };
 
 // The rows each child runs: quick ones (long runs) and short ones; the warm row is only for making the kit.
-const CHILD_DOCS = [`- a\n${blank(70)}  b`, `- a\n${blank(70)}b\n- c`, '- a\n\n\n  b', `> - a\n${blank(66, '>')}>   b`, `- a\n  - b\n${blank(65)}    c\n${blank(65)}  d`, `- x\n${blank(64)}  <!--\n  -->`];
+const CHILD_DOCS = [`>-\n${blank(70, '>')}>   b`, `- a\n${blank(70)}  b`, `- a\n${blank(70)}b\n- c`, '- a\n\n\n  b', `> - a\n${blank(66, '>')}>   b`, `- a\n  - b\n${blank(65)}    c\n${blank(65)}  d`, `- x\n${blank(64)}  <!--\n  -->`];
 const WARM = `- w\n${blank(80)}  w`;
 // [name, setup source (returns an undo function), whens]. The setup runs in the child; note(k) logs a call.
 const swap = (obj, key, label = key) => [`${label} logged`, `const o = ${obj}, d = GOPD(o, ${key.startsWith('[') ? key.slice(1, -1) : JSON.stringify(key)}), f = d.value;
@@ -241,7 +241,22 @@ const midSwap = (label, hook) => [label, `const t = GOPD(RegExp.prototype, 'test
   const fire = () => { if (done) return; done = true; DP(RegExp.prototype, 'test', { ...t, value: function () { note('test'); return RA(f, this, arguments); } }); };
   const off = (${hook})(fire);
   return () => { off(); DP(RegExp.prototype, 'test', t); };`];
+// A native of the same name from another prototype, put in before the first quick call: it reads as native, so only
+// what it does gives it away. Array.prototype.slice on a string gives an array, so a quoted '>-' row reads as a list
+// item whose rows are arrays; their toString (Array.prototype's, logged) gives an indented line once, at its 30th and
+// 31st calls, so a run's look-ahead stops there and the item goes on, and a skipped look-ahead shows in the log (each
+// call names the array it was called on, by the order they were first seen).
+const borrowed = (label, obj, key, from) => [label, `const d = GOPD(${obj}, ${JSON.stringify(key)}), t = GOPD(Array.prototype, 'toString'), g = t.value, ids = new WeakMap(); let n = 0, seen = 0;
+  DP(Array.prototype, 'toString', { ...t, value: function () { n++; if (!ids.has(this)) ids.set(this, ++seen); note('Array toString ' + n + ' of row ' + ids.get(this)); return n === 30 || n === 31 ? '    x' : RA(g, this, arguments); } });
+  DP(${obj}, ${JSON.stringify(key)}, { ...d, value: ${from} });
+  return () => { DP(${obj}, ${JSON.stringify(key)}, d); DP(Array.prototype, 'toString', t); };`, ['before', 'after']];
 const TAMPERS = [
+  borrowed('String.prototype.slice is Array.prototype.slice', 'String.prototype', 'slice', 'Array.prototype.slice'),
+  borrowed('String.prototype.includes is Array.prototype.includes', 'String.prototype', 'includes', 'Array.prototype.includes'),
+  borrowed('String.prototype.indexOf is Array.prototype.indexOf', 'String.prototype', 'indexOf', 'Array.prototype.indexOf'),
+  borrowed('Array.prototype.at is String.prototype.at', 'Array.prototype', 'at', 'String.prototype.at'),
+  borrowed('Array.prototype.some is Iterator.prototype.some', 'Array.prototype', 'some', 'Object.getPrototypeOf(Object.getPrototypeOf([][Symbol.iterator]())).some'),
+  borrowed('Map.prototype.get is WeakMap.prototype.get', 'Map.prototype', 'get', 'WeakMap.prototype.get'),
   midSwap('a Symbol.split getter on String.prototype swaps test', `(fire) => { DP(String.prototype, Symbol.split, { get() { fire(); return undefined; }, configurable: true }); return () => delete String.prototype[Symbol.split]; }`),
   midSwap('a Symbol.split getter on Object.prototype swaps test', `(fire) => { DP(Object.prototype, Symbol.split, { get() { fire(); return undefined; }, configurable: true }); return () => delete Object.prototype[Symbol.split]; }`),
   midSwap("a 'return' getter on Object.prototype swaps test", `(fire) => { DP(Object.prototype, 'return', { get() { fire(); return undefined; }, configurable: true }); return () => delete Object.prototype.return; }`),
