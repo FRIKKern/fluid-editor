@@ -95,6 +95,7 @@ import { lockStart } from './position-shape.js';
 import { eventFormHref } from './calendar-link.js';
 import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, stoppedMove, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop } from './phone-order.js';
 import { followPairs } from './phone-follow-pairs.js';
+import { wasFinder } from './phone-rows-was.js';
 import { codeLines, gutterWidth } from './code-find.js'; // code-look.js, with the find bar's marks
 import { tabArrows } from './tab-keys.js';
 import { buttonStyleKeys } from './button-style-keys.js';
@@ -403,9 +404,10 @@ let footAt = null;
 // changes no rows, three blocks.
 let waveAlone = null;
 function followPhoneRows(before, placed = null, foot = false, alone = null, lag = false) {
-  const old = JSON.parse(before);
+  // Each section's copy before, by id from one table (phone-rows-was.js); the finder is made first, so it sees the JSON.parse that parses.
+  const wasOf = wasFinder(), old = JSON.parse(before);
   for (const s of model.sections) {
-    const was = old.sections.find((o) => o.id === s.id);
+    const was = wasOf(old.sections, s);
     if (!was || editing?.sid === s.id || s.id === alone || JSON.stringify(was.blocks) === JSON.stringify(s.blocks)) continue;
     // The first phone edit of a section that still follows desktop keeps the DOM order, even when a block moves
     // below another (CAP-A2PHONEEDIT e1 to e7, 7 of 7, two reads each). Later edits sort again.
