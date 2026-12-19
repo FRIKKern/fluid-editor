@@ -194,6 +194,21 @@ else if (JOB.count) {
   $.define(o, key, { __proto__: null, value: was, writable: true, configurable: true });
   const t = time(m.foldRanges, many(20000));
   result = { out, atLoad, atCall, ms: t.ms };
+} else if (JOB.accessor) {
+  // A pass-through Proxy as the get of one of RegExp.prototype's source and flag accessors, put in before load or
+  // after it (before the first call): the traps at the first call and at a second one.
+  const key = JOB.accessor, d = $.gopd(RegExp.prototype, key);
+  const put = () => { $.define(RegExp.prototype, key, { __proto__: null, get: passThrough(d.get, key), configurable: true }); };
+  if (JOB.when === 'load') put();
+  const m = await load(JOB.which);
+  log.length = 0;
+  if (JOB.when === 'after') put();
+  const out = $.from(m.foldRanges(BASE, 'markdown'));
+  const first = $.from(log); log.length = 0;
+  const again = $.from(m.foldRanges(BASE + '\n', 'markdown'));
+  const second = $.from(log);
+  $.define(RegExp.prototype, key, d);
+  result = { out, again, first, second };
 } else if (JOB.throwing) {
   // A getter that throws, put in a helper's place before load: the module still loads, as main does, and goes main's way.
   const [path, key] = JOB.throwing, o = path === 'Function.prototype' ? Function.prototype : globalThis[path], was = o[key];
@@ -328,6 +343,17 @@ export default ({ errors }) => {
     if (pre.failed || pre.atLoad.length || !isDeepStrictEqual(pre.atCall.filter((l) => l !== `${key} apply`), two) || pre.atCall.filter((l) => l === `${key} apply`).length !== applies) say(`${tag} before load: ${JSON.stringify(pre).slice(0, 300)}`);
     if (post.failed || post.atLoad.length || !isDeepStrictEqual(post.atCall, two)) say(`${tag} after load: ${JSON.stringify(post).slice(0, 300)}`);
     if (get.failed || !isDeepStrictEqual(get.atLoad, [`getter ${key}`]) || get.atCall.length) say(`a getter as ${path}.${key} before load: ${JSON.stringify(get).slice(0, 300)}`);
+  }
+  // A Proxy as the get of RegExp.prototype's source or a flag accessor, before load or after: the kit's getter check runs
+  // its getPrototypeOf and getOwnPropertyDescriptor ('toString') traps once each at the first call, none at the second;
+  // main runs none; the folds are main's.
+  for (const key of ['source', 'hasIndices', 'global', 'ignoreCase', 'multiline', 'dotAll', 'unicode', 'unicodeSets', 'sticky']) {
+    for (const when of ['load', 'after']) {
+      const am = child({ accessor: key, when, which: 'main' }), an = child({ accessor: key, when, which: 'now' });
+      if (am.failed || an.failed || am.first.length || am.second.length || !isDeepStrictEqual(am.out, an.out) || !isDeepStrictEqual(am.again, an.again)
+        || !isDeepStrictEqual(an.first, [`${key} getPrototypeOf`, `${key} gopd toString`]) || an.second.length)
+        say(`a Proxy as RegExp.prototype.${key}'s getter (${when}): main ${JSON.stringify(am).slice(0, 200)}, now ${JSON.stringify(an).slice(0, 300)}`);
+    }
   }
   // A throwing getter in a helper's place before load: main loads, and so does this one, with main's folds and time.
   for (const [path, key] of SLOTS) {

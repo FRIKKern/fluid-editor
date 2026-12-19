@@ -76,6 +76,10 @@ const indentOf = (t) => /^ */.exec(t)[0].length;
 //   two run once each too, and its apply trap run by the kit's tries: 3 times for setPrototypeOf, 5 for toString, 9 for
 //   getPrototypeOf, 10 for getOwnPropertyDescriptor, 12 for Reflect.apply and 15 for hasOwn. It never reads as native,
 //   so every line then goes to DELIM as on main.
+// - A Proxy put as the get of RegExp.prototype's source or one of its eight flag accessors (hasIndices, global,
+//   ignoreCase, multiline, dotAll, unicode, unicodeSets, sticky), before load or after it and before the first call,
+//   has its getPrototypeOf and getOwnPropertyDescriptor ('toString') traps run once each at the first call and none
+//   after; main runs none. It never reads as native, so every line then goes to DELIM as on main, with main's folds.
 // - A getter put in a helper's place before load runs once, at load (the plain read), and never at the call; the kit
 //   finds no data there and goes main's way. One that throws stops the reads at load, inside a try, so the module still
 //   loads as on main, and the kit goes main's way.
