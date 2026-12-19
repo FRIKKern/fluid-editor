@@ -29,9 +29,10 @@
 //
 // begin({ model, boxes, live, cache, pending }) is told, once per draw, what fill touches between two boxes, and
 // ran(section, slot) after each box that found a section. A box is quiet when none of that can run code: the found
-// section is plain JSON data (plain objects and arrays, data properties only, no toJSON, no cycle; Object.prototype and
-// Array.prototype hold no toJSON and no numbered key), the box's dataset is that getter's and its key can be set without
-// code, and every built-in above is still the one checked (boxes iterated by the array iterator). A box that is not
+// section is plain JSON data (plain objects and arrays, data properties only, no toJSON, no cycle, no boxed Number, String
+// or Boolean, no own toPrimitive, valueOf or toString; Object.prototype and Array.prototype hold no toJSON, no numbered
+// key and no toStringTag), the box's dataset is that getter's and its key can be set without code, and every built-in
+// above is still the one checked (boxes iterated by the array iterator, each box a data property). A box that is not
 // quiet, or one find answered, makes the table be made again before the next box: still linear while the boxes are
 // quiet, and exact either way. Once a box is not quiet, the rest of that draw is not quiet either: page code that ran may
 // have swapped a built-in begin checked, so from then on the table is made again before every box (exact, no longer
@@ -75,7 +76,8 @@ export function sectionFindKit(dom) {
       || typeof ITERATOR !== 'symbol' || !native(VALUES, 'values') || own(ARRAY_PROTO, ITERATOR) !== VALUES
       || own(STRING, 'prototype') !== STRING_PROTO || protoOf(SET_PROTO) !== OBJECT_PROTO || !isObj(JSON_) || !isObj(MATH)) return null;
     const ITER_PROTO = protoOf(apply(VALUES, [], [])), NEXT = own(ITER_PROTO, 'next');
-    if (!native(NEXT, 'next')) return null;
+    const OBJ_TOSTRING = own(OBJECT_PROTO, 'toString'), TOSTRINGTAG = own(SYMBOL, 'toStringTag'), TOPRIM = own(SYMBOL, 'toPrimitive');
+    if (!native(NEXT, 'next') || !native(OBJ_TOSTRING, 'toString') || typeof TOSTRINGTAG !== 'symbol' || typeof TOPRIM !== 'symbol') return null;
     let CLOSEST, DATASET, EP = null;
     if (dom) {
       CLOSEST = own(dom, 'closest'); DATASET = own(dom, 'dataset');
@@ -105,7 +107,7 @@ export function sectionFindKit(dom) {
         && native(context, 'getContext') && native(draw, 'drawImage') && native(append, 'append')) CANVAS = { docGet, CP, XP, create, width, height, context, draw, append };
     }
     return { ...base, G, names, OBJECT_PROTO, JSON: JSON_, STRINGIFY, STRING, STRING_PROTO, CHARCODEAT, MATH, IMUL, SET_PROTO, ADD, MAP_PROTO, SIZE,
-      ITERATOR, VALUES, ITER_PROTO, NEXT, CLOSEST, DATASET, NODELIST_PROTO, NODELIST_LENGTH, STRINGMAP_PROTO, CANVAS };
+      ITERATOR, VALUES, ITER_PROTO, NEXT, OBJ_TOSTRING, TOSTRINGTAG, TOPRIM, CLOSEST, DATASET, NODELIST_PROTO, NODELIST_LENGTH, STRINGMAP_PROTO, CANVAS };
   } catch {
     return null;
   }
@@ -187,10 +189,14 @@ export function sectionFind(kit) {
     up[depth] = v;
     const p = kit.protoOf(v), arr = kit.isArray(v);
     if (arr ? p !== kit.ARRAY_PROTO : p !== kit.OBJECT_PROTO && p !== null) return false;
+    // No boxed Number, String or Boolean (stringify unboxes them, which may call toPrimitive, valueOf or toString), and
+    // none of those three hooks of its own: the saved Object.prototype.toString, with no toStringTag it could read.
+    if (kit.gopd(v, kit.TOSTRINGTAG) || kit.gopd(v, kit.TOPRIM) || kit.gopd(kit.OBJECT_PROTO, kit.TOSTRINGTAG) || kit.gopd(kit.ARRAY_PROTO, kit.TOSTRINGTAG)) return false;
+    if (kit.apply(kit.OBJ_TOSTRING, v, []) !== (arr ? '[object Array]' : '[object Object]')) return false;
     const ks = kit.names(v);
     for (let k = 0; k < ks.length; k++) {
       const key = ks[k];
-      if (key === 'toJSON') return false;
+      if (key === 'toJSON' || key === 'valueOf' || key === 'toString') return false;
       const d = kit.gopd(v, key);
       if (!d || !kit.hasOwn(d, 'value')) return false;
       if (!(arr && key === 'length') && !json(d.value, depth + 1, up)) return false;
@@ -203,7 +209,13 @@ export function sectionFind(kit) {
   const mapOk = (m) => isObj(m) && kit.protoOf(m) === kit.MAP_PROTO && !kit.hasOwn(m, 'has') && !kit.hasOwn(m, 'get') && !kit.hasOwn(m, 'set') && !kit.hasOwn(m, 'size');
   const boxesOk = (b) => {
     if (!isObj(b) || !isFn(b, kit.ITERATOR, kit.VALUES) || !sameData(kit.ITER_PROTO, 'next', kit.NEXT)) return false;
-    if (kit.isArray(b)) return kit.protoOf(b) === kit.ARRAY_PROTO;
+    if (kit.isArray(b)) {
+      // Each box read as data: an own data length, and no box behind a getter (a hole reads Array.prototype, numbered-free).
+      const n = data(b, 'length');
+      if (kit.protoOf(b) !== kit.ARRAY_PROTO || !n || typeof n.value !== 'number' || !(n.value >= 0) || n.value % 1 !== 0) return false;
+      for (let i = 0; i < n.value; i++) { const d = kit.gopd(b, i); if (d && !kit.hasOwn(d, 'value')) return false; }
+      return true;
+    }
     if (!kit.NODELIST_PROTO || kit.protoOf(b) !== kit.NODELIST_PROTO) return false;
     const d = lookup(b, 'length');
     return !!d && (kit.hasOwn(d, 'value') || isAcc(b, 'length', 'get', kit.NODELIST_LENGTH));

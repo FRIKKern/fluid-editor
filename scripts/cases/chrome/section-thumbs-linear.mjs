@@ -312,6 +312,50 @@ const FILLS = {
     }, enumerable: true });
     return { sections, boxes: ['s3', 's2', 's1', 's0'].map(dom.box), done: () => { Set.prototype.add = realAdd; } };
   }`,
+  'a getter on the second box puts a toJSON on Object.prototype that renames section 0 at a later box': `(dom, log) => {
+    const sections = Array.from({ length: 8 }, (_, i) => ({ id: 's' + i })), boxes = [dom.box('s2'), null, dom.box('s6'), dom.box('s0')];
+    let second = null;
+    Object.defineProperty(boxes, 1, { get() {
+      if (!second) {
+        second = dom.box('s4'); log.push('box getter');
+        Object.defineProperty(Object.prototype, 'toJSON', { value: function () { if (this.id === 's4') { log.push('proto toJSON'); sections[0].id = 's6'; } return { id: this.id }; }, writable: true, configurable: true });
+      }
+      return second;
+    }, enumerable: true, configurable: true });
+    return { sections, boxes, done: () => { delete Object.prototype.toJSON; } };
+  }`,
+  'a boxed Number on Object.prototype with its own toPrimitive puts in a Set.prototype.add': `(dom, log) => {
+    const sections = Array.from({ length: 6 }, (_, i) => ({ id: 's' + i })), realAdd = Set.prototype.add;
+    const n = Object.setPrototypeOf(new Number(1), Object.prototype);
+    let once = true;
+    Object.defineProperty(n, Symbol.toPrimitive, { value: () => {
+      if (once) { once = false; log.push('toPrimitive'); Set.prototype.add = function (k) { if (String(k).includes('"s2"')) { log.push('add renames'); sections[0].id = 's1'; } return realAdd.call(this, k); }; }
+      return 1;
+    } });
+    sections[3].n = n;
+    return { sections, boxes: ['s3', 's2', 's1', 's0'].map(dom.box), done: () => { Set.prototype.add = realAdd; } };
+  }`,
+  'a boxed String on Object.prototype with its own toPrimitive puts a toJSON on Object.prototype': `(dom, log) => {
+    const sections = Array.from({ length: 8 }, (_, i) => ({ id: 's' + i }));
+    const t = Object.setPrototypeOf(new String('x'), Object.prototype);
+    let once = true;
+    Object.defineProperty(t, Symbol.toPrimitive, { value: () => {
+      if (once) { once = false; log.push('toPrimitive'); Object.defineProperty(Object.prototype, 'toJSON', { value: function () { if (this.id === 's4') { log.push('proto toJSON'); sections[0].id = 's6'; } return { id: this.id }; }, writable: true, configurable: true }); }
+      return 'x';
+    } });
+    sections[2].t = t;
+    return { sections, boxes: ['s2', 's4', 's6', 's0'].map(dom.box), done: () => { delete Object.prototype.toJSON; } };
+  }`,
+  'a boxed Number with no hooks of its own, and an Object.prototype.valueOf put in before the draw': `(dom, log) => {
+    const sections = Array.from({ length: 6 }, (_, i) => ({ id: 's' + i })), realAdd = Set.prototype.add, realValueOf = Object.prototype.valueOf;
+    let once = true;
+    Object.prototype.valueOf = function () {
+      if (once && Object.getPrototypeOf(this) === Object.prototype && this.n === undefined && !Object.keys(this).length) { once = false; log.push('valueOf'); Set.prototype.add = function (k) { if (String(k).includes('"s2"')) { log.push('add renames'); sections[0].id = 's1'; } return realAdd.call(this, k); }; }
+      return Reflect.apply(realValueOf, this, []);
+    };
+    sections[3].n = Object.setPrototypeOf(new Number(1), Object.prototype);
+    return { sections, boxes: ['s3', 's2', 's1', 's0'].map(dom.box), done: () => { Set.prototype.add = realAdd; Object.prototype.valueOf = realValueOf; } };
+  }`,
   'sections with no id, and boxes with no sid': `(dom) => { const sections = Array.from({ length: 200 }, (_, i) => (i % 2 ? { blocks: [i] } : { id: 's' + i })); return { sections, boxes: Array.from({ length: 200 }, (_, i) => (i % 3 ? dom.box('s' + i) : dom.box(undefined))) }; }`,
   'an id behind a getter halfway': `(dom, log) => {
     const sections = Array.from({ length: 8 }, (_, i) => ({ id: 's' + i }));
@@ -370,11 +414,20 @@ export default ({ errors }) => {
     if (a.kit || !b.kit) say(`fill ${name}: kit ${a.kit} plain, ${b.kit} native`);
     for (const k of ['keys', 'log', 'threw']) if (!isDeepStrictEqual(a[k], b[k])) say(`fill ${name}, ${k}: ${JSON.stringify(b[k]).slice(0, 300)}, main gave ${JSON.stringify(a[k]).slice(0, 300)}`);
   }
-  // The two draws that swap a built-in mid-draw are caught: with the rest of the draw kept quiet after a box that was not
-  // (ran's or pick's quiet = false undone), the box after the swap gets another key than main's.
+  // Each check is needed: with it undone, a draw that runs page code mid-draw is kept quiet, and the box after the page
+  // code gets another key than main's. First the two draws that swap a built-in mid-draw (ran's or pick's quiet = false
+  // undone), then a getter box (boxesOk) and boxed primitives (json).
   for (const [name, sab] of [
     ['a toJSON puts a toJSON on Object.prototype that renames section 0 at a later box', [['    if (!ok) { dirty = true; quiet = false; }', '    if (!ok) { dirty = true; }']]],
     ['an id getter puts in a Set.prototype.add that renames section 0 at a later box', [['      dirty = true; quiet = false; // find', '      dirty = true; // find']]],
+    // boxesOk's per-box data check undone: a getter box is iterated as quiet.
+    ['a getter on the second box puts a toJSON on Object.prototype that renames section 0 at a later box', [['if (d && !kit.hasOwn(d, \'value\')) return false; }', '}']]],
+    // json's boxed-primitive check undone: the boxed Number with no hooks of its own is stringified as quiet.
+    ['a boxed Number with no hooks of its own, and an Object.prototype.valueOf put in before the draw', [["!== (arr ? '[object Array]' : '[object Object]')) return false;", "!== (arr ? '[object Array]' : '[object Object]')) {}"]]],
+    // Both checks undone (each catches these alone): the own hook runs as quiet.
+    ...['a boxed Number on Object.prototype with its own toPrimitive puts in a Set.prototype.add', 'a boxed String on Object.prototype with its own toPrimitive puts a toJSON on Object.prototype'].map((n) => [n, [
+      ["!== (arr ? '[object Array]' : '[object Object]')) return false;", "!== (arr ? '[object Array]' : '[object Object]')) {}"],
+      ['if (kit.gopd(v, kit.TOSTRINGTAG) || kit.gopd(v, kit.TOPRIM) ||', 'if (']]]),
   ]) {
     const a = fillRun('plain', FILLS[name]), b = fillRun('native', FILLS[name], sab);
     if (a.failed || b.failed) { say(`sabotaged fill ${name}: a child failed: ${a.failed || ''} ${b.failed || ''}`); continue; }
