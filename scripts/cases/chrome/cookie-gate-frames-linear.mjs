@@ -18,7 +18,7 @@ const OLD_SRC = OLD_LINE.replace('export const gateFrames = ', 'return ');
 const CHILD = String.raw`
 const JOB = JSON.parse(JOB_JSON);
 // The child's own globals and helpers, kept: a row puts lexical names over them, or swaps a helper.
-const $ = { Object, Reflect, JSON, Array, String, gopd: Object.getOwnPropertyDescriptor, define: Object.defineProperty, apply: Reflect.apply, setProto: Object.setPrototypeOf };
+const $ = { Object, Reflect, JSON, Array, String, RegExp, exec: RegExp.prototype.exec, gopd: Object.getOwnPropertyDescriptor, define: Object.defineProperty, apply: Reflect.apply, setProto: Object.setPrototypeOf };
 const { runInThisContext } = await import('node:vm');
 const OLD = new Function(OLD_SRC)();
 const log = [];
@@ -68,6 +68,10 @@ const ROWS = {
   'the ignoreCase getter says false': { html: () => EMBED, when: 'after', odd: getterAt(RegExp.prototype, 'ignoreCase', $.gopd(RegExp.prototype, 'ignoreCase'), 'ignoreCase', () => false) },
   'RegExp.prototype.global deleted, a getter on Object.prototype': { html: () => EMBED, when: 'after', odd: () => { const d = $.gopd(RegExp.prototype, 'global'); delete RegExp.prototype.global; $.define(Object.prototype, 'global', { __proto__: null, get() { log.push('proto global'); return $.apply(d.get, this, []); }, configurable: true }); return () => { delete Object.prototype.global; $.define(RegExp.prototype, 'global', d); }; } },
   'String.prototype on another prototype': { html: () => EMBED, when: 'after', odd: () => { const P = { __proto__: Object.prototype }; $.setProto(String.prototype, P); return () => { $.setProto(String.prototype, Object.prototype); }; } },
+  // A global getter that reads RegExp.$1 (seeded 'seed' before each call): a try that made a RegExp match before main's
+  // replace ran would change what it gives.
+  'a global getter that reads RegExp.$1': { html: () => '<iframe src=1><iframe src=2>', when: 'after', odd: getterAt(RegExp.prototype, 'global', $.gopd(RegExp.prototype, 'global'), 'global', () => { log.push('global sees ' + $.RegExp.$1); return $.RegExp.$1 === 'seed'; }) },
+  'RegExp.$1 and the rest after many frames': { html: () => 'x <IFRAME a\tSRC=1> y '.repeat(50) + '<iframe (b) src=2> z <iframe c' },
   // Same-named look-alikes and others in the kit's places: its tries show them, running no code of the page's.
   'String.prototype.replaceAll as replace': { html: () => EMBED, when: 'after', odd: swap(String.prototype, 'replace', String.prototype.replaceAll) },
   'Object.prototype.toString as Function.prototype.toString': { html: () => EMBED, when: 'after', odd: swap(Function.prototype, 'toString', Object.prototype.toString) },
@@ -114,14 +118,22 @@ const trapOn = () => {
   for (const [k, d] of had) if (!d) $.define(OP, k, { __proto__: null, get() { log.push('trap ' + $.String(k)); return undefined; }, configurable: true });
   return () => { for (const [k, d] of had) if (!d) delete OP[k]; };
 };
+// RegExp's legacy statics, which every match sets: before each call a match of /(seed)/ sets them, and after it they
+// must read as main's replace leaves them.
+const STATICS = ['$1', '$2', '$3', '$4', '$5', '$6', '$7', '$8', '$9', 'lastMatch', 'lastParen', 'leftContext', 'rightContext', 'input'];
+const seed = () => { $.apply($.exec, /(seed)/, ['seed']); };
+const statics = () => STATICS.map((k) => $.RegExp[k]);
 const call = (f, row) => {
   log.length = 0;
-  const html = row.html(), off = trapOn();
-  let out;
+  const html = row.html();
+  seed();
+  const off = trapOn();
+  let out, after;
   try { out = f(html); } catch (e) { out = { threw: e.constructor.name + ': ' + e.message }; }
+  after = statics();
   off();
   while (later.length) later.pop()();
-  return { out, log: [...log] };
+  return { out, log: [...log], statics: after };
 };
 const timed = (f, s) => { const t = performance.now(), out = f(s); return { ms: performance.now() - t, out }; };
 let result;
@@ -149,10 +161,18 @@ else if (JOB.count) {
   // Made-up code from pieces, then every code unit in each place the pattern reads one.
   const { gateFrames } = await import(MOD);
   const parts = ['<iframe', '<IFRAME', '<iFrAmE', ' src=', '\tSRC=', '\u00a0sRc=', '\u2028src=', '\u180esrc=', '>', ' ', 'a', '_', '1', '-', '<', 'src=', ' src', '\n', '\u0131', '\u017f', '\u212a', '"', "'", '<iframex', '<iframe-', '<iframe\u00e9'];
-  let seed = 7;
-  const rand = (k) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % k; };
+  let lcg = 7;
+  const rand = (k) => { lcg = (lcg * 1103515245 + 12345) % 2147483648; return Math.floor(lcg / 65536) % k; };
   let texts = 0, gated = 0, bad = [];
-  const same = (t) => { texts++; const a = OLD(t), b = gateFrames(t); if (a !== t) gated++; if (a !== b && bad.length < 5) bad.push([t, a, b]); };
+  const same = (t) => {
+    texts++;
+    seed(); const a = OLD(t), sa = statics();
+    seed(); const b = gateFrames(t), sb = statics();
+    if (a !== t) gated++;
+    let ok = a === b;
+    for (let k = 0; k < STATICS.length; k++) if (sa[k] !== sb[k]) ok = false;
+    if (!ok && bad.length < 5) bad.push([t, a, b, sa, sb]);
+  };
   for (let r = 0; r < 20000; r++) { let t = ''; const len = 1 + rand(16); for (let k = 0; k < len; k++) t += parts[rand(parts.length)]; same(t); }
   for (let c = 0; c < 65536; c++) {
     const ch = $.String.fromCharCode(c);
@@ -215,7 +235,7 @@ const child = (job) => {
 export default ({ errors }) => {
   const say = (what) => errors.push(`cookie gate frames linear: ${what}`);
   const { rows } = child({ list: true });
-  if (rows.length < 70) say(`only ${rows.length} rows`);
+  if (rows.length < 75) say(`only ${rows.length} rows`);
   const got = {};
   for (const row of rows) {
     const r = got[row] = child({ row });
@@ -241,6 +261,9 @@ export default ({ errors }) => {
   seen('RegExp.prototype.exec a throwing getter', (o) => o.out.threw === 'TypeError: no exec');
   seen('RegExp.prototype.global deleted, a getter on Object.prototype', (o) => o.log.includes('proto global'));
   seen('String.prototype.replaceAll as replace', gatedEmbed);
+  seen('a global getter that reads RegExp.$1', (o) => o.out === '<iframe data-src=1><iframe data-src=2>' && o.log.includes('global sees seed'));
+  seen('RegExp.$1 and the rest after many frames', (o) => o.statics[0] === ' (b)' && o.statics[9] === '<iframe (b) src=');
+  seen('nothing to gate', (o) => o.statics[0] === 'seed');
   seen('a lexical String that logs', (o) => o.out === 'replaced' && o.log.includes('let String'));
   for (const [row, tag] of [['String.prototype.trim as toString, a Symbol.toPrimitive getter on Function.prototype', 'toPrimitive'],
     ['Iterator.prototype.toArray as toString, a next getter on Function.prototype', 'next'],
@@ -252,9 +275,10 @@ export default ({ errors }) => {
   // Made-up code: the same text as main for every one, many of them gated.
   const p = child({ plain: true });
   if (p.bad.length || p.texts < 600000 || p.gated < 5000) say(`plain: ${p.texts} texts, ${p.gated} gated, unlike main: ${JSON.stringify(p.bad).slice(0, 600)}`);
-  // The walk runs: with a logging exec made to read as native, main calls it once a frame and once more, this one never.
+  // The walk runs: with a logging exec made to read as native, main calls it once a frame and once more, this one once
+  // (the sticky run at the last frame that sets RegExp.$1 and the rest).
   const k = 2000, n = child({ native: k });
-  if (n.old.out !== n.now.out || n.old.exec !== k + 1 || n.now.exec !== 0 || n.tries !== 2) say(`native exec: ${n.now.exec} calls (main ${n.old.exec}, first-call tries ${n.tries}), same text ${n.old.out === n.now.out}`);
+  if (n.old.out !== n.now.out || n.old.exec !== k + 1 || n.now.exec !== 1 || n.tries !== 2) say(`native exec: ${n.now.exec} calls (main ${n.old.exec}, first-call tries ${n.tries}), same text ${n.old.out === n.now.out}`);
   // No toString call at load of its own: the same count as main's module.
   const c = child({ count: 'now' }), m = child({ count: 'main' });
   if (c.atLoad !== m.atLoad || !isDeepStrictEqual(c.who, m.who) || c.works !== '<iframe data-src=1>' || m.works !== c.works || !c.walk || m.walk) {
