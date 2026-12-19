@@ -11269,7 +11269,10 @@ pinPop.addEventListener('click', (e) => {
 });
 // The field wants a number and a unit, exactly so: anything else stays as typed until the field is
 // left, then goes back. No limit on the number; the slider only shows what fits its range.
-const PIN_VALUE = /^(-?\d*\.?\d+)(px|em|rem|vh|vw|%)$/;
+// The number is digits, or digits then a point and digits, or a point and digits: the strings and groups the old
+// /^(-?\d*\.?\d+)(...)$/ took, where \d* and \d+ could split a run of digits at every place, so a pasted run of
+// 40,000 digits with no unit took about 2.5 s on Enter or leaving the field. Now each run of digits has one way to be read.
+const PIN_VALUE = /^(-?(?:\d+(?:\.\d+)?|\.\d+))(px|em|rem|vh|vw|%)$/;
 function applyPinField(f, revert) {
   const L = lay(B(pinPop.dataset.sid, pinPop.dataset.bid));
   const m = f.value.match(PIN_VALUE);
