@@ -96,6 +96,7 @@ import { eventFormHref } from './calendar-link.js';
 import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, stoppedMove, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop } from './phone-order.js';
 import { followPairs } from './phone-follow-pairs.js';
 import { wasFinder } from './phone-rows-was.js';
+import { hasId, hasItem } from './group-has.js';
 import { codeLines, gutterWidth } from './code-find.js'; // code-look.js, with the find bar's marks
 import { tabArrows } from './tab-keys.js';
 import { buttonStyleKeys } from './button-style-keys.js';
@@ -1030,13 +1031,15 @@ let barMenu = 'align'; // align, stackopts or halign (toolbar.js BAR_MENUS).
 // Group Move Forward and Backward (parity/findings/GROUPRESIZE.json): is a block outside the group
 // above its top one or below its bottom one? The oracle's case is one block above a group of two.
 function groupZ(sid, ids) {
-  const inside = S(sid).blocks.filter((o) => ids.includes(o.id)).map((o) => lay(o).z);
-  const outside = S(sid).blocks.filter((o) => !ids.includes(o.id)).map((o) => lay(o).z);
+  // ids.includes(o.id) from one Set of the group (group-has.js), not a scan of the group per block.
+  const inIds = hasId(ids);
+  const inside = S(sid).blocks.filter((o) => inIds(o)).map((o) => lay(o).z);
+  const outside = S(sid).blocks.filter((o) => !inIds(o)).map((o) => lay(o).z);
   // A block between the members counts both ways (CAP-GROUPFORWARD.json).
   const between = outside.some((z) => z > Math.min(...inside) && z < Math.max(...inside));
   // Forward and Backward show when a member overlaps a block outside the group; overlaps inside it don't count (CAP-GROUPBAR.json).
   // A pin doesn't count for a group, inside it or outside, though it does for one block (CAP-X8PIN.json, CAP-X8PIN2.json, desktop).
-  const others = S(sid).blocks.filter((o) => !ids.includes(o.id) && o.layout[bp]), members = S(sid).blocks.filter((o) => ids.includes(o.id));
+  const others = S(sid).blocks.filter((o) => !inIds(o) && o.layout[bp]), members = S(sid).blocks.filter((o) => inIds(o));
   const shows = others.length > 0 && members.some((m) => others.some((o) => overlaps(lay(m).area, o.layout[bp].area)));
   return { shows, above: between || outside.some((z) => z > Math.max(...inside)), below: between || outside.some((z) => z < Math.min(...inside)) };
 }
@@ -1044,17 +1047,19 @@ function groupZ(sid, ids) {
 // the group on 1 and 2 becomes group 2, 3 and the other block 1.
 function groupZSwap(sid, ids, up) {
   const all = S(sid).blocks.map((o) => lay(o)).sort((a, b) => a.z - b.z);
-  const members = S(sid).blocks.filter((o) => ids.includes(o.id)).map((o) => lay(o));
+  // ids.includes(o.id) and members.includes(L) from one Set each (group-has.js).
+  const inIds = hasId(ids);
+  const members = S(sid).blocks.filter((o) => inIds(o)).map((o) => lay(o)), inMembers = hasItem(members);
   const zs = all.map((L) => L.z);
   const top = Math.max(...members.map((L) => L.z)), bottom = Math.min(...members.map((L) => L.z));
-  const out = (L) => !members.includes(L);
+  const out = (L) => !inMembers(L);
   // With none beyond the group, a block between the members crosses: the lower member passes it
   // going forward (CAP-GROUPFORWARD.json), the upper one going backward (CAP-GROUPBACKWARD.json).
   const other = up ? all.find((L) => L.z > top && out(L)) || all.find((L) => L.z > bottom && out(L)) : [...all].reverse().find((L) => L.z < bottom && out(L)) || [...all].reverse().find((L) => L.z < top && out(L));
   if (!other) return;
   const rest = all.filter((L) => L !== other);
-  const at = rest.findIndex((L) => members.includes(L));
-  const lastAt = rest.length - 1 - [...rest].reverse().findIndex((L) => members.includes(L));
+  const at = rest.findIndex((L) => inMembers(L));
+  const lastAt = rest.length - 1 - [...rest].reverse().findIndex((L) => inMembers(L));
   rest.splice(up ? at : lastAt + 1, 0, other);
   rest.forEach((L, k) => { L.z = zs[k]; });
 }
