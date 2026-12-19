@@ -17,6 +17,59 @@ const HEAD_TAGS = new Set(['base', 'link', 'meta', 'noscript', 'script', 'style'
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
 const SVG_HTML = new Set(['desc', 'foreignobject', 'title']);
 const MATH_TEXT = new Set(['mi', 'mo', 'mn', 'ms', 'mtext']);
+// ATTR's matches, read in one pass. ATTR's leading \s+ is tried again at every space of a run that no name follows
+// (a tag of 20,000 spaces before its /> took seconds); a run is now skipped once. Same matches, groups and index.
+const SPACE = /\s/;
+const isName = (c) => !SPACE.test(c) && !'=/"\'<>'.includes(c);
+const isBare = (c) => !SPACE.test(c) && !'"\'<>'.includes(c);
+const readAttrs = (s) => {
+  const out = [], n = s.length;
+  for (let i = 0; i < n;) {
+    if (!SPACE.test(s[i])) { i++; continue; }
+    let j = i + 1;
+    while (j < n && SPACE.test(s[j])) j++;
+    // Every space of this run reaches the same first non-space: a name starts there, or no match starts in the run.
+    if (j >= n || !isName(s[j])) { i = j; continue; }
+    let k = j + 1;
+    while (k < n && isName(s[k])) k++;
+    let end = k, double, single, bare, q = k;
+    while (q < n && SPACE.test(s[q])) q++;
+    if (s[q] === '=') {
+      let r = q + 1;
+      while (r < n && SPACE.test(s[r])) r++;
+      const c = s[r];
+      if (c === '"' || c === "'") {
+        const close = s.indexOf(c, r + 1);
+        if (close >= 0) {
+          if (c === '"') double = s.slice(r + 1, close); else single = s.slice(r + 1, close);
+          end = close + 1;
+        }
+      } else if (r < n && isBare(c)) {
+        end = r + 1;
+        while (end < n && isBare(s[end])) end++;
+        bare = s.slice(r, end);
+      }
+    }
+    const m = [s.slice(i, end), s.slice(i, j), s.slice(j, k), double, single, bare];
+    m.index = i;
+    out.push(m);
+    i = end;
+  }
+  return out;
+};
+// A string's (or String object's) own matchAll and replace with ATTR, as readAttrs reads them; anything else is asked as before.
+const STRING_MATCH_ALL = String.prototype.matchAll, STRING_REPLACE = String.prototype.replace;
+// As s.replace(ATTR, fn) does: every match found first, then fn asked for each in order.
+const replaceAttrs = (s, fn) => {
+  const found = readAttrs(s), parts = [];
+  let copied = 0;
+  for (const m of found) {
+    parts.push(s.slice(copied, m.index), `${fn(m[0], m[1], m[2], m[3], m[4], m[5], m.index, s)}`);
+    copied = m.index + m[0].length;
+  }
+  parts.push(s.slice(copied));
+  return parts.join('');
+};
 const escapeHtml = (text) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 export function decodeExportText(text) {
@@ -30,11 +83,34 @@ export function decodeExportText(text) {
   });
 }
 
+// at as a global regex's lastIndex reads it: a whole number from 0 up, NaN 0 (a Symbol or BigInt throws).
+const toLength = (v) => { const n = Math.trunc(+v); return n > 0 ? Math.min(n, 2 ** 53 - 1) : 0; };
+const lowerAscii = (code) => (code >= 65 && code <= 90 ? code + 32 : code);
+
+// Where a raw-text element (<style>, <textarea>, <title>...) ends: just past its first </name followed by a space, / or >
+// and then a >, as /<\/name(?=[\t\n\f\r />])[^>]*>/gi from at found it. That regex read on to the text's end from every
+// </name with no > after it, so a long run of '</style ' took time with the square of its length; one walk over the '</'
+// does it now, and the first </name with no > after it means none after it has one either. A name that is not plain
+// letters and digits is still read as that regex.
 export function exportRawEnd(html, name, at) {
   if (name !== 'script') {
-    const end = new RegExp(`</${name}(?=[\\t\\n\\f\\r />])[^>]*>`, 'gi');
-    end.lastIndex = at;
-    return end.test(html) ? end.lastIndex : html.length;
+    const key = `${name}`;
+    if (!/^[a-z\d]+$/i.test(key)) {
+      const end = new RegExp(`</${key}(?=[\\t\\n\\f\\r />])[^>]*>`, 'gi');
+      end.lastIndex = at;
+      return end.test(html) ? end.lastIndex : html.length;
+    }
+    const text = `${html}`, from = toLength(at), want = key.toLowerCase(), n = want.length;
+    if (from > text.length) return html.length;
+    // A '<' never matches a letter or digit, so each comparison stops before the next '</': one pass in all.
+    for (let p = text.indexOf('</', from); p >= 0; p = text.indexOf('</', p + 2)) {
+      let k = 0;
+      while (k < n && lowerAscii(text.charCodeAt(p + 2 + k)) === want.charCodeAt(k)) k++;
+      if (k < n || !'\t\n\f\r />'.includes(text[p + 2 + n] || '<')) continue;
+      const close = text.indexOf('>', p + 2 + n);
+      return close < 0 ? html.length : close + 1;
+    }
+    return html.length;
   }
   // In <!--...--> a nested <script> makes the next </script> part of the script's text.
   const markers = /<!--|-->|<\/?script(?=[\t\n\f\r />])/gi;
@@ -57,14 +133,16 @@ export function exportRawEnd(html, name, at) {
 
 function foreignSelfClosing(attrs) {
   if (!attrs.endsWith('/')) return false;
-  const last = [...attrs.matchAll(ATTR)].at(-1);
+  const last = readAttrs(attrs).at(-1);
   // An unquoted value can end in a slash of its own, as in <svg data-path=x/>.
   return !last?.[5] || last.index + last[0].length !== attrs.length;
 }
 
 // Read whole tags, including their quoted values. Template markup is inert but still needs link rewriting.
 export function* exportTags(html, { includeTemplates = false } = {}) {
-  const tags = new RegExp(TAG), context = [];
+  // open: each element name's places in context, so a closing tag finds its opener without a search back through all
+  // of context (a deep <svg> with many closing tags of no open name took time with the square of their count).
+  const tags = new RegExp(TAG), context = [], open = new Map();
   let templates = 0;
   for (let match; (match = tags.exec(html));) {
     const [, close, name, attrs] = match;
@@ -80,8 +158,11 @@ export function* exportTags(html, { includeTemplates = false } = {}) {
     const key = name.toLowerCase();
     let ns;
     if (close) {
-      const at = context.findLastIndex((el) => el.name === key);
-      if (at >= 0) { ns = context[at].ns; context.length = at; }
+      const at = open.get(key)?.at(-1) ?? -1;
+      if (at >= 0) {
+        ns = context[at].ns;
+        while (context.length > at) open.get(context.pop().name).pop();
+      }
     } else {
       const mathChild = parent?.ns === 'math' && (key === 'mglyph' || key === 'malignmark');
       ns = parent?.htmlChildren && !mathChild ? undefined : parent?.ns;
@@ -93,6 +174,7 @@ export function* exportTags(html, { includeTemplates = false } = {}) {
         const htmlChildren = ns === 'svg' ? SVG_HTML.has(key)
           : ns === 'math' && (MATH_TEXT.has(key) || /^(?:text\/html|application\/xhtml\+xml)$/i.test(encoding || ''));
         context.push({ name: key, ns, htmlChildren });
+        (open.get(key) ?? open.set(key, []).get(key)).push(context.length - 1);
       }
     }
     if (!includeTemplates && !ns && key === 'template') { templates = Math.max(0, templates + (close ? -1 : 1)); continue; }
@@ -103,6 +185,13 @@ export function* exportTags(html, { includeTemplates = false } = {}) {
 
 export function exportAttributes(tag) {
   const attrs = new Map();
+  if (tag.attrs.matchAll === STRING_MATCH_ALL) {
+    for (const [, , key, double, single, bare] of readAttrs(`${tag.attrs}`)) {
+      const name = key.toLowerCase();
+      if (!attrs.has(name)) attrs.set(name, decodeExportText(double ?? single ?? bare ?? ''));
+    }
+    return attrs;
+  }
   for (const [, , key, double, single, bare] of tag.attrs.matchAll(ATTR)) {
     const name = key.toLowerCase();
     if (!attrs.has(name)) attrs.set(name, decodeExportText(double ?? single ?? bare ?? ''));
@@ -112,11 +201,12 @@ export function exportAttributes(tag) {
 
 export function changeExportAttributes(tag, change) {
   const start = tag.name.length + 1;
-  const attrs = tag.attrs.replace(ATTR, (attr, space, key, double, single, bare) => {
+  const swap = (attr, space, key, double, single, bare) => {
     const value = change(key.toLowerCase(), decodeExportText(double ?? single ?? bare ?? ''));
     if (value === undefined) return attr;
     return value === null ? '' : `${space}${key}="${escapeHtml(value)}"`;
-  });
+  };
+  const attrs = tag.attrs.replace === STRING_REPLACE ? replaceAttrs(`${tag.attrs}`, swap) : tag.attrs.replace(ATTR, swap);
   return tag.text.slice(0, start) + attrs + tag.text.slice(start + tag.attrs.length);
 }
 

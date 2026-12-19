@@ -5,9 +5,12 @@
 export const savesKey = (key) => `${key}:saves`;
 const sectionList = (list) => Array.isArray(list) && list.every((s) =>
   Array.isArray(s?.blocks) && s.blocks.every((b) => b && typeof b === 'object'));
-const freeId = (at, used) => {
-  let id = at;
-  for (let n = 2; used.has(id); n++) id = `${at}:${n}`;
+// The first of at, at:2, at:3 … not in used. after keeps, per time, where the last search stopped: used only grows,
+// so the next search for that time goes on from there (readSaves), not from at again over every id it already passed.
+const freeId = (at, used, after = new Map()) => {
+  let n = after.get(at) ?? 1, id = n === 1 ? at : `${at}:${n}`;
+  while (used.has(id)) id = `${at}:${++n}`;
+  after.set(at, n);
   return id;
 };
 const idOf = (v) => typeof v.id === 'string' && v.id.startsWith(`${v.at}:`) ? v.id : v.at;
@@ -21,10 +24,10 @@ export function readSaves(key, store) {
   const rows = list.filter((v) => Number.isInteger(v?.at) && Number.isFinite(new Date(v.at).getTime())
     && sectionList(v.model?.sections) && sectionList(v.model.footer ?? []));
   // Older lists can have equal timestamps. Give each row its own id while keeping its time.
-  const reserved = new Set(rows.map(idOf)), seen = new Set();
+  const reserved = new Set(rows.map(idOf)), seen = new Set(), after = new Map();
   for (const row of rows) {
     const id = idOf(row);
-    row.id = seen.has(id) ? freeId(row.at, reserved) : id;
+    row.id = seen.has(id) ? freeId(row.at, reserved, after) : id;
     reserved.add(row.id);
     seen.add(row.id);
   }

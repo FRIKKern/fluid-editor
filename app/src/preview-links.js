@@ -19,8 +19,10 @@ export function sortLink(href, current, origin = globalThis.location?.origin) {
   const page = pageRoutes().find((p) => p.slug === slug);
   if (!page) return null;
   if (page.name === current) {
-    const hash = /#(.*)$/.exec(h.slice(m[0].length));
-    return { kind: 'section', id: hash ? decodeURIComponent(hash[1]) : '' };
+    // The hash is what follows the first # after the last line break, as /#(.*)$/ read it. That pattern was retried at
+    // every # of a run that a line break ends, so a link of 40,000 # then a line break took about 0.8 s.
+    const rest = h.slice(m[0].length), at = rest.indexOf('#', Math.max(...['\n', '\r', '\u2028', '\u2029'].map((c) => rest.lastIndexOf(c))) + 1);
+    return { kind: 'section', id: at >= 0 ? decodeURIComponent(rest.slice(at + 1)) : '' };
   }
   return { kind: 'page', name: page.name, title: page.title };
 }

@@ -78,10 +78,181 @@ export function pageRoutes(store) {
 }
 export const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'page';
 // The title as typed, else with ' 2', ' 3'... until neither it nor its address clashes with a listed or stored page.
+//
+// Each title tried was checked against every listed page (pages.some, each page's title lower-cased and the title's
+// address worked out again), so naming a page after k listed pages of the same name ('Untitled', 'Untitled 2' ...)
+// tried k + 1 titles against k pages: k * k checks, about 0.85 s at 4,000 such pages and 3.4 s at 8,000 (in Node;
+// 4 ms now).
+// Now every listed page's lower-cased title and address go into a table once, and each title tried is looked up there,
+// while that cannot differ from main's checks: the checks run none of the page's code, and stored, the one call that
+// can, is made exactly as before (the same names, in the same order); after each stored call that says taken, the
+// table is made again from the pages as they then stand.
+//
+// The kit is made at the first call, never at load. At load the module only reads globalThis.Object, .Reflect and
+// .Function.prototype and their getOwnPropertyDescriptor, hasOwn, getPrototypeOf, setPrototypeOf, apply and toString,
+// calling nothing. At the first call it first tries the helpers by what they do, on objects of its own with no
+// prototype, so no look-alike of another name (Reflect.has or Reflect's getOwnPropertyDescriptor, Function.prototype.apply)
+// meets anything of the page's. Then toString is tried on an arrow function of its own whose prototype it has taken
+// away: only Function.prototype.toString gives back its source, and any other built-in in its place (String.prototype.trim,
+// Object's or Error's toString, an Iterator method) can reach nothing there but the arrow's own name and length, so a
+// Symbol.toPrimitive, toString or next getter on Function.prototype or Object.prototype never runs; toString must also
+// throw for an object with no prototype, for ' a ' and for 1. Only then is toString called on any other function, and
+// only on one whose prototype is Function.prototype and that has no toString of its own. Each helper must then still
+// sit, as data, where it was read (globalThis, Object, Reflect and Function.prototype the same by a plain read too), so
+// one that puts itself back once called shows itself, and read as native. Then each built-in the checks would meet
+// must be found as data where it lives, the same by a plain read, a function of Function.prototype, read as native, and give
+// the right answer on a target with no prototype: Array.isArray, Array.prototype.some (Iterator.prototype.some has the
+// same name and throws there), String.prototype.toLowerCase and replace, Symbol.replace and RegExp.prototype's
+// [Symbol.replace], exec and its flag getters (hasIndices and unicodeSets, where this engine has none, must be on
+// neither RegExp.prototype nor Object.prototype). At each call (and each table made again) they must still be there,
+// pages a plain array of this realm with no own some, every entry its own data, an object with title (a string) and
+// name both its own data, and the typed title a string. Anything odd, or a throw, and the call goes main's way from that
+// title on, so every stored call, read, thrown error and name given is the same; only the checks skipped are gone. The
+// names Array, String, Object, RegExp, Symbol and the rest are never looked up after load (the intrinsics come from [],
+// '' and a regular expression), so a lexical let of one of them changes nothing.
+//
+// What this cannot see: a built-in swapped before then for one that lies, or whose source is made to read as native;
+// a Proxy as pages or as a page (its traps are run by the kit's reads); and a getter put on globalThis.Object,
+// globalThis.Reflect, globalThis.Function, Function.prototype or the six helpers before this module loads (read once,
+// at load). And at the first call the saved helpers (getOwnPropertyDescriptor, getPrototypeOf, setPrototypeOf, hasOwn,
+// Reflect.apply and toString) are each called to try them before any is trusted, so a helper swapped before load, even
+// an honest logging wrapper, sees those calls (the kit then finds it odd and the call goes main's way); and a built-in
+// that works later, such as Array.fromAsync, put in a helper's place before load can still leave a promise that, when
+// it settles after the call, reads a then or is rejected.
+const GLOBAL = globalThis, OBJECT = GLOBAL.Object, REFLECT = GLOBAL.Reflect, FN_PROTO = GLOBAL.Function?.prototype;
+const GOPD = OBJECT?.getOwnPropertyDescriptor, HAS_OWN = OBJECT?.hasOwn, PROTO_OF = OBJECT?.getPrototypeOf, SET_PROTO = OBJECT?.setPrototypeOf;
+const APPLY = REFLECT?.apply, SOURCE = FN_PROTO?.toString;
+// The flag getters RegExp.prototype[Symbol.replace] reads; the last two only where this engine has them.
+const FLAGS = ['flags', 'global', 'ignoreCase', 'multiline', 'dotAll', 'unicode', 'sticky', 'hasIndices', 'unicodeSets'];
+let freeKit; // undefined until freeName's first call, null when anything is odd
+const bareSource = (s) => {
+  if (typeof s !== 'string') return '';
+  let out = '';
+  for (let i = 0; i < s.length; i++) if (!(s[i] === ' ' || s[i] === '\n' || s[i] === '\t' || s[i] === '\r')) out += s[i];
+  return out;
+};
+function makeFreeKit() {
+  try {
+    if (typeof GOPD !== 'function' || typeof HAS_OWN !== 'function' || typeof PROTO_OF !== 'function' || typeof SET_PROTO !== 'function'
+      || typeof APPLY !== 'function' || typeof SOURCE !== 'function') return null;
+    // The helpers by what they do, every argument an object or function of the kit's own with no prototype, so nothing
+    // in a helper's place (String, JSON.stringify, Object.defineProperty, Reflect.get, an Iterator method ...) can reach
+    // a getter of the page's. getPrototypeOf first, then setPrototypeOf (Reflect.get and the rest of two arguments
+    // throw on a key with no prototype, or change nothing), then Reflect.apply on a function and an argument list with
+    // no prototype (it gives back this; Function.prototype.apply, called so, throws), then hasOwn (it says no for a key
+    // only inherited, Reflect.has says yes) and getOwnPropertyDescriptor (a descriptor of its own value).
+    const none = { __proto__: null }, under = { __proto__: { __proto__: null, a: 1 } }, mine = { __proto__: null };
+    if (PROTO_OF({ __proto__: none }) !== none || PROTO_OF(mine) !== null) return null;
+    SET_PROTO(mine, none);
+    if (PROTO_OF(mine) !== none) return null;
+    const self = function self() { return this; };
+    SET_PROTO(self, null);
+    if (PROTO_OF(self) !== null || APPLY(self, 5, { __proto__: null, length: 0 }) !== 5) return null;
+    if (HAS_OWN({ __proto__: null, a: 1 }, 'a') !== true || HAS_OWN(under, 'a') !== false || HAS_OWN(none, 'a') !== false) return null;
+    const seven = GOPD({ __proto__: null, a: 7 }, 'a');
+    if (seven === null || typeof seven !== 'object' || !HAS_OWN(seven, 'value') || seven.value !== 7 || GOPD(under, 'a') !== undefined
+      || APPLY(GOPD, undefined, [1, 'x']) !== undefined) return null; // Reflect's throws for a primitive
+    // toString on an arrow of its own with no prototype: only Function.prototype.toString gives back '() => {}', and
+    // nothing in its place can reach past the arrow's own name and length.
+    const probe = () => {};
+    SET_PROTO(probe, null);
+    if (PROTO_OF(probe) !== null || APPLY(SOURCE, probe, []) !== '() => {}') return null;
+    const throws = (x) => { try { APPLY(SOURCE, x, []); } catch { return true; } return false; };
+    if (!throws({ __proto__: null }) || !throws(' a ') || !throws(1)) return null;
+    // From here toString is called only on a function of Function.prototype with no toString of its own.
+    const isFn = (f) => typeof f === 'function' && PROTO_OF(f) === FN_PROTO && !HAS_OWN(f, 'toString');
+    const text = (f) => (isFn(f) ? bareSource(APPLY(SOURCE, f, [])) : '');
+    // o[k] as data, the same by a plain read, a function of Function.prototype, its source native and named name.
+    const data = (o, k) => { const d = GOPD(o, k); return d !== undefined && HAS_OWN(d, 'value') ? d.value : undefined; };
+    const native = (o, k, name) => {
+      const f = data(o, k);
+      return isFn(f) && o[k] === f && text(f) === `function${name}(){[nativecode]}` ? f : null;
+    };
+    const getter = (o, k) => {
+      const d = GOPD(o, k);
+      if (d === undefined || HAS_OWN(d, 'value') || !HAS_OWN(d, 'get')) return null;
+      const f = d.get, s = text(f);
+      return s === `functionget${k}(){[nativecode]}` || s === `function${k}(){[nativecode]}` ? f : null;
+    };
+    // Each helper still where it was read, as data, and the same by a plain read: one that put itself back shows here.
+    const same = (o, k, v) => data(o, k) === v && o[k] === v;
+    if (!same(GLOBAL, 'globalThis', GLOBAL) || !same(GLOBAL, 'Object', OBJECT) || !same(GLOBAL, 'Reflect', REFLECT)
+      || !same(data(GLOBAL, 'Function'), 'prototype', FN_PROTO)) return null;
+    if (native(FN_PROTO, 'toString', 'toString') !== SOURCE || native(OBJECT, 'getOwnPropertyDescriptor', 'getOwnPropertyDescriptor') !== GOPD
+      || native(OBJECT, 'hasOwn', 'hasOwn') !== HAS_OWN || native(OBJECT, 'getPrototypeOf', 'getPrototypeOf') !== PROTO_OF
+      || native(OBJECT, 'setPrototypeOf', 'setPrototypeOf') !== SET_PROTO || native(REFLECT, 'apply', 'apply') !== APPLY) return null;
+    // The intrinsics, from literals: no global name is asked.
+    const OP = PROTO_OF({}), AP = PROTO_OF([]), SP = PROTO_OF(''), RXP = PROTO_OF(/a/g);
+    if (PROTO_OF(OP) !== null || PROTO_OF(FN_PROTO) !== OP || PROTO_OF(AP) !== OP || PROTO_OF(SP) !== OP || PROTO_OF(RXP) !== OP) return null;
+    const isArray = native(data(GLOBAL, 'Array'), 'isArray', 'isArray');
+    if (!isArray || isArray([]) !== true || isArray({ __proto__: null, length: 0 }) !== false) return null;
+    // Array.prototype.some on an array-like with no prototype (Iterator.prototype.some throws there).
+    const some = native(AP, 'some', 'some'), like = { __proto__: null, length: 2, 0: 1, 1: 5 };
+    if (!some || APPLY(some, like, [(x) => x === 5]) !== true || APPLY(some, like, [(x) => x === 7]) !== false) return null;
+    const lower = native(SP, 'toLowerCase', 'toLowerCase'), replace = native(SP, 'replace', 'replace');
+    if (!lower || APPLY(lower, 'AbC', []) !== 'abc' || !replace || APPLY(replace, 'xundefinedy', [undefined, '-']) !== 'x-y') return null;
+    const symbolReplace = data(native(GLOBAL, 'Symbol', 'Symbol'), 'replace');
+    if (typeof symbolReplace !== 'symbol') return null;
+    const rxReplace = native(RXP, symbolReplace, '[Symbol.replace]'), exec = native(RXP, 'exec', 'exec');
+    if (!rxReplace || !exec) return null;
+    // Kept in objects with no prototype and read by index, so no array method or iterator is ever asked.
+    const flags = { __proto__: null };
+    for (let i = 0; i < 9; i++) {
+      const k = FLAGS[i], g = getter(RXP, k);
+      if (g) flags[k] = g;
+      else if (i < 7 || GOPD(RXP, k) !== undefined || GOPD(OP, k) !== undefined) return null;
+      else flags[k] = null; // must stay on neither
+    }
+    const kept = [AP, 'some', some, SP, 'toLowerCase', lower, SP, 'replace', replace, RXP, symbolReplace, rxReplace, RXP, 'exec', exec];
+    const ready = () => {
+      for (let i = 0; i < 15; i += 3) if (data(kept[i], kept[i + 1]) !== kept[i + 2]) return false;
+      for (let i = 0; i < 9; i++) {
+        const k = FLAGS[i], g = flags[k], d = GOPD(RXP, k);
+        if (g === null ? d !== undefined || GOPD(OP, k) !== undefined : d === undefined || HAS_OWN(d, 'value') || !HAS_OWN(d, 'get') || d.get !== g) return false;
+      }
+      return PROTO_OF(AP) === OP && PROTO_OF(SP) === OP && PROTO_OF(RXP) === OP && PROTO_OF(OP) === null;
+    };
+    return {
+      lower: (s) => APPLY(lower, s, []),
+      // The listed titles (lower case) and addresses as main's checks read them, or null when they could differ.
+      table: (pages) => {
+        if (!ready() || !isArray(pages) || PROTO_OF(pages) !== AP || GOPD(pages, 'some') !== undefined) return null;
+        const n = data(pages, 'length'), titles = { __proto__: null }, names = { __proto__: null };
+        if (typeof n !== 'number') return null;
+        for (let i = 0; i < n; i++) {
+          const d = GOPD(pages, i);
+          if (d === undefined || !HAS_OWN(d, 'value')) return null;
+          const p = d.value;
+          if (p === null || typeof p !== 'object') return null;
+          const t = GOPD(p, 'title'), m = GOPD(p, 'name');
+          if (t === undefined || !HAS_OWN(t, 'value') || typeof t.value !== 'string' || m === undefined || !HAS_OWN(m, 'value')) return null;
+          titles[APPLY(lower, t.value, [])] = true;
+          const name = m.value ?? DEMO_SLUG;
+          if (typeof name === 'string') names[name] = true; // any other name is never === an address
+        }
+        return { titles, names };
+      },
+    };
+  } catch { return null; }
+}
+// freeName's table of pages, or null for main's way.
+const freeTable = (pages) => {
+  if (freeKit === undefined) freeKit = makeFreeKit();
+  if (!freeKit) return null;
+  try { return freeKit.table(pages); } catch { return null; }
+};
 export const freeName = (typed, pages, stored = () => false) => {
   const base = typed.trim(), taken = (t) => pages.some((p) => p.title.toLowerCase() === t.toLowerCase() || (p.name ?? DEMO_SLUG) === slug(t)) || stored(slug(t));
-  let title = base;
-  for (let n = 2; taken(title); n++) title = `${base} ${n}`;
+  let title = base, table = typeof base === 'string' ? freeTable(pages) : null;
+  for (let n = 2; ; n++) {
+    if (table) {
+      if (table.titles[freeKit.lower(title)] !== true && table.names[slug(title)] !== true) {
+        if (!stored(slug(title))) break;
+        table = freeTable(pages); // stored ran: the pages and built-ins are read again
+      }
+    } else if (!taken(title)) break;
+    title = `${base} ${n}`;
+  }
   return { name: slug(title), title };
 };
 // Keeps the model as a new page named after the title; null when the browser would not keep it.

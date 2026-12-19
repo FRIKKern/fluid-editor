@@ -2,6 +2,7 @@
 // a field's folds. A textarea can't hide lines, so while a field has folds it holds only what shows, with one wide clear
 // character where each fold's placeholder sits. Caret stops on either side of that character are the fold's two ends.
 // fullOf gives the real text, and everything that reads or writes a field goes through it.
+import { blankRunsQuick } from './md-blank-runs.js';
 
 // ---- What can fold. A line's fold, as [from, to] offsets; an outer one wins a line it shares with an inner one.
 const FENCE = /^ {0,3}(`{3,}|~{3,})/, ATX = /^ {0,3}(#{1,6})(?:[ \t]|$)/, RULE = /^ {0,3}([-*_])[ \t]*(?:\1[ \t]*){2,}$/;
@@ -17,7 +18,9 @@ const breaksPara = (t) => ATX.test(t) || FENCE.test(t) || QUOTE.test(t) || RULE.
 const indentOf = (t) => /^ */.exec(t)[0].length;
 
 // Rows are { n: line number, t: the line with whatever holds it taken off }. mark(a, b) says line a can fold through line b.
-function scanMd(rows, mark) {
+// quick (md-blank-runs.js blankRunsQuick): no code but the engine's and this file's runs in this call, so a list item's
+// blank line inside a run takes the look-ahead its run's first blank line made, which would read the same lines again.
+function scanMd(rows, mark, quick) {
   const nodes = [];
   let i = 0;
   const lazyFrom = (j, stop) => { while (j < rows.length && !BLANK.test(rows[j].t) && !stop(rows[j].t)) j++; return j; };
@@ -41,18 +44,22 @@ function scanMd(rows, mark) {
         inner.push({ n: rows[j].n, t: rows[j].t });
       }
       end = j - 1;
-      scanMd(inner, mark);
+      scanMd(inner, mark, quick);
     } else if ((m = ITEM.exec(t))) {
       const pad = m[1].length + m[2].length + (m[3] && m[3].length <= 4 ? m[3].length : 1);
       const inner = [{ n: rows[i].n, t: t.slice(pad) }];
-      let j = i + 1;
+      let j = i + 1, runTo = -1; // rows j to runTo - 1 are blank and the item goes on after them, as the last look-ahead read
       end = i;
       for (; j < rows.length; j++) {
         const u = rows[j].t;
         if (BLANK.test(u)) {
-          let k = j;
-          while (k < rows.length && BLANK.test(rows[k].t)) k++;
-          if (k === rows.length || indentOf(rows[k].t) < pad) break;
+          if (!quick || j >= runTo) {
+            // The run's rows and the row after it must hold strings (typeof runs no code), or no later blank line skips.
+            let k = j, v, strings = true;
+            while (k < rows.length && BLANK.test(v = rows[k].t)) { if (typeof v !== 'string') strings = false; k++; }
+            if (k === rows.length || indentOf(rows[k].t) < pad) break;
+            runTo = strings && typeof v === 'string' ? k : -1;
+          }
           inner.push({ n: rows[j].n, t: '' });
           continue;
         }
@@ -61,7 +68,7 @@ function scanMd(rows, mark) {
         inner.push({ n: rows[j].n, t: u });
         end = j;
       }
-      scanMd(inner, mark);
+      scanMd(inner, mark, quick);
     } else if (/^( {4}|\t)/.test(t)) {
       for (let j = i + 1; j < rows.length; j++) { if (BLANK.test(rows[j].t)) continue; if (!/^( {4}|\t)/.test(rows[j].t)) break; end = j; }
     } else if ((m = RAW.exec(t))) {
@@ -99,20 +106,34 @@ function scanMd(rows, mark) {
   });
 }
 
+// find(what, p) is s.indexOf(what, p), kept until p passes what it found: every script and style of an HTML text asks
+// from further on, so a comment that runs past its end is not looked for again from each of them.
+const finder = (s) => {
+  const kept = new Map();
+  return (what, p) => {
+    const k = kept.get(what);
+    if (k && p >= k.p && (k.at < 0 || p <= k.at)) return k.at;
+    const at = s.indexOf(what, p);
+    kept.set(what, { p, at });
+    return at;
+  };
+};
 // Braces and brackets, skipping strings and comments. Only JavaScript reads [ and folds a comment of several lines, and
 // only CSS folds a brace with no partner, to the end (CAP-T10FOLD7.json, CAP-T10FOLD8.json).
-function scanBrackets(s, from, to, js, add) {
+// A regex that finds no end on its line is read once: seen marks each place it read and whether it was inside [ ], and a
+// later / that reaches a marked place in the same state ends the same way, so it stops there.
+function scanBrackets(s, from, to, js, add, find = finder(s)) {
   const stack = [];
-  let i = from, last = '';
+  let i = from, last = '', seen = null;
   while (i < to) {
     const c = s[i];
     if (c === '/' && s[i + 1] === '*') {
-      const e = s.indexOf('*/', i + 2), stop = e < 0 || e + 2 > to ? to : e + 2;
+      const e = find('*/', i + 2), stop = e < 0 || e + 2 > to ? to : e + 2;
       if (js && e >= 0 && stop <= to) add(i + 2, e);
       i = stop;
       continue;
     }
-    if (js && c === '/' && s[i + 1] === '/') { const e = s.indexOf('\n', i); i = e < 0 ? to : e; continue; }
+    if (js && c === '/' && s[i + 1] === '/') { const e = find('\n', i); i = e < 0 ? to : e; continue; }
     if (c === '"' || c === "'" || (js && c === '`')) {
       let j = i + 1;
       while (j < to && s[j] !== c && (c === '`' || s[j] !== '\n')) j += s[j] === '\\' ? 2 : 1;
@@ -121,9 +142,15 @@ function scanBrackets(s, from, to, js, add) {
       continue;
     }
     if (js && c === '/' && /[=(,:[!&|?{};]|^$/.test(last)) {
-      let j = i + 1, inSet = false;
-      while (j < to && s[j] !== '\n' && (inSet || s[j] !== '/')) { if (s[j] === '[') inSet = true; if (s[j] === ']') inSet = false; j += s[j] === '\\' ? 2 : 1; }
-      if (s[j] === '/') { i = j + 1; last = '/'; continue; }
+      let j = i + 1, inSet = false, ended = false;
+      seen ??= new Uint8Array(to - from);
+      while (j < to && s[j] !== '\n' && (inSet || s[j] !== '/')) {
+        const bit = inSet ? 2 : 1;
+        if (seen[j - from] & bit) { ended = true; break; }
+        seen[j - from] |= bit;
+        if (s[j] === '[') inSet = true; if (s[j] === ']') inSet = false; j += s[j] === '\\' ? 2 : 1;
+      }
+      if (!ended && s[j] === '/') { i = j + 1; last = '/'; continue; }
     }
     if (c === '{' || (js && c === '[')) stack.push({ c, at: i });
     else if ((c === '}' || (js && c === ']')) && stack.at(-1)?.c === (c === '}' ? '{' : '[')) add(stack.pop().at + 1, i);
@@ -137,27 +164,31 @@ const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input'
 const IMPLIED = { li: ['li'], dt: ['dt', 'dd'], dd: ['dt', 'dd'], tr: ['tr', 'td', 'th'], td: ['td', 'th'], th: ['td', 'th'], option: ['option'], p: ['p'] };
 // An element folds from the end of its opening tag to the start of whatever closes it, its own closing tag, the close of
 // what holds it, or the end. Script and style fold as their own language inside (CAP-T10FOLD7.json).
+// A close tag finds its open one by name (where each name sits in the stack), not by reading the whole stack, so many
+// opens and then many closes that match none stay linear.
 function scanHtml(s, add) {
-  const stack = [], tag = /<!--[\s\S]*?(?:-->|$)|<(\/?)([a-zA-Z][\w:-]*)((?:"[^"]*"|'[^']*'|[^>"'])*)(>?)/g;
+  const stack = [], where = new Map(), find = finder(s), tag = /<!--[\s\S]*?(?:-->|$)|<(\/?)([a-zA-Z][\w:-]*)((?:"[^"]*"|'[^']*'|[^>"'])*)(>?)/g;
+  const pop = () => { const open = stack.pop(); where.get(open.name).pop(); return open; };
   for (let m = tag.exec(s); m; m = tag.exec(s)) {
     if (!m[2]) continue;
     const name = m[2].toLowerCase();
     if (m[1]) {
-      const at = stack.map((e) => e.name).lastIndexOf(name);
-      if (at >= 0) for (const open of stack.splice(at).reverse()) add(open.end, m.index);
+      const at = where.get(name)?.at(-1) ?? -1;
+      if (at >= 0) while (stack.length > at) add(pop().end, m.index);
       continue;
     }
     if (!m[4]) continue;
     const end = m.index + m[0].length;
-    while (IMPLIED[name]?.includes(stack.at(-1)?.name)) add(stack.pop().end, m.index);
+    while (IMPLIED[name]?.includes(stack.at(-1)?.name)) add(pop().end, m.index);
     if (VOID.has(name) || m[3].endsWith('/')) continue;
     if (name === 'script' || name === 'style') {
       const close = new RegExp(`</${name}`, 'i').exec(s.slice(end)), stop = close ? end + close.index : s.length;
-      scanBrackets(s, end, stop, name === 'script', add);
+      scanBrackets(s, end, stop, name === 'script', add, find);
       add(end, stop);
       tag.lastIndex = stop;
       continue;
     }
+    (where.get(name) ?? where.set(name, []).get(name)).push(stack.length);
     stack.push({ name, end });
   }
   for (const open of stack) add(open.end, s.length);
@@ -170,9 +201,11 @@ let memo = { text: null, lang: null, ranges: null };
 // Map from a line's index to its fold, [from, to].
 export function foldRanges(text, lang) {
   if (memo.text === text && memo.lang === lang) return memo.ranges;
+  // Asked before anything else runs, so the whole call is held to it (md-blank-runs.js).
+  const quick = lang === 'markdown' && blankRunsQuick(text);
   const ranges = new Map(), starts = lineStarts(text), endOf = (n) => (n + 1 < starts.length ? starts[n + 1] - 1 : text.length);
   if (lang === 'markdown') {
-    scanMd(text.split('\n').map((t, n) => ({ n, t })), (a, b) => { const was = ranges.get(a); if (!was || was[1] < endOf(b)) ranges.set(a, [endOf(a), endOf(b)]); });
+    scanMd(text.split('\n').map((t, n) => ({ n, t })), (a, b) => { const was = ranges.get(a); if (!was || was[1] < endOf(b)) ranges.set(a, [endOf(a), endOf(b)]); }, quick);
   } else if (lang === 'css' || lang === 'javascript' || lang === 'html') {
     const add = (from, to) => {
       const n = lineAt(starts, from);
@@ -426,17 +459,52 @@ export function foldKey(f, lang, open) {
   toggleFold(f, best.from, best.to);
   return true;
 }
+// Each range's depth: how many other ranges hold it (from at or before its from, to at or after its to). Sorted by from,
+// then the longer first, the ranges before one are those that may hold it, and a Fenwick tree over the ends counts the
+// ones among them that end at or after it; a range written twice holds its twin, but the same array listed twice does not
+// hold itself (the old o !== r), and a range with a NaN end holds nothing and is held by nothing (<= on NaN is false).
+// Comparing every range with every other took about 1.2 s for 8,000 CSS rules, and Fold all ran it on each press.
+function foldDepths(ranges) {
+  const out = new Array(ranges.length).fill(0), seen = new Map();
+  const order = [];
+  ranges.forEach((r, i) => { if (r[0] === r[0] && r[1] === r[1]) { order.push(i); seen.set(r, (seen.get(r) ?? 0) + 1); } });
+  const cmp = (x, y) => (x < y ? -1 : x > y ? 1 : 0);
+  order.sort((i, j) => cmp(ranges[i][0], ranges[j][0]) || cmp(ranges[j][1], ranges[i][1]));
+  const ends = [...new Set(order.map((i) => ranges[i][1]))].sort(cmp), rank = new Map(ends.map((v, i) => [v, i + 1]));
+  const tree = new Array(ends.length + 1).fill(0), n = order.length;
+  let added = 0;
+  const below = (k) => { let c = 0; for (; k > 0; k -= k & -k) c += tree[k]; return c; };
+  for (let a = 0; a < n; ) {
+    const [from, to] = ranges[order[a]];
+    let b = a + 1;
+    while (b < n && ranges[order[b]][0] === from && ranges[order[b]][1] === to) b++;
+    const holders = added - below(rank.get(to) - 1) + (b - a);
+    for (let k = a; k < b; k++) out[order[k]] = holders - seen.get(ranges[order[k]]);
+    for (let k = rank.get(to); k < tree.length; k += k & -k) tree[k] += b - a;
+    added += b - a;
+    a = b;
+  }
+  return out;
+}
+// The folds Fold all leaves: the shut ones it does not open, in their order, then each range at depth or deeper not
+// already shut. A shut fold matches a range by its from and to (===: a NaN end matches nothing, so none is filed).
+export function foldAllPick(ranges, was, depth) {
+  const deeps = foldDepths(ranges), filed = () => new Map(), has = (m, a, b) => m.get(a)?.has(b) === true;
+  const file = (m, a, b) => { if (a === a && b === b) (m.get(a) ?? m.set(a, new Set()).get(a)).add(b); };
+  const skip = filed();
+  ranges.forEach((r, i) => { if (deeps[i] < depth) file(skip, r[0], r[1]); });
+  const kept = was.filter((q) => !has(skip, q.from, q.to)), shut = filed();
+  for (const q of kept) file(shut, q.from, q.to);
+  return [...kept, ...ranges.filter((r, i) => deeps[i] >= depth && !has(shut, r[0], r[1])).map(([from, to]) => ({ from, to }))];
+}
 // Cmd+Alt+Shift+[ and ] (Ctrl elsewhere): shut every fold the text has, or open them all. Cmd+Alt+Shift+0 to 9 shut the folds
 // at that depth or deeper, 0 the top level, and open the shallower ones. The caret keeps its real letter, or goes to the near
 // side of a fold that hides it. Ours, not read on the oracle. False when nothing changed.
 export function foldAll(f, lang, depth = 0) {
   const full = fullOf(f), ranges = [...foldRanges(full, lang).values()];
-  const deep = (r) => ranges.filter((o) => o !== r && o[0] <= r[0] && r[1] <= o[1]).length;
-  const want = ranges.filter((r) => deep(r) >= depth), skip = ranges.filter((r) => deep(r) < depth);
   const st = states.get(f) ?? { full, folds: [], undo: noteEarly(f).undo, redo: [] }, was = st.folds;
   const [s, e, dir] = realSel(f);
-  const kept = was.filter((q) => !skip.some((r) => r[0] === q.from && r[1] === q.to));
-  st.folds = [...kept, ...want.filter((r) => !kept.some((q) => q.from === r[0] && q.to === r[1])).map(([from, to]) => ({ from, to }))];
+  st.folds = foldAllPick(ranges, was, depth);
   if (st.folds.length === was.length && st.folds.every((q, i) => q === was[i])) return false;
   states.set(f, st);
   reveal(st);

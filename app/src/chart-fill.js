@@ -17,9 +17,11 @@ function named(t) {
   }
   return null;
 }
-// The kind of a cell's text: a number, a month or weekday name, a label ending in a number, or plain text.
+// The kind of a cell's text: a number, a month or weekday name, a label ending in a number, or plain text. A number is
+// digits with an optional dot and more digits after it (not \d+\.?\d*, whose digits split between \d+ and \d* every way
+// when the text is no number, so 40,000 digits and an x took about 1.7 s).
 function kindOf(t) {
-  if (/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(t)) return { kind: 'num', n: Number(t) };
+  if (/^[-+]?(\d+(\.\d*)?|\.\d+)(e[-+]?\d+)?$/i.test(t)) return { kind: 'num', n: Number(t) };
   const nm = named(t);
   if (nm) return { kind: nm[0] === MONTHS ? 'month' : 'day', i: nm[1], whole: nm[2] };
   const m = /^(.*\D)(\d+)$/.exec(t);

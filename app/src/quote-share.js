@@ -18,11 +18,15 @@ export function xIntent(quote, source, url) {
   let text = `“${q}”${s ? ` — ${s}` : ''}`.toWellFormed();
   const letters = Array.from(text), room = 280 - (link ? 24 : 0);
   const weight = (ch) => { const c = ch.codePointAt(0); return c <= 4351 || (c >= 8192 && c <= 8205) || (c >= 8208 && c <= 8223) || (c >= 8242 && c <= 8247) ? 1 : 2; };
-  // A link's ASCII part, its trailing punctuation left to count on its own, is at least 23.
-  const LINK = /https?:\/\/[\w\-.~:/?#[\]@!$&'()*+,;=%]+|(?<![\w@.-])(?:[a-z\d-]+\.)+[a-z]{2,}(?![\w.-]*@)(?:[/?#][\w\-.~:/?#[\]@!$&'()*+,;=%]*)?/gi;
+  // A link's ASCII part, its trailing punctuation left to count on its own, is at least 23. The domain is taken whole
+  // ((?=(…))\1, which never gives back): a shorter one reads the same run up to an @, so it could only fail again, once
+  // per letter of a long 'aa.aa.…@'.
+  const LINK = /https?:\/\/[\w\-.~:/?#[\]@!$&'()*+,;=%]+|(?<![\w@.-])(?=((?:[a-z\d-]+\.)+[a-z]{2,}))\1(?![\w.-]*@)(?:[/?#][\w\-.~:/?#[\]@!$&'()*+,;=%]*)?/gi;
+  // A link's core ends at its last ASCII letter, digit or /: read back to it, not a trailing run from each start.
+  const coreOf = (m) => { let i = m.length; while (i > 0 && !/[a-z\d/]/i.test(m[i - 1])) i--; return i; };
   const count = (t) => {
     let n = Array.from(t).reduce((m, ch) => m + weight(ch), 0);
-    for (const [m] of t.matchAll(LINK)) { const core = m.replace(/[^a-z\d/]+$/i, '').length; if (core) n += Math.max(0, 23 - core); }
+    for (const [m] of t.matchAll(LINK)) { const core = coreOf(m); if (core) n += Math.max(0, 23 - core); }
     return n;
   };
   if (count(text) > room) {

@@ -168,7 +168,9 @@ export function printAddress(href, canonical, route, own) {
   const name = route ? encodeURIComponent(String(route).toWellFormed()) : '';
   if (c) {
     c.hash = '';
-    if (!ownUrl && name) c.pathname = c.pathname.replace(/[^/]*$/, `${name}.html`);
+    // The last part of the path goes, from its last /: /[^/]*$/ tried each start in a long last part up to its end, so a
+    // canonical link of a long name ending in / took time that grew with the square of its length.
+    if (!ownUrl && name) { const p = c.pathname; c.pathname = `${p.slice(0, p.lastIndexOf('/') + 1)}${name}.html`; }
     return c.href;
   }
   const u = href ? web(href) : null;
