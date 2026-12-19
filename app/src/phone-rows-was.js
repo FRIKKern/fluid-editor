@@ -5,13 +5,15 @@
 // 17 s). wasFinder() gives was(sections, s), which answers as that find does, from a table of the sections by id made at
 // its first call; make one per followPhoneRows call.
 //
-// Nothing is called at load. Five values are saved there as plain reads: globalThis, Object.getOwnPropertyDescriptor,
-// Object.hasOwn, Function.prototype.toString and Reflect.apply. The rest is read at the first call, each built-in the
+// Nothing is called at load. Seven values are saved there as plain reads: globalThis, Object.getOwnPropertyDescriptor,
+// Object.hasOwn, Object.getPrototypeOf, Function.prototype, its toString and Reflect.apply. The rest is read at the first call, each built-in the
 // table leans on as its own data property with the saved getOwnPropertyDescriptor and hasOwn, so a getter put on one
-// after load is never run, and a stand-in put in after load is told by its value and never called: first the four
-// saved ones must still sit where they were read; then the saved toString, asked as a method (f.toString()), must give
-// each a native source; then getPrototypeOf, Array.isArray, Array's find, Map with its get, set and has, and
-// JSON.parse must read as native too. Object.prototype and
+// after load is never run, and a stand-in put in after load is told by its value and never called: first the saved
+// ones (with getPrototypeOf and Function.prototype) must still sit where they were read; then the saved toString and
+// Reflect.apply, asked as methods (f.toString()) only while each sits right on the saved Function.prototype, must read
+// as native; then every other source is asked of the saved toString by the saved Reflect.apply (so no toString on a
+// function or its prototype is read): getOwnPropertyDescriptor, hasOwn, getPrototypeOf, Array.isArray, Array's find,
+// Map with its get, set and has, and JSON.parse must read as native too. Object.prototype and
 // Array.prototype are read off {} and [] and must sit as the engine has them (Array's right on Object's, Object's
 // last); find must answer on two plain arrays (the typed arrays' find of any realm throws there) and Map on two Maps
 // with different keys. Anything odd, or a throw, gives no kit: every call then asks find, as before. Every
@@ -28,26 +30,30 @@
 // matched it); the section found must still be at its place with that id. Otherwise, or on any throw (a trap's among
 // them), find is asked exactly as before, and throws what it throws, and from then on every call asks find.
 //
-// What this cannot see: a getter put on one of the five values saved at load, before load, runs once then; a
-// getOwnPropertyDescriptor or hasOwn swapped before load is called at the first call, as the saved helpers are looked
-// up, before it is refused, and one that lies, or whose source is made to read as native, is used (a toString or
+// What this cannot see: a getter put on one of the seven values saved at load, before load, runs once then; a
+// getOwnPropertyDescriptor, hasOwn or getPrototypeOf swapped before load is called at the first call, as the saved
+// helpers are looked up, before it is refused, and one that lies, or whose source is made to read as native, is used (a toString or
 // Reflect.apply swapped before load is never called: the first is asked once, of itself, and refused); a Proxy whose traps log or change their answers
 // (their traps run on other reads than main's, and more of them); and sections changed in place, at the same length, by
 // code holding the list, so a section before the found one, or one where none was found, now has the id.
 // followPhoneRows' list is parsed from text just before, by the engine's own JSON.parse, and nothing changes its ids.
 
-// The four helpers the first call starts from, and the global object, saved at load as plain reads (nothing is called
-// here, and nothing that fails stops the module loading). At the first call each must still be its own data property
-// with that same value, read with the saved getOwnPropertyDescriptor and hasOwn, so a getter or a stand-in put in after
-// load is never read or run; and each must have a native source, asked of the saved toString.
-let G0 = null, GOPD0 = null, HAS0 = null, SOURCE0 = null, APPLY0 = null;
-try { G0 = globalThis; GOPD0 = Object.getOwnPropertyDescriptor; HAS0 = Object.hasOwn; SOURCE0 = Function.prototype.toString; APPLY0 = Reflect.apply; } catch {}
+// The five helpers the first call starts from, Function.prototype and the global object, saved at load as plain reads
+// (nothing is called here, and nothing that fails stops the module loading). At the first call each must still be its
+// own data property with that same value, read with the saved getOwnPropertyDescriptor and hasOwn, so a getter or a
+// stand-in put in after load is never read or run; and each must have a native source, asked of the saved toString.
+let G0 = null, GOPD0 = null, HAS0 = null, SOURCE0 = null, APPLY0 = null, PROTO_OF0 = null, FN_PROTO0 = null;
+try {
+  G0 = globalThis; GOPD0 = Object.getOwnPropertyDescriptor; HAS0 = Object.hasOwn; PROTO_OF0 = Object.getPrototypeOf;
+  FN_PROTO0 = Function.prototype; SOURCE0 = FN_PROTO0.toString; APPLY0 = Reflect.apply;
+} catch {}
 
 let KIT, READ = false;
 function wasKit() {
   try {
-    const G = G0, gopd = GOPD0, hasOwn = HAS0, source = SOURCE0, apply = APPLY0;
-    if (G === null || typeof gopd !== 'function' || typeof hasOwn !== 'function' || typeof source !== 'function' || typeof apply !== 'function') return null;
+    const G = G0, gopd = GOPD0, hasOwn = HAS0, source = SOURCE0, apply = APPLY0, protoOf = PROTO_OF0, FN_PROTO = FN_PROTO0;
+    if (G === null || typeof gopd !== 'function' || typeof hasOwn !== 'function' || typeof source !== 'function' || typeof apply !== 'function'
+      || typeof protoOf !== 'function' || FN_PROTO === null || typeof FN_PROTO !== 'function') return null;
     const bare = (s) => {
       if (typeof s !== 'string') return '';
       let out = '';
@@ -59,20 +65,25 @@ function wasKit() {
       const d = gopd(o, k);
       return d && hasOwn(d, 'value') ? d.value : undefined;
     };
-    // Function.prototype.toString still the saved one, as its own data, before it is read plainly or called; then the
-    // two descriptor helpers' own sources, so as few of their calls as can be come before that check.
-    const FN_PROTO = own(own(G, 'Function'), 'prototype');
-    if (own(FN_PROTO, 'toString') !== source) return null;
-    // A function's source by the saved toString, asked as a method (f.toString(): it has none of its own, so the read
-    // finds Function.prototype's, checked just above as the saved one), so Reflect.apply is asked of nothing before its
-    // own source is checked.
-    const native = (f, name) => typeof f === 'function' && gopd(f, 'toString') === undefined && bare(f.toString()) === `function${name}(){[nativecode]}`;
-    if (!native(source, 'toString') || !native(gopd, 'getOwnPropertyDescriptor') || !native(hasOwn, 'hasOwn') || !native(apply, 'apply')) return null;
+    // Function.prototype and its toString, and getPrototypeOf, still the saved ones, as their own data, before any is
+    // read plainly or called.
+    const OBJECT = own(G, 'Object');
+    if (own(G, 'Function') === undefined || own(own(G, 'Function'), 'prototype') !== FN_PROTO || own(FN_PROTO, 'toString') !== source
+      || own(OBJECT, 'getPrototypeOf') !== protoOf) return null;
+    // toString and Reflect.apply asked as methods (f.toString()), only while each sits right on the saved
+    // Function.prototype with no toString of its own, so the read finds the saved toString, checked above; no prototype
+    // put under either can answer for it.
+    const sourceOf = (f) => typeof f === 'function' && protoOf(f) === FN_PROTO && gopd(f, 'toString') === undefined ? f.toString() : '';
+    if (bare(sourceOf(source)) !== 'functiontoString(){[nativecode]}' || bare(sourceOf(apply)) !== 'functionapply(){[nativecode]}') return null;
+    // From here on every source is asked of the saved toString by the saved Reflect.apply: no toString of the function's
+    // own or on its prototype is read or run.
+    const native = (f, name) => typeof f === 'function' && bare(apply(source, f, [])) === `function${name}(){[nativecode]}`;
+    if (!native(protoOf, 'getPrototypeOf') || !native(gopd, 'getOwnPropertyDescriptor') || !native(hasOwn, 'hasOwn')) return null;
     // The other saved ones still where they were read at load.
-    const OBJECT = own(G, 'Object'), REFLECT = own(G, 'Reflect'), MAP = own(G, 'Map'), JSON_ = own(G, 'JSON');
+    const REFLECT = own(G, 'Reflect'), MAP = own(G, 'Map'), JSON_ = own(G, 'JSON');
     if (own(OBJECT, 'getOwnPropertyDescriptor') !== gopd || own(OBJECT, 'hasOwn') !== hasOwn || own(REFLECT, 'apply') !== apply) return null;
-    const protoOf = own(OBJECT, 'getPrototypeOf'), isArray = own(own(G, 'Array'), 'isArray'), parse = own(JSON_, 'parse');
-    if (!native(protoOf, 'getPrototypeOf') || !native(isArray, 'isArray') || !native(MAP, 'Map') || !native(parse, 'parse')) return null;
+    const isArray = own(own(G, 'Array'), 'isArray'), parse = own(JSON_, 'parse');
+    if (!native(isArray, 'isArray') || !native(MAP, 'Map') || !native(parse, 'parse')) return null;
     const OBJECT_PROTO = protoOf({}), ARRAY_PROTO = protoOf([]);
     if (!OBJECT_PROTO || !ARRAY_PROTO || protoOf(OBJECT_PROTO) !== null || protoOf(ARRAY_PROTO) !== OBJECT_PROTO || OBJECT_PROTO === ARRAY_PROTO) return null;
     if (protoOf(FN_PROTO) !== OBJECT_PROTO || protoOf(protoOf) !== FN_PROTO || protoOf(source) !== FN_PROTO || protoOf(apply) !== FN_PROTO) return null;

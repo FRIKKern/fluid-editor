@@ -202,6 +202,8 @@ export default ({ errors }) => {
   // Child Nodes: built-ins swapped, wrapped, made to throw or taken off, before and after load.
   const LOGGING_FIND = `const realFind = Array.prototype.find; Object.defineProperty(Array.prototype, 'find', { value: function find(f) { log0.push('find ' + this.length); return realFind.call(this, f); }, writable: true, configurable: true });`;
   const LOGGING_SOURCE = `const realSource = Function.prototype.toString; Function.prototype.toString = function toString() { log0.push('toString'); return realSource.call(this); };`;
+  // A prototype for a stand-in: Function.prototype's, with a toString that logs and says the function is the engine's.
+  const LIE = "const lie = (name) => Object.create(Function.prototype, { toString: { value: function toString() { log0.push('lie ' + name); return 'function ' + name + '() { [native code] }'; } } }); ";
   const NO_GET_VALUE = 'delete Object.prototype.get; delete Object.prototype.value;';
   const CHILDREN = [
     ['nothing changed', '', ''],
@@ -225,7 +227,16 @@ export default ({ errors }) => {
     ['Map taken off before load', `delete globalThis.Map;`, ''],
     ['Reflect.apply throws before load', `Reflect.apply = () => { throw new Error('no apply'); };`, ''],
     ['Reflect.apply logged after load', '', `const ra = Reflect.apply; Reflect.apply = function apply(...a) { log0.push('apply'); return ra(...a); };`],
-    ['getPrototypeOf and Reflect.apply logged before load', `const gp = Object.getPrototypeOf, ra = Reflect.apply; Object.getPrototypeOf = function getPrototypeOf(o) { log0.push('getPrototypeOf'); return gp(o); }; Reflect.apply = function apply(...a) { log0.push('apply'); return ra(...a); };`, ''],
+    ['Reflect.apply logged before load', `const ra = Reflect.apply; Reflect.apply = function apply(...a) { log0.push('apply'); return ra(...a); };`, ''],
+    // A stand-in whose prototype gives a toString that says it is the engine's (and logs when asked): never asked, never
+    // run, and refused; and a saved helper's prototype swapped after load for one like it.
+    ['find from a function whose prototype lies about its source, before load', `${LIE}{ const f = Array.prototype.find, fake = function (g) { log0.push('fake find'); return f.call(this, g); }; Object.setPrototypeOf(fake, lie('find')); Array.prototype.find = fake; }`, ''],
+    ['find from a function whose prototype lies about its source, after load', '', `${LIE}{ const f = Array.prototype.find, fake = function (g) { log0.push('fake find'); return f.call(this, g); }; Object.setPrototypeOf(fake, lie('find')); Array.prototype.find = fake; }`],
+    ['Reflect.apply from a function whose prototype lies about its source, before load', `${LIE}{ const ra = Reflect.apply, fake = function (...a) { log0.push('fake apply'); return ra(...a); }; Object.setPrototypeOf(fake, lie('apply')); Reflect.apply = fake; }`, ''],
+    ['Reflect.apply\'s prototype swapped after load', '', `${LIE}Object.setPrototypeOf(Reflect.apply, lie('apply'));`],
+    ['toString\'s prototype swapped after load', '', `${LIE}Object.setPrototypeOf(Function.prototype.toString, lie('toString'));`],
+    ['getOwnPropertyDescriptor\'s prototype swapped after load', '', `${LIE}Object.setPrototypeOf(Object.getOwnPropertyDescriptor, lie('getOwnPropertyDescriptor'));`],
+    ['JSON.parse from a function whose prototype lies about its source, after load', '', `${LIE}{ const P = JSON.parse, fake = function (t) { log0.push('fake parse'); return P(t); }; Object.setPrototypeOf(fake, lie('parse')); JSON.parse = fake; }`],
     ['Object.getOwnPropertyDescriptor throws after load', '', `Object.getOwnPropertyDescriptor = () => { throw new Error('no gopd'); };`],
     ['Object.hasOwn taken off before load', `delete Object.hasOwn;`, ''],
     ['Array.isArray throws before load', `Array.isArray = () => { throw new Error('no isArray'); };`, ''],
@@ -265,12 +276,13 @@ export default ({ errors }) => {
       if (asked > 1) say(`a logged toString was asked ${asked} times, not once at the first call`);
     }
   }
-  // getOwnPropertyDescriptor or hasOwn swapped for a logged stand-in before load: the first call asks it a few times as
+  // getOwnPropertyDescriptor, hasOwn or getPrototypeOf swapped for a logged stand-in before load: the first call asks it a few times as
   // it looks the saved helpers up, then finds its source is not the engine's, and from then on every call is main's
   // find. Nothing is asked at load; answers and every other read are main's.
   for (const [name, tag, before] of [
     ['getOwnPropertyDescriptor', 'gopd', `const g = Object.getOwnPropertyDescriptor; Object.getOwnPropertyDescriptor = function getOwnPropertyDescriptor(o, k) { log0.push('gopd'); return g(o, k); };`],
     ['hasOwn', 'hasOwn', `const h = Object.hasOwn; Object.hasOwn = function hasOwn(o, k) { log0.push('hasOwn'); return h(o, k); };`],
+    ['getPrototypeOf', 'getPrototypeOf', `const gp = Object.getPrototypeOf, ra = Reflect.apply; Object.getPrototypeOf = function getPrototypeOf(o) { log0.push('getPrototypeOf'); return gp(o); }; Reflect.apply = function apply(...a) { log0.push('apply'); return ra(...a); };`],
   ]) {
     let a, b;
     try { a = child(before, '', 'old'); b = child(before, '', 'new'); } catch (e) { say(`${name} logged before load: the child failed: ${String(e.message).slice(0, 400)}`); continue; }
@@ -279,7 +291,7 @@ export default ({ errors }) => {
     const rows = Object.keys(a).filter((k) => k !== '(load)');
     for (const row of rows) if (!isDeepStrictEqual(drop(a[row]), drop(b[row]))) say(`${name} logged before load, ${row}: ${JSON.stringify(b[row])}, main gave ${JSON.stringify(a[row])}`);
     const asked = rows.map((k) => (b[k].log0 || []).filter((x) => x === tag).length - (a[k].log0 || []).filter((x) => x === tag).length);
-    if (asked.slice(1).some((n) => n !== 0) || asked[0] > 6) say(`${name} logged before load was asked ${JSON.stringify(asked)} times by row, want a few at the first call only`);
+    if (asked.slice(1).some((n) => n !== 0) || asked[0] > 10) say(`${name} logged before load was asked ${JSON.stringify(asked)} times by row, want a few at the first call only`);
   }
   // Getters put on the saved helpers before load: the module reads each once as it loads (main reads none of them), and
   // every row answers and reads as main's after that.
@@ -295,8 +307,10 @@ export default ({ errors }) => {
   }
   // A JSON.parse that hands out the list it parsed, so a section before the one found takes the id between two asks, as
   // followPhoneRows' loop would see it: main finds that earlier section, and so must this.
-  for (const [name, when] of [['before load', 'before'], ['after load', 'after'], ['after the first call', 'late']]) {
-    const swap = `let exposed = null; { const P = JSON.parse; JSON.parse = function parse(t) { exposed = P(t); return exposed; }; }`;
+  // Each also with the stand-in on a prototype whose toString says it is the engine's.
+  const lying = "Object.setPrototypeOf(JSON.parse, Object.create(Function.prototype, { toString: { value: () => 'function parse() { [native code] }' } }));";
+  for (const [name, when, lie] of [['before load', 'before'], ['after load', 'after'], ['after the first call', 'late'], ['before load, its prototype lying', 'before', lying], ['after load, its prototype lying', 'after', lying]]) {
+    const swap = `let exposed = null; { const P = JSON.parse; JSON.parse = function parse(t) { exposed = P(t); return exposed; }; ${lie || ''} }`;
     const src = `
 ${when === 'before' ? swap : ''}
 const { wasFinder } = await import(${JSON.stringify(WAS)});
