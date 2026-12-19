@@ -311,10 +311,14 @@ export function embedVideo(url) {
 // with liveView off (page.html, Export) the script stays and runs.
 const SCRIPT_NOTE = '<div class="removed-script">Script Disabled</div>';
 const SCRIPT_STATUS = `<div class="sqs-blockStatus"><div class="sqs-blockStatus-box"><div class="sqs-blockStatus-box-title">Embedded Scripts</div><div class="sqs-blockStatus-box-message">This block contains embedded scripts. Embedded scripts are disabled while you're logged in and editing your site.</div><div class="sqs-blockStatus-box-button" role="button">Preview in safe mode</div></div></div>`;
+// A '<script' with an earlier '<script' and no '>' between them never starts a match: the earlier one, tried first, reads
+// on to the same '>' (or to the end) and takes this one in. The lookbehind skips it at once, reading back only to the
+// nearest earlier '<script'; before it, each read on to the text's end, so 80,000 unclosed '<script ' took about 18 s.
+// Same matches, index and text; no groups, as before.
 function withoutScripts(html) {
   if (!liveView) return html;
   let found = false;
-  const out = String(html).replace(/<script\b[^>]*>[\s\S]*?(?:<\/script\s*>|$)/gi, () => { found = true; return SCRIPT_NOTE; });
+  const out = String(html).replace(/<script\b(?<!<script\b[^>]*?<script)[^>]*>[\s\S]*?(?:<\/script\s*>|$)/gi, () => { found = true; return SCRIPT_NOTE; });
   return found ? SCRIPT_STATUS + out : out;
 }
 // IDs reserved by the page's sections and footer sections.
