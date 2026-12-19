@@ -36,15 +36,15 @@ const LISTS = [
   ['p//q', 'p/'], ['d/e/f/g/h.html', 'd/e/f', 'd/e'], ['one.html'], [], ['a/b', 'a/b'], ['bad/../x'], ['m/n.html', 'm/n.html/o'],
 ];
 const child = (setup, early) => `
-const log = [];
-globalThis.__log = (...a) => { log.push(a.map((x) => typeof x === 'string' || typeof x === 'number' || typeof x === 'boolean' || x == null ? x : typeof x)); };
+const log = [], G = globalThis;
+G.__log = (...a) => { log.push(a.map((x) => typeof x === 'string' || typeof x === 'number' || typeof x === 'boolean' || x == null ? x : typeof x)); };
 const R = Reflect.apply, OWN = Object.getOwnPropertyDescriptor;
 const setup = () => { ${setup} };
 ${early ? 'setup();' : ''}
 const { assertExportPaths, isExportPath, exportPathKey } = await import(${JSON.stringify(PATHS)});
 ${early ? '' : 'setup();'}
 ${OLD}
-const run = (fn) => { globalThis.__reset?.(); log.length = 0; let out; try { fn(); out = { ok: true }; } catch (e) { out = { throws: String(e && e.message) }; } return { out, log: log.slice() }; };
+const run = (fn) => { G.__reset?.(); log.length = 0; let out; try { fn(); out = { ok: true }; } catch (e) { out = { throws: String(e && e.message) }; } return { out, log: log.slice() }; };
 const lists = ${JSON.stringify(LISTS)};
 const got = lists.map((l) => [run(() => assertExportPaths(l)), run(() => oldAssert(l, isExportPath, exportPathKey))]);
 process.stdout.write(JSON.stringify(got));`;
@@ -79,6 +79,16 @@ const EARLY_ONLY = [
   ['has is Map has', `Set.prototype.has = Map.prototype.has;`],
   ['values is Array values', `Set.prototype.values = Set.prototype[Symbol.iterator] = Array.prototype.values; Object.defineProperty(Set.prototype, 'length', { configurable: true, get() { __log('length'); return this.size; } }); Object.defineProperty(Set.prototype, '0', { configurable: true, get() { __log('0'); return 'a/b'; } }); Object.defineProperty(Set.prototype, '1', { configurable: true, get() { __log('1'); return 'a'; } });`],
   ['next is Map iterator next', `const P = Object.getPrototypeOf(new Set().values()); P.next = Object.getPrototypeOf(new Map().values()).next;`],
+  // globalThis taken away or made to throw before load: the file still loads, as main's did.
+  ['globalThis gone', `delete G.globalThis;`],
+  ['globalThis getter throws', `Object.defineProperty(G, 'globalThis', { configurable: true, get() { throw new Error('no'); } });`],
+  // Stand-in String, Symbol and Array globals before load, holding the engine's functions, while the real ones are
+  // logged: the real prototypes are the ones guarded.
+  ['stand-in String, real indexOf logged', `const SP = String.prototype, i = SP.indexOf, s = SP.slice; G.String = function String(x) { return '' + x; }; G.String.prototype = { indexOf: i, slice: s }; SP.indexOf = function (...a) { __log('indexOf', String(this), ...a); return R(i, this, a); };`],
+  ['stand-in String, real slice logged', `const SP = String.prototype, i = SP.indexOf, s = SP.slice; G.String = function String(x) { return '' + x; }; G.String.prototype = { indexOf: i, slice: s }; SP.slice = function (...a) { __log('slice', ...a); return R(s, this, a); };`],
+  ['stand-in Symbol, real iterator logged', `const real = Symbol.iterator, fake = Symbol('iterator'), SP = Set.prototype, f = SP[real]; SP[fake] = SP.values; G.Symbol = { iterator: fake }; SP[real] = function () { __log('iter'); return R(f, this, []); };`],
+  ['stand-in Symbol on every prototype', `const real = Symbol.iterator, fake = Symbol('iterator'), SP = Set.prototype, f = SP[real]; SP[fake] = SP.values; Array.prototype[fake] = Array.prototype.values; G.Symbol = { iterator: fake }; SP[real] = function () { __log('iter'); return R(f, this, []); };`],
+  ['stand-in Array, values is Array values', `const AV = Array.prototype.values; Set.prototype.values = Set.prototype[Symbol.iterator] = AV; Object.defineProperty(Set.prototype, 'length', { configurable: true, get() { __log('length'); return this.size; } }); Object.defineProperty(Set.prototype, '0', { configurable: true, get() { __log('0'); return 'a/b'; } }); G.Array = {};`],
   // Helpers gone or throwing before load: the file still loads.
   ['hasOwn gone', `delete Object.hasOwn;`],
   ['hasOwn throws', `Object.hasOwn = () => { throw new Error('no'); };`],
