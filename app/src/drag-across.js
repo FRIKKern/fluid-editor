@@ -72,12 +72,33 @@ export function clearAcross(doc, g) {
 // follows the desktop (editor.js phoneFollowsMove); a saved section's is closed up here.
 export const landAcross = (g, from, to) => moveAcross([g.bid, ...g.more.map((o) => o.id)], g.across.areas, from, to);
 
+// The blocks of `from` with the ids `ids`, each the first block with its id (undefined for one not there), as a find per id
+// gave. That find read the section's blocks again for each id, so moving every block of a big section took the square of
+// its block count (16,000 blocks about 0.35 s for the key and as long again for the move). The blocks are now read once,
+// only as far as an id not yet seen needs, each first id kept in a map; NaN matches no block, as === found none, and
+// blocks that are not an array are still searched by their own find.
+const blocksOf = (ids, from) => {
+  const first = new Map();
+  let read = 0;
+  return ids.map((id) => {
+    if (id === id && first.has(id)) return first.get(id);
+    const all = from.blocks;
+    if (!Array.isArray(all)) return from.blocks.find((b) => b.id === id);
+    while (read < all.length) {
+      const b = all[read++];
+      if (!first.has(b.id)) first.set(b.id, b);
+      if (b.id === id) return b;
+    }
+    return undefined;
+  });
+};
+
 // The transfer both ways share: the blocks `ids` leave `from` and land in `to`, each on its desktop area in `areas` (id to area).
 export function moveAcross(ids, areas, from, to) {
-  const blocks = ids.map((id) => from.blocks.find((b) => b.id === id));
+  const blocks = blocksOf(ids, from);
   if (blocks.some((b) => !b)) return false;
-  const gone = blocks.map((b) => b.layout.mobile.area);
-  from.blocks.splice(0, from.blocks.length, ...from.blocks.filter((b) => !blocks.includes(b)));
+  const gone = blocks.map((b) => b.layout.mobile.area), held = new Set(blocks);
+  from.blocks.splice(0, from.blocks.length, ...from.blocks.filter((b) => !held.has(b)));
   if (from.phoneFollows == null) closeUp(from, gone);
   const top = (name) => Math.max(0, ...to.blocks.map((b) => b.layout[name].z || 0));
   let zd = top('desktop'), zm = top('mobile'), end = Math.max(1, ...to.blocks.map((b) => b.layout.mobile.area[2]));
@@ -102,7 +123,7 @@ export const acrossKey = (e) => (e.altKey && e.shiftKey && !e.metaKey && !e.ctrl
 // Where the blocks `ids` of `from` land in `to` by the key: the same columns, the group's top on `to`'s first free row (below
 // its blocks), kept inside the columns as the let go's ring is. Null when one is not the section's own (a stack's child).
 export function keyAreas(ids, from, to) {
-  const held = ids.map((id) => from.blocks.find((b) => b.id === id));
+  const held = blocksOf(ids, from);
   if (held.some((b) => !b)) return null;
   const as = held.map((b) => b.layout.desktop.area);
   const box = [0, 1, 2, 3].map((k) => (k < 2 ? Math.min : Math.max)(...as.map((a) => a[k])));

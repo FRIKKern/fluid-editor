@@ -97,7 +97,6 @@ export function bindSectionMulti({ model, can, change, copy, gone, held, removed
   // Shift+press: in or out of the pick. A section the editor won't let join (the footer) leaves the press alone.
   const toggle = (sid) => {
     if (!sid || !can(sid)) return false;
-    live();
     ids = ids.includes(sid) ? ids.filter((x) => x !== sid) : [...ids, sid];
     draw(); redraw();
     return true;
