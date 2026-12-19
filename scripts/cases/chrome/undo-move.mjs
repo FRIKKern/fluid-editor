@@ -1,4 +1,8 @@
-// Seven commands, 7 + 49 + 343 histories. Try shorter histories first so a failure names a shortest reproducer.
+// scripts/cases/chrome/undo-move.mjs: exhaustive over seven commands at lengths 1–3 (7 + 49 + 343 = 399 histories).
+// Shortest first. Each history follows block 'one' until Insert selects the new block or Delete selects the first remaining id.
+// Across goes to the next section (previous from the last). Up moves the last two sections, Down the first two.
+// Targets and pairs are fixed by those rules. Apart from the one-column move, layout and mobile areas are checked
+// only for exact restoration on undo/redo. The 3 s budget is checked between histories. A hang relies on the CI job timeout.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { pushStep, keepLabel, labelOf, stepTimeAt } from '../../../app/src/step-labels.js';
@@ -63,7 +67,6 @@ const contents = (sections) => sections.flatMap(s => s.blocks.map(b => [b.id, s.
 
 function check(sequence) {
   const e = editor(initial()), snapshot = () => JSON.stringify(e.model()), states = [snapshot()];
-  // Follow the same block through moves. Insert selects the new block, Delete the first remaining id.
   let target = 'one', added = 0;
   for (const command of sequence) {
     const { sections } = e.model(), want = contents(sections), order = sections.map(s => s.id);
@@ -130,5 +133,5 @@ export default ({ errors }) => {
       if (performance.now() - start > 3000) { errors.push(`undo-move: exceeded 3 s after ${count} histories`); return; }
     }
   }
-  assert.equal(count, 399);
+  if (count !== 399) errors.push(`undo-move: reached ${count} histories, expected 399`);
 };
