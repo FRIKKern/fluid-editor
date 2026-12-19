@@ -167,20 +167,20 @@ const blockFinder = (model) => {
     }
     const sec = sections.get(sid);
     if (!sec) return null;
-    let w = walks.get(sec);
-    if (!w) walks.set(sec, w = { ids: new Map(), blocks: (sec.blocks || [])[Symbol.iterator](), list: [], k: 0 });
-    while (!w.ids.has(bid)) {
-      if (w.k === w.list.length) {
-        const r = w.blocks.next();
+    let walk = walks.get(sec);
+    if (!walk) walks.set(sec, walk = { ids: new Map(), blocks: (sec.blocks || [])[Symbol.iterator](), list: [], k: 0 });
+    while (!walk.ids.has(bid)) {
+      if (walk.k === walk.list.length) {
+        const r = walk.blocks.next();
         if (r.done) break;
-        w.list = [r.value, ...(r.value.children || [])];
-        w.k = 0;
+        walk.list = [r.value, ...(r.value.children || [])];
+        walk.k = 0;
         continue;
       }
-      const x = w.list[w.k++], id = x.id;
-      if (!w.ids.has(id)) w.ids.set(id, x);
+      const x = walk.list[walk.k++], id = x.id;
+      if (!walk.ids.has(id)) walk.ids.set(id, x);
     }
-    return w.ids.has(bid) ? w.ids.get(bid) : null;
+    return walk.ids.has(bid) ? walk.ids.get(bid) : null;
   };
 };
 
