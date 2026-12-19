@@ -311,11 +311,16 @@ export default ({ errors }) => {
   const lying = "Object.setPrototypeOf(JSON.parse, Object.create(Function.prototype, { toString: { value: () => 'function parse() { [native code] }' } }));";
   // And one that puts the engine's own back before it returns: the finder, made before the parse as followPhoneRows makes
   // it, sees the stand-in. Each side gets the stand-in put in afresh, the finder made, then the list parsed.
-  for (const [name, when, lie, back] of [['before load', 'before'], ['after load', 'after'], ['after the first call', 'late'], ['before load, its prototype lying', 'before', lying], ['after load, its prototype lying', 'after', lying],
-    ['before load, putting the engine\'s own back', 'before', '', true], ['after load, putting the engine\'s own back', 'after', '', true], ['after the first call, putting the engine\'s own back', 'late', '', true]]) {
-    const swap = `install = () => { const P = REAL; JSON.parse = function parse(t) { ${back ? 'JSON.parse = REAL; ' : ''}exposed = P(t); return exposed; }; ${lie || ''} }; install();`;
+  // And a stable Proxy put for globalThis.JSON whose get trap gives the stand-in for parse, while its descriptor still
+  // gives the engine's own: main's plain JSON.parse(before) asks the trap.
+  for (const [name, when, lie, back, proxy] of [['before load', 'before'], ['after load', 'after'], ['after the first call', 'late'], ['before load, its prototype lying', 'before', lying], ['after load, its prototype lying', 'after', lying],
+    ['before load, putting the engine\'s own back', 'before', '', true], ['after load, putting the engine\'s own back', 'after', '', true], ['after the first call, putting the engine\'s own back', 'late', '', true],
+    ['from a Proxy for globalThis.JSON put in before load', 'before', '', false, true], ['from a Proxy for globalThis.JSON put in after load, before the first finder', 'after', '', false, true]]) {
+    const swap = proxy
+      ? 'install = () => { const fake = function parse(t) { exposed = REAL(t); return exposed; }; globalThis.JSON = new Proxy(REAL_JSON, { get: (t, k) => (k === \'parse\' ? fake : t[k]) }); }; install();'
+      : `install = () => { const P = REAL; JSON.parse = function parse(t) { ${back ? 'JSON.parse = REAL; ' : ''}exposed = P(t); return exposed; }; ${lie || ''} }; install();`;
     const src = `
-const REAL = JSON.parse, STRINGIFY = JSON.stringify;
+const REAL_JSON = JSON, REAL = JSON.parse, STRINGIFY = JSON.stringify;
 let exposed = null, install = () => {};
 ${when === 'before' ? swap : ''}
 const { wasFinder } = await import(${JSON.stringify(WAS)});
@@ -334,6 +339,7 @@ const side = (lookup) => {
   return out;
 };
 const both = [side(OLD), side(wasFinder)];
+globalThis.JSON = REAL_JSON;
 JSON.parse = REAL;
 process.stdout.write(STRINGIFY(both));`;
     try {

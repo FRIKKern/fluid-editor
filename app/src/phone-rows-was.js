@@ -66,10 +66,13 @@ function wasKit() {
       const d = gopd(o, k);
       return d && hasOwn(d, 'value') ? d.value : undefined;
     };
+    // A global, or JSON.parse, as its own data and as a plain read (a Proxy's get trap, where main's code reads it so),
+    // when the two agree; else undefined. The plain read comes only after the descriptor shows data.
+    const both = (o, k) => { const v = own(o, k); return v !== undefined && o[k] === v ? v : undefined; };
     // Function.prototype and its toString, and getPrototypeOf, still the saved ones, as their own data, before any is
     // read plainly or called.
-    const OBJECT = own(G, 'Object');
-    if (own(G, 'Function') === undefined || own(own(G, 'Function'), 'prototype') !== FN_PROTO || own(FN_PROTO, 'toString') !== source
+    const OBJECT = both(G, 'Object');
+    if (both(both(G, 'Function'), 'prototype') !== FN_PROTO || own(FN_PROTO, 'toString') !== source
       || own(OBJECT, 'getPrototypeOf') !== protoOf) return null;
     // toString and Reflect.apply asked as methods (f.toString()), only while each sits right on the saved
     // Function.prototype with no toString of its own, so the read finds the saved toString, checked above; no prototype
@@ -81,9 +84,9 @@ function wasKit() {
     const native = (f, name) => typeof f === 'function' && bare(apply(source, f, [])) === `function${name}(){[nativecode]}`;
     if (!native(protoOf, 'getPrototypeOf') || !native(gopd, 'getOwnPropertyDescriptor') || !native(hasOwn, 'hasOwn')) return null;
     // The other saved ones still where they were read at load.
-    const REFLECT = own(G, 'Reflect'), MAP = own(G, 'Map'), JSON_ = own(G, 'JSON');
+    const REFLECT = both(G, 'Reflect'), MAP = both(G, 'Map'), JSON_ = both(G, 'JSON');
     if (own(OBJECT, 'getOwnPropertyDescriptor') !== gopd || own(OBJECT, 'hasOwn') !== hasOwn || own(REFLECT, 'apply') !== apply) return null;
-    const isArray = own(own(G, 'Array'), 'isArray'), parse = own(JSON_, 'parse');
+    const isArray = own(both(G, 'Array'), 'isArray'), parse = both(JSON_, 'parse');
     if (!native(isArray, 'isArray') || !native(MAP, 'Map') || !native(parse, 'parse')) return null;
     const OBJECT_PROTO = protoOf({}), ARRAY_PROTO = protoOf([]);
     if (!OBJECT_PROTO || !ARRAY_PROTO || protoOf(OBJECT_PROTO) !== null || protoOf(ARRAY_PROTO) !== OBJECT_PROTO || OBJECT_PROTO === ARRAY_PROTO) return null;
@@ -122,7 +125,12 @@ export function wasFinder() {
   // The global JSON.parse is the engine's own one read at the first call. Asked when the finder is made, before the caller
   // parses its list (a stand-in there could keep the list and put the engine's own back before it returns), and again at
   // each call, so the list parsed is held by the caller alone and nothing else can change its sections between two calls.
-  const parseOwn = () => { const j = data(kit.G, 'JSON'), p = j && j.value === kit.JSON ? data(kit.JSON, 'parse') : null; return !!p && p.value === kit.parse; };
+  // Its own data and plain reads must agree: a stable Proxy put for globalThis.JSON answers main's plain JSON.parse by its
+  // get trap, not its descriptor.
+  const parseOwn = () => {
+    const j = data(kit.G, 'JSON'), p = j && j.value === kit.JSON ? data(kit.JSON, 'parse') : null;
+    return !!p && p.value === kit.parse && kit.G.JSON === kit.JSON && kit.JSON.parse === kit.parse;
+  };
   try {
     if (!READ) { READ = true; KIT = wasKit(); }
     kit = KIT;
