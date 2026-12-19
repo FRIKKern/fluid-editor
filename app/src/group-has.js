@@ -49,7 +49,10 @@
 // engine's text is called five times at the first call and refused, but one that also answers
 // 'function toString() { [native code] }' for itself is asked for every source (fifteen times at the first call), is
 // not refused, and every stand-in it says is native is trusted, so the Set can then answer otherwise than includes; a
-// let globalThis declared by a script before load is what is saved; a
+// let globalThis declared by a script before load is what is saved; a Proxy put in the place of Object, Reflect or
+// Function before load (or of Function after it) has its get trap run at load as the helpers are read off it, and its
+// getOwnPropertyDescriptor and get traps run at the first call as the holders are checked, and one that passes every
+// read through to its target passes those checks; a list or block that is a
 // Proxy whose traps log or change their answers (their traps run on other reads than main's, and more of them); and a
 // list changed in place, at the same length, between two calls. groupZ's, groupZSwap's and layerRows' lists are made
 // fresh by their callers or inside the call ([sel.bid, ...sel.more], members, picked), and nothing changes them while
@@ -193,8 +196,11 @@ function setOf(list) {
   };
 }
 
-// (o) => list.includes(o.id) for one groupZ or groupZSwap call: the same answers, the same throws, the same reads.
-export function hasId(list) {
+// (o) => list.includes(o.id) for one groupZ, groupZSwap or layerRows call: the same answers, the same throws, the same
+// reads, in main's order (list.includes before o.id: an id getter is never run on the Set's way). ask, when given, is the
+// caller's own (o) => picked.includes(o.id), asked in place of list.includes(o.id), so a throw from it says what main's
+// said ('picked.includes is not a function', not 'list.includes ...').
+export function hasId(list, ask) {
   let fast = true;
   const s = setOf(list);
   return (o) => {
@@ -207,14 +213,12 @@ export function hasId(list) {
       } catch {}
       fast = false;
     }
-    return list.includes(o.id);
+    return ask ? ask(o) : list.includes(o.id);
   };
 }
 
-// (x) => list.includes(x) for one groupZSwap or layerRows call: the same answers, the same throws, the same reads. ask,
-// when given, is the caller's own (x) => picked.includes(x), asked in place of list.includes(x), so a throw from it says
-// what main's said ('picked.includes is not a function', not 'list.includes ...').
-export function hasItem(list, ask) {
+// (x) => list.includes(x) for one groupZSwap call: the same answers, the same throws, the same reads.
+export function hasItem(list) {
   let fast = true;
   const s = setOf(list);
   return (x) => {
@@ -224,6 +228,6 @@ export function hasItem(list, ask) {
       } catch {}
       fast = false;
     }
-    return ask ? ask(x) : list.includes(x);
+    return list.includes(x);
   };
 }

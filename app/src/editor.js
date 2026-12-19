@@ -11562,10 +11562,10 @@ const tileName = (b) => { const n = b.label && b.type === 'shape' ? b.label : b.
 const layerLabel = (b) => b.layerName || (b.type === 'text' ? blockWords(b) || 'Text' : tileName(b));
 function layerRows(s) {
   // picked.includes(b.id) from one Set of the group (group-has.js), not a scan of the group per row: with all n blocks of
-  // a big section picked, every Layers draw took the square of n. picked.includes is still what is asked when the Set
-  // may not stand for it.
-  const picked = sel?.sid === s.id ? [sel.bid, ...(sel.more || [])] : [], isPicked = hasItem(picked, (id) => picked.includes(id));
-  const row = (b, kidOf) => rowWithWords({ id: b.id, kidOf, type: tileName(b), on: isPicked(b.id), hidden: !!lay(b).hidden, locked: !!b.locked, own: hasOverrides(b), label: layerLabel(b), only: onlyIn(b, bp) ? ONLY_LABEL[bp] : '' }, b, blockWords); // and what its block holds (layers-words.js)
+  // a big section picked, every Layers draw took the square of n. picked.includes is read before b.id, as before, and
+  // is still what is asked when the Set may not stand for it (an id that is not plain data, say).
+  const picked = sel?.sid === s.id ? [sel.bid, ...(sel.more || [])] : [], isPicked = hasId(picked, (o) => picked.includes(o.id));
+  const row = (b, kidOf) => rowWithWords({ id: b.id, kidOf, type: tileName(b), on: isPicked(b), hidden: !!lay(b).hidden, locked: !!b.locked, own: hasOverrides(b), label: layerLabel(b), only: onlyIn(b, bp) ? ONLY_LABEL[bp] : '' }, b, blockWords); // and what its block holds (layers-words.js)
   // A stack's children follow it, one step in (S3.json children).
   return [...s.blocks].sort((a, b) => lay(b).z - lay(a).z).flatMap((b) => [row(b), ...(b.children || []).map((c) => row(c, b.id))]);
 }
