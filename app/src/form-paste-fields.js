@@ -14,11 +14,25 @@ const choices = (s) => {
   return { tile: !m ? 'Dropdown' : m[1].toLowerCase() === 'one' ? 'Radio' : 'Checkbox', list };
 };
 
+// 'Label [choices]': what /^(.*?)\s*\[([^\]]*)\]$/ matched, found in one pass. That pattern scanned to the end again
+// from every '[' with no ']' after it, so a line of 20,000 '[' took seconds. text is tidied: no line breaks are left.
+// The choices hold no ']', so their '[' is the first one after the last ']' before the closing one, and the label ends
+// before the spaces in front of it.
+const bracketed = (text) => {
+  const end = text.length - 1;
+  if (end < 1 || text[end] !== ']') return null;
+  const open = text.indexOf('[', text.lastIndexOf(']', end - 1) + 1);
+  if (open < 0 || open >= end) return null;
+  let cut = open;
+  while (cut > 0 && /\s/.test(text[cut - 1])) cut--;
+  return [text, text.slice(0, cut), text.slice(open + 1, end)];
+};
+
 // One line's field, { tile, label, required } and options for a choice field; null for an empty line.
 export function fieldFromLine(line = '') {
   const [text, required] = starred(String(line));
   if (!text) return null;
-  const br = /^(.*?)\s*\[([^\]]*)\]$/.exec(text), co = br ? null : /^([^:]+):(.+)$/.exec(text);
+  const br = bracketed(text), co = br ? null : /^([^:]+):(.+)$/.exec(text);
   const got = br || co ? choices((br || co)[2]) : null;
   if (got && (br ? got.list.length : got.list.length > 1)) {
     const [label, req] = starred(br ? br[1] : co[1]);

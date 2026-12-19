@@ -8,7 +8,16 @@
 export function wordsOf(address) {
   let s = String(address ?? '');
   try { s = decodeURIComponent(s); } catch {}
-  s = s.toLowerCase().replace(/[?#].*$/, '').replace(/\.html?$/, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  s = s.toLowerCase();
+  // The part from the first ? or # after the last line break goes, as /[?#].*$/ cut it (. stops at a line break), read
+  // back from the end once: that pattern retried at every ? and # before a line break, the square of the length.
+  let cut = s.length;
+  for (let i = s.length - 1; i >= 0; i--) {
+    const c = s[i];
+    if (c === '\n' || c === '\r' || c === '\u2028' || c === '\u2029') break;
+    if (c === '?' || c === '#') cut = i;
+  }
+  s = s.slice(0, cut).replace(/\.html?$/, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   return s.split(' ').filter((w) => /\p{L}/u.test(w)).join(' ');
 }
 

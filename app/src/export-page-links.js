@@ -34,11 +34,18 @@ export function pageNames(models, { home = -1 } = {}) {
     seen.add(key);
     return name;
   });
+  // A base's numbers below its last one are all taken (seen only grows), so its next clash counts on from there rather
+  // than from 2 again: a site of thousands of pages with one title took a time that grew with the square of their count.
+  const next = new Map();
   return models.map((m, i) => {
     if (own[i]) return own[i];
     const base = (preferred[i] || fileName(m.title, 'html')).replace(/\.html$/, '');
     let name = `${base}.html`;
-    for (let n = 2; seen.has(exportPathKey(name)); n++) name = `${base}-${n}.html`;
+    if (seen.has(exportPathKey(name))) {
+      let n = next.get(base) ?? 2;
+      for (; seen.has(exportPathKey(name = `${base}-${n}.html`)); n++);
+      next.set(base, n + 1);
+    }
     seen.add(exportPathKey(name));
     return name;
   });

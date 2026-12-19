@@ -5,7 +5,7 @@
 // tap at the phone width adds its tap rows (phone-tap.js). Only a section's own blocks count: a stack's children have
 // no place of their own. Each row carries view: 'mobile', so pressing it opens Mobile view (page-check.js). Pure: no DOM is read.
 import { sectionName } from './section-outline.js';
-import { nameOf, tapIssues } from './phone-tap.js';
+import { namerOf, tapIssues } from './phone-tap.js';
 
 const kind = (b) => (b.type ? b.type[0].toUpperCase() + b.type.slice(1) : 'Block');
 const over = (a, b) => !!a && !!b && a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
@@ -21,13 +21,18 @@ export function phoneIssues(model, words, width = 375) {
       const p = a.layout.mobile.area || [0, 0], q = b.layout.mobile.area || [0, 0];
       return p[0] - q[0] || p[1] - q[1];
     });
-    const rows = s.rows?.mobile, taps = tapIssues(s, width);
+    const rows = s.rows?.mobile, taps = tapIssues(s, width), named = namerOf(s);
     blocks.forEach((b, k) => {
       const m = b.layout.mobile, d = b.layout.desktop || {};
       if (m.hidden && d.hidden) { row(b, 'Hidden in both views'); return; }
       if (m.hidden || !m.area) return;
-      const hit = blocks.slice(0, k).find((o) => !o.layout.mobile.hidden && over(o.layout.mobile.area, m.area) && !over(o.layout.desktop?.area, d.area));
-      if (hit) row(b, `Overlaps ${nameOf(s, hit)} on phones`);
+      // The blocks above are read in place, not sliced off per block, and the one hit is named by namerOf (phone-tap.js).
+      let hit;
+      for (let j = 0; j < k; j++) {
+        const o = blocks[j];
+        if (!o.layout.mobile.hidden && over(o.layout.mobile.area, m.area) && !over(o.layout.desktop?.area, d.area)) { hit = o; break; }
+      }
+      if (hit) row(b, `Overlaps ${named(hit)} on phones`);
       if (rows && m.area[2] > rows + 1) row(b, 'Cut off on phones');
       for (const what of taps.get(b.id) || []) row(b, what);
     });

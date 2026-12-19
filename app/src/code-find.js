@@ -65,6 +65,31 @@ function go(step) {
   if (top < f.scrollTop || top + 22 > f.scrollTop + f.clientHeight) f.scrollTop = Math.max(0, top - f.clientHeight / 3);
   if (left < f.scrollLeft || left + parseFloat(r.style.width) > f.scrollLeft + f.clientWidth) f.scrollLeft = Math.max(0, left - f.clientWidth / 2);
 }
+// Text with each match (n long, at each place in list) swapped for put, built in one pass: re-slicing the whole text
+// for each match, last first, grew with the square of the matches (100,000 took about 4 s). Places in order that never
+// overlap and end inside the text, as matchesOf gives them, join as the last-to-first slicing left them; any other list
+// is still sliced that way.
+export function swapMatches(value, list, n, put) {
+  // One read of the places, as the old [...list] took: a getter or an iterator is not asked twice.
+  const at = [...list];
+  let ordered = typeof value === 'string' && typeof put === 'string' && Number.isSafeInteger(n) && n >= 0;
+  for (let i = 0, last = 0; ordered && i < at.length; i++) {
+    const h = at[i];
+    // Only plain numbers are added to, so no valueOf or toString runs before the old loop takes over.
+    ordered = Number.isSafeInteger(h) && h >= last && h + n <= value.length;
+    if (ordered) last = h + n;
+  }
+  if (!ordered) {
+    for (const h of at.reverse()) value = value.slice(0, h) + put + value.slice(h + n);
+    return value;
+  }
+  let out = '', from = 0;
+  for (const h of at) {
+    out += value.slice(from, h) + put;
+    from = h + n;
+  }
+  return out + value.slice(from);
+}
 // The picked match, or every match, swapped for the Replace box's words in one edit; a fold over a match opens first.
 // Replace steps on to the next match after the new words, so words holding the match are not found again.
 function replace(all) {
@@ -74,8 +99,7 @@ function replace(all) {
   if (!hits.length) return;
   const n = query().length, put = bar.querySelector('.code-find-with').value, list = all ? hits : [hits[at]];
   for (const h of list) showRange(f, h, h + n);
-  let value = fullOf(f);
-  for (const h of [...list].reverse()) value = value.slice(0, h) + put + value.slice(h + n);
+  const value = swapMatches(fullOf(f), list, n, put);
   const end = list.at(-1) + (put.length - n) * (list.length - 1) + put.length, back = document.activeElement;
   if (value !== fullOf(f)) { f.focus(); write(f, { value, start: end, end }, 'none'); back?.focus(); }
   search(fullOf(f));

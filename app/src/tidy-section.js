@@ -18,6 +18,60 @@ const steps = (a, b) => [
 ].filter(Boolean);
 const count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
+// The empty rows to close, read from top down to bottom: of each run of rows no live block covers, every row but its
+// first, when a covered row follows the run and the run starts below lockTop. Gives how many (length) and up(line): the
+// line moved up by the closed rows above it. The rows are top, top + 1, top + 2, … (r++); while each of those sums is
+// exact in a double (whole rows up to 2^53, half rows up to 2^52, …), row k is top + k, and the rows are read from the
+// blocks' spans, sorted and merged, so time and memory follow the blocks, not how many rows lie between them. Any other
+// row number (not a number, endless, or a step that would round) walks the rows as before.
+function emptyRows(A, live, top, bottom, lockTop) {
+  // q: the smallest power of two top is a whole multiple of (1 for a whole top); top + k is then exact while |top + k| <= 2^53 q.
+  let q = 1;
+  if (Number.isFinite(top)) while (!Number.isInteger(top / q)) q /= 2;
+  if (!Number.isFinite(top) || !(Math.max(Math.abs(top), Math.abs(bottom) + 1) <= 2 ** 53 * q)
+    || !live.every((i) => typeof A[i][0] === 'number' && typeof A[i][2] === 'number')) {
+    const cut = [];
+    for (let r = top, run = []; r < bottom; r++) {
+      if (!live.some((i) => A[i][0] <= r && r < A[i][2])) { run.push(r); continue; }
+      if (run.length > 1 && run[0] > lockTop) cut.push(...run.slice(1));
+      run = [];
+    }
+    return { length: cut.length, up: (line) => line - cut.filter((r) => r < line).length };
+  }
+  // K: how many rows the walk reads (the first k with top + k >= bottom). first(v): the first row k with top + k >= v, at
+  // most K. v - top is only a guess; the exact sums top + k settle it.
+  const settle = (k, v, most) => {
+    while (k > 0 && top + (k - 1) >= v) k--;
+    while (k < most && top + k < v) k++;
+    return k;
+  };
+  const K = top < bottom ? settle(Math.max(1, Math.ceil(bottom - top)), bottom, Infinity) : 0;
+  const first = (v) => (!(v > top) ? 0 : !(v < bottom) ? K : settle(Math.min(K, Math.max(0, Math.ceil(v - top))), v, K));
+  // Row k is covered by [a, b) when first(a) <= k < first(b).
+  const spans = [];
+  for (const i of live) {
+    const lo = first(A[i][0]), hi = first(A[i][2]);
+    if (lo < hi) spans.push([lo, hi]);
+  }
+  spans.sort((p, r) => p[0] - r[0]);
+  // Closed runs of rows from[n] to to[n] (row numbers k), and the rows the runs before run n close.
+  const from = [], to = [], before = [];
+  let at = 0, length = 0; // at: the first row not read yet
+  for (const [lo, hi] of spans) {
+    if (lo - at > 1 && top + at > lockTop) { from.push(at + 1); to.push(lo); before.push(length); length += lo - (at + 1); }
+    if (hi > at) at = hi;
+  }
+  return {
+    length,
+    up: (line) => {
+      const last = first(line); // row k is above line when k < first(line)
+      let a = 0, b = from.length;
+      while (a < b) { const m = (a + b) >> 1; if (from[m] < last) a = m + 1; else b = m; }
+      return line - (a === 0 ? 0 : before[a - 1] + (Math.min(to[a - 1], last) - from[a - 1]));
+    },
+  };
+}
+
 // blocks: a section's blocks; view 'desktop' or 'mobile'; minRows(b) the rows its content needs; locked(b) true when it stays.
 // Returns the new area of each block, in order, the counts, and the note.
 export function tidy(blocks, view, minRows = () => 1, locked = () => false) {
@@ -48,13 +102,7 @@ export function tidy(blocks, view, minRows = () => 1, locked = () => false) {
   // 2. Empty rows between blocks close to one; not above a locked block, which cannot move up.
   const top = Math.min(...live.map((i) => A[i][0])), bottom = Math.max(...live.map((i) => A[i][2]));
   const lockTop = Math.max(0, ...live.filter((i) => held[i]).map((i) => A[i][0]));
-  const cut = [];
-  for (let r = top, run = []; r < bottom; r++) {
-    if (!live.some((i) => A[i][0] <= r && r < A[i][2])) { run.push(r); continue; }
-    if (run.length > 1 && run[0] > lockTop) cut.push(...run.slice(1));
-    run = [];
-  }
-  const up = (line) => line - cut.filter((r) => r < line).length;
+  const cut = emptyRows(A, live, top, bottom, lockTop), up = cut.up;
   for (const i of live) if (!held[i]) A[i] = [up(A[i][0]), A[i][1], up(A[i][2]), A[i][3]];
 
   // 3. An edge one off the same edge of a block before it, or of a locked block, moves onto it, unless one already matches.

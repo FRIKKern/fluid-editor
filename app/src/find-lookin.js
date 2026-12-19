@@ -51,11 +51,24 @@ export function foundWhere(b, words, places, needle, how = {}) {
   return '';
 }
 
+// Text with every span swapped, built in one pass: re-slicing the whole text for each span grew with the square of the
+// matches (200,000 in one alt text took about 6 s). The spans come in order and never overlap, so the pieces
+// join as the old last-to-first slicing left them; each put is still read last to first, as before.
 function swap(text, needle, put, how) {
   const at = spansAt(text, needle, how);
-  let out = text;
-  for (const s of [...at].reverse()) out = out.slice(0, s.at) + putFor(put, s, how) + out.slice(s.at + s.len);
-  return [out, at.length];
+  if (!at.length || typeof text !== 'string') {
+    let out = text;
+    for (const s of [...at].reverse()) out = out.slice(0, s.at) + putFor(put, s, how) + out.slice(s.at + s.len);
+    return [out, at.length];
+  }
+  const puts = new Array(at.length);
+  for (let i = at.length - 1; i >= 0; i--) puts[i] = '' + putFor(put, at[i], how);
+  let out = '', from = 0;
+  for (let i = 0; i < at.length; i++) {
+    out += text.slice(from, at[i].at) + puts[i];
+    from = at[i].at + at[i].len;
+  }
+  return [out + text.slice(from), at.length];
 }
 // Swaps needle for put in block b's link addresses, alt text and button label, as places picks (its words go through
 // find-blocks.js replaceIn); a label is left to the words when both are on, so it is not swapped twice. The count swapped.
