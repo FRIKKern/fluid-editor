@@ -214,9 +214,14 @@ const CHILDREN = [
 // was thrown come back, and the draw is timed. The two modes must give the same.
 const FILL = (mode, fixture, sab = null) => `
 const dom = ${DOM};
+// A stand-in NodeList, as the browser's: a length getter, and Array.prototype.values as its iterator.
+class NodeList { get length() { return 0; } }
+Object.defineProperty(NodeList.prototype, Symbol.iterator, { value: Array.prototype.values, writable: true, configurable: true });
+globalThis.NodeList = NodeList;
 ${mode === 'native' ? `{
   const real = Function.prototype.toString;
-  const said = new Map([[dom.closest, 'function closest() { [native code] }'], [dom.dataset, 'function get dataset() { [native code] }']]);
+  const said = new Map([[dom.closest, 'function closest() { [native code] }'], [dom.dataset, 'function get dataset() { [native code] }'],
+    [Object.getOwnPropertyDescriptor(NodeList.prototype, 'length').get, 'function get length() { [native code] }']]);
   const toString = function toString() { return this === toString ? 'function toString() { [native code] }' : said.has(this) ? said.get(this) : Reflect.apply(real, this, []); };
   Object.defineProperty(Function.prototype, 'toString', { value: toString, writable: true, configurable: true });
   class Element {}
@@ -251,7 +256,7 @@ const t0 = performance.now();
 try { fill(el); } catch (e) { threw = String(e?.message); }
 const ms = performance.now() - t0;
 f.done?.(); // a draw that changed built-ins puts them back
-const keys = f.boxes.map((b) => (b && b.data && typeof b.data === 'object' ? b.data.key ?? null : null));
+const keys = (f.keyBoxes ? f.keyBoxes() : f.boxes).map((b) => (b && b.data && typeof b.data === 'object' ? b.data.key ?? null : null));
 process.stdout.write(JSON.stringify({ ms, keys, log, threw, kit: sectionFindKit() !== null }));
 `;
 const fillRun = (mode, fixture, sab) => {
@@ -323,6 +328,34 @@ const FILLS = {
       return second;
     }, enumerable: true, configurable: true });
     return { sections, boxes, done: () => { delete Object.prototype.toJSON; } };
+  }`,
+  'a NodeList with its own getter at index 1 puts a toJSON on Object.prototype that renames section 0 at a later box': `(dom, log) => {
+    const sections = Array.from({ length: 8 }, (_, i) => ({ id: 's' + i })), items = [dom.box('s2'), null, dom.box('s6'), dom.box('s0')];
+    const boxes = Object.create(NodeList.prototype);
+    for (const i of [0, 2, 3]) Object.defineProperty(boxes, i, { value: items[i], enumerable: true });
+    Object.defineProperty(boxes, 'length', { value: 4 });
+    Object.defineProperty(boxes, 1, { get() {
+      if (!items[1]) {
+        items[1] = dom.box('s4'); log.push('box getter');
+        Object.defineProperty(Object.prototype, 'toJSON', { value: function () { if (this.id === 's4') { log.push('proto toJSON'); sections[0].id = 's6'; } return { id: this.id }; }, writable: true, configurable: true });
+      }
+      return items[1];
+    }, enumerable: true, configurable: true });
+    return { sections, boxes, keyBoxes: () => items, done: () => { delete Object.prototype.toJSON; } };
+  }`,
+  'a NodeList with a hole at index 1 and a getter on NodeList.prototype[1] puts a toJSON on Object.prototype': `(dom, log) => {
+    const sections = Array.from({ length: 8 }, (_, i) => ({ id: 's' + i })), items = [dom.box('s2'), null, dom.box('s6'), dom.box('s0')];
+    const boxes = Object.create(NodeList.prototype);
+    for (const i of [0, 2, 3]) Object.defineProperty(boxes, i, { value: items[i], enumerable: true });
+    Object.defineProperty(boxes, 'length', { value: 4 });
+    Object.defineProperty(NodeList.prototype, 1, { get() {
+      if (!items[1]) {
+        items[1] = dom.box('s4'); log.push('proto box getter');
+        Object.defineProperty(Object.prototype, 'toJSON', { value: function () { if (this.id === 's4') { log.push('proto toJSON'); sections[0].id = 's6'; } return { id: this.id }; }, writable: true, configurable: true });
+      }
+      return items[1];
+    }, configurable: true });
+    return { sections, boxes, keyBoxes: () => items, done: () => { delete Object.prototype.toJSON; delete NodeList.prototype[1]; } };
   }`,
   'a boxed Number on Object.prototype with its own toPrimitive puts in a Set.prototype.add': `(dom, log) => {
     const sections = Array.from({ length: 6 }, (_, i) => ({ id: 's' + i })), realAdd = Set.prototype.add;
@@ -422,6 +455,10 @@ export default ({ errors }) => {
     ['an id getter puts in a Set.prototype.add that renames section 0 at a later box', [['      dirty = true; quiet = false; // find', '      dirty = true; // find']]],
     // boxesOk's per-box data check undone: a getter box is iterated as quiet.
     ['a getter on the second box puts a toJSON on Object.prototype that renames section 0 at a later box', [['if (d && !kit.hasOwn(d, \'value\')) return false; }', '}']]],
+    // The same per-box data check undone, on the NodeList branch.
+    ['a NodeList with its own getter at index 1 puts a toJSON on Object.prototype that renames section 0 at a later box', [['if (d && !kit.hasOwn(d, \'value\')) return false; }', '}']]],
+    // begin's numbered-key check on NodeList.prototype undone.
+    ['a NodeList with a hole at index 1 and a getter on NodeList.prototype[1] puts a toJSON on Object.prototype', [['\n        || (kit.NODELIST_PROTO && numbered(kit.NODELIST_PROTO))) return;', ') return;']]],
     // json's boxed-primitive check undone: the boxed Number with no hooks of its own is stringified as quiet.
     ['a boxed Number with no hooks of its own, and an Object.prototype.valueOf put in before the draw', [["!== (arr ? '[object Array]' : '[object Object]')) return false;", "!== (arr ? '[object Array]' : '[object Object]')) {}"]]],
     // Both checks undone (each catches these alone): the own hook runs as quiet.

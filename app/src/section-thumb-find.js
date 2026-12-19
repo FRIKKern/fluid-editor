@@ -31,12 +31,13 @@
 // ran(section, slot) after each box that found a section. A box is quiet when none of that can run code: the found
 // section is plain JSON data (plain objects and arrays, data properties only, no toJSON, no cycle, no boxed Number, String
 // or Boolean, no own toPrimitive, valueOf or toString; Object.prototype and Array.prototype hold no toJSON, no numbered
-// key and no toStringTag), the box's dataset is that getter's and its key can be set without code, and every built-in
-// above is still the one checked (boxes iterated by the array iterator, each box a data property). A box that is not
-// quiet, or one find answered, makes the table be made again before the next box: still linear while the boxes are
-// quiet, and exact either way. Once a box is not quiet, the rest of that draw is not quiet either: page code that ran may
-// have swapped a built-in begin checked, so from then on the table is made again before every box (exact, no longer
-// linear). touched() says code ran (the case file's own edits between two boxes).
+// key and no toStringTag, NodeList.prototype no numbered key), the box's dataset is that getter's and its key can be
+// set without code, and every built-in above is still the one checked (boxes iterated by the array iterator, a
+// whole-number length, each box of its own a data property, or a hole). A box that is not quiet, or one find answered,
+// makes the table be made again before the next box: still linear while the boxes are quiet, and exact either way. Once
+// a box is not quiet, the rest of that draw is not quiet either: page code that ran may have swapped a built-in begin
+// checked, so from then on the table is made again before every box (exact, no longer linear).
+// touched() says code ran (the case file's own edits between two boxes).
 //
 // What this cannot see: a helper swapped before the kit is read for one that lies, or whose source is made to read as
 // native; and a box, row, dataset, section or sections array that is a Proxy, or sits on one (its descriptor reads are
@@ -209,16 +210,22 @@ export function sectionFind(kit) {
   const mapOk = (m) => isObj(m) && kit.protoOf(m) === kit.MAP_PROTO && !kit.hasOwn(m, 'has') && !kit.hasOwn(m, 'get') && !kit.hasOwn(m, 'set') && !kit.hasOwn(m, 'size');
   const boxesOk = (b) => {
     if (!isObj(b) || !isFn(b, kit.ITERATOR, kit.VALUES) || !sameData(kit.ITER_PROTO, 'next', kit.NEXT)) return false;
-    if (kit.isArray(b)) {
-      // Each box read as data: an own data length, and no box behind a getter (a hole reads Array.prototype, numbered-free).
-      const n = data(b, 'length');
-      if (kit.protoOf(b) !== kit.ARRAY_PROTO || !n || typeof n.value !== 'number' || !(n.value >= 0) || n.value % 1 !== 0) return false;
-      for (let i = 0; i < n.value; i++) { const d = kit.gopd(b, i); if (d && !kit.hasOwn(d, 'value')) return false; }
+    // Each box read as data: a whole-number length, and no box of its own behind a getter. A hole reads up the chain,
+    // Array.prototype or NodeList.prototype, then Object.prototype, which begin found with no numbered key.
+    const allData = (n) => {
+      if (typeof n !== 'number' || !(n >= 0) || n % 1 !== 0) return false;
+      for (let i = 0; i < n; i++) { const d = kit.gopd(b, i); if (d && !kit.hasOwn(d, 'value')) return false; }
       return true;
+    };
+    if (kit.isArray(b)) {
+      const n = data(b, 'length');
+      return kit.protoOf(b) === kit.ARRAY_PROTO && kit.protoOf(kit.ARRAY_PROTO) === kit.OBJECT_PROTO && !!n && allData(n.value);
     }
-    if (!kit.NODELIST_PROTO || kit.protoOf(b) !== kit.NODELIST_PROTO) return false;
+    if (!kit.NODELIST_PROTO || kit.protoOf(b) !== kit.NODELIST_PROTO || kit.protoOf(kit.NODELIST_PROTO) !== kit.OBJECT_PROTO) return false;
     const d = lookup(b, 'length');
-    return !!d && (kit.hasOwn(d, 'value') || isAcc(b, 'length', 'get', kit.NODELIST_LENGTH));
+    if (!d) return false;
+    if (kit.hasOwn(d, 'value')) return allData(d.value);
+    return isAcc(b, 'length', 'get', kit.NODELIST_LENGTH) && allData(kit.apply(kit.NODELIST_LENGTH, b, []));
   };
   const canvasOk = () => {
     const c = kit.CANVAS;
@@ -236,7 +243,8 @@ export function sectionFind(kit) {
         || !sameData(kit.STRING_PROTO, 'charCodeAt', kit.CHARCODEAT) || !sameData(G, 'Math', kit.MATH) || !sameData(kit.MATH, 'imul', kit.IMUL)
         || !sameData(kit.SET_PROTO, 'add', kit.ADD) || !sameData(kit.MAP_PROTO, 'has', kit.has) || !sameData(kit.MAP_PROTO, 'get', kit.get)
         || !sameData(kit.MAP_PROTO, 'set', kit.set) || !isAcc(kit.MAP_PROTO, 'size', 'get', kit.SIZE)) return;
-      if (kit.gopd(kit.OBJECT_PROTO, 'toJSON') || kit.gopd(kit.ARRAY_PROTO, 'toJSON') || numbered(kit.OBJECT_PROTO) || numbered(kit.ARRAY_PROTO)) return;
+      if (kit.gopd(kit.OBJECT_PROTO, 'toJSON') || kit.gopd(kit.ARRAY_PROTO, 'toJSON') || numbered(kit.OBJECT_PROTO) || numbered(kit.ARRAY_PROTO)
+        || (kit.NODELIST_PROTO && numbered(kit.NODELIST_PROTO))) return;
       if (model !== undefined && (!isObj(model) || read(model, 'sections') === NONE)) return;
       if (boxes !== undefined && !boxesOk(boxes)) return;
       if (live !== undefined && !(isObj(live) && kit.protoOf(live) === kit.SET_PROTO && !kit.hasOwn(live, 'add'))) return;
