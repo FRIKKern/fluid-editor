@@ -574,7 +574,9 @@ const QUOTE = /^ {0,3}>/;
 const ITEM = /^( {0,3})([-+*]|\d{1,9}[.)])( +|$)/;
 const ITEM_AT = new RegExp(ITEM.source.slice(1), 'y');
 const SETEXT = /^ {0,3}(=+|-+) *$/;
-const DELIM = /^ *\|? *:?-+:? *(?:\| *:?-+:? *)*\|? *$/;
+// A table's delimiter row. Each run of spaces has one owner: as ' *\|? *' with no | between them, two runs met and a long
+// run of spaces before a character that isn't allowed was tried at every split (quadratic, 100,000 spaces: about 4 s).
+const DELIM = /^ *(?:\| *)?:?-+:? *(?:\| *:?-+:? *)*(?:\| *)?$/;
 const REF = /^ {0,3}\[([^\]]+)\]:[ ]*(<[^<>]*>|\S+)(?:[ ]+("[^"]*"|'[^']*'|\([^)]*\)))?[ ]*$/;
 const HTML_START = /^ {0,3}<(?:!--|\/?([a-z][a-z\d-]*)(?=[\s/>]|$))/i;
 const RAW_HTML_BLOCK = /^ {0,3}<(script|style|pre|textarea)(?=[\s/>]|$)/i;
