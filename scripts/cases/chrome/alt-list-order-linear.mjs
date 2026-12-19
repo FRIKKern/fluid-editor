@@ -64,7 +64,8 @@ const ROWS = {
     const m1 = structuredClone(m0); m1[0].blocks.forEach((b, i) => { b.alt = (i * 7) % 5 ? '' : 'z'; b.layout = lay(1 + 2 * ((i * 37) % n), 1); });
     return [m0, m1]; },
 };
-// Odd built-ins: [step it starts at, make(log) gives what undoes it]. Step 0 is open().
+// Odd built-ins: [step it starts at, make(log) gives what undoes it, kept for the whole run, the row's page when not
+// the default]. Step 0 is open().
 const wrap = (o, k, log, what, at = 0) => [at, () => { const f = o[k]; o[k] = function (...a) { log.push(what); return Reflect.apply(f, this, a); }; return () => { o[k] = f; }; }];
 const ODD = {
   'Array.prototype.indexOf wrapped': (log) => wrap(Array.prototype, 'indexOf', log, 'indexOf'),
@@ -98,17 +99,24 @@ const ODD = {
   'a bid getter on Object.prototype': (log) => [0, () => { Object.defineProperty(Object.prototype, 'bid', { get() { log.push('proto bid'); }, configurable: true }); return () => { delete Object.prototype.bid; }; }],
   'a fake indexOf with its own native toString': (log) => [0, () => { const f = Array.prototype.indexOf, g = function indexOf(...a) { log.push('fake'); return Reflect.apply(f, this, a); }; g.toString = () => 'function indexOf() { [native code] }'; Array.prototype.indexOf = g; return () => { Array.prototype.indexOf = f; }; }],
   'a fake sort on a prototype that reads native': (log) => [0, () => { const f = Array.prototype.sort, g = function sort(...a) { log.push('fake'); return Reflect.apply(f, this, a); }; Object.setPrototypeOf(g, { toString: () => 'function sort() { [native code] }', __proto__: Function.prototype }); Array.prototype.sort = g; return () => { Array.prototype.sort = f; }; }],
+  // A native of the same name from another prototype, put in before the list first opens: its source reads as native.
+  'a typed array indexOf on Array.prototype': () => [0, () => { const f = Array.prototype.indexOf; Array.prototype.indexOf = Object.getPrototypeOf(Int8Array.prototype).indexOf; return () => { Array.prototype.indexOf = f; }; }, true],
+  'a string indexOf on Array.prototype': () => [0, () => { const f = Array.prototype.indexOf; Array.prototype.indexOf = String.prototype.indexOf; return () => { Array.prototype.indexOf = f; }; }, true, 'new pictures go last, gone ones drop'],
+  'a typed array sort on Array.prototype': () => [0, () => { const f = Array.prototype.sort; Array.prototype.sort = Object.getPrototypeOf(Int8Array.prototype).sort; return () => { Array.prototype.sort = f; }; }, true],
+  'a typed array map on Array.prototype': () => [0, () => { const f = Array.prototype.map; Array.prototype.map = Object.getPrototypeOf(Int8Array.prototype).map; return () => { Array.prototype.map = f; }; }, true],
+  'a typed array values on Array.prototype': () => [0, () => { const f = Array.prototype.values; Array.prototype.values = Object.getPrototypeOf(Int8Array.prototype).values; return () => { Array.prototype.values = f; }; }, true],
   'Function.prototype.toString swapped for one that counts': (log) => [0, () => { const f = Function.prototype.toString; Function.prototype.toString = function toString() { log.push('toString'); return Reflect.apply(f, this, []); }; return () => { Function.prototype.toString = f; }; }],
 };
 const ODD_PAGE = ROWS['filled ones keep their place'];
 const runOnce = (bind, rowName, oddName) => {
-  const log = [], steps = (ROWS[rowName] || ODD_PAGE)(), doc = fakeDoc();
+  const oddPage = oddName ? ODD[oddName]([])[3] : undefined;
+  const log = [], steps = (ROWS[rowName] || ROWS[oddPage] || ODD_PAGE)(), doc = fakeDoc();
   drawn = { html: '', count: '' };
   globalThis.document = doc;
   globalThis.CSS = { escape: (s) => String(s) };
   let model = { sections: steps[0] };
   const ed = { model: () => model, words: () => '', busy: () => false, change() {}, select() {} };
-  const odd = oddName ? ODD[oddName](log) : null, [at, make] = odd || [-1, null];
+  const odd = oddName ? ODD[oddName](log) : null, [at, make, whole] = odd || [-1, null, false];
   const out = [];
   let api = null, undo = null;
   for (let k = 0; k < steps.length; k++) {
@@ -118,7 +126,7 @@ const runOnce = (bind, rowName, oddName) => {
       if (k === 0) { api = bind(null, ed); api.open(); } else api.refresh();
       out.push('ok');
     } catch (e) { out.push(e.constructor.name + ': ' + e.message); }
-    if (undo) { undo(); undo = null; }
+    if (undo && !(whole && k < steps.length - 1)) { undo(); undo = null; }
     log.push('-- step ' + k);
     out.push(drawn.html, drawn.count);
   }
@@ -189,7 +197,7 @@ export default ({ errors }) => {
     if (!isDeepStrictEqual(r.old, r.now)) say(`${odd}: ${JSON.stringify(r.now).slice(0, 600)} want ${JSON.stringify(r.old).slice(0, 600)}`);
     // The odd built-in was met at all: something was logged. Main never reads a bid getter on Object.prototype nor calls
     // toString, and a sort that gives another list logs nothing; those show in the lists drawn instead.
-    if (!r.old.log.some((l) => !l.startsWith('-- step')) && !/bid getter|toString swapped|another list/.test(odd)) say(`${odd}: nothing odd was met`);
+    if (!r.old.log.some((l) => !l.startsWith('-- step')) && !/bid getter|toString swapped|another list| on Array\.prototype$/.test(odd)) say(`${odd}: nothing odd was met`);
   }
   // The kept order shows: a picture filled after open stays where it was, above the rows still without alt text after it.
   const kept = child({ row: 'filled ones keep their place' }).now.out;
