@@ -92,6 +92,17 @@ const ROWS = {
     const t = [sec(1), sec(2)], h = { get: (o, k) => (k === 'length' ? o.length : k === 'find' ? Array.prototype.find : o[k]) };
     return { sections: new Proxy(t, h), tags: t, asks: [sec(2), sec(1), sec(5)] };
   },
+  // Stable Proxies whose get traps answer otherwise than their targets' own data: find reads by get, so the table must
+  // not stand for it.
+  'a stable Proxy whose id is not its target\'s': () => { const a = new Proxy(sec('a'), { get: (o, k) => (k === 'id' ? 'b' : o[k]) }), c = sec('b'); return { sections: [a, c], asks: [sec('b'), sec('a')] }; },
+  'a stable Proxy for a section now whose id is not its target\'s': () => ({ sections: [sec('a'), sec('b')], asks: [new Proxy(sec('a'), { get: (o, k) => (k === 'id' ? 'b' : o[k]) }), sec('a')] }),
+  'a stable Proxy whose length is shorter': () => { const t = [sec('a'), sec('b')]; return { sections: new Proxy(t, { get: (o, k) => (k === 'length' ? 1 : o[k]) }), tags: t, asks: [sec('b'), sec('a')] }; },
+  'a stable Proxy whose length is not a whole number': () => { const t = [sec('a'), sec('b')]; return { sections: new Proxy(t, { get: (o, k) => (k === 'length' ? '2' : o[k]) }), tags: t, asks: [sec('b'), sec('a')] }; },
+  'a stable Proxy whose find is its own': () => { const t = [sec('a'), sec('b')], last = function () { return t[1]; }; return { sections: new Proxy(t, { get: (o, k) => (k === 'find' ? last : o[k]) }), tags: t, asks: [sec('a'), sec('z')] }; },
+  'a stable Proxy whose places are not its target\'s': () => { const t = [sec('a'), sec('b')], x = sec('b'); return { sections: new Proxy(t, { get: (o, k) => (k === '0' ? x : o[k]) }), tags: [t[0], t[1], x], asks: [sec('b'), sec('a')] }; },
+  'a stable Proxy that says it has no places': () => { const t = [sec('a'), sec('b')]; return { sections: new Proxy(t, { has: () => false }), tags: t, asks: [sec('b'), sec('a')] }; },
+  'a stable Proxy whose id trap throws': () => { const bad = new Proxy(sec('a'), { get: (o, k) => { if (k === 'id') throw new TypeError('no id here'); return o[k]; } }); return { sections: [sec('x'), bad, sec('b')], asks: [sec('b'), sec('x'), sec('a')] }; },
+  'a stable Proxy for a section now whose id trap throws': () => ({ sections: [sec('a')], asks: [sec('a'), new Proxy(sec('a'), { get: (o, k) => { if (k === 'id') throw new TypeError('no id now'); return o[k]; } }), sec('a')] }),
   'stable Proxies for sections before and now': () => { const a = new Proxy(sec('a'), {}), b = new Proxy(sec('b'), {}); return { sections: [a, b], asks: [new Proxy(sec('b'), {}), new Proxy(sec('a'), {}), new Proxy(sec('c'), {})] }; },
 };
 
@@ -215,10 +226,8 @@ export default ({ errors }) => {
     ['Reflect.apply throws before load', `Reflect.apply = () => { throw new Error('no apply'); };`, ''],
     ['Reflect.apply logged after load', '', `const ra = Reflect.apply; Reflect.apply = function apply(...a) { log0.push('apply'); return ra(...a); };`],
     ['getPrototypeOf and Reflect.apply logged before load', `const gp = Object.getPrototypeOf, ra = Reflect.apply; Object.getPrototypeOf = function getPrototypeOf(o) { log0.push('getPrototypeOf'); return gp(o); }; Reflect.apply = function apply(...a) { log0.push('apply'); return ra(...a); };`, ''],
-    ['Object.getOwnPropertyDescriptor logged before load', `const g = Object.getOwnPropertyDescriptor; Object.getOwnPropertyDescriptor = function getOwnPropertyDescriptor(o, k) { log0.push('gopd'); return g(o, k); };`, ''],
     ['Object.getOwnPropertyDescriptor throws after load', '', `Object.getOwnPropertyDescriptor = () => { throw new Error('no gopd'); };`],
     ['Object.hasOwn taken off before load', `delete Object.hasOwn;`, ''],
-    ['Object.hasOwn logged before load', `const h = Object.hasOwn; Object.hasOwn = function hasOwn(o, k) { log0.push('hasOwn'); return h(o, k); };`, ''],
     ['Array.isArray throws before load', `Array.isArray = () => { throw new Error('no isArray'); };`, ''],
     ['Array.isArray logged after load', '', `const ia = Array.isArray; Array.isArray = (a) => { log0.push('isArray'); return ia(a); };`],
     ['Function.prototype.toString throws before load', `Function.prototype.toString = () => { throw new Error('no source'); };`, ''],
@@ -228,6 +237,13 @@ export default ({ errors }) => {
     ['get and value on Object.prototype before load', `Object.defineProperty(Object.prototype, 'get', { get() { log0.push('proto get'); return undefined; }, configurable: true }); Object.defineProperty(Object.prototype, 'value', { get() { log0.push('proto value'); return undefined; }, configurable: true });`, '', NO_GET_VALUE],
     ['get and value on Object.prototype after load', '', `Object.prototype.get = function () { return 1; }; Object.prototype.value = 2;`, NO_GET_VALUE],
     ['Array[Symbol.species] logged before load', `const A = Array; Object.defineProperty(Array, Symbol.species, { get() { log0.push('species'); return A; }, configurable: true });`, ''],
+    // Getters and stand-ins put on the helpers the module saved at load: never read nor run, and main's answers.
+    ['getOwnPropertyDescriptor behind a getter after load', '', `const g = Object.getOwnPropertyDescriptor; Object.defineProperty(Object, 'getOwnPropertyDescriptor', { get() { log0.push('get gopd'); return g; }, configurable: true });`],
+    ['hasOwn behind a getter after load', '', `const h = Object.hasOwn; Object.defineProperty(Object, 'hasOwn', { get() { log0.push('get hasOwn'); return h; }, configurable: true });`],
+    ['toString behind a getter after load', '', `const t = Function.prototype.toString; Object.defineProperty(Function.prototype, 'toString', { get() { log0.push('get toString'); return t; }, configurable: true });`],
+    ['Reflect.apply behind a getter after load', '', `const ra = Reflect.apply; Object.defineProperty(Reflect, 'apply', { get() { log0.push('get apply'); return ra; }, configurable: true });`],
+    ['toString logged after load', '', LOGGING_SOURCE],
+    ['JSON.parse logged after load', '', `const P = JSON.parse; JSON.parse = function parse(t) { log0.push('parse'); return P(t); };`],
     ['Array.prototype on another prototype after load', '', `Object.setPrototypeOf(Array.prototype, Object.create(Object.prototype, { find: { value() { log0.push('deep find'); } } }));`],
   ];
   for (const [name, before, after, cleanup] of CHILDREN) {
@@ -248,6 +264,61 @@ export default ({ errors }) => {
       const asked = Object.values(b).reduce((n, r) => n + (r.log0 ? r.log0.filter((x) => x === 'toString').length : 0), 0);
       if (asked > 1) say(`a logged toString was asked ${asked} times, not once at the first call`);
     }
+  }
+  // getOwnPropertyDescriptor or hasOwn swapped for a logged stand-in before load: the first call asks it a few times as
+  // it looks the saved helpers up, then finds its source is not the engine's, and from then on every call is main's
+  // find. Nothing is asked at load; answers and every other read are main's.
+  for (const [name, tag, before] of [
+    ['getOwnPropertyDescriptor', 'gopd', `const g = Object.getOwnPropertyDescriptor; Object.getOwnPropertyDescriptor = function getOwnPropertyDescriptor(o, k) { log0.push('gopd'); return g(o, k); };`],
+    ['hasOwn', 'hasOwn', `const h = Object.hasOwn; Object.hasOwn = function hasOwn(o, k) { log0.push('hasOwn'); return h(o, k); };`],
+  ]) {
+    let a, b;
+    try { a = child(before, '', 'old'); b = child(before, '', 'new'); } catch (e) { say(`${name} logged before load: the child failed: ${String(e.message).slice(0, 400)}`); continue; }
+    if (a['(load)'].length || b['(load)'].length) say(`${name} logged before load was asked at load: ${JSON.stringify(b['(load)'])}`);
+    const drop = (r) => ({ ...r, log0: r.log0 ? r.log0.filter((x) => x !== tag) : r.log0 });
+    const rows = Object.keys(a).filter((k) => k !== '(load)');
+    for (const row of rows) if (!isDeepStrictEqual(drop(a[row]), drop(b[row]))) say(`${name} logged before load, ${row}: ${JSON.stringify(b[row])}, main gave ${JSON.stringify(a[row])}`);
+    const asked = rows.map((k) => (b[k].log0 || []).filter((x) => x === tag).length - (a[k].log0 || []).filter((x) => x === tag).length);
+    if (asked.slice(1).some((n) => n !== 0) || asked[0] > 6) say(`${name} logged before load was asked ${JSON.stringify(asked)} times by row, want a few at the first call only`);
+  }
+  // Getters put on the saved helpers before load: the module reads each once as it loads (main reads none of them), and
+  // every row answers and reads as main's after that.
+  for (const [name, before] of [
+    ['getOwnPropertyDescriptor', `const g = Object.getOwnPropertyDescriptor; Object.defineProperty(Object, 'getOwnPropertyDescriptor', { get() { log0.push('get gopd'); return g; }, configurable: true });`],
+    ['hasOwn', `const h = Object.hasOwn; Object.defineProperty(Object, 'hasOwn', { get() { log0.push('get hasOwn'); return h; }, configurable: true });`],
+    ['toString', `const t = Function.prototype.toString; Object.defineProperty(Function.prototype, 'toString', { get() { log0.push('get toString'); return t; }, configurable: true });`],
+  ]) {
+    let a, b;
+    try { a = child(before, '', 'old'); b = child(before, '', 'new'); } catch (e) { say(`${name} behind a getter before load: the child failed: ${String(e.message).slice(0, 400)}`); continue; }
+    for (const row of Object.keys(a)) if (row !== '(load)' && !isDeepStrictEqual(a[row], b[row])) say(`${name} behind a getter before load, ${row}: ${JSON.stringify(b[row])}, main gave ${JSON.stringify(a[row])}`);
+    if (a['(load)'].length || b['(load)'].length > 1) say(`${name} behind a getter before load: read ${JSON.stringify(b['(load)'])} at load`);
+  }
+  // A JSON.parse that hands out the list it parsed, so a section before the one found takes the id between two asks, as
+  // followPhoneRows' loop would see it: main finds that earlier section, and so must this.
+  for (const [name, when] of [['before load', 'before'], ['after load', 'after'], ['after the first call', 'late']]) {
+    const swap = `let exposed = null; { const P = JSON.parse; JSON.parse = function parse(t) { exposed = P(t); return exposed; }; }`;
+    const src = `
+${when === 'before' ? swap : ''}
+const { wasFinder } = await import(${JSON.stringify(WAS)});
+${when === 'after' ? swap : ''}
+${when === 'late' ? `wasFinder()([{ id: 1 }], { id: 1 });
+${swap}` : ''}
+const OLD = ${OLD};
+const side = (lookup) => {
+  const now = [{ id: 'a' }, { id: 'b' }, { id: 'c' }], old = JSON.parse(JSON.stringify({ sections: now })), ask = lookup(), out = [];
+  for (const s of now) {
+    const o = ask(old.sections, s);
+    out.push(o === undefined ? 'none' : old.sections.indexOf(o));
+    if (s.id === 'a') exposed.sections[0].id = 'c';
+  }
+  return out;
+};
+process.stdout.write(JSON.stringify([side(OLD), side(wasFinder)]));`;
+    try {
+      const [a, b] = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', src], { encoding: 'utf8', timeout: 60000 }));
+      if (!isDeepStrictEqual(a, b)) say(`a JSON.parse that hands out its list, ${name}: ${JSON.stringify(b)}, main gave ${JSON.stringify(a)}`);
+      if (!isDeepStrictEqual(a, [0, 1, 0])) say(`a JSON.parse that hands out its list, ${name}: main's side gave ${JSON.stringify(a)}, not [0,1,0]`);
+    } catch (e) { say(`a JSON.parse that hands out its list, ${name}: the child failed: ${String(e.message).slice(0, 400)}`); }
   }
   // The module loads, and answers as find does, with globalThis gone or throwing before load.
   for (const [name, before] of [['globalThis taken off', 'delete globalThis.globalThis;'], ['globalThis throws', `Object.defineProperty(globalThis, 'globalThis', { get() { throw new Error('x'); }, configurable: true });`]]) {

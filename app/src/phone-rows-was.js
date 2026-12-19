@@ -5,55 +5,77 @@
 // 17 s). wasFinder() gives was(sections, s), which answers as that find does, from a table of the sections by id made at
 // its first call; make one per followPhoneRows call.
 //
-// The built-ins the table leans on are read at the first call, never at load: Function.prototype.toString, then Object's
-// getOwnPropertyDescriptor, hasOwn and getPrototypeOf, Array.isArray, Reflect.apply, Array's find and Map with its get,
-// set and has. Each must have a native source, checked (with Function.prototype.toString, asked as a method) before it
-// is first called; Object.prototype and Array.prototype are read off {} and [] and must sit as the engine has them
-// (Array's right on Object's, Object's last); find must answer on two plain arrays (the typed arrays' find of any realm
-// throws there) and Map on two Maps with different keys. Anything odd, or a throw, gives no kit: every call then asks
-// find, as before. Every descriptor's value or get is read only when it is the descriptor's own.
+// Nothing is called at load. Five values are saved there as plain reads: globalThis, Object.getOwnPropertyDescriptor,
+// Object.hasOwn, Function.prototype.toString and Reflect.apply. The rest is read at the first call, each built-in the
+// table leans on as its own data property with the saved getOwnPropertyDescriptor and hasOwn, so a getter put on one
+// after load is never run, and a stand-in put in after load is told by its value and never called: first the four
+// saved ones must still sit where they were read; then the saved toString, asked as a method (f.toString()), must give
+// each a native source; then getPrototypeOf, Array.isArray, Array's find, Map with its get, set and has, and
+// JSON.parse must read as native too. Object.prototype and
+// Array.prototype are read off {} and [] and must sit as the engine has them (Array's right on Object's, Object's
+// last); find must answer on two plain arrays (the typed arrays' find of any realm throws there) and Map on two Maps
+// with different keys. Anything odd, or a throw, gives no kit: every call then asks find, as before. Every
+// descriptor's value or get is read only when it is the descriptor's own.
 //
 // was(sections, s) uses the table only while that cannot differ from find: Array.prototype's own find is still the one
-// read at the first call and sections has none of its own; sections is a plain array with no holes, each section an
-// object whose id is its own data, as long as when the table was made; and s is an object whose id is its own data (find
-// reads it once per section before; a data id gives the same value each time); and Object.prototype holds no Proxy trap
-// name and no descriptor field (get, value ...), which a Proxy's plain handler would take as its own. The table keeps
-// each id's first section (NaN left out, as === never matched it); the section found must still be at its place with
-// that id. Otherwise, or on any throw, find is asked exactly as before, and from then on every call asks find: the table
-// is never used again.
+// read at the first call, and sections has none of its own and gives that find on a plain read; the global JSON.parse is
+// still the one read then (so followPhoneRows' list, parsed just before, is held by it alone); sections is an array
+// right on Array.prototype whose length, each place (i in sections, its own data, a plain read) and each section's id
+// (its own data and a plain read) agree, with no holes, as long as when the table was made; s is an object whose id is
+// its own data and agrees with a plain read; and Object.prototype holds no Proxy trap name and no descriptor field
+// (get, value ...), which a Proxy's plain handler would take as its own. A stable Proxy's get and has traps are so
+// asked as well as its descriptor, and must agree. The table keeps each id's first section (NaN left out, as === never
+// matched it); the section found must still be at its place with that id. Otherwise, or on any throw (a trap's among
+// them), find is asked exactly as before, and throws what it throws, and from then on every call asks find.
 //
-// What this cannot see: a helper read at the first call swapped before then for one that lies, or whose source is made
-// to read as native; a Proxy standing for the list, a section or s (its traps run on descriptor reads, not main's gets,
-// though a trap that answers the same each time gives the same section); and sections changed in place, at the same
-// length, so a section before the found one, or one where none was found, now has the id. followPhoneRows' list is
-// parsed from text just before, so it is plain data, and nothing changes its ids.
+// What this cannot see: a getter put on one of the five values saved at load, before load, runs once then; a
+// getOwnPropertyDescriptor or hasOwn swapped before load is called at the first call, as the saved helpers are looked
+// up, before it is refused, and one that lies, or whose source is made to read as native, is used (a toString or
+// Reflect.apply swapped before load is never called: the first is asked once, of itself, and refused); a Proxy whose traps log or change their answers
+// (their traps run on other reads than main's, and more of them); and sections changed in place, at the same length, by
+// code holding the list, so a section before the found one, or one where none was found, now has the id.
+// followPhoneRows' list is parsed from text just before, by the engine's own JSON.parse, and nothing changes its ids.
+
+// The four helpers the first call starts from, and the global object, saved at load as plain reads (nothing is called
+// here, and nothing that fails stops the module loading). At the first call each must still be its own data property
+// with that same value, read with the saved getOwnPropertyDescriptor and hasOwn, so a getter or a stand-in put in after
+// load is never read or run; and each must have a native source, asked of the saved toString.
+let G0 = null, GOPD0 = null, HAS0 = null, SOURCE0 = null, APPLY0 = null;
+try { G0 = globalThis; GOPD0 = Object.getOwnPropertyDescriptor; HAS0 = Object.hasOwn; SOURCE0 = Function.prototype.toString; APPLY0 = Reflect.apply; } catch {}
 
 let KIT, READ = false;
 function wasKit() {
   try {
-    const G = globalThis;
-    // Function.prototype.toString first, asked as a method (f.toString(), no Reflect.apply or call), and every other
-    // helper's source checked with it before that helper is first called, so a stand-in is never run.
-    const source = G.Function.prototype.toString;
+    const G = G0, gopd = GOPD0, hasOwn = HAS0, source = SOURCE0, apply = APPLY0;
+    if (G === null || typeof gopd !== 'function' || typeof hasOwn !== 'function' || typeof source !== 'function' || typeof apply !== 'function') return null;
     const bare = (s) => {
       if (typeof s !== 'string') return '';
       let out = '';
       for (let i = 0; i < s.length; i++) if (!(s[i] === ' ' || s[i] === '\n' || s[i] === '\t' || s[i] === '\r')) out += s[i];
       return out;
     };
-    const native = (f, name) => typeof f === 'function' && f.toString === source && bare(f.toString()) === `function${name}(){[nativecode]}`;
-    if (typeof source !== 'function' || !native(source, 'toString')) return null;
-    const GOPD0 = G.Object.getOwnPropertyDescriptor, HAS0 = G.Object.hasOwn;
-    if (!native(GOPD0, 'getOwnPropertyDescriptor') || !native(HAS0, 'hasOwn')) return null;
-    const own = (o, k) => { const d = o == null ? undefined : GOPD0(o, k); return d && HAS0(d, 'value') ? d.value : undefined; };
-    const OBJECT = own(G, 'Object'), REFLECT = own(G, 'Reflect'), MAP = own(G, 'Map'), isArray = own(own(G, 'Array'), 'isArray');
-    const gopd = own(OBJECT, 'getOwnPropertyDescriptor'), hasOwn = own(OBJECT, 'hasOwn'), protoOf = own(OBJECT, 'getPrototypeOf');
-    const apply = own(REFLECT, 'apply');
-    if (gopd !== GOPD0 || hasOwn !== HAS0 || !native(protoOf, 'getPrototypeOf') || !native(apply, 'apply') || !native(isArray, 'isArray') || !native(MAP, 'Map')) return null;
+    const own = (o, k) => {
+      if (o === null || (typeof o !== 'object' && typeof o !== 'function')) return undefined;
+      const d = gopd(o, k);
+      return d && hasOwn(d, 'value') ? d.value : undefined;
+    };
+    // Function.prototype.toString still the saved one, as its own data, before it is read plainly or called; then the
+    // two descriptor helpers' own sources, so as few of their calls as can be come before that check.
+    const FN_PROTO = own(own(G, 'Function'), 'prototype');
+    if (own(FN_PROTO, 'toString') !== source) return null;
+    // A function's source by the saved toString, asked as a method (f.toString(): it has none of its own, so the read
+    // finds Function.prototype's, checked just above as the saved one), so Reflect.apply is asked of nothing before its
+    // own source is checked.
+    const native = (f, name) => typeof f === 'function' && gopd(f, 'toString') === undefined && bare(f.toString()) === `function${name}(){[nativecode]}`;
+    if (!native(source, 'toString') || !native(gopd, 'getOwnPropertyDescriptor') || !native(hasOwn, 'hasOwn') || !native(apply, 'apply')) return null;
+    // The other saved ones still where they were read at load.
+    const OBJECT = own(G, 'Object'), REFLECT = own(G, 'Reflect'), MAP = own(G, 'Map'), JSON_ = own(G, 'JSON');
+    if (own(OBJECT, 'getOwnPropertyDescriptor') !== gopd || own(OBJECT, 'hasOwn') !== hasOwn || own(REFLECT, 'apply') !== apply) return null;
+    const protoOf = own(OBJECT, 'getPrototypeOf'), isArray = own(own(G, 'Array'), 'isArray'), parse = own(JSON_, 'parse');
+    if (!native(protoOf, 'getPrototypeOf') || !native(isArray, 'isArray') || !native(MAP, 'Map') || !native(parse, 'parse')) return null;
     const OBJECT_PROTO = protoOf({}), ARRAY_PROTO = protoOf([]);
     if (!OBJECT_PROTO || !ARRAY_PROTO || protoOf(OBJECT_PROTO) !== null || protoOf(ARRAY_PROTO) !== OBJECT_PROTO || OBJECT_PROTO === ARRAY_PROTO) return null;
-    const FN_PROTO = protoOf(protoOf);
-    if (protoOf(FN_PROTO) !== OBJECT_PROTO || own(FN_PROTO, 'toString') !== source) return null;
+    if (protoOf(FN_PROTO) !== OBJECT_PROTO || protoOf(protoOf) !== FN_PROTO || protoOf(source) !== FN_PROTO || protoOf(apply) !== FN_PROTO) return null;
     const MAP_PROTO = own(MAP, 'prototype'), find = own(ARRAY_PROTO, 'find');
     const get = own(MAP_PROTO, 'get'), set = own(MAP_PROTO, 'set'), has = own(MAP_PROTO, 'has');
     if (!native(find, 'find') || !native(get, 'get') || !native(set, 'set') || !native(has, 'has') || !MAP_PROTO || protoOf(MAP_PROTO) !== OBJECT_PROTO) return null;
@@ -63,7 +85,7 @@ function wasKit() {
     if (protoOf(m1) !== MAP_PROTO || apply(set, m1, [a, 1]) !== m1 || apply(set, m2, [b, 2]) !== m2) return null;
     if (apply(get, m1, [a]) !== 1 || apply(get, m1, [b]) !== undefined || apply(get, m2, [b]) !== 2 || apply(get, m2, [a]) !== undefined
       || apply(has, m1, [a]) !== true || apply(has, m1, [b]) !== false || apply(has, m2, [b]) !== true || apply(has, m2, [a]) !== false) return null;
-    return { gopd, hasOwn, protoOf, isArray, apply, find, MAP, get, set, has, ARRAY_PROTO, OBJECT_PROTO };
+    return { G, gopd, hasOwn, protoOf, isArray, apply, find, MAP, get, set, has, JSON: JSON_, parse, ARRAY_PROTO, OBJECT_PROTO };
   } catch {
     return null;
   }
@@ -74,26 +96,44 @@ function wasKit() {
 const HANDLER_KEYS = ['get', 'set', 'has', 'getOwnPropertyDescriptor', 'getPrototypeOf', 'setPrototypeOf', 'isExtensible', 'preventExtensions',
   'defineProperty', 'deleteProperty', 'ownKeys', 'apply', 'construct', 'value', 'writable', 'enumerable', 'configurable'];
 
+// === as find has it, with NaN equal to NaN: a descriptor's value and a plain read of the same key must agree.
+const agree = (a, b) => a === b || (a !== a && b !== b);
+
 // was(sections, s) for one followPhoneRows call: sections.find((o) => o.id === s.id), the same answer, the same throws.
 export function wasFinder() {
   let fast = true, kit = null, list = null, table = null, n = 0;
   const data = (o, k) => { const d = kit.gopd(o, k); return d && kit.hasOwn(d, 'value') ? d : null; };
+  // o[k] as its own data and as a plain read (a Proxy's get trap), when the two agree; else NONE.
+  const NONE = {};
+  const read = (o, k) => { const d = data(o, k); if (!d) return NONE; const v = o[k]; return agree(d.value, v) ? v : NONE; };
+  const lengthOf = (sections) => { const len = read(sections, 'length'); return typeof len === 'number' && len >>> 0 === len ? len : NONE; };
   const plain = (sections) => {
     const f = data(kit.ARRAY_PROTO, 'find');
     if (!f || f.value !== kit.find) return false;
     for (let i = 0; i < HANDLER_KEYS.length; i++) if (kit.hasOwn(kit.OBJECT_PROTO, HANDLER_KEYS[i])) return false;
-    return kit.isArray(sections) && kit.protoOf(sections) === kit.ARRAY_PROTO && !kit.hasOwn(sections, 'find');
+    // The global JSON.parse is still the engine's own one read at the first call, so the list parsed just before is held
+    // by the caller alone and nothing else can change its sections between two calls.
+    const j = data(kit.G, 'JSON'), p = j && j.value === kit.JSON ? data(kit.JSON, 'parse') : null;
+    if (!p || p.value !== kit.parse) return false;
+    return kit.isArray(sections) && kit.protoOf(sections) === kit.ARRAY_PROTO && !kit.hasOwn(sections, 'find') && sections.find === kit.find;
   };
-  // Each id's first section, by its place; null when a hole, a section that is not an object or an id that is not its own
-  // data could make find answer otherwise.
+  // A section and its id as find reads them: it there (i in sections), its own data, an object, and its id its own data,
+  // each agreeing with a plain read; else NONE.
+  const idAt = (sections, i) => {
+    if (!(i in sections)) return NONE;
+    const o = read(sections, i);
+    if (o === NONE || o === null || typeof o !== 'object') return NONE;
+    const k = read(o, 'id');
+    return k === NONE ? NONE : { o, k };
+  };
+  // Each id's first section, by its place; null when anything could make find answer otherwise.
   const build = (sections) => {
-    const len = data(sections, 'length').value, m = new kit.MAP();
+    const len = lengthOf(sections), m = new kit.MAP();
+    if (len === NONE) return null;
     for (let i = 0; i < len; i++) {
-      const at = data(sections, i), o = at && at.value;
-      if (!at || o === null || typeof o !== 'object') return null;
-      const d = data(o, 'id');
-      if (!d) return null;
-      const k = d.value;
+      const at = idAt(sections, i);
+      if (at === NONE) return null;
+      const k = at.k;
       if (k === k && !kit.apply(kit.has, m, [k])) kit.apply(kit.set, m, [k, i]);
     }
     n = len;
@@ -105,18 +145,19 @@ export function wasFinder() {
         if (!READ) { READ = true; KIT = wasKit(); }
         kit = KIT;
         if (kit && s !== null && typeof s === 'object' && plain(sections)) {
-          const sd = data(s, 'id');
-          if (sd) {
+          const t = read(s, 'id');
+          if (t !== NONE) {
             if (!table || list !== sections) { list = sections; table = build(sections); }
-            if (table && data(sections, 'length').value === n) {
-              const t = sd.value, i = kit.apply(kit.get, table, [t]);
+            if (table && lengthOf(sections) === n) {
+              const i = kit.apply(kit.get, table, [t]);
               if (i === undefined) return undefined;
-              const at = data(sections, i), o = at && at.value, d = o !== null && typeof o === 'object' ? data(o, 'id') : null;
-              if (d && d.value === t) return o;
+              const at = idAt(sections, i);
+              if (at !== NONE && at.k === t) return at.o;
             }
           }
         }
       } catch {}
+      // Anything odd, or a throw (a Proxy's trap among them): find, as main asks it, which throws what it throws.
       fast = false;
     }
     return sections.find((o) => o.id === s.id);
