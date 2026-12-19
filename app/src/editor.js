@@ -94,6 +94,7 @@ import { onLinkMenuKey } from './link-menu-keys.js';
 import { lockStart } from './position-shape.js';
 import { eventFormHref } from './calendar-link.js';
 import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, stoppedMove, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop } from './phone-order.js';
+import { followPairs } from './phone-follow-pairs.js';
 import { codeLines, gutterWidth } from './code-find.js'; // code-look.js, with the find bar's marks
 import { tabArrows } from './tab-keys.js';
 import { buttonStyleKeys } from './button-style-keys.js';
@@ -440,11 +441,11 @@ function followPhoneRows(before, placed = null, foot = false, alone = null, lag 
 // lag: the desktop order is the one before the edit (a Scrolling block's step, followPhoneRows).
 function phoneFollowsMove(s, was, foot = false, lag = false) {
   if (s.phoneFollows == null) return false;
-  const same = s.blocks.flatMap((b) => { const o = was.blocks.find((x) => x.id === b.id); return o ? [[b, o]] : []; });
+  // Each block with its copy before the edit, and the phone places of those taken away, read in one pass (phone-follow-pairs.js).
+  const { same, gone } = followPairs(s, was);
   const changed = (name, part) => same.some(([b, o]) => part(b.layout[name].area).join() !== part(o.layout[name].area).join());
   // A block taken away, on either width: the stack closes up, keeping the gaps above the others
   // (CAP-TURNTEST4 d1, CAP-A2EDITS2 p and h, CAP-A2ROUND1 a).
-  const gone = was.blocks.filter((o) => !s.blocks.some((b) => b.id === o.id)).map((o) => o.layout.mobile.area);
   closeUp(s, gone);
   if (bp === 'mobile') {
     if (!gone.length && changed('mobile', (a) => a)) s.phoneEdited = true;
