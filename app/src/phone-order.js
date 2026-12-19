@@ -283,6 +283,255 @@ const inside = (a, b, box) => {
   const w = Math.min(A[3], B[3]) - Math.max(A[1], B[1]), h = Math.min(A[2], B[2]) - Math.max(A[0], B[0]);
   return w > 0 && h > 0 && boxArea(A) < boxArea(B) && w * h >= 0.8 * boxArea(A);
 };
+// hosts:start
+// desktopOrder's holders, read once. main asked host(b), a filter of the whole stack, for every block, and for every block
+// it placed asked host(x) of every block again to find the ones it holds: a stack of n blocks took the cube of n (in Node,
+// 200 blocks about 90 ms, 400 about 0.9 s, 800 about 7.9 s, on each desktop edit of a section whose phone follows it).
+// hostOrder reads each block's box once, finds each holder once (the same first of the smallest, by the same sums) and
+// places the blocks from those, which is the square of n. It is used only while main's walk could run no code but its
+// own: then every host(x) gives the same block each time it is asked, and the placing comes out the same.
+//
+// Nothing is called at load. Ten values are saved there as plain reads: globalThis, and off it Object, Object's
+// getOwnPropertyDescriptor, hasOwn, getPrototypeOf, setPrototypeOf and getOwnPropertyNames, Function.prototype, its
+// toString and Reflect.apply (read off globalThis, so a script's let Object or let Reflect cannot stand in for them). The
+// rest is read at the first call. First, before any saved helper meets an object the page can reach, each is asked of
+// null-prototype literals and our own functions only, and toString, asked as a method of a null-prototype arrow of ours,
+// must give its text and throw on a null-prototype object: a stand-in from another prototype (String.prototype.trim,
+// Iterator.prototype.toArray) fails there with no lookup outside those literals, so no Symbol.toPrimitive, next or other
+// getter of the page's runs. Once Reflect.apply's source is read, it must add on an arrow of ours, and toString through
+// it must throw on ' a ' and then on 1. Each global the kit takes (Object, Function, Reflect, Array, Symbol, Math, Map)
+// must be its own data on globalThis and agree with a plain read, made only after the descriptor shows data. Every saved
+// helper must still sit where it was read, as its own data, before any is read plainly or called. toString and
+// Reflect.apply are asked as methods only while each sits right on the saved Function.prototype with no toString of its
+// own; every other source is asked of the saved toString by the saved Reflect.apply, so no toString on a function or its
+// prototype is read: the helpers, Array.isArray, Array.prototype's filter, reduce, forEach and push, Array's
+// Symbol.species getter, Math.min and Math.max, Map with its get and set must read as native and sit right on the saved
+// Function.prototype (another realm's do not). filter, reduce, forEach and push are then asked of null-prototype objects
+// ({ __proto__: null, ... } literals, so nothing is called to make them) with primitive values: the iterator helpers and
+// the typed arrays' methods of those names throw there before any lookup. min, max and Map get a probe each. Anything
+// odd, or a throw, gives no kit: main's walk runs, as before.
+//
+// At each call, after the sort (which may run the page's code) and right before the holders are read, it checks that
+// main's walk could run none: Array.prototype's filter, reduce, forEach, push and constructor and Array's species getter
+// are still the ones read, as own data (the getter as Array's own); neither Array.prototype nor Object.prototype has a
+// numbered key (push would run a setter there), and Object.prototype has no Proxy trap name or descriptor field; Math is
+// globalThis's own data, the name Math in this file gives it (no script's let Math), and its min and max are the ones
+// read; the areas, when given, are a Map right on Map.prototype with no get of its own while Map.prototype's own get is
+// the one read; the sorted list is an array right on Array.prototype with no constructor or filter of its own, its
+// length and every place its own data (no holes); and each block is an object whose id (when there are areas), layout,
+// desktop and area are own data agreeing with a plain read, the box it reads four own numbers. Otherwise, or on any
+// throw, main's walk runs from the start, and it is exactly main's code. The placing recurses as main's does; a nest
+// deeper than 200 blocks goes to main's walk as well.
+//
+// What this cannot see: a getter put on one of the ten values saved at load, before load, runs once then; a
+// getOwnPropertyDescriptor, hasOwn, getPrototypeOf, setPrototypeOf or getOwnPropertyNames swapped before load for a
+// function of the page's (a logging wrapper, say) is called at the first call, by the probes on the null-prototype
+// literals and as the saved helpers are looked up, before it is refused (a toString swapped so is called three times: the
+// two probes and its own source; a Reflect.apply swapped so is never called); a let globalThis declared by a script
+// before load is what is saved; and a Proxy as a block, a layout, an area, the areas, Math or a prototype: its traps run
+// on other reads than main's, and fewer of them.
+let G_H = null, GOPD_H = null, HAS_H = null, PROTO_OF_H = null, SET_PROTO_OF_H = null, NAMES_H = null, FN_PROTO_H = null, SOURCE_H = null, APPLY_H = null;
+let OBJECT_H = null;
+try {
+  G_H = globalThis;
+  OBJECT_H = G_H.Object;
+  GOPD_H = OBJECT_H.getOwnPropertyDescriptor; HAS_H = OBJECT_H.hasOwn; PROTO_OF_H = OBJECT_H.getPrototypeOf; SET_PROTO_OF_H = OBJECT_H.setPrototypeOf;
+  NAMES_H = OBJECT_H.getOwnPropertyNames; FN_PROTO_H = G_H.Function.prototype; SOURCE_H = FN_PROTO_H.toString; APPLY_H = G_H.Reflect.apply;
+} catch {}
+
+let HOST_KIT = null, HOST_READ = false;
+function hostKit() {
+  try {
+    const G = G_H, gopd = GOPD_H, has = HAS_H, source = SOURCE_H, apply = APPLY_H, protoOf = PROTO_OF_H, setProtoOf = SET_PROTO_OF_H, names = NAMES_H, FN_PROTO = FN_PROTO_H;
+    if (G === null || (typeof G !== 'object' && typeof G !== 'function') || typeof gopd !== 'function' || typeof has !== 'function'
+      || typeof source !== 'function' || typeof apply !== 'function' || typeof protoOf !== 'function' || typeof setProtoOf !== 'function'
+      || typeof names !== 'function' || typeof FN_PROTO !== 'function') return null;
+    // Null-prototype literals and our own functions only, before any saved helper meets an object the page can reach.
+    const p = { __proto__: null, a: 1 }, q = { __proto__: p }, r = { __proto__: null };
+    if (has(p, 'a') !== true || has(p, 'b') !== false || has(q, 'a') !== false) return null;
+    if (protoOf(p) !== null || protoOf(q) !== p || setProtoOf(r, p) !== r || protoOf(r) !== p || setProtoOf(r, null) !== r || protoOf(r) !== null) return null;
+    const pd = gopd(p, 'a');
+    if (gopd(p, 'b') !== undefined || gopd(q, 'a') !== undefined || pd === null || typeof pd !== 'object' || has(pd, 'value') !== true || pd.value !== 1) return null;
+    const nk = names({ __proto__: null, 7: 0, x: 0 });
+    if (nk === null || typeof nk !== 'object' || has(nk, 'length') !== true || nk.length !== 2 || nk[0] !== '7' || nk[1] !== 'x' || names(q).length !== 0) return null;
+    // toString as a method s of a null-prototype arrow of ours must give its text, and of a null-prototype object must
+    // throw. Reflect.apply is not called before its own source is read below.
+    const arrow = () => {};
+    if (setProtoOf(arrow, null) !== arrow || protoOf(arrow) !== null) return null;
+    arrow.s = source;
+    if (arrow.s() !== '() => {}') return null;
+    let threw = false;
+    try { ({ __proto__: null, s: source }).s(); } catch { threw = true; }
+    if (!threw) return null;
+    const bare = (s) => {
+      if (typeof s !== 'string') return '';
+      let out = '';
+      for (let i = 0; i < s.length; i++) if (!(s[i] === ' ' || s[i] === '\n' || s[i] === '\t' || s[i] === '\r')) out += s[i];
+      return out;
+    };
+    const own = (o, k) => {
+      if (o === null || (typeof o !== 'object' && typeof o !== 'function')) return undefined;
+      const d = gopd(o, k);
+      return d && has(d, 'value') ? d.value : undefined;
+    };
+    // A global as its own data and as a plain read, when the two agree; the plain read only after the descriptor shows data.
+    const both = (o, k) => { const v = own(o, k); return v !== undefined && o[k] === v ? v : undefined; };
+    const OBJECT = both(G, 'Object');
+    if (both(both(G, 'Function'), 'prototype') !== FN_PROTO || own(FN_PROTO, 'toString') !== source || own(OBJECT, 'getPrototypeOf') !== protoOf) return null;
+    // toString and Reflect.apply asked as methods only while each sits right on the saved Function.prototype with no
+    // toString of its own, so the read finds the saved toString, checked above.
+    const sourceOf = (f) => (typeof f === 'function' && protoOf(f) === FN_PROTO && gopd(f, 'toString') === undefined ? f.toString() : '');
+    if (bare(sourceOf(source)) !== 'functiontoString(){[nativecode]}' || bare(sourceOf(apply)) !== 'functionapply(){[nativecode]}') return null;
+    if (apply((x, y) => x + y, undefined, { __proto__: null, length: 2, 0: 2, 1: 3 }) !== 5) return null;
+    let threw1 = false, threw2 = false;
+    try { apply(source, ' a ', []); } catch { threw1 = true; }
+    if (!threw1) return null;
+    try { apply(source, 1, []); } catch { threw2 = true; }
+    if (!threw2) return null;
+    // From here every source is asked of the saved toString by the saved Reflect.apply.
+    const native = (f, name) => typeof f === 'function' && protoOf(f) === FN_PROTO && bare(apply(source, f, [])) === `function${name}(){[nativecode]}`;
+    if (!native(protoOf, 'getPrototypeOf') || !native(setProtoOf, 'setPrototypeOf') || !native(gopd, 'getOwnPropertyDescriptor') || !native(has, 'hasOwn')
+      || !native(names, 'getOwnPropertyNames')) return null;
+    const REFLECT = both(G, 'Reflect');
+    if (own(OBJECT, 'getOwnPropertyDescriptor') !== gopd || own(OBJECT, 'hasOwn') !== has || own(OBJECT, 'setPrototypeOf') !== setProtoOf
+      || own(OBJECT, 'getOwnPropertyNames') !== names || own(REFLECT, 'apply') !== apply) return null;
+    const ARRAY = both(G, 'Array'), SYMBOL = both(G, 'Symbol'), MATH = both(G, 'Math'), MAP = both(G, 'Map'), isArray = own(ARRAY, 'isArray');
+    if (!native(ARRAY, 'Array') || !native(SYMBOL, 'Symbol') || !native(MAP, 'Map') || !native(isArray, 'isArray') || MATH === null || typeof MATH !== 'object') return null;
+    const OBJECT_PROTO = protoOf({}), ARRAY_PROTO = protoOf([]);
+    if (!OBJECT_PROTO || !ARRAY_PROTO || protoOf(OBJECT_PROTO) !== null || protoOf(ARRAY_PROTO) !== OBJECT_PROTO || OBJECT_PROTO === ARRAY_PROTO
+      || own(ARRAY, 'prototype') !== ARRAY_PROTO || own(ARRAY_PROTO, 'constructor') !== ARRAY || protoOf(FN_PROTO) !== OBJECT_PROTO) return null;
+    const SPECIES = own(SYMBOL, 'species'), sd = typeof SPECIES === 'symbol' ? gopd(ARRAY, SPECIES) : undefined;
+    const speciesGet = sd && !has(sd, 'value') && has(sd, 'get') ? sd.get : undefined;
+    if (!(native(speciesGet, 'get[Symbol.species]') || native(speciesGet, '[Symbol.species]'))) return null;
+    const filter = own(ARRAY_PROTO, 'filter'), reduce = own(ARRAY_PROTO, 'reduce'), forEach = own(ARRAY_PROTO, 'forEach'), push = own(ARRAY_PROTO, 'push');
+    const min = own(MATH, 'min'), max = own(MATH, 'max'), MAP_PROTO = own(MAP, 'prototype'), get = own(MAP_PROTO, 'get'), set = own(MAP_PROTO, 'set');
+    if (!native(filter, 'filter') || !native(reduce, 'reduce') || !native(forEach, 'forEach') || !native(push, 'push') || !native(min, 'min') || !native(max, 'max')
+      || !native(get, 'get') || !native(set, 'set') || !MAP_PROTO || protoOf(MAP_PROTO) !== OBJECT_PROTO) return null;
+    // Array's methods on null-prototype objects with primitive values: Array's answers; the iterator helpers' and the
+    // typed arrays' throw.
+    const list = () => ({ __proto__: null, length: 3, 0: 1, 1: 2, 2: 3 });
+    const f = apply(filter, list(), [(x) => x > 1]);
+    if (!isArray(f) || protoOf(f) !== ARRAY_PROTO || own(f, 'length') !== 2 || own(f, 0) !== 2 || own(f, 1) !== 3) return null;
+    if (apply(reduce, list(), [(a, x) => a + x, 10]) !== 16 || apply(reduce, list(), [(a, x) => a * x]) !== 6) return null;
+    let sum = 0;
+    if (apply(forEach, list(), [(x, i) => { sum += x * (i + 1); }]) !== undefined || sum !== 14) return null;
+    const pl = list();
+    if (apply(push, pl, ['x']) !== 4 || pl[3] !== 'x' || pl.length !== 4) return null;
+    // min and max on numbers, NaN and -0 among them.
+    if (min(3, 1, 2) !== 1 || max(1, 3, 2) !== 3 || min(1, NaN) === min(1, NaN) || 1 / min(0, -0) !== -Infinity || 1 / max(-0, 0) !== Infinity || min() !== Infinity) return null;
+    // A Map of ours, with get on keys in and out, NaN among them.
+    const m = new MAP();
+    if (protoOf(m) !== MAP_PROTO || apply(set, m, ['a', 1]) !== m || apply(set, m, [NaN, 2]) !== m) return null;
+    if (apply(get, m, ['a']) !== 1 || apply(get, m, [NaN]) !== 2 || apply(get, m, ['b']) !== undefined) return null;
+    return { G, gopd, has, protoOf, names, apply, isArray, ARRAY, ARRAY_PROTO, OBJECT_PROTO, SPECIES, speciesGet, filter, reduce, forEach, push, MATH, min, max, MAP_PROTO, get };
+  } catch {
+    return null;
+  }
+}
+
+// A Proxy's handler takes any trap it lacks from its prototype, and the engine reads a trap's descriptor answer by these
+// fields: one of them on Object.prototype would make a plain handler {} act on main's reads and these differently.
+const HOST_HANDLER_KEYS = ['get', 'set', 'has', 'getOwnPropertyDescriptor', 'getPrototypeOf', 'setPrototypeOf', 'isExtensible', 'preventExtensions',
+  'defineProperty', 'deleteProperty', 'ownKeys', 'apply', 'construct', 'value', 'writable', 'enumerable', 'configurable'];
+const HOST_NO = {};
+const HOST_DEEP = 200;
+
+// tops for desktopOrder (the blocks with no holder, each followed by the ones it holds, in sorted order), or null where
+// main's walk has to run.
+function hostOrder(sorted, areas) {
+  let K;
+  try {
+    if (!HOST_READ) { HOST_READ = true; HOST_KIT = hostKit(); }
+    K = HOST_KIT;
+  } catch { return null; }
+  if (!K) return null;
+  try {
+    const { gopd, has, protoOf, apply, min, max } = K;
+    const data = (o, k, v) => { const d = gopd(o, k); return !!d && has(d, 'value') && d.value === v; };
+    // An own data value agreeing with a plain read, else HOST_NO; o must be an object.
+    const read = (o, k) => {
+      if (o === null || typeof o !== 'object') return HOST_NO;
+      const d = gopd(o, k);
+      if (!d || !has(d, 'value')) return HOST_NO;
+      const v = o[k];
+      return v === d.value || (v !== v && d.value !== d.value) ? v : HOST_NO;
+    };
+    const numbered = (o) => {
+      const keys = K.names(o);
+      for (let i = 0, n = keys.length; i < n; i++) { const key = keys[i]; if (typeof key === 'string' && `${+key >>> 0}` === key && key !== '4294967295') return true; }
+      return false;
+    };
+    const AP = K.ARRAY_PROTO, OP = K.OBJECT_PROTO;
+    if (!data(AP, 'filter', K.filter) || !data(AP, 'reduce', K.reduce) || !data(AP, 'forEach', K.forEach) || !data(AP, 'push', K.push)
+      || !data(AP, 'constructor', K.ARRAY)) return null;
+    const sd = gopd(K.ARRAY, K.SPECIES);
+    if (!sd || has(sd, 'value') || !has(sd, 'get') || sd.get !== K.speciesGet) return null;
+    if (protoOf(AP) !== OP || protoOf(OP) !== null || numbered(AP) || numbered(OP)) return null;
+    for (let i = 0; i < HOST_HANDLER_KEYS.length; i++) if (has(OP, HOST_HANDLER_KEYS[i])) return null;
+    if (!data(K.G, 'Math', K.MATH) || !data(K.MATH, 'min', min) || !data(K.MATH, 'max', max)) return null;
+    // The name Math as main's inside reads it: no script's let Math in its place.
+    if (Math !== K.MATH) return null;
+    const mapped = areas !== null && areas !== undefined;
+    if (mapped && (typeof areas !== 'object' || protoOf(areas) !== K.MAP_PROTO || gopd(areas, 'get') !== undefined || !data(K.MAP_PROTO, 'get', K.get))) return null;
+    if (!K.isArray(sorted) || protoOf(sorted) !== AP || gopd(sorted, 'constructor') !== undefined || gopd(sorted, 'filter') !== undefined) return null;
+    const n = read(sorted, 'length');
+    if (typeof n !== 'number' || n >>> 0 !== n) return null;
+    // Each block's box, read as main's box reads it: four own numbers.
+    const at = [], x0 = [], x1 = [], x2 = [], x3 = [], area = [];
+    for (let i = 0; i < n; i++) {
+      const b = read(sorted, i);
+      if (b === HOST_NO || b === null || typeof b !== 'object') return null;
+      let A;
+      if (mapped) {
+        const id = read(b, 'id');
+        if (id === HOST_NO) return null;
+        A = apply(K.get, areas, [id]);
+      }
+      if (A === undefined || A === null) {
+        const L = read(b, 'layout'), D = L === HOST_NO ? HOST_NO : read(L, 'desktop');
+        A = D === HOST_NO ? HOST_NO : read(D, 'area');
+        if (A === HOST_NO) return null;
+      }
+      if (A === null || typeof A !== 'object') return null;
+      const a0 = read(A, 0), a1 = read(A, 1), a2 = read(A, 2), a3 = read(A, 3);
+      if (typeof a0 !== 'number' || typeof a1 !== 'number' || typeof a2 !== 'number' || typeof a3 !== 'number') return null;
+      at[i] = b; x0[i] = a0; x1[i] = a1; x2[i] = a2; x3[i] = a3; area[i] = (a3 - a1) * (a2 - a0);
+    }
+    // host(b): of the blocks b sits inside (main's inside, by the same sums), the first of the smallest, in sorted order.
+    const first = [], host = [], kids = [];
+    for (let i = 0; i < n; i++) {
+      let j = 0;
+      while (at[j] !== at[i]) j++;
+      first[i] = j;
+      let best = -1;
+      for (let o = 0; o < n; o++) {
+        const w = min(x3[i], x3[o]) - max(x1[i], x1[o]), h = min(x2[i], x2[o]) - max(x0[i], x0[o]);
+        if (w > 0 && h > 0 && area[i] < area[o] && w * h >= 0.8 * area[i] && (best < 0 || area[o] < area[best])) best = o;
+      }
+      host[i] = best;
+    }
+    // The ones each block holds, in sorted order, kept under its first place: main matched host(x) === b by the block.
+    for (let i = 0; i < n; i++) {
+      if (host[i] < 0) continue;
+      const f = first[host[i]], list = kids[f] ?? (kids[f] = []);
+      list[list.length] = i;
+    }
+    const tops = [];
+    let deep = false;
+    const place = (i, depth) => {
+      if (depth > HOST_DEEP) { deep = true; return; }
+      tops[tops.length] = at[i];
+      const list = kids[first[i]];
+      if (list) for (let k = 0; k < list.length && !deep; k++) place(list[k], depth + 1);
+    };
+    for (let i = 0; i < n && !deep; i++) if (host[i] < 0) place(i, 0);
+    return deep ? null : tops;
+  } catch {
+    return null;
+  }
+}
+// hosts:end
+
 // areas: the desktop areas to order by, by block id (followDesktopEdit's from); the blocks' own otherwise.
 function desktopOrder(stack, areas = null, moved = null) {
   const box = (b) => areas?.get(b.id) ?? b.layout.desktop.area;
@@ -290,14 +539,18 @@ function desktopOrder(stack, areas = null, moved = null) {
   // can take it past a disjoint neighbour, but not one it partially covers (u5).
   const column = (b) => b === moved ? Infinity : box(b)[1];
   const sorted = [...stack].sort((p, q) => box(p)[0] - box(q)[0] || column(p) - column(q));
-  // The first of the smallest blocks this one sits inside.
-  const host = (b) => sorted.filter((o) => inside(b, o, box)).reduce((best, o) => (!best || boxArea(box(o)) < boxArea(box(best)) ? o : best), null);
-  const tops = [];
-  const place = (b) => {
-    tops.push(b);
-    sorted.filter((x) => host(x) === b).forEach(place);
-  };
-  sorted.filter((b) => !host(b)).forEach(place);
+  // Each holder read once (hostOrder, above) while that cannot differ from main's walk; else main's walk.
+  let tops = hostOrder(sorted, areas);
+  if (tops === null) {
+    // The first of the smallest blocks this one sits inside.
+    const host = (b) => sorted.filter((o) => inside(b, o, box)).reduce((best, o) => (!best || boxArea(box(o)) < boxArea(box(best)) ? o : best), null);
+    tops = [];
+    const place = (b) => {
+      tops.push(b);
+      sorted.filter((x) => host(x) === b).forEach(place);
+    };
+    sorted.filter((b) => !host(b)).forEach(place);
+  }
   const out = [];
   for (const b of tops) {
     let at = out.reduce((far, o, k) => (shareColumns(box(o), box(b)) ? k + 1 : far), 0);
