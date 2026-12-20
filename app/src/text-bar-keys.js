@@ -11,6 +11,14 @@ const HELD = new Set(['Enter', ' ', 'ArrowUp', 'ArrowDown', 'Backspace', 'Delete
 export function textBarKeys({ bar, back }) {
   const doc = bar.ownerDocument;
   const go = (b) => b?.focus({ preventScroll: true });
+  // Leave the page and the caret still. Only More's scrollable rows should follow focus.
+  bar.addEventListener('focusin', (e) => {
+    const row = e.target.closest('.tx-row');
+    if (!row || row.scrollHeight <= row.clientHeight) return;
+    const box = row.getBoundingClientRect(), tool = e.target.getBoundingClientRect();
+    if (tool.top < box.top) row.scrollTop += tool.top - box.top;
+    else if (tool.bottom > box.bottom) row.scrollTop += tool.bottom - box.bottom;
+  });
   bar.addEventListener('keydown', (e) => {
     // The Custom color handles and the Hex and Alpha fields keep their own keys.
     if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || !e.target.closest?.('button')) return;

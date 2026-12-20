@@ -626,8 +626,27 @@ const readingOrder = (blocks) => [...blocks].sort((a, b) =>
   a.layout.desktop.area[0] - b.layout.desktop.area[0] || a.layout.desktop.area[1] - b.layout.desktop.area[1]);
 
 function followReadingOrder(s, added) {
+  // Sections saved with phoneFollows alone also use desktop rows from their first edit.
+  s.phoneReadingOrder = true;
   const old = stackOf(s.blocks.filter((b) => !b.layout.mobile.hidden));
   return layStack(s, old, readingOrder(added ? [...old, added] : old));
+}
+
+// Older saves did not record hand moves. Compare the layouts BEFORE the edit, so a drag
+// that happens to line them up cannot switch an author's arrangement back to automatic.
+export function startPhoneOrder(s, was = s) {
+  if (s.phoneFollows === false) return;
+  if (s.phoneFollows == null) {
+    const mobile = stackOf(was.blocks.filter((b) => !b.layout.mobile.hidden));
+    if (was.phoneEdited || readingOrder(mobile).some((b, i) => b !== mobile[i])) {
+      s.phoneFollows = false;
+      s.phoneEdited = true;
+      s.phoneStop = 'move';
+      return;
+    }
+  }
+  s.phoneFollows = true;
+  s.phoneReadingOrder = true;
 }
 
 // A saved section carries both layouts. Leave its existing phone geometry alone on load, edits
@@ -638,15 +657,14 @@ export function followSavedMove(s, was) {
   if (before.every((b, i) => b.id === after[i].id)) return false;
   const ids = new Set(before.map((b) => b.id));
   if (!after.every((b) => ids.has(b.id))) return false;
-  s.phoneFollows = true;
-  s.phoneReadingOrder = true;
-  return followReadingOrder(s);
+  startPhoneOrder(s, was);
+  return s.phoneFollows && followReadingOrder(s);
 }
 
 // Any desktop move or resize, of one block or a group. Returns true if a block moved on the phone.
 // from: blocks whose desktop areas set the order in place of the ones now (a Scrolling block's step, editor.js setScrolling).
 export function followDesktopEdit(s, from = null) {
-  if (s.phoneReadingOrder) return followReadingOrder(s);
+  if (s.phoneFollows === true || s.phoneReadingOrder) return followReadingOrder(s);
   const old = stackOf(s.blocks);
   return layStack(s, old, turned(desktopOrder(old, from && new Map(from.map((b) => [b.id, b.layout.desktop.area]))), old[0]));
 }
@@ -654,7 +672,7 @@ export function followDesktopEdit(s, from = null) {
 // A new block in such a section; it isn't in s.blocks yet. It comes last in the old stack, so it
 // goes behind blocks at its own place with no holder, then the same rule runs.
 export function followNewBlock(s, block) {
-  if (s.phoneReadingOrder) return followReadingOrder(s, block);
+  if (s.phoneFollows === true || s.phoneReadingOrder) return followReadingOrder(s, block);
   const old = stackOf(s.blocks);
   return layStack(s, old, turned(desktopOrder([...old, block]), old[0]));
 }

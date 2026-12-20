@@ -136,7 +136,12 @@ export const besidePhone = (frameRect, stageRect, width) => frameRect.right - st
 export const TOOLBAR_HEIGHT = 42;
 export function toolbarPosition(frameRect, stageRect, blockRect, phone = false, clear = -Infinity, group = false) {
   // On a phone the bar stands beside the phone, level with the block (CAP-PHONE.json, CAP-ACCPHONE.json).
-  if (phone) return { left: frameRect.right - stageRect.left + 23, top: frameRect.top - stageRect.top + Math.max(blockRect.top + 4, 23) };
+  if (phone) {
+    const y = frameRect.top - stageRect.top;
+    const last = Math.min(y + frameRect.height, stageRect.height) - TOOLBAR_HEIGHT - 4;
+    const top = Math.max(y + 23, clear, Math.min(y + blockRect.top + 4, last));
+    return { left: frameRect.right - stageRect.left + 23, top };
+  }
   const left = frameRect.left - stageRect.left + blockRect.left + 4;
   // A group keeps its measured handle position when scrolled (CAP-GROUPBARTOP).
   const pinned = frameRect.top - stageRect.top + Math.max(blockRect.top - 60, 23);

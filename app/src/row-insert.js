@@ -12,7 +12,7 @@ export function insertAfter(blocks, block, ids, view, lastLine) {
   const order = blocks.filter((b) => shown(b, view))
     .sort((a, b) => area(a)[0] - area(b)[0] || area(a)[1] - area(b)[1]);
   const selected = new Set(ids);
-  const i = order.findLastIndex((b) => selected.has(b.id) || b.children?.some((c) => selected.has(c.id)));
+  let i = order.findLastIndex((b) => selected.has(b.id) || b.children?.some((c) => selected.has(c.id)));
   const [r, c, end, right] = area(block), w = right - c, h = end - r;
   const col = view === 'desktop' && i >= 0 ? Math.max(2, Math.min(area(order[i])[1], lastLine - 1 - w)) : 2;
   let row = 1;
@@ -20,11 +20,24 @@ export function insertAfter(blocks, block, ids, view, lastLine) {
     const [, left, bottom, last] = area(order[k]);
     if (i < 0 || k === i || (left < col + w && col < last)) row = Math.max(row, bottom);
   }
+  // A lock stops reflow. Use a gap before it if the shifted rows fit there. Otherwise
+  // clear the locked block and try the next stretch, leaving everything above it still.
+  let stop = order.length, bottom = 0;
+  for (let k = i + 1; i >= 0 && k < order.length; k++) {
+    const [top, , endRow] = area(order[k]);
+    if (order[k].locked) {
+      const shift = row + h - area(order[i + 1])[0];
+      if (shift <= 0 || Math.max(row + h, bottom + shift) <= top) { stop = k; break; }
+      i = k;
+      row = Math.max(row, bottom, endRow);
+    }
+    bottom = Math.max(bottom, endRow);
+  }
   block.layout[view].area = [row, col, row + h, col + w];
   if (i < 0 || !order[i + 1]) return;
   const shift = row + h - area(order[i + 1])[0];
   if (shift <= 0) return;
-  for (const b of order.slice(i + 1)) {
+  for (const b of order.slice(i + 1, stop)) {
     const [top, left, bottom, last] = area(b);
     b.layout[view].area = [top + shift, left, bottom + shift, last];
   }
