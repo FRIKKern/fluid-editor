@@ -10,6 +10,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { browser, evalJs, waitFor, goto, viewport, resetViewport, pause, requireSameEngine, engine } from './lib/cmux.mjs';
 import { ensureVisible } from './lib/cmux.mjs';
+import { scoreBoxes } from './lib/box-score.mjs';
 import { parseSectionCss } from './lib/parse.mjs';
 import { sectionCss } from '../app/src/render.js';
 
@@ -170,7 +171,6 @@ async function measureFrame(width) {
 const OURS = JSON.parse(readFileSync(new URL('../parity/gate-b-ours.json', import.meta.url), 'utf8'));
 const oursPage = ours ? new URL(ours).searchParams.get('page') || 'demo' : null;
 const oursAt = (w) => new Set(oursPage ? OURS.deviations.flatMap((d) => d.pages?.[oursPage]?.[w] ?? []) : []);
-const sameX = (a, b) => Math.abs(a[0] - b[0]) <= tol && Math.abs(a[2] - b[2]) <= tol;
 if (ensureVisible(surface)) console.log(`${surface} was hidden; moved it to its own pane`);
 const map = swap ? swapCss() : null;
 // With nothing to swap in, both measures read the oracle's own CSS and every block passes. Refuse it.
@@ -182,19 +182,7 @@ const report = { gate: 'B', engine: engine(surface), oracle: oracle || `editor p
 for (const w of widths) {
   const a = oracleFrame ? await measureFrame(w) : await measure(oracle, w);
   const b = await measure(ours || oracle, w, map);
-  const fails = [], kept = [], listed = oursAt(w);
-  let n = 0;
-  for (const [key, ba] of Object.entries(a.boxes)) {
-    n++;
-    const bb = b.boxes[key];
-    if (!bb) fails.push({ block: key, reason: 'missing on ours' });
-    else if (ba.some((v, i) => Math.abs(v - bb[i]) > tol)) (listed.has(key) && sameX(ba, bb) ? kept : fails).push({ block: key, oracle: ba, ours: bb });
-  }
-  // A block only ours draws is a miss too, and a width where the oracle measured nothing has nothing to pass.
-  for (const key of Object.keys(b.boxes)) if (!(key in a.boxes)) { n++; fails.push({ block: key, reason: 'only on ours' }); }
-  if (!Object.keys(a.boxes).length) { n++; fails.push({ block: '(none)', reason: 'no blocks measured on the oracle at this width' }); }
-  // --swap with no section swapped measures the oracle against itself: a skip-pass, so a fail.
-  if (map && !b.swapped) { n++; fails.push({ block: '(none)', reason: 'no section swapped' }); }
+  const { n, fails, kept } = scoreBoxes(a, b, map, tol, oursAt(w));
   report.widths.push({ width: w, blocks: n, pass: n - fails.length - kept.length, swappedSections: b.swapped, fails, ...(kept.length && { named: kept }) });
   report.pass += n - fails.length - kept.length;
   if (kept.length) report.named = (report.named ?? 0) + kept.length;

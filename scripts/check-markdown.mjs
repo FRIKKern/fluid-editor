@@ -4,6 +4,7 @@
 // definition-shaped line, both kept as code. Also the Link button on fences and definitions, and the
 // unsafe inputs' script and data hrefs through the link editor, social links, published buttons and stored text links.
 // Runs in npm run check.
+import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { medianRunTimes, unitBaseline } from './lib/case-timing.mjs';
 import { mapMarkdownDestinations, markdownHtml, unwrapUnsafeLinks } from '../app/src/markdown.js';
@@ -55,6 +56,11 @@ if (n !== 19) { bad++; console.error(`expected 19 samples, read ${n}`); }
 // Further samples, mixed ones among them (CAP-T10MD9.json). Whitespace between tags aside, as the block's HTML is read.
 const F9 = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T10MD9.json', import.meta.url)));
 const squeeze = (t) => t.replace(/\s+/g, ' ').replace(/> </g, '><').trim();
+const differentHtml = (got, want) => squeeze(got) !== squeeze(want);
+// Compare text even when the tags match. Do not borrow a later sample's read.
+assert.equal(differentHtml('<p>Red</p>   <p>Blue</p>', '<p>Red</p><p>Blue</p>'), false);
+assert.equal(differentHtml('<p>red</p>', '<p>Red</p>'), true);
+assert.equal(readOf([['setCode', 'A'], ['setCode', 'B'], ['read', 'B']], 0), undefined);
 let n9 = 0;
 for (let k = 0; k < F9.steps.length; k++) {
   if (F9.steps[k][0] !== 'setCode') continue;
@@ -64,7 +70,10 @@ for (let k = 0; k < F9.steps.length; k++) {
   const name = read[1], want = F9.reads[name].htmlOf.replace(/©/g, '&copy;');
   const got = markdownHtml(F9.steps[k][1]) || F9.reads['empty on the page'].htmlOf; // nothing to show is the placeholder, and the block writes that
   n9++; n++;
-  if (squeeze(got) !== squeeze(want)) { bad++; console.error(`Markdown ${name}:\n  ours   ${JSON.stringify(got)}\n  oracle ${JSON.stringify(want)}`); }
+  if (differentHtml(got, want)) {
+    bad++;
+    console.error(`Markdown ${name}:\n  ours   ${JSON.stringify(got)}\n  oracle ${JSON.stringify(want)}`);
+  }
 }
 if (n9 !== 25) { bad++; console.error(`expected 25 further samples, read ${n9}`); }
 // What Bold and Bulleted List write on an empty block, and two rules (CAP-93MDEMBED.json): "* " alone is text, not a list.

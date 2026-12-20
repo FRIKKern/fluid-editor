@@ -2,6 +2,8 @@
 // back with app/src/render.js, and require the same CSS after collapsing
 // whitespace. Writes parity/gate-a.json. An empty corpus fails (QUALITY.md).
 // Usage: node scripts/check-render.mjs [--verbose]
+import assert from 'node:assert/strict';
+import './lib/check-box-score.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { sectionCss, renderBlock, renderSection, renderPage, renderFooter, renderHeader, headerTheme, exportHtml, setLiveView, socialKind, socialHtml, standinHtml } from '../app/src/render.js';
@@ -81,7 +83,27 @@ function firstDiff(a, b) {
   return { want: a.slice(Math.max(0, i - 60), i + 80), got: b.slice(Math.max(0, i - 60), i + 80) };
 }
 
+function sectionFailure(fx, css, render) {
+  if (createHash('sha256').update(css).digest('hex') !== fx.sha256) {
+    return { file: fx.file, reason: 'sha256 does not match fixtures/index.json' };
+  }
+  const model = parseSectionCss(css);
+  if (!model) return { file: fx.file, reason: 'parse failed' };
+  const want = collapse(css);
+  const got = collapse(render(model));
+  if (want === got) return null;
+  return { file: fx.file, reason: 'css differs', ...firstDiff(want, got) };
+}
+
 const index = JSON.parse(readFileSync(new URL('index.json', root), 'utf8'));
+// Gate A allows only whitespace differences. Corrupt the index and the render independently.
+if (index.length) {
+  const fx = index[0], css = readFileSync(new URL(fx.file, root), 'utf8');
+  const corrupt = sectionFailure({ ...fx, sha256: '' }, css, sectionCss);
+  assert.equal(corrupt?.reason, 'sha256 does not match fixtures/index.json');
+  const changed = sectionFailure(fx, css, model => sectionCss(model).replace(/[a-z]/, c => c.toUpperCase()));
+  assert.equal(changed?.reason, 'css differs');
+}
 const failures = [];
 const perSite = new Map();
 let pass = 0;
@@ -91,21 +113,12 @@ for (const fx of index) {
   const site = perSite.get(host) || { pass: 0, total: 0 };
   perSite.set(host, site);
   site.total++;
-  if (createHash('sha256').update(css).digest('hex') !== fx.sha256) {
-    failures.push({ file: fx.file, reason: 'sha256 does not match fixtures/index.json' });
-    continue;
-  }
-  const model = parseSectionCss(css);
-  if (!model) {
-    failures.push({ file: fx.file, reason: 'parse failed' });
-    continue;
-  }
-  const want = collapse(css);
-  const got = collapse(sectionCss(model));
-  if (want === got) {
+  const failure = sectionFailure(fx, css, sectionCss);
+  if (failure) failures.push(failure);
+  else {
     pass++;
     site.pass++;
-  } else failures.push({ file: fx.file, reason: 'css differs', ...firstDiff(want, got) });
+  }
 }
 
 const total = index.length;
