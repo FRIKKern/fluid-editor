@@ -19,17 +19,25 @@ const block = (id, desktop, mobile) => ({ id, layout: { desktop: { area: desktop
 const fixture = () => ({ id: 's', rows: { desktop: 6, mobile: 6 }, blocks: [
   block('title', [1, 2, 4, 15], [1, 2, 3, 10]), block('words', [4, 2, 7, 15], [3, 2, 7, 10]),
 ] });
-const pick = (s, name, bid = null, cell = null, box = null) => {
+const followMove = (bp) => new Function('bp', 'followPairs', ...Object.keys(phone),
+  method('phoneFollowsMove') + '\nreturn phoneFollowsMove;')(bp, followPairs, ...Object.values(phone));
+const pick = (s, name, bid = null, { bp: view = 'desktop', cell = null, box = null } = {}) => {
+  const bp = view === 'phone' ? 'mobile' : view;
   const noop = () => {}, steps = [];
   let focused = 0;
   const deps = {
-    ...phone, ...rows, LAST_LINE, placeAtCell, cell, box, lay: (b) => b.layout.desktop, growRows: noop, landedPast: false, model: { sections: [s] }, S: () => s, B: (_, id) => s.blocks.find((b) => b.id === id),
+    ...phone, ...rows, LAST_LINE, placeAtCell, cell, box, lay: (b) => b.layout[bp], growRows: noop, landedPast: false, model: { sections: [s] }, S: () => s, B: (_, id) => s.blocks.find((b) => b.id === id),
     sayHeld: noop, sayLocked: noop, document: {}, LOCK_NOTE: 'locked', note: noop, updateUi: noop,
     ADD_TYPES: [['Text', 8, 2, () => ({ type: 'text' })], ['Line', 4, 1, () => ({ type: 'line' })],
       ['Quote', ...STANDINS.Quote, () => ({ label: 'Quote' })], ['Image', 6, 6, () => ({ type: 'image' })], ['Wide', 24, 3, () => ({ type: 'shape' })]],
-    PHONE_ROWS: {}, NEW_ALIGN: {}, landingRow: () => 1, bp: 'desktop', sel: bid && { sid: 's', bid },
+    PHONE_ROWS: {}, NEW_ALIGN: {}, landingRow: () => 1, bp, sel: bid && { sid: 's', bid },
     addOnly: { hides: noop }, recentBlocks: { add: noop }, addMenu: { dataset: {} }, closeAddMenu: noop,
-    renderSectionDom: noop, frameToLanded: noop, refocusSelected: (keep) => { if (keep) focused = steps.length; }, commit: (before) => steps.push(before),
+    renderSectionDom: noop, frameToLanded: noop, refocusSelected: (keep) => { if (keep) focused = steps.length; },
+    commit: (before, label, force, base = before, placed = null) => {
+      steps.push(before);
+      // As in followPhoneRows, an explicit placement skips the follow bookkeeping.
+      if (s.id !== placed) followMove(bp)(s, JSON.parse(base).sections[0]);
+    },
   };
   const run = new Function(...Object.keys(deps), method('addBlock') + '\n' + method('addPicked') + '\nreturn (type) => { addPicked(type, "s", cell, box); return sel && B("s", sel.bid); }');
   return { added: run(...Object.values(deps))(name), steps, focused };
@@ -58,10 +66,12 @@ export default ({ errors }) => {
     const locked = fixture();
     locked.phoneFollows = follows;
     locked.blocks[1].locked = true;
-    const fixed = JSON.stringify(locked.blocks[1]);
+    const fixed = JSON.stringify(locked.blocks[1].layout.desktop);
     const added = pick(locked, 'Quote', 'title').added;
-    check(JSON.stringify(locked.blocks[1]) === fixed && ['desktop', 'mobile'].every((v) => added.layout[v].area[0] >= 7),
-      'a locked paragraph must stay put and clear of the new quote on both widths, follows ' + follows);
+    check(JSON.stringify(locked.blocks[1].layout.desktop) === fixed && added.layout.desktop.area[0] >= 7,
+      'a locked paragraph must stay put and clear of the new quote on desktop, follows ' + follows);
+    if (!follows) check(locked.blocks[1].layout.mobile.area.join() === '3,2,7,10' && added.layout.mobile.area[0] >= 7,
+      'the stopped phone grid keeps its locked paragraph in place');
   }
 
   const gap = fixture();
@@ -69,13 +79,6 @@ export default ({ errors }) => {
   const inGap = pick(gap, 'Quote', 'title').added;
   check(inGap.layout.desktop.area[0] === 4 && gap.blocks[2].layout.desktop.area[0] === 15,
     'use the room above a distant lock when the paragraph still fits there');
-
-  const dropped = fixture();
-  dropped.phoneFollows = true;
-  dropped.blocks[1].locked = true;
-  const fixed = JSON.stringify(dropped.blocks[1]);
-  pick(dropped, 'Image', null, [1, 18]);
-  check(JSON.stringify(dropped.blocks[1]) === fixed, 'an explicit desktop drop must leave a locked phone block alone');
 
   checkColumns(check);
   checkOverlays(check);
@@ -131,8 +134,8 @@ export default ({ errors }) => {
 // Run the same follow-up as a desktop edit. A nudge must not reveal a displacement
 // that was already made while placing the new block on the other grid.
 function checkPhoneSpace(check) {
-  const follow = new Function('bp', 'followPairs', ...Object.keys(phone), method('phoneFollowsMove') + '\nreturn phoneFollowsMove;')('desktop', followPairs, ...Object.values(phone));
-  checkFollowingLocks(check, follow);
+  const follow = followMove('desktop');
+  checkMainPhonePlacement(check, follow);
   // A fresh section follows the final desktop placement on this very edit.
   for (const type of ['Text', 'Line', 'Image']) for (const after of ['b', 'c', null]) {
     const section = { id: 's', phoneFollows: true, rows: { desktop: 9, mobile: 9 }, blocks: [
@@ -366,31 +369,51 @@ function checkParagraphEdge(check) {
   }
 }
 
-function checkFollowingLocks(check, follow) {
+// Main (4853c9a) uses the landing cell for phone edits and for drops, even
+// when the final desktop area is elsewhere. Compare by block, before DOM sorting.
+function checkMainPhonePlacement(check, follow) {
+  const section = (lock) => {
+    const blocks = ['a', 'b', 'c'].map((id, i) => block(id, [1 + 3 * i, 2, 4 + 3 * i, 8], [1 + 3 * i, 2, 4 + 3 * i, 10]));
+    if (lock) blocks.find((b) => b.id === lock).locked = true;
+    return { id: 's', phoneFollows: true, rows: { desktop: 18, mobile: 9 }, blocks };
+  };
   const areas = (s) => s.blocks.map((b) => b.layout.mobile.area.join('/')).join(' ');
-  for (const lock of ['a', 'b', 'c']) for (const after of ['a', 'b', 'c', null, 'box', 'drop', 'columns']) {
-    const s = { id: 's', phoneFollows: true, rows: { desktop: 18, mobile: 9 }, blocks: [
-      block('a', [1, 2, 4, 8], [1, 2, 4, 10]), block('b', [4, 2, 7, 8], [4, 2, 7, 10]),
-      block('c', [7, 2, 10, 8], [7, 2, 10, 10]),
-    ] };
-    const [a, b, c] = s.blocks, explicit = after === 'box' || after === 'drop';
-    if (explicit) { b.layout.desktop.area = [12, 2, 15, 8]; c.layout.desktop.area = [15, 2, 18, 8]; }
-    if (after === 'columns') c.layout.desktop.area = [1, 15, 4, 21];
-    const held = s.blocks.find((x) => x.id === lock);
-    held.locked = true;
-    const fixed = JSON.stringify(held), label = 'lock ' + lock + ', insert ' + after;
-    const { added } = pick(s, 'Image', after === 'columns' ? 'a' : after, after === 'drop' ? [4, 2] : null, after === 'box' ? [4, 2, 10, 8] : null);
-    const order = (view) => s.blocks.slice().sort((x, y) => x.layout[view].area[0] - y.layout[view].area[0])
-      .map((x) => x === added ? '+' : x.id).join('');
-    const expected = after === 'columns' || explicit ? { a: 'a+bc', b: 'ab+c', c: 'ac+b' }[lock] : order('desktop');
-    const phoneRows = s.blocks.map((x) => x.layout.mobile.area).sort((x, y) => x[0] - y[0]);
-    const clear = phoneRows.every((area, i) => !i || phoneRows[i - 1][2] <= area[0]);
-    check(order('mobile') === expected && JSON.stringify(held) === fixed && clear && s.phoneFollows,
-      label + ' follows desktop around the fixed phone area, expected ' + expected + ', got ' + order('mobile'));
+  const first = '7/2/10/10 10/2/13/10 13/2/16/10 1/2/7/10';
+  const last = '1/2/4/10 4/2/7/10 7/2/10/10 10/2/16/10';
+
+  // Moving a below c on desktop puts b first on the phone, despite b's lock.
+  const drag = section('b'), before = structuredClone(drag);
+  drag.blocks[0].layout.desktop.area = [10, 2, 13, 8];
+  follow(drag, before);
+  check(areas(drag) === '7/2/10/10 1/2/4/10 4/2/7/10' && drag.rows.mobile === 9,
+    'a desktop drag with b locked must leave no leading phone gap or extra rows');
+
+  for (const lock of ['a', 'b', 'c']) {
+    for (const after of ['a', 'b', 'c', null, 'columns']) {
+      const s = section(lock), held = s.blocks.find((b) => b.locked);
+      if (after === 'columns') s.blocks[2].layout.desktop.area = [1, 15, 4, 21];
+      const fixed = held.layout.desktop.area.join();
+      pick(s, 'Image', after === 'columns' ? 'a' : after);
+      check(areas(s) === first && s.rows.mobile === 15 && s.phoneFollows && held.layout.desktop.area.join() === fixed,
+        'main landing stack for Image after ' + after + ' with ' + lock + ' locked on desktop');
+    }
+    const drop = section(lock), drawn = section(lock);
+    pick(drop, 'Image', null, { cell: [10, 2] });
+    pick(drawn, 'Image', null, { box: [10, 2, 16, 8] });
+    check(areas(drop) === first && areas(drawn) === last,
+      'main follows a drawn box but keeps the landing stack on a cell drop, lock ' + lock);
+  }
+
+  for (const lock of [null, 'a', 'b', 'c']) for (const after of ['a', 'b', 'c', null]) {
+    const s = section(lock), label = 'phone Image after ' + after + ', lock ' + lock;
+    const { added, steps, focused } = pick(s, 'Image', after, { bp: 'phone' });
+    check(areas(s) === first && s.rows.mobile === 15 && s.phoneEdited && s.phoneFollows === false && s.phoneStop === 'move',
+      label + ' must record the moved phone rows as on main');
     const was = structuredClone(s);
-    (held === a ? b : a).layout.desktop.area[3]++;
+    added.layout.desktop.area[3]++;
     follow(s, was);
-    check(areas(s) === areas(was) && JSON.stringify(held) === fixed, label + ' should be settled before a desktop resize');
+    check(areas(s) === first && s.rows.mobile === 15 && steps.length === 1 && focused === 1,
+      label + ' must keep focus, one undo step and the same rows after the next desktop resize');
   }
 }
 
