@@ -13,7 +13,7 @@ import { removeSelection } from '../../../app/src/block-cut.js';
 import { anyLocked } from '../../../app/src/block-lock.js';
 import { areaFrom, fieldsOf } from '../../../app/src/block-position.js';
 import { lockStart } from '../../../app/src/position-shape.js';
-import { phoneOrder, newBlockSlot, followSavedMove } from '../../../app/src/phone-order.js';
+import { editorOrder, newBlockSlot, followSavedMove } from '../../../app/src/phone-order.js';
 import { wasFinder } from '../../../app/src/phone-rows-was.js';
 
 // Like layers-picked-linear, run the editor's own functions without booting the canvas. Saved sections,
@@ -28,7 +28,7 @@ const functions = ['commit', 'undo', 'redo', 'followPhoneRows', 'phoneFollowsMov
 const noop = () => {};
 const box = { getBoundingClientRect: () => ({ top: 0, bottom: 1, left: 0, right: 1 }) };
 const deps = {
-  pushStep, keepLabel, labelOf, stepTimeAt, keepSel, holdSel, passSel, textStepSel, wasFinder, phoneOrder, followSavedMove,
+  pushStep, keepLabel, labelOf, stepTimeAt, keepSel, holdSel, passSel, textStepSel, wasFinder, editorOrder, followSavedMove,
   keyAreas, moveAcross, anyLocked, areaFrom, fieldsOf, lockStart, newBlockSlot,
   document: {}, window: {}, chrome: { contains: () => false }, sectionPanel: { hidden: true }, frame: box,
   blockEl: () => box, sectionEl: noop, feEl: () => ({ style: {} }), measure: noop, contentRows: () => 1, landingRow: () => 1,

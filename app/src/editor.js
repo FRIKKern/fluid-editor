@@ -93,7 +93,7 @@ import { pageRoutes } from './page-list.js';
 import { onLinkMenuKey } from './link-menu-keys.js';
 import { lockStart } from './position-shape.js';
 import { eventFormHref } from './calendar-link.js';
-import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, stoppedMove, startPhoneOrder, followSavedMove, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop } from './phone-order.js';
+import { editorOrder, resizedAhead, newBlockSlot, stoppedSlot, stoppedMove, startPhoneOrder, followSavedMove, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop } from './phone-order.js';
 import { followPairs } from './phone-follow-pairs.js';
 import { wasFinder } from './phone-rows-was.js';
 import { hasId, hasItem, hasPickedId } from './group-has.js';
@@ -209,7 +209,7 @@ import { dupArea, pasteAreas, bindPasteGhost } from './paste-ghost.js';
 import { colGapOf, textCols } from './text-columns.js';
 import { blockMenuKeys } from './menu-keys.js'; import { sectionMenuHtml, cellShift, bindSectionPages } from './section-menu.js'; import { canSplit, splitAt, mergeNext } from './section-split.js';
 import { copySectionLink } from './section-link-copy.js';
-import { insertAfter, insertRows, removeRow, removeEmptyRows, emptyRows, rowBlocker, bindRowCount } from './row-insert.js';
+import { insertAfter, copyBelow, lockedParent, insertRows, removeRow, removeEmptyRows, emptyRows, rowBlocker, bindRowCount } from './row-insert.js';
 import { sectionChromeKeys, isChromeKey, pickSection } from './chrome-keys.js';
 import { bindSectionClip } from './section-clip.js';
 import { bindQuickAdd, isQuickAddKey, quickAddSection } from './addsec-quick.js';
@@ -410,7 +410,7 @@ function followPhoneRows(before, placed = null, foot = false, alone = null, lag 
   if (old.footer?.length) old.sections = old.sections.concat(old.footer);
   for (const s of model.footer?.length ? model.sections.concat(model.footer) : model.sections) {
     const was = wasOf(old.sections, s);
-    if (!was || editing?.sid === s.id || s.id === alone || JSON.stringify(was.blocks) === JSON.stringify(s.blocks)) continue;
+    if (!was || s.locked || editing?.sid === s.id || s.id === alone || JSON.stringify(was.blocks) === JSON.stringify(s.blocks)) continue;
     // The first phone edit of a section that still follows desktop keeps the DOM order, even when a block moves
     // below another (CAP-A2PHONEEDIT e1 to e7, 7 of 7, two reads each). Later edits sort again.
     const first = bp === 'mobile' && was.phoneFollows === true && !was.phoneEdited;
@@ -421,7 +421,8 @@ function followPhoneRows(before, placed = null, foot = false, alone = null, lag 
     if (first && s.phoneEdited) { if (reflowed && !softening) renderSectionDom(s.id); continue; }
     // Later phone edits give taller overlapping blocks priority, including neighbours
     // resized on earlier edits (CAP-A2RESIZEAHEAD, CAP-A2CORPUS1STEPS, CAP-A2CORPUS2).
-    const next = (bp === 'mobile' && s.phoneFollows != null && resizedAhead(s.blocks, was.blocks)) || phoneOrder(s.blocks, s.phoneFollows != null);
+    // Both views share this DOM. A phone move must keep tied desktop layers in paint order.
+    const next = (bp === 'mobile' && s.phoneFollows != null && resizedAhead(s.blocks, was.blocks)) || editorOrder(s.blocks);
     if (next.every((b, k) => b === s.blocks[k])) { if (reflowed && !softening) renderSectionDom(s.id); continue; }
     s.blocks.splice(0, s.blocks.length, ...next);
     if (softening) continue; // The text stays open, in its place in the page; the close draws this
@@ -8174,8 +8175,13 @@ function orderBlocksDom(ed) {
 // columns for typing, undo and widening, including a deferred fall (rule S).
 // The section takes the change of its lowest block.
 function moveWithText(s, b, a, d, before = a) {
-  const others = s.blocks.filter((o) => o.id !== b.id), lows = others.map((o) => o.layout[bp].area);
-  const lowest = (own) => Math.max(own, ...lows.map((q) => q[2]));
+  if (s.locked) return [];
+  // Writing above a locked row must not pull the lock or the stack below it into the gap.
+  const all = s.blocks.filter((o) => o.id !== b.id);
+  let stop = Infinity;
+  for (const o of all) if (o.locked && o.layout[bp].area[0] >= a[0]) stop = Math.min(stop, o.layout[bp].area[0]);
+  const others = all.filter((o) => !o.locked && o.layout[bp].area[0] < stop), lows = others.map((o) => o.layout[bp].area);
+  const lowest = (own) => Math.max(own, ...all.map((o) => o.layout[bp].area[2]));
   const low = lowest(a[2]);
   const was = others.map((o) => [...o.layout[bp].area]);
   if (d > 0) {
@@ -8265,6 +8271,7 @@ function softenTextEdit() {
 // the step of what was typed; the caret goes to the new Text's start. A locked Text, or one in a stack, is held.
 function splitTextAtCaret() {
   const ed = editing, { sid } = ed, s = S(sid), b = B(sid, ed.bid), ws = win.getSelection();
+  if (s.locked) { sayHeld(); return; }
   if (b.locked) { note(sayLocked()); return; }
   if (parentStack(sid, b.id) || !ws.rangeCount || !ed.ce.contains(ws.anchorNode)) return;
   const r = ws.getRangeAt(0).cloneRange();
@@ -8287,12 +8294,8 @@ function splitTextAtCaret() {
   lay(nb).area = [a[2], a[1], a[2] + down, a[3]];
   lay(nb).z = Math.max(0, ...s.blocks.map((o) => lay(o).z)) + 1;
   // The other view: under the old Text too, or where the phone stack puts it while it follows the desktop.
-  const o = b.layout[other].area, h = o[2] - o[0];
   if (other === 'mobile' && s.phoneFollows) followNewBlock(s, nb);
-  else {
-    for (const q of s.blocks) { const qa = q.layout[other].area; if (q !== b && qa[0] >= o[2]) q.layout[other].area = [qa[0] + h, qa[1], qa[2] + h, qa[3]]; }
-    nb.layout[other].area = [o[2], o[1], o[2] + h, o[3]];
-  }
+  else copyBelow(s.blocks, b, nb, other, LAST_LINE[other]);
   s.blocks.splice(s.blocks.indexOf(b) + 1, 0, nb);
   for (const v of ['desktop', 'mobile']) s.rows[v] = Math.max(s.rows[v], ...s.blocks.map((q) => q.layout[v].area[2] - 1));
   renderSectionDom(sid);
@@ -8517,15 +8520,24 @@ const NEW_ALIGN = { Line: 'center', 'Upright Line': 'center', Shape: 'center', I
 // before it, then each filled and placed. Placed one by one, a block moved to the drop cell no longer sits where the
 // next one lands, and the next goes ahead of it on the phone and in the section's order (picture-drop.js, text-drop.js).
 function addInDropOrder(sid, kinds, fills) {
-  const ids = kinds.map((kind, n) => { addBlock(sid, kind); const b = B(sid, sel.bid); b.id = `${b.id}-${n}`; return b.id; });
+  const ids = [];
+  for (const kind of kinds) {
+    if (!addBlock(sid, kind)) return null;
+    const b = B(sid, sel.bid);
+    b.id = `${b.id}-${ids.length}`;
+    ids.push(b.id);
+  }
   ids.forEach((id, n) => fills[n](B(sid, id), S(sid), bp));
   return ids;
 }
 // after: selected ids for an ordinary insert, [] to append. A placement with its own coordinates
 // (drop, drawn box, recorded grid gesture) starts at the measured landing cell.
-function addBlock(sid, name, after = null) {
-  const [, w, h, make] = ADD_TYPES.find((t) => t[0] === name);
+function addBlock(sid, name, after = null, follow = false) {
   const s = S(sid);
+  if (s.locked) { sayHeld(); return false; }
+  if (after?.length && lockedParent(s.blocks, after)) { note(sayLocked(document, LOCK_NOTE)); return false; }
+  if (follow) startPhoneOrder(s);
+  const [, w, h, make] = ADD_TYPES.find((t) => t[0] === name);
   const id = `${name.toLowerCase().replace(/ /g, '-')}-${Date.now().toString(36)}`;
   const row = after ? 1 : landingRow(s);
   const phoneH = PHONE_ROWS[name] ?? h;
@@ -8558,6 +8570,7 @@ function addBlock(sid, name, after = null) {
   // The blocks that moved down can grow the phone section too (CAP-PHONE.json: 10 to 11 rows).
   for (const bpName of ['desktop', 'mobile']) s.rows[bpName] = Math.max(s.rows[bpName], ...s.blocks.map((b) => b.layout[bpName].area[2] - 1));
   sel = { sid, bid: id };
+  return true;
 }
 
 // Cmd+D (KEYS2): the copy is one row down and one column right on desktop, the same
@@ -8614,13 +8627,7 @@ function duplicateBlock(sid, bid, suffix = '') {
     sel = { sid, bid: copy.id };
     return;
   }
-  const m = orig.layout.mobile.area;
-  const h = m[2] - m[0];
-  for (const b of s.blocks) {
-    const a = b.layout.mobile.area;
-    if (b !== orig && a[0] >= m[2]) b.layout.mobile.area = [a[0] + h, a[1], a[2] + h, a[3]];
-  }
-  copy.layout.mobile.area = [m[2], m[1], m[2] + h, m[3]];
+  copyBelow(s.blocks, orig, copy, 'mobile', LAST_LINE.mobile);
   copy.layout.mobile.z = Math.max(...s.blocks.map((b) => b.layout.mobile.z)) + 1;
   s.blocks.splice(s.blocks.indexOf(orig) + 1, 0, copy);
   for (const bpName of ['desktop', 'mobile']) s.rows[bpName] = Math.max(s.rows[bpName], copy.layout[bpName].area[2] - 1);
@@ -9005,7 +9012,13 @@ function onSectionClick(e) {
   if (act === 'valign') { if (v !== s.valign && s.height === 'custom' && s.customHeight != null) s.flat = true; if (v !== 'middle' && s.height !== 'custom' && !s.flat) s.gutter = true; s.valign = v; }
   if (act === 'bgWidth') s.bgWidth = v;
   // Restack from Desktop: one step, and the section's own phone places stand, so the commit doesn't take it as a hand move.
-  if (act === 'restack') { if (bp !== 'mobile' || s.phoneFollows !== false) return; restackFromDesktop(s); renderSectionDom(s.id); commit(before, 'Restacked the phone layout from desktop', false, before, s.id); return; }
+  if (act === 'restack') {
+    if (bp !== 'mobile' || s.phoneFollows !== false) return;
+    if (!restackFromDesktop(s)) { if (s.locked) sayHeld(); else note(sayLocked(document, LOCK_NOTE)); return; }
+    renderSectionDom(s.id);
+    commit(before, 'Restacked the phone layout from desktop', false, before, s.id);
+    return;
+  }
   // With sections picked together, every picked one takes it in the same step (section-multi.js).
   if (act === 'pasteStyle' && copiedStyle) { for (const x of sectionMulti?.pasteTargets(s) || [s]) { pasteSectionStyle(x, copiedStyle); if (x !== s) renderSectionDom(x.id); } customGap = false; panelFlat = null; heightShown = null; }
   if (act === 'theme') s.theme = v;
@@ -9917,6 +9930,7 @@ chrome.addEventListener('click', (e) => {
   // panel at the Layers box plus 5px, the Layers panel under the Layers button).
   const pill = chrome.querySelector('[data-sc-part="layers"]').getBoundingClientRect(), st = stage.getBoundingClientRect();
   if (act === 'add-block') {
+    if (S(sid).locked) { sayHeld(); return; }
     closeFloating();
     addMenu.innerHTML = addMenuHtml();
     addMenu.style.left = `${pill.left - st.left + 5}px`; addMenu.style.top = `${pill.top - st.top + 1}px`;
@@ -10172,8 +10186,8 @@ function addPicked(type, sid, cell, box) {
   // Phone only or Desktop only on (phone-only.js): the other layout's blocks and rows stay as they were, the new block hidden there.
   const hide = addOnly.hides(bp), other = hide ? { rows: s.rows[hide], areas: s.blocks.map((o) => [o, o.layout[hide].area]) } : null;
   const after = cell || box ? null : sel?.sid === sid ? [sel.bid, ...(sel.more || [])] : [];
-  if (bp === 'desktop' && !hide) startPhoneOrder(s);
-  addBlock(sid, type, after); recentBlocks.add(type);
+  if (!addBlock(sid, type, after, bp === 'desktop' && !hide)) { closeAddMenu(); return; }
+  recentBlocks.add(type);
   if (phone) { s.rows.mobile = phone.rows; for (const [o, a] of phone.areas) o.layout.mobile.area = a; }
   if (other) { s.rows[hide] = other.rows; for (const [o, a] of other.areas) o.layout[hide].area = a; B(sid, sel.bid).layout[hide].hidden = true; }
   // Opened by a Cmd+drag box: the block fills it in this view, a Text's rows grown to its words (draw-add.js).
@@ -10230,6 +10244,7 @@ function drawAdd(e, fe) {
   return true;
 }
 function showAddAt(spot, x, y) {
+  if (S(spot.sid).locked) { sayHeld(); return; }
   closeFloating();
   addMenu.innerHTML = addMenuHtml();
   addMenu.dataset.sid = spot.sid; addMenu.hidden = false;
@@ -11888,7 +11903,8 @@ function onContextMenu(e) {
   if (sel?.bid !== blk.dataset.blockId || sel.more?.length) select({ sid, bid: blk.dataset.blockId });
   closeFloating();
   const kin = sameKind(S(sid), blk.dataset.blockId, bp, tileName);
-  contextMenu.innerHTML = contextMenuHtml({ canPaste: !!readClip(), canEarlier: hasEarlier(clipHistory(), readClip()), phone: bp === 'mobile', tile: tileName(B(sid, blk.dataset.blockId)), alone: S(sid).blocks.length < 2, kindRow: selectKindLabel(tileName(B(sid, blk.dataset.blockId))), kindOff: kin.length < 2, convert: convertTargets(B(sid, blk.dataset.blockId)).length > 0, revert: revertable(changes.diff(), sid, blk.dataset.blockId) });
+  const canAddAfter = !S(sid).locked && !lockedParent(S(sid).blocks, menuGroup?.ids || [blk.dataset.blockId]);
+  contextMenu.innerHTML = contextMenuHtml({ canAddAfter, canPaste: !!readClip(), canEarlier: hasEarlier(clipHistory(), readClip()), phone: bp === 'mobile', tile: tileName(B(sid, blk.dataset.blockId)), alone: S(sid).blocks.length < 2, kindRow: selectKindLabel(tileName(B(sid, blk.dataset.blockId))), kindOff: kin.length < 2, convert: convertTargets(B(sid, blk.dataset.blockId)).length > 0, revert: revertable(changes.diff(), sid, blk.dataset.blockId) });
   contextMenu.hidden = false;
   atPointer(contextMenu, e.clientX, e.clientY);
 
@@ -12953,22 +12969,22 @@ function boot() {
     renderAll(); placeChrome();
     commit(before, label);
   } });
-  const pictureEd = { off: () => document.body.classList.contains('is-preview'), sectionOf: (sid) => (S(sid) && sectionEl(sid) ? measure(feEl(sid)) : null), hover: (sid, bid = null) => { const to = bid ? null : sid; if (to !== hoverSid) { hoverSid = to; placeChrome(); } setHover(bid); }, isImage: (sid, bid) => B(sid, bid)?.type === 'image', read: (f) => readPicture(f).catch(() => null), refuse: (t) => { fail(t); updateUi(); }, add: (sid, fill) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); addBlock(sid, 'Image'); landedPast = false; fill(B(sid, sel.bid), S(sid), bp); renderSectionDom(sid); commit(before, 'Added an image'); },
+  const pictureEd = { off: () => document.body.classList.contains('is-preview'), sectionOf: (sid) => (S(sid) && sectionEl(sid) ? measure(feEl(sid)) : null), hover: (sid, bid = null) => { const to = bid ? null : sid; if (to !== hoverSid) { hoverSid = to; placeChrome(); } setHover(bid); }, isImage: (sid, bid) => B(sid, bid)?.type === 'image', read: (f) => readPicture(f).catch(() => null), refuse: (t) => { fail(t); updateUi(); }, add: (sid, fill) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); if (!addBlock(sid, 'Image')) return; landedPast = false; fill(B(sid, sel.bid), S(sid), bp); renderSectionDom(sid); commit(before, 'Added an image'); },
     // A drop of several pictures: each its own Image, the ids kept apart (they share a millisecond), selected as a group.
-    addMany: (sid, fills) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); const ids = addInDropOrder(sid, fills.map(() => 'Image'), fills); landedPast = false; sel = { sid, bid: ids[0], ...(ids.length > 1 ? { more: ids.slice(1) } : {}) }; renderSectionDom(sid); commit(before, `Added ${ids.length} images`); },
+    addMany: (sid, fills) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); const ids = addInDropOrder(sid, fills.map(() => 'Image'), fills); if (!ids) return; landedPast = false; sel = { sid, bid: ids[0], ...(ids.length > 1 ? { more: ids.slice(1) } : {}) }; renderSectionDom(sid); commit(before, `Added ${ids.length} images`); },
     // A picture dropped on an Image block: Replace's change, the block selected (picture-drop.js).
     replace: (sid, bid, fill) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); fill(B(sid, bid)); setHover(null); select({ sid, bid }); renderSectionDom(sid); commit(before, 'Image replaced'); renderBlockPanel(); } };
   bindPictureDrop(doc, pictureEd);
   bindEmptyImageAdd(doc, pictureEd); // the + on a new Image opens Add an Image's file picker (image-empty-add.js)
-  bindTextDrop(doc, { ...pictureEd, addTexts: (sid, fills) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); const kinds = fills.map((f) => f.kind || 'Text'); const ids = addInDropOrder(sid, kinds, fills); landedPast = false; sel = { sid, bid: ids[0], ...(ids.length > 1 ? { more: ids.slice(1) } : {}) }; renderSectionDom(sid); if (bp === 'desktop') { const m = measure(feEl(sid)); for (const id of ids) { const a = B(sid, id).layout.desktop.area; a[2] = Math.max(a[2], a[0] + contentRows(B(sid, id), m)); } growRows(S(sid)); renderSectionDom(sid); } const word = kinds.every((k) => k === kinds[0]) ? kinds[0].toLowerCase() : 'block'; commit(before, ids.length > 1 ? `Added ${ids.length} ${word}s` : `Added a ${word}`); if (ids.length === 1 && kinds[0] === 'Chart') openEdit(B(sid, ids[0])); } }); // a .txt, .md, .csv or .tsv file dropped from the computer (text-drop.js, csv-drop.js)
-  bindLinkDrop(doc, { off: pictureEd.off, sectionOf: pictureEd.sectionOf, hover: (sid) => pictureEd.hover(sid), add: (sid, fill, name) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); addBlock(sid, name); landedPast = false; fill(B(sid, sel.bid), S(sid), bp); renderSectionDom(sid); commit(before, `Dropped a link as ${name === 'Image' ? 'an Image' : `a ${name}`}`); } }); // a link or picture from another tab (link-drop.js)
+  bindTextDrop(doc, { ...pictureEd, addTexts: (sid, fills) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); const kinds = fills.map((f) => f.kind || 'Text'); const ids = addInDropOrder(sid, kinds, fills); if (!ids) return; landedPast = false; sel = { sid, bid: ids[0], ...(ids.length > 1 ? { more: ids.slice(1) } : {}) }; renderSectionDom(sid); if (bp === 'desktop') { const m = measure(feEl(sid)); for (const id of ids) { const a = B(sid, id).layout.desktop.area; a[2] = Math.max(a[2], a[0] + contentRows(B(sid, id), m)); } growRows(S(sid)); renderSectionDom(sid); } const word = kinds.every((k) => k === kinds[0]) ? kinds[0].toLowerCase() : 'block'; commit(before, ids.length > 1 ? `Added ${ids.length} ${word}s` : `Added a ${word}`); if (ids.length === 1 && kinds[0] === 'Chart') openEdit(B(sid, ids[0])); } }); // a .txt, .md, .csv or .tsv file dropped from the computer (text-drop.js, csv-drop.js)
+  bindLinkDrop(doc, { off: pictureEd.off, sectionOf: pictureEd.sectionOf, hover: (sid) => pictureEd.hover(sid), add: (sid, fill, name) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); if (!addBlock(sid, name)) return; landedPast = false; fill(B(sid, sel.bid), S(sid), bp); renderSectionDom(sid); commit(before, `Dropped a link as ${name === 'Image' ? 'an Image' : `a ${name}`}`); } }); // a link or picture from another tab (link-drop.js)
   pageFile.watch(doc); // a page file dropped on the canvas opens it (page-file.js)
   bindVideoPlayer(doc, () => doc.body.classList.contains('is-preview'));
   startRates(doc, startRate, false); // a Video block plays at its Starting speed (video-start-speed.js)
   bindAudioPlayers(doc, () => !doc.body.classList.contains('is-preview')); // an Audio block plays in Preview only (audio-block.js)
   bindTranscripts(doc, () => !doc.body.classList.contains('is-preview')); // its transcript opens and seeks in Preview only (audio-transcript.js)
   soloVideos(doc, () => doc.body.classList.contains('is-preview')); // one video with sound at a time, in Preview only
-  bindTextPaste(doc, { off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'), to: () => sel?.sid || hoverSid, section: S, came: () => { placeNext = !!pasteWait?.place; pasteWait = null; }, clip: (sid) => { const p = placeNext; placeNext = false; if (performance.now() - pasteFell < 500) { pasteFell = -Infinity; return; } pasteClipTo(sid, p); }, picture: pictureEd, add: (sid, fill, name = 'Text') => { const before = JSON.stringify(model); addBlock(sid, name); landedPast = false; fill(B(sid, sel.bid)); renderSectionDom(sid); commit(before, name === 'Text' ? 'Pasted text' : `Pasted a link as ${name === 'Image' ? 'an Image' : 'a Video'}`); } }); // text from another app (text-paste.js)
+  bindTextPaste(doc, { off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'), to: () => sel?.sid || hoverSid, section: S, came: () => { placeNext = !!pasteWait?.place; pasteWait = null; }, clip: (sid) => { const p = placeNext; placeNext = false; if (performance.now() - pasteFell < 500) { pasteFell = -Infinity; return; } pasteClipTo(sid, p); }, picture: pictureEd, add: (sid, fill, name = 'Text') => { const before = JSON.stringify(model); if (!addBlock(sid, name)) return; landedPast = false; fill(B(sid, sel.bid)); renderSectionDom(sid); commit(before, name === 'Text' ? 'Pasted text' : `Pasted a link as ${name === 'Image' ? 'an Image' : 'a Video'}`); } }); // text from another app (text-paste.js)
   new win.Function(IMAGE_EFFECT_SCRIPT)();
   new win.Function(MARQUEE_SCRIPT + ACCORDION_SCRIPT + MAP_SCRIPT)(); // the Scrolling block's moving text (marquee.js), Preview's accordion titles and map zoom
   previewScripts = bindPreviewScripts(win, () => document.body.classList.contains('is-preview'), new URL(publishedHref, location.href).href); // the published page's other scripts, live in Preview only (preview-scripts.js)
@@ -13106,7 +13122,7 @@ function boot() {
     finishEdit: () => { finishTextEdit(); return true; },
     // A blank section added at the page's end, one undo step, as the oracle's Add Section, Add Blank (the replay's blank step).
     addSection: () => { const before = JSON.stringify(model), s = blankSection(newId()); model.sections.push(s); commit(before, 'Added a blank section'); renderAll(); return s.id; },
-    addBlock: (sid, name, onList) => { const before = JSON.stringify(model); addBlock(sid, name); renderSectionDom(sid); frameToLanded(sel.bid); if (onList) commit(before, `Added ${name} to ${sid}`); return true; },
+    addBlock: (sid, name, onList) => { const before = JSON.stringify(model); if (!addBlock(sid, name)) return false; renderSectionDom(sid); frameToLanded(sel.bid); if (onList) commit(before, `Added ${name} to ${sid}`); return true; },
   };
 }
 

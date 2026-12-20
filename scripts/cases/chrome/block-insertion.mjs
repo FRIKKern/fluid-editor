@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { placeAtCell } from '../../../app/src/dblclick-add.js';
 import { demoModel } from '../../../app/src/demo.js';
+import { phoneOrder as phoneNumbers } from '../../../app/src/phone-numbers.js';
 import { wasFinder } from '../../../app/src/phone-rows-was.js';
 import { textBarKeys } from '../../../app/src/text-bar-keys.js';
 import { LAST_LINE } from '../../../app/src/render.js';
@@ -23,12 +24,13 @@ const pick = (s, name, bid = null, cell = null) => {
   const noop = () => {}, steps = [];
   const deps = {
     ...phone, ...rows, LAST_LINE, placeAtCell, cell, landedPast: false, model: { sections: [s] }, S: () => s, B: (_, id) => s.blocks.find((b) => b.id === id),
+    sayHeld: noop, sayLocked: noop, document: {}, LOCK_NOTE: 'locked', note: noop, updateUi: noop,
     ADD_TYPES: [['Quote', ...STANDINS.Quote, () => ({ label: 'Quote' })], ['Image', 6, 6, () => ({ type: 'image' })]],
     PHONE_ROWS: {}, NEW_ALIGN: {}, landingRow: () => 1, bp: 'desktop', sel: bid && { sid: 's', bid },
     addOnly: { hides: noop }, recentBlocks: { add: noop }, addMenu: { dataset: {} }, closeAddMenu: noop,
     renderSectionDom: noop, frameToLanded: noop, refocusSelected: noop, commit: (before) => steps.push(before),
   };
-  const run = new Function(...Object.keys(deps), method('addBlock') + '\n' + method('addPicked') + '\nreturn (type) => { addPicked(type, "s", cell); return B("s", sel.bid); }');
+  const run = new Function(...Object.keys(deps), method('addBlock') + '\n' + method('addPicked') + '\nreturn (type) => { addPicked(type, "s", cell); return sel && B("s", sel.bid); }');
   return { added: run(...Object.values(deps))(name), steps };
 };
 const move = (s, b, bp, area) => {
@@ -137,6 +139,8 @@ export default ({ errors }) => {
   pick(dropped, 'Image', null, [1, 18]);
   check(JSON.stringify(dropped.blocks[1]) === fixed, 'an explicit desktop drop must leave a locked phone block alone');
 
+  checkLocksAndPaint(check);
+
   const columns = fixture();
   columns.blocks.unshift(block('tall', [1, 16, 10, 23], [8, 2, 17, 10]));
   columns.blocks[1].layout.desktop.area = [1, 23, 4, 26];
@@ -194,4 +198,105 @@ function checkToolbarScroll(check) {
   } finally {
     if (observer === undefined) delete globalThis.MutationObserver; else globalThis.MutationObserver = observer;
   }
+}
+
+function checkLocksAndPaint(check) {
+  for (const how of ['section', 'stack', 'outer stack']) {
+    const s = fixture();
+    if (how === 'section') s.locked = true;
+    else Object.assign(s.blocks[0], { type: 'stack', locked: true, children: [{ id: 'child' }] });
+    if (how === 'outer stack') s.blocks[0].children = [{ id: 'inner', children: [{ id: 'child' }] }];
+    const before = JSON.stringify(s);
+    const { steps } = pick(s, 'Quote', how === 'section' ? 'title' : 'child');
+    check(!steps.length && JSON.stringify(s) === before, 'Add Block After must respect a locked ' + how + ' without a step or a layout flag');
+  }
+  check(/data-cm="add-after"[^>]* disabled/.test(contextMenuHtml({ canAddAfter: false })), 'a locked parent disables Add Block After');
+
+  const old = fixture();
+  old.phoneFollows = true;
+  old.blocks = [
+    block('Quote', [1, 2, 7, 8], [1, 2, 7, 10]),
+    block('title', [1, 14, 4, 24], [7, 2, 9, 10]),
+    { ...block('words', [4, 14, 7, 24], [9, 2, 13, 10]), locked: true },
+  ];
+  move(old, old.blocks[0], 'desktop', [14, 2, 20, 8]);
+  const held = () => old.blocks[2].layout.mobile.area.join() === '9,2,13,10';
+  check(held() && old.blocks[1].layout.mobile.area[2] <= 9 && old.blocks[0].layout.mobile.area[0] >= 13,
+    'migrating the old automatic stack must flow around the locked paragraph');
+  checkFixedRows(check);
+
+  // A tied desktop background stays behind its text even when the phone reads the text first.
+  const layers = fixture();
+  layers.blocks = [
+    block('background', [1, 2, 8, 20], [5, 2, 9, 10]),
+    block('headline', [2, 3, 5, 17], [1, 2, 4, 10]),
+  ];
+  const { steps } = pick(layers, 'Image');
+  followStep({ sections: [layers] }, steps[0], 'desktop', layers.id);
+  check(phoneNumbers(layers.blocks)[0] === 'headline', 'the headline must still read first on the phone');
+  check(layers.blocks[0].id === 'background' && layers.blocks[1].id === 'headline',
+    'an append must not paint the desktop background over the headline');
+  const tied = fixture();
+  tied.phoneFollows = false;
+  tied.blocks[0].layout.desktop.area[2] = 8;
+  const page = { sections: [tied] }, previous = JSON.stringify(page);
+  tied.blocks[0].layout.mobile.area = [7, 2, 9, 10];
+  followStep(page, previous, 'mobile');
+  check(tied.blocks[0].id === 'title', 'a mobile move cannot flip a desktop paint tie');
+  // A transform can make separate grid cells paint over one another. Preserve every desktop z tie.
+  for (const z of [1, 2]) {
+    const separate = fixture(), doc = { sections: [separate] };
+    separate.phoneFollows = false;
+    separate.blocks[1].layout.desktop.z = z;
+    const prev = JSON.stringify(doc);
+    separate.blocks[0].layout.mobile.area = [7, 2, 9, 10];
+    followStep(doc, prev, 'mobile');
+    check(separate.blocks[0].id === (z === 1 ? 'title' : 'words'), 'a mobile move should respect desktop layers at z ' + z);
+  }
+  const taller = fixture();
+  taller.blocks[0].layout.desktop.area[2] = 8;
+  taller.blocks[1].layout.mobile.z = 2;
+  const was = structuredClone(taller.blocks);
+  taller.blocks[1].layout.mobile.area = [2, 2, 10, 10];
+  check(phone.resizedAhead(taller.blocks, was)?.[0].id === 'title', 'a taller phone overlap cannot pass a tied desktop layer');
+}
+
+function checkFixedRows(check) {
+  const s = fixture();
+  s.blocks[1].locked = true;
+  const [title, fixed] = s.blocks;
+  fixed.layout.mobile.area = [9, 2, 13, 10];
+  const below = block('below', [8, 2, 10, 15], [13, 2, 15, 10]);
+  s.blocks.push(below);
+  s.rows.mobile = 14;
+  const before = JSON.stringify(s);
+  const close = structuredClone(s);
+  phone.closeUp(close, [[3, 2, 9, 10]]);
+  check(JSON.stringify(close) === before, 'closing a gap must stop at the locked paragraph');
+  const restack = structuredClone(s);
+  phone.restackFromDesktop(restack);
+  check(JSON.stringify(restack) === before, 'Restack must leave a locked layout and its flags alone');
+  const stopped = structuredClone(s);
+  stopped.blocks[0].layout.desktop.area = [14, 2, 17, 15];
+  const pairs = stopped.blocks.map((b, i) => [b, s.blocks[i]]);
+  check(!phone.stoppedMove(stopped, pairs) && stopped.blocks[1].layout.mobile.area[0] === 9,
+    'a desktop move on a stopped stack must leave a locked phone block alone');
+
+  const same = (a, b) => a.join() === b.join();
+  const grow = new Function('bp', 'same', method('moveWithText') + '\nreturn moveWithText;')('mobile', same);
+  grow(s, title, title.layout.mobile.area, 1);
+  check(JSON.stringify(s) === before, 'text growth must not displace a fixed row or the stack below it');
+  const dup = fixture();
+  dup.blocks[1].locked = true;
+  const deps = { ...rows, S: () => dup, B: () => dup.blocks[0], sel: null, parentStack: () => null,
+    LAST_LINE, renewIds: (b) => { b.id = 'copy'; }, dupArea: (a) => a, bp: 'mobile' };
+  new Function(...Object.keys(deps), method('duplicateBlock') + '\nduplicateBlock("s", "title");')(...Object.values(deps));
+  check(dup.blocks[2].layout.mobile.area.join() === '3,2,7,10' && dup.blocks[1].layout.mobile.area[0] >= 7,
+    'a copy must clear a locked phone row');
+
+  s.phoneFollows = true;
+  const incoming = block('new', [3, 2, 5, 12], [1, 2, 9, 10]);
+  phone.followNewBlock(s, incoming);
+  check(fixed.layout.mobile.area.join() === '9,2,13,10' && incoming.layout.mobile.area[0] >= 13
+    && below.layout.mobile.area[0] >= incoming.layout.mobile.area[2], 'a tall incoming block must clear a lock ahead of it');
 }

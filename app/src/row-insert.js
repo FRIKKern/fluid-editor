@@ -4,6 +4,14 @@
 const areaOf = (b, view) => b.layout[view].area;
 const shown = (b, view) => !b.layout[view].hidden;
 
+// A child picked in Layers belongs to its enclosing stack. The menu and the eventual
+// insert both check the lock, since the selection can change while the menu is open.
+export function lockedParent(blocks, ids) {
+  const picked = new Set(ids);
+  const held = (b, above) => (above && picked.has(b.id)) || b.children?.some((c) => held(c, above || b.locked));
+  return blocks.some((b) => held(b, false));
+}
+
 // Add Block opens space after the last selected block in reading order, or below the whole section.
 // A wide block can reach under an earlier column. Clear it first, then move the remaining rows together,
 // using any gap already there. Hidden blocks keep their places in this view.
@@ -14,7 +22,7 @@ export function insertAfter(blocks, block, ids, view, lastLine) {
   const selected = new Set(ids);
   let i = order.findLastIndex((b) => selected.has(b.id) || b.children?.some((c) => selected.has(c.id)));
   const [r, c, end, right] = area(block), w = right - c, h = end - r;
-  const col = view === 'desktop' && i >= 0 ? Math.max(2, Math.min(area(order[i])[1], lastLine - 1 - w)) : 2;
+  const col = view === 'desktop' && i >= 0 ? Math.max(2, Math.min(area(order[i])[1], lastLine - 1 - w)) : c;
   let row = 1;
   for (let k = 0; k < order.length && (i < 0 || k <= i); k++) {
     const [, left, bottom, last] = area(order[k]);
@@ -41,6 +49,18 @@ export function insertAfter(blocks, block, ids, view, lastLine) {
     const [top, left, bottom, last] = area(b);
     b.layout[view].area = [top + shift, left, bottom + shift, last];
   }
+}
+
+// A duplicate or a split Text normally opens its own height directly below the original.
+// Where a lock could move, use the same gap search as Add Block and keep the original columns.
+export function copyBelow(blocks, orig, copy, view, lastLine) {
+  const m = areaOf(orig, view), h = m[2] - m[0];
+  if (blocks.some((b) => b.locked)) return insertAfter(blocks, copy, [orig.id], view, lastLine);
+  for (const b of blocks) {
+    const a = areaOf(b, view);
+    if (b !== orig && a[0] >= m[2]) b.layout[view].area = [a[0] + h, a[1], a[2] + h, a[3]];
+  }
+  copy.layout[view].area = [m[2], m[1], m[2] + h, m[3]];
 }
 
 // n rows opened at row: a block starting at or below it moves down n, a block spanning it grows by n, one above stays.
