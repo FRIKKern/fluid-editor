@@ -3,9 +3,9 @@
 // every group toolbar placement (placeGroupToolbar), four filters over the section, so a section of n blocks with all of
 // them picked took the square of n each time (in Node, 5,000 blocks about 83 ms, 10,000 about 364 ms, 20,000 about
 // 1,054 ms). The Layers panel (layerRows, editor.js) asked picked.includes(b.id) for every row, so with all n blocks of
-// a section picked each Layers draw took the square of n too (in Node, 20,000 rows about 177 ms and 40,000 about 680 ms; 8 and 17 ms now). hasId(list) gives
+// a section picked each Layers draw took the square of n too (in Node, 20,000 rows about 177 ms and 40,000 about 680 ms; see hasPickedId below). hasId(list) gives
 // (o) => list.includes(o.id), and hasItem(list) gives (x) => list.includes(x), each with the same answers and throws,
-// from a Set of the list made at its first call; make one per groupZ, groupZSwap or layerRows call.
+// from a Set of the list made at its first call; make one per groupZ or groupZSwap call.
 //
 // Nothing is called at load. Eight values are saved there as plain reads: globalThis, and off it Object's
 // getOwnPropertyDescriptor, hasOwn, getPrototypeOf and setPrototypeOf, Function.prototype, its toString and Reflect.apply
@@ -30,7 +30,7 @@
 // can run. Set is asked of two Sets with different keys, NaN and -0 among them. Anything odd, or a throw, gives no kit:
 // every call then asks includes, as before. Every descriptor's value is read only when it is the descriptor's own.
 //
-// A call uses the Set only while, short of the limits below, that cannot differ from includes: Array.prototype's own includes is still the one read
+// hasId and hasItem use the Set only while, short of the limits below, that cannot differ from includes: Array.prototype's own includes is still the one read
 // at the first call (a data property, so no getter runs); the list is an array right on Array.prototype with no
 // includes of its own, which gives that includes on a plain read; its length (a whole number) and each place (its own
 // data, agreeing with a plain read, no holes) are as when the Set was made; Object.prototype holds no Proxy trap name
@@ -158,14 +158,37 @@ const HANDLER_KEYS = ['get', 'set', 'has', 'getOwnPropertyDescriptor', 'getProto
 // SameValueZero, as includes compares: a descriptor's value and a plain read of the same key must agree.
 const agree = (a, b) => a === b || (a !== a && b !== b);
 
+function getKit() {
+  if (!READ) { READ = true; KIT = hasKit(); }
+  return KIT;
+}
+
+// layerRows creates a dense array literal and keeps it private. Until a replacement includes gets to see
+// that array, nothing can change it. Check the method before reading o.id, just as picked.includes(o.id)
+// does. The id read can run arbitrary code or throw, so do it exactly once, outside the fallback catch.
+// This avoids probing each block's id descriptor and revalidating the private list on every row.
+export function hasPickedId(picked, ask) {
+  let kit = getKit(), set;
+  return (o) => {
+    if (kit) {
+      try {
+        const d = kit.gopd(kit.ARRAY_PROTO, 'includes');
+        if (!d || !kit.hasOwn(d, 'value') || d.value !== kit.includes) kit = null;
+        else if (!set) {
+          set = new kit.SET();
+          for (let i = 0; i < picked.length; i++) kit.apply(kit.add, set, [picked[i]]);
+        }
+      } catch { kit = null; }
+    }
+    return kit ? kit.apply(kit.has, set, [o.id]) : ask(o);
+  };
+}
+
 // The Set behind one list: ask(x) gives list.includes(x) from it, or NONE when the Set may not stand for includes.
 const NONE = {};
 function setOf(list) {
-  let kit = null, set = null, n = -1;
-  try {
-    if (!READ) { READ = true; KIT = hasKit(); }
-    kit = KIT;
-  } catch { kit = null; }
+  const kit = getKit();
+  let set = null, n = -1;
   const data = (o, k) => { const d = kit.gopd(o, k); return d && kit.hasOwn(d, 'value') ? d : null; };
   const read = (o, k) => { const d = data(o, k); if (!d) return NONE; const v = o[k]; return agree(d.value, v) ? v : NONE; };
   const lengthOf = () => { const len = read(list, 'length'); return typeof len === 'number' && len >>> 0 === len ? len : NONE; };
@@ -200,7 +223,7 @@ function setOf(list) {
   };
 }
 
-// (o) => list.includes(o.id) for one groupZ, groupZSwap or layerRows call: the same answers, the same throws, the same
+// (o) => list.includes(o.id) for one groupZ or groupZSwap call: the same answers, the same throws, the same
 // reads, in main's order (list.includes before o.id: an id getter is never run on the Set's way). ask, when given, is the
 // caller's own (o) => picked.includes(o.id), asked in place of list.includes(o.id), so a throw from it says what main's
 // said ('picked.includes is not a function', not 'list.includes ...').
