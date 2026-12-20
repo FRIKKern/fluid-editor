@@ -1,7 +1,7 @@
 // The browser checks the hosted runners run, and which jobs a run gets: browser-checks.yml on main (all of them, or a
 // hand-picked few) and pr-browser-checks.yml on a pull request (chrome-check, t11-check, edited checks and Add Block).
 // Usage: node scripts/ci-checks.mjs main            (ONLY: a comma list of checks, blank for all; REF: the run's git ref)
-//        node scripts/ci-checks.mjs pr <file>       (<file>: the PR's changed paths, one a line, as git diff --name-only)
+//        node scripts/ci-checks.mjs pr <file>       (<file>: the PR's changed paths, as git diff --name-only -z)
 // Each writes matrix=, sums= and sharded= to $GITHUB_OUTPUT; main writes its macOS jobs apart, as macos=, with linux_jobs= and macos_jobs=. Test: scripts/check-ci-checks.mjs
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
@@ -133,9 +133,13 @@ export function mainPlan(only = [], mac = true) {
 export const ALWAYS = ['chrome-check', 't11-check'];
 export const EXTRA = 6;
 const PR_MINUTES = { 't11-check': 12 };
-// Paths outside scripts/ that a check reads as its input: a PR that changes one runs that check (gate-c replays traces/,
-// and check-gate-c fails a stored result whose traces changed, so the PR needs the replay's new file).
-export const INPUTS = { 'gate-c': (f) => f.startsWith('traces/') && f.endsWith('.json') && !f.startsWith('traces/retired/') };
+// Inputs that direct imports miss. marks-check loads its case directory at run time.
+export const INPUTS = {
+  'gate-c': (f) => f.startsWith('traces/') && f.endsWith('.json') && !f.startsWith('traces/retired/'),
+  'marks-check': (f) => f === 'parity/marks-check.json' || /^scripts\/cases\/marks\/[^/]+\.mjs$/.test(f),
+  'standin-check': (f) => f === 'parity/standin-check.json',
+  'image-check': (f) => f === 'parity/image-check.json',
+};
 export const MAIN_ONLY = {
   // Its stored list moves with almost every feature, and a PR cannot store a new list (lists are stored by hosted runs on
   // main), so it held nearly every builder PR (2026-12-01 20:20).
@@ -145,7 +149,40 @@ const imports = (src) => [...src.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*)['"](\.
 
 // #2405 broke three menu checks on main. marks-check alone took 59 minutes,
 // so compare just the Add Block definitions when the large editor file changes.
-const placement = (src) => (src ?? '').match(/^function (?:landingRow|frameToLanded|addBlock|addPicked)\([\s\S]*?^}|^const ADD_TYPES = \[[\s\S]*?^\];/gm)?.join('\n');
+const menuChecks = ['marks-check', 'standin-check', 'image-check'];
+const definitions = [
+  /^function (?:landingRow|frameToLanded|addBlock|addPicked)\([\s\S]*?^}/gm,
+  /^const ADD_TYPES = \[[\s\S]*?^\];/gm,
+  /^const (?:PHONE_ROWS|NEW_ALIGN) = \{[\s\S]*?\};/gm,
+  /^const (?:STANDIN_TYPES|pickTile) = .*|^function (?:addMenuHtml|updateAddMenu)\(.*/gm,
+  /^addMenu\.addEventListener\('click',[\s\S]*?^}\);/gm,
+];
+const placement = (src) => definitions.flatMap((re) => src?.match(re) ?? []).map((part) => {
+  if (!part.startsWith('function addPicked(')) return part;
+  // Ignore whole-line notes only up to the first possible multiline literal or block comment.
+  const stop = part.search(/`|\/\*|\\\r?\n/);
+  const plain = stop < 0 ? part : part.slice(0, stop);
+  return plain.replace(/^[ \t]*\/\/.*\r?\n/gm, '') + part.slice(plain.length);
+}).join('\n');
+
+function menuJobs(file, read, readBase) {
+  if (file === 'app/src/editor.js') return placement(read(file)) !== placement(readBase(file)) ? menuChecks : [];
+  if (file === 'app/src/row-insert.js') {
+    // The section menu starts at insertRows. If either boundary vanishes, run the checks.
+    const insertion = (src) => {
+      const at = src?.search(/^export function insertRows\(/m) ?? -1;
+      return at < 0 ? null : src.slice(0, at);
+    };
+    const before = insertion(readBase(file));
+    return before && before === insertion(read(file)) ? [] : menuChecks;
+  }
+  if (['app/src/block-kind.js', 'app/src/menus.js', 'app/src/phone-only.js'].includes(file)) return menuChecks;
+  // standin sends real pointer presses. tiles drags and double-clicks. The
+  // always-on chrome-check covers drawn boxes and the Phone only switch.
+  if (file === 'app/src/add-block-drag.js') return ['standin-check', 'tiles-check'];
+  if (file === 'app/src/dblclick-add.js') return ['tiles-check'];
+  return [];
+}
 
 // readBase is supplied by the PR workflow only. check-stored-cases uses this
 // planner to find edited checks and must not count extra coverage as a case edit.
@@ -176,10 +213,9 @@ export function prPlan(changed, read, readBase) {
   }
   // Direct case edits get first claim on the six extra slots. Run each job once.
   if (readBase) {
-    const places = changed.filter((f) => f === 'app/src/row-insert.js'
-      || (f === 'app/src/editor.js' && placement(read(f)) !== placement(readBase(f))));
-    if (places.length) for (const name of ['marks-check', 'standin-check', 'image-check']) {
-      if (!edited.has(name)) edited.set(name, places);
+    for (const f of changed) for (const name of menuJobs(f, read, readBase)) {
+      if (!edited.has(name)) edited.set(name, []);
+      edited.get(name).push(f);
     }
   }
   const lim = (c, m) => PR_MINUTES[c] ?? m;
@@ -263,14 +299,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log(line);
     if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, `### Browser checks\n\n${line}\n`);
   } else if (mode === 'pr' && list) {
-    const changed = readFileSync(list, 'utf8').split('\n').map((s) => s.trim()).filter(Boolean);
+    const paths = readFileSync(list, 'utf8');
+    const changed = paths.split(paths.includes('\0') ? '\0' : /\r?\n/).filter(Boolean);
     const root = fileURLToPath(new URL('..', import.meta.url));
     const read = (p) => { try { return readFileSync(posix.join(root, p), 'utf8'); } catch { return null; } };
     // The PR workflow checks out the merge commit and both parents.
     const readBase = (p) => execFileSync('git', ['show', 'HEAD^1:' + p], { cwd: root, encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
     const { include, sums, picked } = prPlan(changed, read, readBase);
     out(`matrix=${JSON.stringify({ include })}\nsums=${JSON.stringify({ include: sums })}\nsharded=${sums.length ? 'yes' : 'no'}\n`);
-    const lines = [`${changed.length} changed paths. Every PR: ${ALWAYS.join(', ')}.`, ...picked.map((p) => `- ${p.check} (${p.files.join(', ')}): ${p.why}`)];
+    const lines = [`${changed.length} changed paths. Every PR: ${ALWAYS.join(', ')}.`, ...picked.map((p) => `- ${p.check} (${p.files.map((f) => JSON.stringify(f)).join(', ')}): ${p.why}`)];
     if (!picked.length) lines.push('No browser check edited.');
     for (const p of picked) if (p.why.startsWith('left out')) console.log(`::warning::${p.check} left out: over the cap of ${EXTRA} extra jobs. Run it by hand: gh workflow run browser-checks --ref ${process.env.GITHUB_HEAD_REF || '<branch>'} -f checks=${p.check}`);
     console.log(lines.join('\n'));

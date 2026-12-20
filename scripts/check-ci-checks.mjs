@@ -1,7 +1,8 @@
 // Cases for scripts/ci-checks.mjs, which picks the browser-checks jobs on main and the pr-browser-checks jobs on a PR.
-// The PR cases read made-up check files (FILES below), not the repo's, so a check that adds an import changes no case.
+// Most PR cases use made-up check files so adding an import changes no case.
+// The insertion guards also change the real sources in memory to catch a stale selector.
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CHECKS, EXTRA, L, M, MAC_JOBS, macOn, macPlan, mainPlan, prPlan } from './ci-checks.mjs';
@@ -68,10 +69,13 @@ add('main, newer runs with macOS waiting or one check named: the full run 3 h ag
 add('a branch: no macOS', !(await plan({ ref: 'refs/heads/fix/x', api: api(new Error('never read')) })).mac, '');
 // The plan step's outputs: macOS jobs in their own matrix (browser-checks runs it one job at a time), and each matrix's
 // job count, so an empty one is never started. A branch, so no API is read.
-const outputs = (only) => {
+const outputs = (only, paths) => {
   const dir = mkdtempSync(join(tmpdir(), 'ci-checks-')), file = join(dir, 'out');
   try {
-    execFileSync(process.execPath, [new URL('./ci-checks.mjs', import.meta.url).pathname, 'main'], { env: { PATH: process.env.PATH, REF: 'refs/heads/fix/x', ONLY: only, GITHUB_OUTPUT: file }, stdio: 'ignore' });
+    const list = join(dir, 'changed');
+    if (paths) writeFileSync(list, paths.join('\0') + '\0');
+    const args = paths ? ['pr', list] : ['main'];
+    execFileSync(process.execPath, [new URL('./ci-checks.mjs', import.meta.url).pathname, ...args], { env: { PATH: process.env.PATH, REF: 'refs/heads/fix/x', ONLY: only, GITHUB_OUTPUT: file }, stdio: 'ignore' });
     return Object.fromEntries(readFileSync(file, 'utf8').trim().split('\n').map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 };
@@ -89,7 +93,7 @@ add('  chrome-check\'s shards added up under its own job name, at 20 min a shard
 add('Stored-case selection ignores app edits', same(jobs(['app/src/editor.js', 'README.md', 'parity/tiles-check.json']), base), jobs(['app/src/editor.js']));
 const editor = 'app/src/editor.js', rows = 'app/src/row-insert.js';
 const inserted = [...base, 'marks-check', 'standin-check', 'image-check'];
-const menu = (paths, before = '', after = '') => prPlan(paths, (p) => p === editor ? after : read(p), () => before)
+const menu = (paths, before = '', after = '') => prPlan(paths, (p) => p === editor || p === rows ? after : read(p), () => before)
   .include.map((j) => [j.check, j.args].filter(Boolean).join(' '));
 const body = (name, row) => `function ${name}(s) {\n  return ${row};\n}\n`;
 add('PR changing insertion geometry runs the three menu checks', same(menu([rows]), inserted), menu([rows]));
@@ -99,6 +103,39 @@ add('PR changing just one landing function or the tile sizes runs all three',
 add('Unrelated editor edit leaves the PR jobs alone', same(menu([editor], body('addPicked', 1), body('other', 2) + body('addPicked', 1)), base));
 const both = menu([rows, editor, 'scripts/image-check.mjs'], '', body('addBlock', 2));
 add('Menu and case edits schedule each job once, direct edits first', same(both, [...base, 'image-check', 'marks-check', 'standin-check']), both);
+for (const name of ['marks-check', 'standin-check', 'image-check']) {
+  const path = 'parity/' + name + '.json';
+  add('Stored result alone schedules ' + name, same(jobs([path]), [...base, name]), jobs([path]));
+}
+const cases = ['scripts/cases/marks/one.mjs', 'scripts/cases/marks/two.mjs'];
+add('Dynamic marks cases schedule one job even with the baseline and script',
+  same(jobs(cases), [...base, 'marks-check']) && same(jobs([...cases, 'parity/marks-check.json', 'scripts/marks-check.mjs']), [...base, 'marks-check']));
+add('Only direct .mjs children run as marks cases', same(jobs(['scripts/cases/marks/README.md', 'scripts/cases/marks/lib/a.mjs', 'parity/image-check.json.bak']), base));
+const paths = outputs('', ['scripts/cases/marks/Ø "lost case".mjs', 'parity/image-check.json']);
+add('PR plan reads NUL-separated paths even for absent files', same(names(paths.matrix).slice(-2), ['marks-check|' + L, 'image-check|' + L]), names(paths.matrix));
+add('Shared menu definitions run all three checks', ['block-kind', 'menus', 'phone-only'].every((n) => same(menu(['app/src/' + n + '.js']), inserted)));
+add('Pointer press, tile drag, cell and drawn box use their own checks',
+  same(menu(['app/src/add-block-drag.js']), [...base, 'standin-check', 'tiles-check'])
+  && same(menu(['app/src/dblclick-add.js']), [...base, 'tiles-check']) && same(menu(['app/src/draw-add.js']), base));
+
+// Both a missing declaration and a selector that stops seeing its body fail.
+const source = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+const sees = (file, pattern, expected) => {
+  const before = source(file), after = before.replace(pattern, '$& ');
+  return before !== after && same(menu([file], before, after), expected);
+};
+for (const name of ['landingRow', 'frameToLanded', 'addBlock', 'addPicked']) {
+  add('Real editor definition triggers the menu jobs: ' + name, sees(editor, new RegExp('^function ' + name + '\\(.*\\) \\{', 'm'), inserted));
+}
+for (const name of ['ADD_TYPES', 'PHONE_ROWS', 'NEW_ALIGN']) {
+  add('Real tile data triggers the menu jobs: ' + name, sees(editor, new RegExp('^const ' + name + ' = .', 'm'), inserted));
+}
+add('Real row-insert module still has the watched insertion path', sees(rows, /^export function insertAfter\(.*\) \{/m, inserted));
+add('Section-menu row edits alone skip the three jobs', sees(rows, /^export function insertRows\(.*\) \{/m, base));
+const picked = body('addPicked', 1);
+add('Ignore a standalone comment inside addPicked', same(menu([editor], picked, picked.replace('  return', '  // Explain the landing\n  return')), base));
+const literal = body('addPicked', '`one\n// two\nthree`');
+add('Keep comment-like text inside a template', same(menu([editor], literal, literal.replace('two', 'changed')), inserted));
 const t11 = prPlan([], read).include.find((j) => j.check === 't11-check');
 add('t11-check keeps its PR limit: 12 min, job 17', t11.minutes === 12 && t11.joblimit === 17 && t11.os === 'ubuntu-24.04', t11);
 add('PR editing tiles-check.mjs: + tiles-check', same(jobs(['scripts/tiles-check.mjs']), [...base, 'tiles-check']), jobs(['scripts/tiles-check.mjs']));
@@ -137,4 +174,4 @@ const big = ['scripts/tiles-check.mjs', 'scripts/scrolling-check.mjs', 'scripts/
 add('PR whose shards would pass the cap: scrolling-check left out whole, later ones still run', same(jobs(big), [...base, 'tiles-check', 'menu-check']) && /^left out/.test(why(big, 'scrolling-check')), jobs(big));
 
 console.log(`ci-checks cases: ${pass} of ${total}`);
-process.exit(pass === total && total === 63 ? 0 : 1);
+process.exit(pass === total && total === 82 ? 0 : 1);

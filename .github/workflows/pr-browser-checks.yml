@@ -39,7 +39,8 @@ jobs:
         with: { fetch-depth: 2 }
       - id: pick
         run: |
-          git diff --name-only --no-renames --diff-filter=d HEAD^1 HEAD > "$RUNNER_TEMP/changed"
+          # A deleted case or baseline still needs its check. Keep filenames unquoted.
+          git diff --name-only --no-renames -z HEAD^1 HEAD > "$RUNNER_TEMP/changed"
           node scripts/ci-checks.mjs pr "$RUNNER_TEMP/changed"
   check:
     needs: plan
