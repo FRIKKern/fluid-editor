@@ -96,7 +96,7 @@ import { eventFormHref } from './calendar-link.js';
 import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, stoppedMove, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop } from './phone-order.js';
 import { followPairs } from './phone-follow-pairs.js';
 import { wasFinder } from './phone-rows-was.js';
-import { hasId, hasItem } from './group-has.js';
+import { hasId, hasItem, hasPickedId } from './group-has.js';
 import { codeLines, gutterWidth } from './code-find.js'; // code-look.js, with the find bar's marks
 import { tabArrows } from './tab-keys.js';
 import { buttonStyleKeys } from './button-style-keys.js';
@@ -11269,7 +11269,10 @@ pinPop.addEventListener('click', (e) => {
 });
 // The field wants a number and a unit, exactly so: anything else stays as typed until the field is
 // left, then goes back. No limit on the number; the slider only shows what fits its range.
-const PIN_VALUE = /^(-?\d*\.?\d+)(px|em|rem|vh|vw|%)$/;
+// The number is digits, or digits then a point and digits, or a point and digits: the strings and groups the old
+// /^(-?\d*\.?\d+)(...)$/ took, where \d* and \d+ could split a run of digits at every place, so a pasted run of
+// 40,000 digits with no unit took about 2.5 s on Enter or leaving the field. Now each run of digits has one way to be read.
+const PIN_VALUE = /^(-?(?:\d+(?:\.\d+)?|\.\d+))(px|em|rem|vh|vw|%)$/;
 function applyPinField(f, revert) {
   const L = lay(B(pinPop.dataset.sid, pinPop.dataset.bid));
   const m = f.value.match(PIN_VALUE);
@@ -11563,8 +11566,8 @@ const layerLabel = (b) => b.layerName || (b.type === 'text' ? blockWords(b) || '
 function layerRows(s) {
   // picked.includes(b.id) from one Set of the group (group-has.js), not a scan of the group per row: with all n blocks of
   // a big section picked, every Layers draw took the square of n. picked.includes is read before b.id, as before, and
-  // is still what is asked when the Set may not stand for it (an id that is not plain data, say).
-  const picked = sel?.sid === s.id ? [sel.bid, ...(sel.more || [])] : [], isPicked = hasId(picked, (o) => picked.includes(o.id));
+  // is still what is asked if the page replaces includes. Keep the dense picked copy private to this draw.
+  const picked = sel?.sid === s.id ? [sel.bid, ...(sel.more || [])] : [], isPicked = hasPickedId(picked, (o) => picked.includes(o.id));
   const row = (b, kidOf) => rowWithWords({ id: b.id, kidOf, type: tileName(b), on: isPicked(b), hidden: !!lay(b).hidden, locked: !!b.locked, own: hasOverrides(b), label: layerLabel(b), only: onlyIn(b, bp) ? ONLY_LABEL[bp] : '' }, b, blockWords); // and what its block holds (layers-words.js)
   // A stack's children follow it, one step in (S3.json children).
   return [...s.blocks].sort((a, b) => lay(b).z - lay(a).z).flatMap((b) => [row(b), ...(b.children || []).map((c) => row(c, b.id))]);

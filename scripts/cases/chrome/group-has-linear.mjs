@@ -225,7 +225,7 @@ export default ({ errors }) => {
   for (let seed = 1; seed <= 3000; seed++) same(`drawn ${seed}`, drawn(seed));
 
   // editor.js asks the module, and main's scans are gone from groupZ and groupZSwap.
-  if (!EDITOR.includes("import { hasId, hasItem } from './group-has.js';")) say('editor.js does not import hasId and hasItem');
+  if (!EDITOR.includes("import { hasId, hasItem, hasPickedId } from './group-has.js';")) say('editor.js does not import hasId and hasItem');
   if (!fnText('groupZ').includes('const inIds = hasId(ids);') || !fnText('groupZSwap').includes('inMembers = hasItem(members);')) say('groupZ or groupZSwap does not ask group-has.js');
   if (/ids\.includes\(|members\.includes\(/.test(NOW_GROUP.replace(/\/\/.*$/gm, ''))) say('groupZ or groupZSwap still scans the group per block');
 
