@@ -1,5 +1,6 @@
 // U6: the two reading views of one unsaved page, including a picture the .md file would leave out.
 import { readFileSync } from 'node:fs';
+import { DEMO } from '../../../app/src/demo-data.js';
 import { richSafe } from '../../../app/src/markdown.js';
 import { decodeHtmlText } from '../../../app/src/html-attributes.js';
 import { bindPreviewOutputs } from '../../../app/src/preview-output-view.js';
@@ -11,9 +12,9 @@ const sample = () => ({
   title: 'Havn & fjell',
   sections: [
     { blocks: [
-      at(2, 2, { type: 'image', src: picture, alt: 'Kysten "nord" & sør' }),
-      at(2, 1, { type: 'text', html: '<p>At <strong>dawn</strong> we leave.</p>' }),
       at(1, 1, { type: 'text', html: '<h1>{page}</h1>' }),
+      at(2, 1, { type: 'text', html: '<p>At <strong>dawn</strong> we leave.</p>' }),
+      at(2, 2, { type: 'image', src: picture, alt: 'Kysten "nord" & sør' }),
       at(3, 1, { type: 'shape', standin: 'quote', quote: 'Go by sea.', source: 'Liv' }),
     ] },
     { hidden: true, blocks: [{ type: 'text', html: 'Private' }] },
@@ -23,7 +24,7 @@ const sample = () => ({
         { type: 'image', src: '/pier.jpg', alt: 'Pier' },
       ] },
       { type: 'text', html: '<ol><li><p>Cast off</p></li><li>Dock</li></ol>' },
-      { type: 'text', html: 'Desktop hidden', layout: { desktop: { hidden: true } } },
+      { type: 'text', html: 'Both hidden', layout: { desktop: { hidden: true }, mobile: { hidden: true } } },
       { type: 'text', html: 'Expired', schedule: { until: '2000-01-01' } },
       { type: 'text', html: '<p onclick="run()"><a href="javascript:run()">Look</a></p><script>run()</script>' },
     ] },
@@ -36,13 +37,13 @@ export default ({ errors }) => {
   const page = sample(), before = JSON.stringify(page);
   const email = emailHtml(page), terminal = terminalText(page);
   check(/<table [^>]*role="presentation"/.test(email) && /background(-color)?:\s*#fff/.test(email) && /max-width:\s*600px/.test(email), 'light, bounded email table');
-  check(email.includes(`src="${picture}"`) && email.includes('alt="Kysten &quot;nord&quot; &amp; sør"') && email.includes('src="/pier.jpg"'), 'uploaded and linked pictures with alt');
+  check(email.includes(`<img src="${picture}" alt="Kysten &quot;nord&quot; &amp; sør"`) && email.includes('src="/pier.jpg"'), 'uploaded and linked pictures with alt');
   check(/<h1[^>]*>Havn &amp; fjell<\/h1>/.test(email) && email.includes('<strong>dawn</strong>') && email.includes('href="https://example.org/map"'), 'email keeps headings, emphasis and links');
   check(terminal.includes('[Image: Kysten "nord" & sør]') && terminal.includes('[Image: Pier]') && !/base64|pier\.jpg|<[^>]+>/.test(terminal), 'terminal names pictures and reads text');
   check(terminal.includes('› Go by sea.') && terminal.includes('1. Cast off') && terminal.includes('2. Dock'), 'quote and list markers stay with their text');
   for (const view of [email, terminal]) {
     check(/Havn.*dawn.*Kysten.*Go by sea.*Liv.*Evening.*Pier.*Look.*End of trip/s.test(view), 'both outputs read the visible content in page order');
-    check(!/Private|Expired|Desktop hidden|javascript:|onclick|run\(\)/.test(view), 'hidden content, scripts and handlers out');
+    check(!/Private|Expired|Both hidden|javascript:|onclick|run\(\)/.test(view), 'hidden content, scripts and handlers out');
   }
   check(JSON.stringify(page) === before, 'preview leaves the editor model alone');
   page.title = 'Unsaved';
@@ -54,7 +55,7 @@ export default ({ errors }) => {
     { type: 'code', html: 'if (ready) {\n    write("Now");\n}' },
   ] }] };
   const mail = emailHtml(extra), plain = terminalText(extra);
-  check(mail.includes(`src="${picture}" alt="Islet"`) && !mail.includes('data:text/plain') && !richSafe(inline).includes(picture),
+  check(mail.includes(`<img src="${picture}" alt="Islet"`) && !mail.includes('data:text/plain') && !richSafe(inline).includes(picture),
     'keep inline raster uploads in the email without changing normal rich text handling');
   check(plain.includes('[Image: Islet]') && plain.includes('│     write("Now");') && !plain.includes('base64'),
     'the terminal keeps code indentation and labels inline images');
@@ -67,6 +68,8 @@ export default ({ errors }) => {
   check(lines.slice(1, -1).every((s) => /^│ .* │$/.test(s) && s.replaceAll('👩‍💻', 'xx').replaceAll('界', 'xx').replaceAll('\u0301', '').length === 80), 'each wrapped row occupies 80 cells');
   check(lines.slice(1, -1).join('').replace(/[│ ]/g, '') === words.replaceAll(' ', ''), 'a long word wraps without dropping text or splitting a grapheme');
 
+  check(terminal.includes('Map (https://example.org/map)'), 'terminal keeps a Markdown link destination');
+  checkReader(check);
   checkSwitcher(check);
   const html = readFileSync(new URL('../../../app/index.html', import.meta.url), 'utf8');
   const group = html.split('role="radiogroup" aria-label="Device"')[1]?.split('</div>')[0] || '';
@@ -111,4 +114,46 @@ function checkSwitcher(check) {
   terminal.click();
   views.preview(false);
   check(selected('mobile') && !frame.inert && surface.hidden && [email, terminal].every((b) => b.disabled && b.hidden), 'leaving Preview restores the two-choice keyboard group');
+}
+
+function checkReader(check) {
+  // Section four and the footer both have a different order if sorted by desktop rows.
+  const demo = { sections: [DEMO.sections[3]], footer: DEMO.footer };
+  const text = (html, layout) => ({ type: 'text', html, layout });
+  const placed = (from, phone) => ({
+    desktop: { area: [from, 2, from + 4, 10], z: 1 }, mobile: { area: [phone, 2, phone + 2, 10], z: 1 },
+  });
+  const onlyPhone = { desktop: { hidden: true } }, onlyDesk = { mobile: { hidden: true } };
+  const page = { sections: [
+    { blocks: [text('Paint first', placed(2, 4)), text('Paint last', placed(1, 1)),
+      text('Small screen', onlyPhone), text('Big screen', onlyDesk)] },
+    { hideDesktop: true, blocks: [
+      { type: 'stack', children: [text('Compact child'), text('Wrong view', onlyDesk)] },
+      { type: 'stack', layout: onlyDesk, children: [text('Invisible parent', onlyPhone)] },
+      text('Compact section'),
+    ] },
+    { hideMobile: true, hideDesktop: true, blocks: [text('Neither view')] },
+    { blocks: [
+      { type: 'image', imageLayout: 'poster', src: picture, alt: 'Boat', posterTitle: 'Ashore',
+        posterSubtitle: 'Photo by Liv', posterButton: 'Book crossing', posterHref: 'https://example.org/book' },
+      { type: 'button', label: 'Buy tickets', href: 'https://example.org/tickets' },
+      { type: 'text', design: { callout: 'note' }, html: '<p>Bring maps <img src="' + picture + '" alt="Route"></p>' },
+      { type: 'markdown', text: '> [!TIP]\n> Wear boots' },
+    ] },
+  ] };
+  for (const render of [emailHtml, terminalText]) {
+    const view = render(page), original = render(demo);
+    check(/When the window gets.*Learn more.*On the published page/s.test(original), 'demo section four keeps its button in reader order');
+    check(/independent strategy.*Services.*Contact.*About.*Made with.*email@example.com/s.test(original), 'demo footer keeps its reader order');
+    check(/Paint first.*Paint last/s.test(view), 'overlap keeps equal-z DOM order');
+    check(/Small screen.*Big screen.*Compact child.*Compact section/s.test(view), 'both views contribute visible content');
+    check(!/Wrong view|Invisible parent|Neither view/.test(view), 'descendants must share a visible view with all ancestors');
+    check(/Boat.*Ashore.*Photo by Liv.*Book crossing.*Buy tickets/s.test(view), 'poster caption, action and standalone button');
+    check(/Note.*Bring maps.*Route.*Tip.*Wear boots/s.test(view) && !/fe-callout|border-left: 4px|--fe-co-/.test(view), 'callouts keep their content without stylesheet text');
+  }
+  const email = emailHtml(page), terminal = terminalText(page);
+  check(/<a href="https:\/\/example.org\/book"[^>]*>Book crossing<\/a>/.test(email)
+    && /<a href="https:\/\/example.org\/tickets"[^>]*>Buy tickets<\/a>/.test(email), 'email links both actions to the right destination');
+  check(terminal.includes('Book crossing (https://example.org/book)') && terminal.includes('Buy tickets (https://example.org/tickets)'), 'terminal prints both action destinations');
+  check(email.includes('<img src="' + picture + '" alt="Route"') && terminal.includes('[Image: Route]'), 'callout picture and terminal alt');
 }

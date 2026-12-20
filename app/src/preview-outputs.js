@@ -1,10 +1,11 @@
 // Preview's Email and Terminal read the same blocks as Export Markdown. Keep pictures here:
 // a local upload can draw in an email preview even when it cannot travel in a .md file.
-import { blockMarkdown, readingBlocks } from './export-markdown.js';
+import { blockMarkdown } from './export-markdown.js';
 import { visibleSections } from './section-hide.js';
 import { shownAt } from './block-schedule.js';
 import { fillTokens, tokenCtx } from './text-tokens.js';
-import { calloutOf } from './text-callout.js';
+import { posterHtml } from './image-layout-poster.js';
+import { calloutHtml } from './text-callout.js';
 import { markdownHtml, richSafe } from './markdown.js';
 import { decodeHtmlText, HTML_PARTS, htmlAttribute } from './html-attributes.js';
 import { escapeHtml, safeHref } from './render.js';
@@ -24,24 +25,32 @@ function* parts(html) {
 
 function* blocks(model) {
   const ctx = tokenCtx(model), page = visibleSections(model);
-  function* read(b) {
-    if (b.layout?.desktop?.hidden) return;
+  function* read(b, desktop, mobile) {
+    desktop = desktop && !b.layout?.desktop?.hidden;
+    mobile = mobile && !b.layout?.mobile?.hidden;
+    if ((!desktop && !mobile) || !shownAt(b)) return;
     if (b.type === 'stack') {
-      for (const child of b.children || []) if (shownAt(child)) yield* read(child);
+      for (const child of b.children || []) yield* read(child, desktop, mobile);
     } else if (b.type === 'image') {
       if (b.empty) return;
       const image = { name: 'img', src: b.src, alt: b.alt };
       const href = !b.lightbox && safeHref(b.href);
       yield href ? [{ name: 'a', href }, image, { name: 'a', close: true }] : [image];
+      const poster = posterHtml(b, model.siteStyles, escapeHtml, safeHref);
+      if (poster) yield parts(poster);
     } else {
-      const html = b.type === 'text' && !calloutOf(b.design)
-        ? richSafe(fillTokens(b.html || '', ctx), { inlineImages: true })
+      // Keep rich text intact, including pictures in notes. Strip generated alert styles
+      // before turning HTML into words, just as we strip author styles.
+      const html = b.type === 'text'
+        ? calloutHtml(b, fillTokens(b.html || '', ctx), model.siteStyles)
         : markdownHtml(blockMarkdown(b, [], ctx, model));
-      if (html) yield parts(html);
+      if (html) yield parts(richSafe(html, { inlineImages: true }));
     }
   }
   for (const section of [...page.sections, ...(page.footer || [])]) {
-    if (!section.hideDesktop) for (const b of readingBlocks(section)) yield* read(b);
+    // render.js writes these blocks in model order. The editor already applied its
+    // phone ordering, including held overlaps and edits that keep the DOM in place.
+    for (const b of section.blocks || []) yield* read(b, !section.hideDesktop, !section.hideMobile);
   }
 }
 
