@@ -116,15 +116,31 @@ export function textCaretLine(root, selection) {
   const rect = caret.getBoundingClientRect();
   if (rect.height) return rect;
   const element = node.nodeType === 1 ? node : node.parentElement;
-  const child = node.childNodes[offset] ?? node.childNodes[offset - 1];
-  if (child?.nodeName === 'BR' || (element === root && child?.nodeType === 1)) {
+  const end = node.nodeType === 1 ? offset === node.childNodes.length : offset > 0;
+  const child = node.childNodes[end ? offset - 1 : offset];
+  if (child?.nodeName === 'BR') {
     const at = child.getBoundingClientRect();
     if (at.height) return at;
   }
-  const line = element.closest('p,h1,h2,h3,h4,li,pre,div');
+  // An element boundary (notably the end of the last paragraph when editing
+  // starts) may have no rect. Measure the adjacent text without moving the caret.
+  if (child?.nodeType === 3 && child.length) {
+    const near = root.ownerDocument.createRange();
+    const i = end ? child.length - 1 : 0;
+    near.setStart(child, i);
+    near.setEnd(child, i + 1);
+    const at = near.getBoundingClientRect();
+    if (at.height) return at;
+  }
+  const line = element === root && child?.nodeType === 1 ? child : element.closest('p,h1,h2,h3,h4,li,pre,div');
   if (!line || line === root || !root.contains(line)) return null;
   const box = line.getBoundingClientRect();
-  return box.height ? box : null;
+  if (!box.height) return null;
+  const style = root.ownerDocument?.defaultView?.getComputedStyle(line);
+  const height = parseFloat(style?.lineHeight) || parseFloat(style?.fontSize) * 1.2 || 24;
+  if (box.height <= height) return box;
+  const top = end ? box.bottom - height : box.top;
+  return { top, bottom: top + height, height };
 }
 
 // At its usual height, 58px above the block. More can open into several rows.
@@ -135,8 +151,10 @@ export function textBarPosition(block, frame, stage, clear = -Infinity, height =
   const end = Math.min(y + frame.height, stage.height) - 4;
   const start = Math.min(end - 1, Math.max(4, y + 4, clear));
   const space = (box) => [Math.min(end, y + box.top) - start, end - Math.max(start, y + box.bottom)];
-  // With no visible gap (for example, a tall block without a caret rectangle),
-  // keep at least the primary tools accessible at the edge of the stage.
+  // A box taller than the viewport cannot locate the caret. Keep the primary
+  // row visible there. Only a measured line in a genuinely cramped viewport
+  // can leave less than one row free on both sides.
+  if (line && line.bottom - line.top > Math.min(frame.height, stage.height)) line = null;
   const place = (available, at) => {
     const primary = Math.min(44, end - start);
     const room = Math.max(1, Math.floor(line && available > 0 ? available : Math.max(primary, available)));

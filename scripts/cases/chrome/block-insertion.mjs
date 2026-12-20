@@ -25,7 +25,8 @@ const pick = (s, name, bid = null, cell = null) => {
   const deps = {
     ...phone, ...rows, LAST_LINE, placeAtCell, cell, landedPast: false, model: { sections: [s] }, S: () => s, B: (_, id) => s.blocks.find((b) => b.id === id),
     sayHeld: noop, sayLocked: noop, document: {}, LOCK_NOTE: 'locked', note: noop, updateUi: noop,
-    ADD_TYPES: [['Quote', ...STANDINS.Quote, () => ({ label: 'Quote' })], ['Image', 6, 6, () => ({ type: 'image' })]],
+    ADD_TYPES: [['Text', 8, 2, () => ({ type: 'text' })], ['Line', 4, 1, () => ({ type: 'line' })],
+      ['Quote', ...STANDINS.Quote, () => ({ label: 'Quote' })], ['Image', 6, 6, () => ({ type: 'image' })]],
     PHONE_ROWS: {}, NEW_ALIGN: {}, landingRow: () => 1, bp: 'desktop', sel: bid && { sid: 's', bid },
     addOnly: { hides: noop }, recentBlocks: { add: noop }, addMenu: { dataset: {} }, closeAddMenu: noop,
     renderSectionDom: noop, frameToLanded: noop, refocusSelected: (keep) => { if (keep) focused = steps.length; }, commit: (before) => steps.push(before),
@@ -109,9 +110,13 @@ export default ({ errors }) => {
   const notice = textBarPosition(tall, short, short, 70, 125, { top: 16, bottom: 37 });
   check(notice.top >= 70 && notice.top + (notice.limit || 125) <= 166 && notice.limit >= 44,
     'expanded tools must fit below the notice in a short stage');
+  const tiny = { top: 0, left: 0, height: 98, width: 375 };
+  const heading = textBarPosition(tall, tiny, tiny, 0, 44, { top: 0, bottom: 76 });
+  check(heading.top >= 76 && heading.top + heading.limit <= 94, 'an actual tall heading in a short stage stays clear');
   checkToolbarScroll(check);
   checkAnchors(check);
   checkEmptyLine(check);
+  checkParagraphEdge(check);
 
   const geo = JSON.parse(readFileSync(new URL('../../../parity/findings/TOOLBARGEO.json', import.meta.url)));
   for (const name of Object.keys(geo.cases)) {
@@ -126,6 +131,25 @@ export default ({ errors }) => {
 // that was already made while placing the new block on the other grid.
 function checkPhoneSpace(check) {
   const follow = new Function('bp', 'followPairs', ...Object.keys(phone), method('phoneFollowsMove') + '\nreturn phoneFollowsMove;')('desktop', followPairs, ...Object.values(phone));
+  // A fresh section follows the final desktop placement on this very edit.
+  for (const type of ['Text', 'Line', 'Image']) for (const after of ['b', 'c', null]) {
+    const section = { id: 's', phoneFollows: true, rows: { desktop: 9, mobile: 9 }, blocks: [
+      block('a', [1, 2, 4, 8], [1, 2, 4, 10]), block('b', [4, 2, 7, 8], [4, 2, 7, 10]),
+      block('c', [7, 2, 10, 8], [7, 2, 10, 10]),
+    ] };
+    const { added, focused, steps } = pick(section, type, after);
+    const order = (view) => section.blocks.slice().sort((a, b) => a.layout[view].area[0] - b.layout[view].area[0])
+      .map((b) => b === added ? '+' : b.id).join('');
+    const label = type + ' after ' + (after || 'the end');
+    check(order('desktop') === (after === 'b' ? 'ab+c' : 'abc+') && order('mobile') === order('desktop')
+      && focused === 1 && steps.length === 1, 'both views place ' + label + ' in one edit');
+    const was = structuredClone(section), a = section.blocks[0].layout.desktop.area;
+    a[1]++; a[3]++;
+    follow(section, was);
+    const areas = (s) => s.blocks.map((b) => b.layout.mobile.area.join('/')).join(' ');
+    check(areas(section) === areas(was) && section.rows.mobile === was.rows.mobile,
+      'a later desktop nudge cannot change phone placement of ' + label);
+  }
   for (const stopped of [false, true]) for (const selected of [null, 'title']) {
     const section = fixture();
     if (stopped) Object.assign(section, { phoneFollows: false, phoneStop: 'move' });
@@ -303,5 +327,39 @@ function checkEmptyLine(check) {
     const unknown = textBarPosition(block, stage, stage, 0, 44, null);
     check(!unknown.limit && unknown.top >= 4 && unknown.top + 44 <= stage.height - 4,
       'a missing line rectangle must not clip closed tools at ' + width + ', top ' + top);
+  }
+}
+
+// startTextEdit collapses a range at the last paragraph's child boundary.
+// A single paragraph can span several screens while its collapsed range has no box.
+function checkParagraphEdge(check) {
+  const text = { nodeType: 3, nodeName: '#text', childNodes: [] };
+  const root = { contains: () => true, ownerDocument: { defaultView: { getComputedStyle: () => ({ lineHeight: '30px' }) } } };
+  const empty = { getBoundingClientRect: () => ({ height: 0 }) };
+  const span = [];
+  root.ownerDocument.createRange = () => ({
+    setStart: (_, i) => span.push(i), setEnd: (_, i) => span.push(i),
+    getBoundingClientRect: () => ({ top: 190, bottom: 218, height: 28 }),
+  });
+  const para = { nodeType: 1, childNodes: [{ ...text, length: 256 }], closest: () => null };
+  const at = textTools.textCaretLine(root, { rangeCount: 1, isCollapsed: true, focusNode: para, focusOffset: 1, getRangeAt: () => empty });
+  check(span.join() === '255,256' && at.top === 190 && at.bottom === 218, 'measure the final character when the range has no rectangle');
+  for (const [width, height] of [[390, 789], [375, 612], [1440, 845]]) {
+    const stage = { left: 0, top: 55, width, height };
+    for (const top of [5, 20, 30, height - 25 - 1800]) {
+      const block = { left: 10, top, bottom: top + 1800, height: 1800 };
+      const p = { nodeType: 1, childNodes: [text], closest: () => p, getBoundingClientRect: () => block };
+      const label = width + ' at ' + top;
+      for (const offset of [0, 1]) {
+        const line = textTools.textCaretLine(root, { rangeCount: 1, isCollapsed: true, focusNode: p, focusOffset: offset, getRangeAt: () => empty });
+        const y = offset ? block.bottom - 30 : block.top;
+        check(line?.top === y && line.bottom === y + 30, 'measure just the boundary line ' + offset + ' on ' + label);
+        const bar = textBarPosition(block, stage, stage, 0, 44, line);
+        check(!bar.limit && bar.top >= 4 && bar.top + 44 <= height - 4 && (bar.top + 44 <= y || bar.top >= y + 30),
+          'bar clears the first or last line on ' + label);
+      }
+      const fallback = textBarPosition(block, stage, stage, 0, 44, block);
+      check(!fallback.limit, 'a paragraph-sized fallback cannot squeeze the primary tools on ' + label);
+    }
   }
 }

@@ -8539,6 +8539,8 @@ function addBlock(sid, name, after = null) {
     mobile: { area: [mobileEnd, 2, mobileEnd + phoneH, 10], z: zTop('mobile'), justify: at, align: at },
   } };
   if (model.scaleLockNew) block.scaleLock = { design: true, pose: true }; // once the Scale link was switched on (scale-link.js)
+  // A following phone stack reads the desktop areas, including the new block.
+  if (after) insertAfter(s.blocks, block, after, 'desktop', LAST_LINE.desktop);
   // An ordinary insert must find space in the user's phone grid. Keep the measured
   // landing behaviour for free placement and the stack that follows desktop.
   const placeOnGrid = after && (bp === 'mobile' || !s.phoneFollows);
@@ -8548,7 +8550,6 @@ function addBlock(sid, name, after = null) {
     const a = b.layout.mobile.area;
     b.layout.mobile.area = [a[0] + phoneH, a[1], a[2] + phoneH, a[3]];
   }
-  if (after) insertAfter(s.blocks, block, after, 'desktop', LAST_LINE.desktop);
   s.blocks.push(block);
   // The blocks that moved down can grow the phone section too (CAP-PHONE.json: 10 to 11 rows).
   for (const bpName of ['desktop', 'mobile']) s.rows[bpName] = Math.max(s.rows[bpName], ...s.blocks.map((b) => b.layout[bpName].area[2] - 1));
