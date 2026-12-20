@@ -18,6 +18,31 @@ export default ({ errors }) => {
     const wrap = terminalBox(full + 'Q').split('\n');
     check(wrap.length === 4 && wrap[1] === row(full) && wrap[2] === row('Q' + ' '.repeat(75)), 'wrap at exactly 80 for ' + word);
   }
+  // The independent wcswidth readings for the reviewer's five complete strings.
+  const rowsOf = (html) => terminalText({ sections: [{ blocks: [{ type: 'text', html: '<p>' + html + '</p>' }] }] })
+    .split('\n').slice(1, -1);
+  for (const [phrase, n, split, last] of [
+    ['น้ำ ทำ คำ ', 12, 25, 32], ['हिन्दी भाषा ', 10, 15, 24],
+    ['தமிழ் மொழி ', 10, 15, 24], ['বাংলা ভাষা ', 10, 15, 24],
+  ]) {
+    const input = phrase.repeat(n), words = input.trim().split(' '), lines = rowsOf(input);
+    check(lines.length === 2 && lines[0] === '│ ' + words.slice(0, split).join(' ') + '   │'
+      && lines[1] === '│ ' + words.slice(split).join(' ') + ' '.repeat(77 - last) + '│',
+      'script vowels and conjuncts wrap into 80 cells for ' + phrase);
+  }
+  for (const shy of ['\u00ad', '&shy;']) {
+    const split = rowsOf(('ord' + shy + 'deling ').repeat(12));
+    check(split.length === 2 && split[0] === '│ ' + 'orddeling '.repeat(7) + 'ord-   │'
+      && split[1] === '│ deling' + ' orddeling'.repeat(4) + ' '.repeat(31) + '│',
+      'only draw a soft hyphen at the chosen break');
+  }
+  for (const n of [0, 75, 76, 80]) {
+    const prefix = 'x'.repeat(n);
+    check(terminalBox(prefix + ' \u00ad') === terminalBox(prefix), 'an isolated soft hyphen adds no width at ' + n);
+  }
+  const legal = rowsOf('x'.repeat(69) + ' a&shy;bc&shy;defg');
+  check(legal[0].slice(2, -2).trimEnd().endsWith(' abc-') && legal[1].slice(2, -2).trimEnd() === 'defg',
+    'use the last fitting opportunity and leave other hyphens out');
   const marks = 'ｶ' + 'ﾞ'.repeat(80);
   const rows = terminalBox(marks).split('\n');
   check(rows.length === 4 && rows.slice(1, -1).every((s) => s.length === 80), 'a long cluster of spacing marks can wrap');

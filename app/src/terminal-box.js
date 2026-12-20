@@ -27,18 +27,46 @@ const wide = new RegExp('^['
   + '\u{1face}-\u{1fadc}\u{1fadf}-\u{1fae9}\u{1faf0}-\u{1faf8}\u{20000}-\u{2fffd}\u{30000}-\u{3fffd}'
   + ']', 'u');
 
-function cells(s) {
-  if (/^[\p{Mark}\p{Cf}\u1160-\u11ff\ud7b0-\ud7ff]+$/u.test(s)) return 0;
-  const base = wide.test(s) || /\p{Emoji_Presentation}|\p{Emoji}\ufe0f/u.test(s) ? 2 : 1;
-  // A halfwidth voiced mark shares a grapheme with the kana, but occupies its own cell.
-  return base + (s.length > 1 ? s.slice(1).match(/[\uff9e\uff9f]/g)?.length || 0 : 0);
+// Count bases and their spacing marks inside each unbroken grapheme.
+// Unicode Indic_Syllabic_Category=Virama. A joined consonant shares the
+// second cell of a conjunct with its spacing vowel, as in हिन्दी.
+const virama = new RegExp('^['
+  + '\u094d\u09cd\u0a4d\u0acd\u0b4d\u0bcd\u0c4d\u0ccd\u0d4d\u0dca\u1b44\ua806\ua8c4\ua9c0'
+  + '\u{11046}\u{110b9}\u{111c0}\u{11235}\u{1134d}\u{11442}\u{114c2}\u{115bf}\u{1163f}\u{116b6}\u{11839}\u{119e0}\u{11c3f}'
+  + ']', 'u');
+const double = (c) => wide.test(c) || /\p{Emoji_Presentation}/u.test(c);
+
+function cells(segment) {
+  let width = 0, base = '', extended = false, joined = false, afterVirama = false;
+  for (const c of segment) {
+    if (joined) { joined = false; continue; }
+    if (c === '\u200d') { joined = !afterVirama; continue; }
+    const consonant = afterVirama && /\p{Letter}/u.test(c);
+    afterVirama = virama.test(c);
+    const emojiStyle = c === '\ufe0f' && /\p{Emoji}/u.test(base) && !double(base);
+    if (consonant || emojiStyle || /\p{Mc}/u.test(c)) {
+      if (!extended) width++;
+      extended = true;
+      continue;
+    }
+    if (/[\p{Mn}\p{Me}\p{Cf}\u1160-\u11ff\u3164\uffa0\ud7b0-\ud7ff]/u.test(c)) continue;
+    if (/\p{Emoji_Modifier}/u.test(c) && /\p{Extended_Pictographic}/u.test(base)) continue;
+    if (/\p{Regional_Indicator}/u.test(c) && /\p{Regional_Indicator}/u.test(base)) continue;
+    width += double(c) ? 2 : 1;
+    base = c; extended = false;
+  }
+  return width;
 }
 
 function* clusters(word) {
-  for (const { segment } of graphemes.segment(word)) {
-    // An arbitrary run of spacing marks can form one cluster wider than the whole box.
-    if (segment.length > room && cells(segment) > room) yield* segment;
-    else yield segment;
+  let joined = '';
+  for (const { segment, index } of graphemes.segment(word)) {
+    // Some joiners (e.g. between letters) span a grapheme boundary.
+    joined += segment;
+    if (joined.endsWith('\u200d') && index + segment.length < word.length) continue;
+    if (joined.length > room / 2 && cells(joined) > room) yield* joined;
+    else yield joined;
+    joined = '';
   }
 }
 
@@ -53,14 +81,24 @@ export function terminalBox(text) {
     let from = 0;
     for (const match of line.matchAll(/\S+/g)) {
       const word = match[0];
-      let part = '', width = 0, gap = match.index - from;
+      let part = '', width = 0, gap = match.index - from, cut;
       from = match.index + word.length;
       // Plain ASCII words need no segmentation. Older hosts still iterate whole code points.
       const ascii = !/[^\x20-\x7e]/.test(word);
       for (const segment of ascii || !graphemes ? word : clusters(word)) {
+        // Remember the last discretionary break with room for the printed hyphen.
+        if (segment === '\u00ad') {
+          if (width && used + gap + width < room) cut = { at: part.length, width };
+          continue;
+        }
         const n = ascii ? 1 : cells(segment);
         // Keep code indentation and spaces between table cells. Drop a gap at a soft wrap.
         if (used + gap + width + n > room) {
+          if (cut) {
+            row += ' '.repeat(gap) + part.slice(0, cut.at) + '-';
+            used += gap + cut.width + 1;
+            part = part.slice(cut.at); width -= cut.width; cut = null;
+          }
           if (used) end();
           gap = 0;
         }
@@ -70,6 +108,7 @@ export function terminalBox(text) {
         }
         part += segment; width += n;
       }
+      if (!part) continue;
       row += ' '.repeat(gap) + part;
       used += gap + width;
     }
