@@ -1,3 +1,4 @@
+import { barTop } from './bar-position.js';
 // The floating text toolbar (E4), laid out like the oracle's while writing (parity/findings/
 // TEXTBAR.json and its screenshots): a white 44px bar above the block with Squarespace AI, the
 // Text Style dropdown, Bold, Italic, Text Color, Scaled Text, Text Highlight, Link | Text
@@ -105,18 +106,15 @@ export function textBarHtml(style, open, color = null, custom = null, checked = 
   return `<div class="tx-row">${items}${count}</div>${styleMenu}${alignMenu}${colorMenu}${open === 'marker' && list ? listMarkerMenuHtml(list) : ''}`;
 }
 
-// 58px above the block's top edge, its left edge on the block's (oracle screenshot), kept inside the canvas. Ours past that
-// (#2073; the oracle was read on blocks with room above): with no room above the block in the frame, the bar sits 14px under
-// it, the oracle's gap between bar and block, when the bar's 44px fit there inside the frame and the stage. Pinned to the
-// frame's top it sat under the phone's width chip (phone-width.js), which hid Text Style and Bold. Only with no room either
-// side does it keep the old place, 4px under the frame's top. Across, text-bar-fit.js slides a bar that would cross the
-// stage's right edge back inside it. Ours too: clear, when given, is the highest top the bar may take in the stage, under
-// an unsaved-draft notice (draft-keep.js) that floats over the canvas's top at z-index 70 and hid the bar's middle tools.
-export function textBarPosition(block, frame, stage, clear = -Infinity) {
-  const ox = frame.left - stage.left, oy = frame.top - stage.top, left = Math.max(4, ox + block.left + 1), top = Math.max(oy + 4, clear);
-  const above = oy + block.top - 58;
-  if (above >= top) return { left, top: above };
-  const below = oy + block.bottom + 14;
-  if (Number.isFinite(below) && below >= top && below + 44 <= Math.min(oy + frame.height, stage.height) - 4) return { left, top: below };
-  return { left, top };
+// At its usual height, 58px above the block. More can open into several rows.
+// text-bar-fit.js slides a bar crossing the right edge back into the stage.
+export function textBarPosition(block, frame, stage, clear = -Infinity, height = 44, line = null) {
+  const left = Math.max(4, frame.left - stage.left + block.left + 1);
+  // In a short window More can be taller than the space on either side. Scroll its rows.
+  const y = frame.top - stage.top;
+  const above = line && y + line.top - Math.max(4, y + 4, clear);
+  const below = line && Math.min(y + frame.height, stage.height) - 4 - y - line.bottom;
+  const room = line ? Math.max(44, Math.floor(Math.max(above, below))) : height;
+  const top = barTop(block, frame, stage, clear, Math.min(height, room), 14, 4, line);
+  return room < height ? { left, top, limit: room } : { left, top };
 }

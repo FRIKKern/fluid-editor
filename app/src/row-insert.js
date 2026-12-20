@@ -4,6 +4,32 @@
 const areaOf = (b, view) => b.layout[view].area;
 const shown = (b, view) => !b.layout[view].hidden;
 
+// Add Block opens space after the last selected block in reading order, or below the whole section.
+// A wide block can reach under an earlier column. Clear it first, then move the remaining rows together,
+// using any gap already there. Hidden blocks keep their places in this view.
+export function insertAfter(blocks, block, ids, view, lastLine) {
+  const area = (b) => areaOf(b, view);
+  const order = blocks.filter((b) => shown(b, view))
+    .sort((a, b) => area(a)[0] - area(b)[0] || area(a)[1] - area(b)[1]);
+  const selected = new Set(ids);
+  const i = order.findLastIndex((b) => selected.has(b.id) || b.children?.some((c) => selected.has(c.id)));
+  const [r, c, end, right] = area(block), w = right - c, h = end - r;
+  const col = view === 'desktop' && i >= 0 ? Math.max(2, Math.min(area(order[i])[1], lastLine - 1 - w)) : 2;
+  let row = 1;
+  for (let k = 0; k < order.length && (i < 0 || k <= i); k++) {
+    const [, left, bottom, last] = area(order[k]);
+    if (i < 0 || k === i || (left < col + w && col < last)) row = Math.max(row, bottom);
+  }
+  block.layout[view].area = [row, col, row + h, col + w];
+  if (i < 0 || !order[i + 1]) return;
+  const shift = row + h - area(order[i + 1])[0];
+  if (shift <= 0) return;
+  for (const b of order.slice(i + 1)) {
+    const [top, left, bottom, last] = area(b);
+    b.layout[view].area = [top + shift, left, bottom + shift, last];
+  }
+}
+
 // n rows opened at row: a block starting at or below it moves down n, a block spanning it grows by n, one above stays.
 export function insertRows(blocks, row, n, view) {
   return blocks.map((b) => {

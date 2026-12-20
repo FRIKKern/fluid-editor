@@ -160,6 +160,7 @@ export function contextMenuHtml({ canPaste, canEarlier = false, phone = false, t
     item('hide-mobile', 'Hide on mobile', ''),
     // Ours (block-position.js, group-save.js), not on the oracle's menu: data-ours lets the checks measure the oracle's rows alone.
     '<hr data-ours>',
+    ...(phone ? [] : [item('add-after', 'Add Block After', '', { ours: true })]),
     ...(revert ? [item('revert-block', 'Revert Block', '', { ours: true })] : []), // block-revert.js, a block Changes rings
     ...(convert ? [item('convert', 'Convert to', '', { ours: true, more: true })] : []), // convert-block.js
     ...(kindRow ? [item('select-kind', kindRow, '', { ours: true, off: kindOff })] : []), // select-kind.js

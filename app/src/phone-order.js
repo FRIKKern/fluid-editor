@@ -605,7 +605,11 @@ const turned = (order, first) => {
 function layStack(s, old, order) {
   const gap = new Map();
   let end = 1, row = 1, changed = false;
-  for (const b of old) { gap.set(b, b.layout.mobile.area[0] - end); end = b.layout.mobile.area[2]; }
+  for (const b of old) {
+    const space = b.layout.mobile.area[0] - end;
+    gap.set(b, s.phoneReadingOrder ? Math.max(0, space) : space);
+    end = b.layout.mobile.area[2];
+  }
   for (const b of order) {
     const a = b.layout.mobile.area, at = row + (gap.get(b) ?? 0), h = a[2] - a[0];
     if (a[0] !== at) changed = true;
@@ -616,9 +620,33 @@ function layStack(s, old, order) {
   return changed;
 }
 
+// Ordinary inserts follow the desktop's reading order, including after a drag. The free-form
+// layout's containment, column and one-row rules still apply to its measured placements.
+const readingOrder = (blocks) => [...blocks].sort((a, b) =>
+  a.layout.desktop.area[0] - b.layout.desktop.area[0] || a.layout.desktop.area[1] - b.layout.desktop.area[1]);
+
+function followReadingOrder(s, added) {
+  const old = stackOf(s.blocks.filter((b) => !b.layout.mobile.hidden));
+  return layStack(s, old, readingOrder(added ? [...old, added] : old));
+}
+
+// A saved section carries both layouts. Leave its existing phone geometry alone on load, edits
+// next door and nudges that keep the same desktop order. A rearrangement starts following it.
+export function followSavedMove(s, was) {
+  if (s.phoneEdited || s.blocks.length !== was.blocks.length || s.blocks.length < 2) return false;
+  const before = readingOrder(was.blocks), after = readingOrder(s.blocks);
+  if (before.every((b, i) => b.id === after[i].id)) return false;
+  const ids = new Set(before.map((b) => b.id));
+  if (!after.every((b) => ids.has(b.id))) return false;
+  s.phoneFollows = true;
+  s.phoneReadingOrder = true;
+  return followReadingOrder(s);
+}
+
 // Any desktop move or resize, of one block or a group. Returns true if a block moved on the phone.
 // from: blocks whose desktop areas set the order in place of the ones now (a Scrolling block's step, editor.js setScrolling).
 export function followDesktopEdit(s, from = null) {
+  if (s.phoneReadingOrder) return followReadingOrder(s);
   const old = stackOf(s.blocks);
   return layStack(s, old, turned(desktopOrder(old, from && new Map(from.map((b) => [b.id, b.layout.desktop.area]))), old[0]));
 }
@@ -626,6 +654,7 @@ export function followDesktopEdit(s, from = null) {
 // A new block in such a section; it isn't in s.blocks yet. It comes last in the old stack, so it
 // goes behind blocks at its own place with no holder, then the same rule runs.
 export function followNewBlock(s, block) {
+  if (s.phoneReadingOrder) return followReadingOrder(s, block);
   const old = stackOf(s.blocks);
   return layStack(s, old, turned(desktopOrder([...old, block]), old[0]));
 }
@@ -934,19 +963,20 @@ function sortIds(K, ids, n, less) {
 }
 
 // Restack from Desktop (ours, not read on the oracle): a phone moved by hand lays out again from the desktop. Every block
-// shown on the phone goes full width (columns 2 to 10, render.js COLS.mobile 8) in the order followDesktopEdit takes, each
+// shown on the phone goes full width (columns 2 to 10, render.js COLS.mobile 8) in desktop reading order, each
 // keeping its phone height, one under the other with no gaps; the phone rows become what that stack needs and the section
 // follows desktop edits again. Blocks hidden on the phone keep their place.
 export function restackFromDesktop(s) {
   const old = stackOf(s.blocks.filter((b) => !b.layout.mobile.hidden));
   let row = 1;
-  for (const b of turned(desktopOrder(old), old[0])) {
+  for (const b of readingOrder(old)) {
     const a = b.layout.mobile.area, h = a[2] - a[0];
     b.layout.mobile.area = [row, 2, row + h, 10];
     row += h;
   }
   s.rows.mobile = Math.max(1, row - 1);
   s.phoneFollows = true;
+  s.phoneReadingOrder = true;
   delete s.phoneEdited;
   delete s.phoneStop;
 }

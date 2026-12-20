@@ -93,7 +93,7 @@ import { pageRoutes } from './page-list.js';
 import { onLinkMenuKey } from './link-menu-keys.js';
 import { lockStart } from './position-shape.js';
 import { eventFormHref } from './calendar-link.js';
-import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, stoppedMove, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop } from './phone-order.js';
+import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, stoppedMove, followSavedMove, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop } from './phone-order.js';
 import { followPairs } from './phone-follow-pairs.js';
 import { wasFinder } from './phone-rows-was.js';
 import { hasId, hasItem, hasPickedId } from './group-has.js';
@@ -209,7 +209,7 @@ import { dupArea, pasteAreas, bindPasteGhost } from './paste-ghost.js';
 import { colGapOf, textCols } from './text-columns.js';
 import { blockMenuKeys } from './menu-keys.js'; import { sectionMenuHtml, cellShift, bindSectionPages } from './section-menu.js'; import { canSplit, splitAt, mergeNext } from './section-split.js';
 import { copySectionLink } from './section-link-copy.js';
-import { insertRows, removeRow, removeEmptyRows, emptyRows, rowBlocker, bindRowCount } from './row-insert.js';
+import { insertAfter, insertRows, removeRow, removeEmptyRows, emptyRows, rowBlocker, bindRowCount } from './row-insert.js';
 import { sectionChromeKeys, isChromeKey, pickSection } from './chrome-keys.js';
 import { bindSectionClip } from './section-clip.js';
 import { bindQuickAdd, isQuickAddKey, quickAddSection } from './addsec-quick.js';
@@ -415,7 +415,7 @@ function followPhoneRows(before, placed = null, foot = false, alone = null, lag 
     const first = bp === 'mobile' && was.phoneFollows === true && !was.phoneEdited;
     // A View Layouts pick on a section made here keeps the phone places it sets: every CAP-U10MIXPICK2 pick was read on
     // an Add Blank section, and the phone areas right after it are the layout's (57 of 57), where following desktop would
-    // restack 8 of them. Whether the section follows desktop again on a later edit: not read, ours still does.
+    // restack 8 of them. A normal insert also sets the phone places in the same step.
     const reflowed = s.id !== placed && phoneFollowsMove(s, was, foot, lag);
     if (first && s.phoneEdited) { if (reflowed && !softening) renderSectionDom(s.id); continue; }
     // Later phone edits give taller overlapping blocks priority, including neighbours
@@ -438,15 +438,24 @@ function followPhoneRows(before, placed = null, foot = false, alone = null, lag 
 }
 
 // A section built here follows any desktop move or resize on the phone until the phone is moved by
-// hand (CAP-DESKMOVE*.json). A saved page has no flag: a saved section can't be read (0006), so it stays.
+// hand (CAP-DESKMOVE*.json). A saved section has no flag. Keep its layout until its reading order changes.
 // foot: the blocks that moved on the phone moved only to follow a Scrolling block's foot as Wave Intensity changed its
 // rows; that is no hand move, so a later desktop move still reorders the phone (CAP-T12FOLLOW.json, plan V against W).
 // lag: the desktop order is the one before the edit (a Scrolling block's step, followPhoneRows).
 function phoneFollowsMove(s, was, foot = false, lag = false) {
-  if (s.phoneFollows == null) return false;
+  if (s.phoneFollows == null && bp !== 'mobile') return followSavedMove(s, was);
   // Each block with its copy before the edit, and the phone places of those taken away, read in one pass (phone-follow-pairs.js).
   const { same, gone } = followPairs(s, was);
   const changed = (name, part) => same.some(([b, o]) => part(b.layout[name].area).join() !== part(o.layout[name].area).join());
+  // A hand move on a saved section also counts if the author later inserts a block.
+  if (s.phoneFollows == null) {
+    if (!foot && !gone.length && changed('mobile', (a) => a.slice(0, 2))) {
+      s.phoneEdited = true;
+      s.phoneFollows = false;
+      s.phoneStop = 'move';
+    }
+    return false;
+  }
   // A block taken away, on either width: the stack closes up, keeping the gaps above the others
   // (CAP-TURNTEST4 d1, CAP-A2EDITS2 p and h, CAP-A2ROUND1 a).
   closeUp(s, gone);
@@ -1097,7 +1106,8 @@ function placeToolbar() {
     const sb = toolbar.querySelector('[data-tb="primary"]');
     if (sb && b.buttonStyle) { const n = b.buttonStyle[0].toUpperCase() + b.buttonStyle.slice(1); sb.setAttribute('aria-label', n); sb.querySelector('.tb-text').textContent = n; }
   }
-  positionBlockToolbar(el.getBoundingClientRect(), false);
+  const r = el.getBoundingClientRect();
+  positionBlockToolbar(b.type === 'text' ? { left: r.left, top: r.top, bottom: Math.max(r.bottom, r.top + el.scrollHeight) } : r, false);
 }
 function positionBlockToolbar(rect, group) {
   toolbar.hidden = false;
@@ -1106,13 +1116,13 @@ function positionBlockToolbar(rect, group) {
   // A phone's bar stands beside the phone when it fits there, its size chip too.
   const phone = bp === 'mobile' && (group || besidePhone(fr, st, barWidth));
   const inset = group ? (phone ? 1 : 7) : 0; // CAP-GROUPBAR.json
-  const anchor = toolbarPosition(fr, st, rect, phone);
+  const anchor = toolbarPosition(fr, st, rect, phone, -Infinity, group);
   const left = anchor.left - inset;
   // Only a bar across the notice needs to move down. Count the size chip and the slide at the stage's right edge.
   const x = toolbarLeft(left, barWidth, st);
   const n = document.querySelector('.draft-bar')?.getBoundingClientRect();
   const overlaps = n?.height && x < n.right - st.left && x + barWidth > n.left - st.left;
-  const p = overlaps ? toolbarPosition(fr, st, rect, phone, noticeClear(st, n) + (group ? 7 : 0)) : anchor;
+  const p = overlaps ? toolbarPosition(fr, st, rect, phone, noticeClear(st, n) + (group ? 7 : 0), group) : anchor;
   toolbar.style.left = `${left}px`;
   // The group's first button stops at the same y as one block's (CAP-GROUPBARTOP.json, CAP-PHONEBAR.json).
   toolbar.style.top = `${group ? Math.max(p.top - 7, fr.top - st.top + 22) : p.top}px`;
@@ -7588,8 +7598,8 @@ function renderTextBar() {
   if (cp && cb) { cp.style.left = `${cb.offsetLeft + cb.offsetWidth / 2 - 127}px`; cp.style.top = `${cb.offsetTop + cb.offsetHeight + 6}px`; }
   const mp = textBar.querySelector('.tx-markers'), mb = textBar.querySelector('[data-fmt="marker-menu"]'); // List Marker's menu, under its button
   if (mp && mb) mp.style.left = `${mb.offsetLeft}px`;
-  placeTextBar();
   textBar.hidden = false;
+  placeTextBar();
 }
 // The highest top a bar may take in the stage (st, #stage's box): 8 px under an unsaved-draft notice still up
 // (draft-keep.js, z-index 70), so the notice covers none of its tools and the bar none of it; with no notice, none.
@@ -7598,10 +7608,26 @@ function noticeClear(st, notice = document.querySelector('.draft-bar')?.getBound
 }
 function placeTextBar() {
   const st = stage.getBoundingClientRect();
-  const p = textBarPosition(blockEl(editing.bid).getBoundingClientRect(), frame.getBoundingClientRect(), st, noticeClear(st));
+  const el = blockEl(editing.bid), row = textBar.querySelector('.tx-row');
+  if (!el || !row) return;
+  const box = el.getBoundingClientRect(), words = editing.ce.getBoundingClientRect();
+  const block = { left: box.left, top: Math.min(box.top, words.top), bottom: Math.max(box.bottom, words.bottom) };
+  const selection = win.getSelection();
+  let line = null;
+  if (selection?.rangeCount && editing.ce.contains(selection.focusNode)) {
+    const caret = selection.isCollapsed ? selection.getRangeAt(0) : doc.createRange();
+    if (!selection.isCollapsed) caret.setStart(selection.focusNode, selection.focusOffset);
+    const rect = caret.getBoundingClientRect();
+    if (rect.height) line = rect;
+  }
+  const p = textBarPosition(block, frame.getBoundingClientRect(), st, noticeClear(st), row.scrollHeight, line);
+  row.style.maxHeight = p.limit ? `${p.limit}px` : '';
+  row.style.overflowY = p.limit ? 'auto' : '';
   textBar.style.left = `${p.left}px`;
   textBar.style.top = `${p.top}px`;
 }
+// More changes the bar height without changing the frame or the text selection.
+new window.ResizeObserver(() => { if (editing && !textBar.hidden) placeTextBar(); }).observe(textBar);
 // A scroll or a resize moves the bar; while a style or colour is previewed (or about to be) it only moves, as a redraw
 // would end the preview: a Heading 1 shown grows the block, and its resize put the words back (text-preview.js).
 const followTextBar = () => { if (!editing) return; if (txPreview.busy && !textBar.hidden) placeTextBar(); else renderTextBar(); };
@@ -8414,9 +8440,7 @@ function renderPanel() {
   panel.innerHTML = parts.join('');
 }
 
-// Add Block (U5, T13): each type lands at the top left of the section with the size
-// the oracle gives it (parity/findings/T13.json). On phones it is full content width, and its
-// place in the stack goes by size (CAP-NEWORDER*.json).
+// Add Block (U5, T13) keeps the measured sizes from parity/findings/T13.json on both layouts.
 const pageTitle = () => model?.title || 'Page', showPageName = bindPageName(document.querySelector('.page-name'), { title: pageTitle }); // page-rename.js
 const renameTitle = (t) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.title = t; commit(before, 'Renamed the page'); }; // the Pages menu's Rename Page, a site page
 const STANDIN_TYPES = ['Quote', 'Newsletter', 'Chart', 'SoundCloud', 'Flickr', 'Instagram']; // their content follows the width (STANDINS.json)
@@ -8474,7 +8498,13 @@ function landingRow(s) {
   return 1;
 }
 // After the new block is drawn.
-function frameToLanded(bid) {
+function frameToLanded(bid, inserted = false) {
+  if (inserted) {
+    const box = blockEl(bid)?.getBoundingClientRect();
+    // Bring a low insert into writing position, with room above it for the toolbar.
+    if (box && (box.top < 0 || box.top > win.innerHeight * 0.6 || box.bottom > win.innerHeight - 88)) win.scrollBy({ top: box.top - 88, behavior: 'instant' });
+    return;
+  }
   if (!landedPast) return;
   landedPast = false;
   const c = blockEl(bid)?.getBoundingClientRect();
@@ -8490,28 +8520,35 @@ function addInDropOrder(sid, kinds, fills) {
   ids.forEach((id, n) => fills[n](B(sid, id), S(sid), bp));
   return ids;
 }
-function addBlock(sid, name) {
+// after: selected ids for an ordinary insert, [] to append. A placement with its own coordinates
+// (drop, drawn box, recorded grid gesture) starts at the measured landing cell.
+function addBlock(sid, name, after = null) {
   const [, w, h, make] = ADD_TYPES.find((t) => t[0] === name);
   const s = S(sid);
   const id = `${name.toLowerCase().replace(/ /g, '-')}-${Date.now().toString(36)}`;
-  // Phone (L3.json, CAP-NEWORDER*.json): the new block takes its place in the phone stack by
-  // size, and the blocks after it move down by its height.
-  const stack = [...s.blocks].sort((p, q) => p.layout.mobile.area[0] - q.layout.mobile.area[0] || p.layout.mobile.area[1] - q.layout.mobile.area[1]);
-  const row = landingRow(s);
-  const slot = s.phoneFollows ? 0 : s.phoneFollows === false && s.phoneStop === 'overlap' && phoneOverlaps(s) ? stoppedSlot(stack, w, h, [row, 2]) : newBlockSlot(stack, w, h, [row, 2]);
-  const mobileEnd = slot ? Math.max(...stack.slice(0, slot).map((b) => b.layout.mobile.area[2])) : 1;
+  const row = after ? 1 : landingRow(s);
   const phoneH = PHONE_ROWS[name] ?? h;
   const at = NEW_ALIGN[name] ?? 'flex-start';
   const zTop = (bpName) => Math.max(0, ...s.blocks.map((b) => b.layout[bpName].z)) + 1;
   const block = { id, ...make(), layout: {
     desktop: { area: [row, 2, row + h, 2 + w], z: zTop('desktop'), justify: at, align: at },
-    mobile: { area: [mobileEnd, 2, mobileEnd + phoneH, 10], z: zTop('mobile'), justify: at, align: at },
+    mobile: { area: [1, 2, 1 + phoneH, 10], z: zTop('mobile'), justify: at, align: at },
   } };
   if (model.scaleLockNew) block.scaleLock = { design: true, pose: true }; // once the Scale link was switched on (scale-link.js)
+  if (after) insertAfter(s.blocks, block, after, 'desktop', LAST_LINE.desktop);
   if (s.phoneFollows) followNewBlock(s, block);
-  else for (const b of stack.slice(slot)) {
-    const a = b.layout.mobile.area;
-    b.layout.mobile.area = [a[0] + phoneH, a[1], a[2] + phoneH, a[3]];
+  else if (after) insertAfter(s.blocks, block, after, 'mobile', LAST_LINE.mobile);
+  else {
+    // Free placement on an independent phone layout retains the measured size rule (CAP-NEWORDER).
+    const stack = [...s.blocks].sort((p, q) => p.layout.mobile.area[0] - q.layout.mobile.area[0] || p.layout.mobile.area[1] - q.layout.mobile.area[1]);
+    const stopped = s.phoneFollows === false && s.phoneStop === 'overlap' && phoneOverlaps(s);
+    const slot = (stopped ? stoppedSlot : newBlockSlot)(stack, w, h, [row, 2]);
+    const start = Math.max(1, ...stack.slice(0, slot).map((b) => b.layout.mobile.area[2]));
+    block.layout.mobile.area = [start, 2, start + phoneH, 10];
+    for (const b of stack.slice(slot)) {
+      const a = b.layout.mobile.area;
+      b.layout.mobile.area = [a[0] + phoneH, a[1], a[2] + phoneH, a[3]];
+    }
   }
   s.blocks.push(block);
   // The blocks that moved down can grow the phone section too (CAP-PHONE.json: 10 to 11 rows).
@@ -9013,7 +9050,7 @@ panel.addEventListener('click', (e) => {
   if (btn.dataset.act === 'justify') L.justify = btn.dataset.v;
   if (btn.dataset.act === 'align') alignGroup(btn.dataset.v);
   if (btn.dataset.act === 'stack') stackBlocks();
-  if (btn.dataset.act === 'add') addBlock(sel.sid, btn.dataset.v);
+  if (btn.dataset.act === 'add') return addPicked(btn.dataset.v, sel.sid);
   renderSectionDom(sel.sid);
   frameToLanded(sel.bid);
   commit(before, `${btn.textContent} on ${b.id}`);
@@ -9775,6 +9812,10 @@ layoutsPanel.addEventListener('click', (e) => {
     fitDrawnLayout(S(layoutsSid), mix, layoutsPicked, fit);
   }
   layoutsPicks++;
+  // The author picked both layouts together. A later insert should keep the chosen phone order.
+  const section = S(layoutsSid);
+  section.phoneFollows = false;
+  section.phoneStop = 'layout';
   if (sel?.sid === layoutsSid) select(null);
   commit(before, `Layout ${layoutsPicked + 1}`, false, before, layoutsSid);
   renderAll();
@@ -10126,20 +10167,29 @@ function addPicked(type, sid, cell, box) {
   const phone = box && bp === 'mobile' ? { rows: s.rows.mobile, areas: s.blocks.map((o) => [o, o.layout.mobile.area]) } : null;
   // Phone only or Desktop only on (phone-only.js): the other layout's blocks and rows stay as they were, the new block hidden there.
   const hide = addOnly.hides(bp), other = hide ? { rows: s.rows[hide], areas: s.blocks.map((o) => [o, o.layout[hide].area]) } : null;
-  addBlock(sid, type); recentBlocks.add(type);
+  const after = cell || box ? null : sel?.sid === sid ? [sel.bid, ...(sel.more || [])] : [];
+  // An explicit phone arrangement wins. A phone resize alone need not stop following desktop.
+  if (bp === 'desktop' && !hide && s.phoneFollows !== false && (s.phoneFollows || !s.phoneEdited)) {
+    s.phoneFollows = true;
+    s.phoneReadingOrder = true;
+  }
+  addBlock(sid, type, after); recentBlocks.add(type);
   if (phone) { s.rows.mobile = phone.rows; for (const [o, a] of phone.areas) o.layout.mobile.area = a; }
   if (other) { s.rows[hide] = other.rows; for (const [o, a] of other.areas) o.layout[hide].area = a; B(sid, sel.bid).layout[hide].hidden = true; }
   // Opened by a Cmd+drag box: the block fills it in this view, a Text's rows grown to its words (draw-add.js).
-  if (box) { lay(B(sid, sel.bid)).area = box; landedPast = false; growRows(s); if (bp === 'desktop' && s.phoneFollows) followDesktopEdit(s); }
+  if (box) { lay(B(sid, sel.bid)).area = box; landedPast = false; growRows(s); }
   // Opened by a double-click on an empty spot, or dropped there: the block at that cell on desktop (dblclick-add.js).
   else if (cell && bp === 'desktop') { placeAtCell(B(sid, sel.bid), S(sid), cell); landedPast = false; }
+  // Read the final location of a drawn or dropped block. A box drawn on the phone sets its own order.
+  if (phone) { s.phoneFollows = false; s.phoneStop = 'move'; s.phoneEdited = true; }
+  if (!after && bp === 'desktop' && !hide && s.phoneFollows) followDesktopEdit(s);
   delete addMenu.dataset.cell; delete addMenu.dataset.box;
   closeAddMenu();
   renderSectionDom(sid);
   const nb = B(sid, sel.bid);
   if (box && nb.type === 'text') { const a = lay(nb).area; a[2] = Math.max(a[2], a[0] + contentRows(nb, measure(feEl(sid)))); growRows(s); renderSectionDom(sid); }
-  frameToLanded(sel.bid);
-  commit(before, `Added ${type} to ${sid}`);
+  frameToLanded(sel.bid, !!after);
+  commit(before, `Added ${type} to ${sid}`, false, before, after ? sid : null);
   // Committing can move the new block in the DOM to match phone order, which drops its focus.
   refocusSelected(true);
 }
@@ -10182,7 +10232,8 @@ function drawAdd(e, fe) {
 function showAddAt(spot, x, y) {
   closeFloating();
   addMenu.innerHTML = addMenuHtml();
-  addMenu.dataset.sid = spot.sid; addMenu.dataset.cell = spot.cell.join(); addMenu.hidden = false;
+  addMenu.dataset.sid = spot.sid; addMenu.hidden = false;
+  if (spot.cell) addMenu.dataset.cell = spot.cell.join(); else delete addMenu.dataset.cell;
   if (spot.box) addMenu.dataset.box = spot.box.join(); else delete addMenu.dataset.box;
   atPointer(addMenu, x, y);
   addMenu.querySelector('input')?.focus();
@@ -11965,6 +12016,12 @@ contextMenu.addEventListener('click', (e) => {
   if (openSubmenu(it)) return;
   const at = contextMenu.getBoundingClientRect();
   contextMenu.hidden = true; arrangeMenu.hidden = true; subClosed();
+  if (act === 'add-after') {
+    const fr = frame.getBoundingClientRect(), [bid, ...more] = menuIds();
+    if (more.length) select({ sid: sel.sid, bid, more });
+    showAddAt({ sid: sel.sid }, at.left - fr.left, at.top - fr.top);
+    return;
+  }
   if (act === 'select-kind') { const ids = sameKind(S(sel.sid), sel.bid, bp, tileName); if (ids.length > 1) select({ sid: sel.sid, bid: ids[0], more: ids.slice(1) }); return; } // select-kind.js, no undo step
   if (act === 'position') { openPosition(sel.sid, menuIds()); return; }
   if (act === 'schedule') { // block-schedule.js: the picked blocks take the box's schedule, one undo step
