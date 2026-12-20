@@ -106,6 +106,27 @@ export function textBarHtml(style, open, color = null, custom = null, checked = 
   return `<div class="tx-row">${items}${count}</div>${styleMenu}${alignMenu}${colorMenu}${open === 'marker' && list ? listMarkerMenuHtml(list) : ''}`;
 }
 
+// A collapsed range can have no box just after Enter. Use the break at the
+// focus, then its paragraph. Never insert a measuring node into the user's text.
+export function textCaretLine(root, selection) {
+  if (!selection?.rangeCount || !root.contains(selection.focusNode)) return null;
+  const { focusNode: node, focusOffset: offset } = selection;
+  const caret = selection.isCollapsed ? selection.getRangeAt(0) : root.ownerDocument.createRange();
+  if (!selection.isCollapsed) caret.setStart(node, offset);
+  const rect = caret.getBoundingClientRect();
+  if (rect.height) return rect;
+  const element = node.nodeType === 1 ? node : node.parentElement;
+  const child = node.childNodes[offset] ?? node.childNodes[offset - 1];
+  if (child?.nodeName === 'BR' || (element === root && child?.nodeType === 1)) {
+    const at = child.getBoundingClientRect();
+    if (at.height) return at;
+  }
+  const line = element.closest('p,h1,h2,h3,h4,li,pre,div');
+  if (!line || line === root || !root.contains(line)) return null;
+  const box = line.getBoundingClientRect();
+  return box.height ? box : null;
+}
+
 // At its usual height, 58px above the block. More can open into several rows.
 // text-bar-fit.js slides a bar crossing the right edge back into the stage.
 export function textBarPosition(block, frame, stage, clear = -Infinity, height = 44, line = null, compact = stage.width < 768) {
@@ -117,7 +138,8 @@ export function textBarPosition(block, frame, stage, clear = -Infinity, height =
   // With no visible gap (for example, a tall block without a caret rectangle),
   // keep at least the primary tools accessible at the edge of the stage.
   const place = (available, at) => {
-    const room = Math.max(1, Math.floor(available > 0 ? available : Math.min(44, end - start)));
+    const primary = Math.min(44, end - start);
+    const room = Math.max(1, Math.floor(line && available > 0 ? available : Math.max(primary, available)));
     const size = Math.min(height, room);
     const top = Math.max(start, Math.min(end - size, at(size)));
     return room < height ? { left, top, limit: room } : { left, top };

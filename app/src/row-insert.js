@@ -12,44 +12,55 @@ export function lockedParent(blocks, ids) {
   return blocks.some((b) => held(b, false));
 }
 
-// Add Block opens space after the last selected block in reading order, or below the whole section.
-// A wide block can reach under an earlier column. Clear it first, then move the remaining rows together,
-// using any gap already there. Hidden blocks keep their places in this view.
+// Place after the last selection in reading order, or below the section. Keep
+// anything crossing the insertion line intact, including intentional overlaps.
 export function insertAfter(blocks, block, ids, view, lastLine) {
   const area = (b) => areaOf(b, view);
   const order = blocks.filter((b) => shown(b, view))
     .sort((a, b) => area(a)[0] - area(b)[0] || area(a)[1] - area(b)[1]);
   const selected = new Set(ids);
-  let i = order.findLastIndex((b) => selected.has(b.id) || b.children?.some((c) => selected.has(c.id)));
+  const i = order.findLastIndex((b) => selected.has(b.id) || b.children?.some((c) => selected.has(c.id)));
   const [r, c, end, right] = area(block), w = right - c, h = end - r;
   const col = view === 'desktop' && i >= 0 ? Math.max(2, Math.min(area(order[i])[1], lastLine - 1 - w)) : c;
+  const across = (left, last) => left < col + w && col < last;
   let row = 1;
   for (let k = 0; k < order.length && (i < 0 || k <= i); k++) {
     const [, left, bottom, last] = area(order[k]);
-    if (i < 0 || k === i || (left < col + w && col < last)) row = Math.max(row, bottom);
+    if (i < 0 || k === i || across(left, last)) row = Math.max(row, bottom);
   }
-  // Every existing phone placement is fixed. On desktop only a lock stops reflow.
-  // Use a gap before a fixed block if the shifted rows fit there. Otherwise
-  // clear the locked block and try the next stretch, leaving everything above it still.
-  let stop = order.length, bottom = 0;
-  for (let k = i + 1; i >= 0 && k < order.length; k++) {
-    const [top, , endRow] = area(order[k]);
-    if (view === 'mobile' || order[k].locked) {
-      const shift = row + h - area(order[i + 1])[0];
-      if (shift <= 0 || Math.max(row + h, bottom + shift) <= top) { stop = k; break; }
-      i = k;
-      row = Math.max(row, bottom, endRow);
-    }
-    bottom = Math.max(bottom, endRow);
-  }
+  if (i >= 0) row = makeRoom(order.slice(i + 1), view, row, h, across, lastLine);
   block.layout[view].area = [row, col, row + h, col + w];
-  if (i < 0 || !order[i + 1]) return;
-  const shift = row + h - area(order[i + 1])[0];
-  if (shift <= 0) return;
-  for (const b of order.slice(i + 1, stop)) {
-    const [top, left, bottom, last] = area(b);
-    b.layout[view].area = [top + shift, left, bottom + shift, last];
+}
+
+// Only a collision carries a move onward. Activate a moved block's new bottom
+// once we pass its old bottom, so existing overlaps don't become extra pushes.
+function makeRoom(blocks, view, row, height, across, lastLine) {
+  const area = (b) => areaOf(b, view);
+  const ends = [...blocks].sort((a, b) => area(a)[2] - area(b)[2]);
+  const floor = Array(lastLine).fill(0), moves = new Map();
+  let passed = 0, bottom = row;
+  for (const b of blocks) {
+    const [top, left, end, last] = area(b);
+    if (end <= row) continue;
+    while (passed < ends.length && area(ends[passed])[2] <= top) {
+      const move = moves.get(ends[passed++]);
+      if (move) for (let c = move[1]; c < move[3]; c++) floor[c] = Math.max(floor[c], move[2]);
+    }
+    const shares = across(left, last);
+    if (shares) bottom = Math.max(bottom, end);
+    let next = shares ? row + height : top;
+    for (let c = left; c < last; c++) next = Math.max(next, floor[c]);
+    if (next <= top) continue;
+    if (top < row || !shares || b.locked || view === 'mobile') {
+      // No room before a fixed placement. Leave this run in place and try
+      // below it. A neighbour outside the insert's columns never has to move.
+      row = bottom;
+      moves.clear();
+      floor.fill(0);
+    } else moves.set(b, [next, left, next + end - top, last]);
   }
+  for (const [b, next] of moves) b.layout[view].area = next;
+  return row;
 }
 
 // n rows opened at row: a block starting at or below it moves down n, a block spanning it grows by n, one above stays.

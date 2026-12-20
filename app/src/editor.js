@@ -127,7 +127,7 @@ import { hitKeys } from './addsec-search.js';
 import { bindLayersWalk } from './layers-walk.js';
 import { convert, convertTargets, convertMenuHtml } from './convert-block.js';
 import { addBlockMenuHtml, updateAddBlockSearch, addTileNames, layersPanelHtml, contextMenuHtml, arrangeMenuHtml, copyPropsMenuHtml, pastePropsMenuHtml, buttonStyleMenuHtml, keepLayersFocus, NO_PROPERTIES } from './menus.js';
-import { textBarHtml, textBarPosition } from './text-bar.js';
+import { textBarHtml, textBarPosition, textCaretLine } from './text-bar.js';
 import './text-bar-fit.js'; // a text bar wider than its stage keeps one row and a More button (ours)
 import { toggleStates, syncToggles } from './text-toggles.js';
 import { blockCountHtml } from './text-count.js';
@@ -7604,14 +7604,7 @@ function placeTextBar() {
   if (!el || !row) return;
   const box = el.getBoundingClientRect(), words = editing.ce.getBoundingClientRect();
   const block = { left: box.left, top: Math.min(box.top, words.top), bottom: Math.max(box.bottom, words.bottom) };
-  const selection = win.getSelection();
-  let line = null;
-  if (selection?.rangeCount && editing.ce.contains(selection.focusNode)) {
-    const caret = selection.isCollapsed ? selection.getRangeAt(0) : doc.createRange();
-    if (!selection.isCollapsed) caret.setStart(selection.focusNode, selection.focusOffset);
-    const rect = caret.getBoundingClientRect();
-    if (rect.height) line = rect;
-  }
+  const line = textCaretLine(editing.ce, win.getSelection());
   const fr = frame.getBoundingClientRect(), height = row.scrollHeight;
   const compact = st.width < 768 || textBar.classList?.contains('is-tight');
   const p = textBarPosition(block, fr, st, noticeClear(st), height, line, compact);
@@ -8497,6 +8490,7 @@ function landingRow(s) {
 // After the new block is drawn.
 function frameToLanded(bid, inserted = false) {
   if (inserted) {
+    landedPast = false;
     const box = blockEl(bid)?.getBoundingClientRect();
     // Bring a low insert into writing position, with room above it for the toolbar.
     if (box && (box.top < 0 || box.top > win.innerHeight * 0.6 || box.bottom > win.innerHeight - 88)) win.scrollBy({ top: box.top - 88, behavior: 'instant' });

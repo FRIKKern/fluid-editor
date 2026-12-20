@@ -9,9 +9,10 @@ import { contextMenuHtml } from '../../../app/src/menus.js';
 import * as rows from '../../../app/src/row-insert.js';
 import { followPairs } from '../../../app/src/phone-follow-pairs.js';
 import * as phone from '../../../app/src/phone-order.js';
-import { textBarPosition } from '../../../app/src/text-bar.js';
+import * as textTools from '../../../app/src/text-bar.js';
 import { toolbarPosition } from '../../../app/src/toolbar.js';
 
+const { textBarPosition } = textTools;
 const editor = readFileSync(new URL('../../../app/src/editor.js', import.meta.url), 'utf8');
 const method = (name) => editor.match(new RegExp('^function ' + name + '\\([\\s\\S]*?^}', 'm'))[0];
 const block = (id, desktop, mobile) => ({ id, layout: { desktop: { area: desktop, z: 1 }, mobile: { area: mobile, z: 1 } } });
@@ -20,16 +21,17 @@ const fixture = () => ({ id: 's', rows: { desktop: 6, mobile: 6 }, blocks: [
 ] });
 const pick = (s, name, bid = null, cell = null) => {
   const noop = () => {}, steps = [];
+  let focused = 0;
   const deps = {
     ...phone, ...rows, LAST_LINE, placeAtCell, cell, landedPast: false, model: { sections: [s] }, S: () => s, B: (_, id) => s.blocks.find((b) => b.id === id),
     sayHeld: noop, sayLocked: noop, document: {}, LOCK_NOTE: 'locked', note: noop, updateUi: noop,
     ADD_TYPES: [['Quote', ...STANDINS.Quote, () => ({ label: 'Quote' })], ['Image', 6, 6, () => ({ type: 'image' })]],
     PHONE_ROWS: {}, NEW_ALIGN: {}, landingRow: () => 1, bp: 'desktop', sel: bid && { sid: 's', bid },
     addOnly: { hides: noop }, recentBlocks: { add: noop }, addMenu: { dataset: {} }, closeAddMenu: noop,
-    renderSectionDom: noop, frameToLanded: noop, refocusSelected: noop, commit: (before) => steps.push(before),
+    renderSectionDom: noop, frameToLanded: noop, refocusSelected: (keep) => { if (keep) focused = steps.length; }, commit: (before) => steps.push(before),
   };
   const run = new Function(...Object.keys(deps), method('addBlock') + '\n' + method('addPicked') + '\nreturn (type) => { addPicked(type, "s", cell); return sel && B("s", sel.bid); }');
-  return { added: run(...Object.values(deps))(name), steps };
+  return { added: run(...Object.values(deps))(name), steps, focused };
 };
 
 export default ({ errors }) => {
@@ -74,6 +76,8 @@ export default ({ errors }) => {
   pick(dropped, 'Image', null, [1, 18]);
   check(JSON.stringify(dropped.blocks[1]) === fixed, 'an explicit desktop drop must leave a locked phone block alone');
 
+  checkColumns(check);
+  checkFrameAfterInsert(check);
   checkInsertionLocks(check);
   checkPhoneSpace(check);
 
@@ -82,8 +86,8 @@ export default ({ errors }) => {
   columns.blocks[1].layout.desktop.area = [1, 23, 4, 26];
   columns.blocks[2].layout.desktop.area = [14, 2, 17, 15];
   const wide = pick(columns, 'Image', 'title').added;
-  check(wide.layout.desktop.area.join() === '10,20,16,26' && columns.blocks[2].layout.desktop.area[0] === 16,
-    'a wide insert must stay in the grid, clear an earlier column and consume the existing gap');
+  check(wide.layout.desktop.area.join() === '10,20,16,26' && columns.blocks[2].layout.desktop.area[0] === 14,
+    'a wide insert must stay in the grid, clear an earlier column and leave the other column still');
 
   const frame = { top: 90, left: 40, height: 500 }, stage = { top: 80, left: 20, height: 520 };
   const title = { top: 12, bottom: 86, left: 16 };
@@ -107,6 +111,7 @@ export default ({ errors }) => {
     'expanded tools must fit below the notice in a short stage');
   checkToolbarScroll(check);
   checkAnchors(check);
+  checkEmptyLine(check);
 
   const geo = JSON.parse(readFileSync(new URL('../../../parity/findings/TOOLBARGEO.json', import.meta.url)));
   for (const name of Object.keys(geo.cases)) {
@@ -190,7 +195,7 @@ function checkAnchors(check) {
   const block = { top: 0, bottom: 0, left: 12 }, row = { style: {}, scrollHeight: 44 };
   const stage = { top: 55, left: 0, height: 789 }, el = box(block);
   const textBar = { style: {}, querySelector: () => row };
-  const deps = { frame: box(stage), stage: box(stage), editing: { bid: 'b', ce: el }, blockEl: () => el, textBar, textBarPosition,
+  const deps = { ...textTools, frame: box(stage), stage: box(stage), editing: { bid: 'b', ce: el }, blockEl: () => el, textBar, textBarPosition,
     win: { getSelection: () => null }, noticeClear: () => -Infinity };
   const place = new Function(...Object.keys(deps), method('placeTextBar') + '\nreturn placeTextBar;')(...Object.values(deps));
   const button = (height) => {
@@ -228,5 +233,75 @@ function checkAnchors(check) {
     draw(r, false, 'text');
     const y = parseFloat(toolbar.style.top);
     check(y + 42 <= gap || y >= r.bottom, 'Text must still clear its toolbar at gap ' + gap);
+  }
+}
+
+function checkColumns(check) {
+  const first = demoModel().sections[0];
+  first.id = 's';
+  const area = (b) => b.layout.desktop.area;
+  const before = first.blocks.map(area);
+  const selected = first.blocks.find((b) => area(b).join() === '2,18,12,25');
+  const { added, steps, focused } = pick(first, 'Image', selected.id);
+  check(area(added).join() === '15,18,21,24' && before.every((a, i) => a === area(first.blocks[i])),
+    'demo Image clears the overlapping right pictures while the entire left column stays put');
+  check(steps.length === 1 && focused === 1 && added === first.blocks.at(-1), 'focus the new Image after its single commit');
+
+  const s = fixture();
+  s.blocks[1].layout.desktop.area = [5, 2, 8, 11];
+  s.blocks.push(block('next', [10, 7, 13, 12], [8, 2, 10, 10]),
+    block('gap', [19, 3, 22, 11], [11, 2, 13, 10]), block('beside', [4, 14, 9, 20], [14, 2, 16, 10]));
+  // An Image is six columns wide. Moving the paragraph carries the next block through only the remaining gap.
+  const image = pick(s, 'Image', 'title').added;
+  check(area(image).join() === '4,2,10,8' && s.blocks.slice(1, 5).map((b) => area(b)[0]).join() === '10,13,19,4',
+    'use each gap, propagate real collisions and stop before an untouched row or column');
+  const lock = fixture();
+  lock.blocks.push({ ...block('locked', [9, 11, 12, 15], [9, 2, 12, 10]), locked: true });
+  const beside = pick(lock, 'Quote', 'title').added;
+  check(area(beside)[0] === 7 && area(lock.blocks[1])[0] === 4 && area(lock.blocks[2])[0] === 9,
+    'a lock in a neighbour stops the paragraph without blocking free space alongside it');
+}
+
+function checkFrameAfterInsert(check) {
+  const calls = [], win = { innerHeight: 600, scrollBy: ({ top }) => calls.push(top) };
+  const blockEl = () => ({ getBoundingClientRect: () => ({ top: 500, bottom: 550, height: 50 }) });
+  const frame = new Function('win', 'blockEl', 'let landedPast = true;\n' + method('frameToLanded') + '\nreturn frameToLanded;')(win, blockEl);
+  frame('image', true);
+  frame('later-panel-click');
+  check(calls.join() === '412', 'an ordinary insert consumes the pending landing scroll before a later panel click');
+}
+
+function checkEmptyLine(check) {
+  const box = (r) => ({ getBoundingClientRect: () => r });
+  const row = { style: {}, scrollHeight: 44 }, textBar = { style: {}, querySelector: () => row };
+  const stage = { top: 55, left: 0 }, block = { left: 10 }, line = { height: 24 };
+  const paragraph = { ...box(line), nodeType: 1, nodeName: 'P', childNodes: [], closest: () => paragraph };
+  const selection = { rangeCount: 1, isCollapsed: true, focusNode: paragraph, focusOffset: 0,
+    getRangeAt: () => box({ top: 0, bottom: 0, height: 0 }) };
+  const ce = { ...box(block), contains: () => true };
+  const deps = { ...textTools, frame: box(stage), stage: box(stage), editing: { bid: 'b', ce }, blockEl: () => ce,
+    textBar, win: { getSelection: () => selection }, noticeClear: () => -Infinity };
+  const place = new Function(...Object.keys(deps), method('placeTextBar') + '\nreturn placeTextBar;')(...Object.values(deps));
+  for (const [width, height, top] of [[390, 844, 20], [390, 844, 40], [1440, 900, 38]]) {
+    Object.assign(stage, { width, height: height - stage.top });
+    Object.assign(block, { top, bottom: height + 300 });
+    for (const y of [top + 6, height - 120]) {
+      Object.assign(line, { top: y, bottom: y + line.height });
+      place();
+      const bar = parseFloat(textBar.style.top);
+      check(!row.style.maxHeight && bar >= 4 && bar + 44 <= stage.height - 4 && (bar + 44 <= y || bar >= line.bottom),
+        'zero-height range after Enter should use the empty paragraph at ' + width + ', top ' + top + ', caret ' + y);
+    }
+    // A line break inside a tall paragraph has a smaller box than its parent.
+    Object.assign(line, { top, bottom: block.bottom, height: block.bottom - top });
+    paragraph.childNodes = [{ ...box({ top, bottom: top + 24, height: 24 }), nodeName: 'BR' }];
+    place();
+    check(!row.style.maxHeight && parseFloat(textBar.style.top) >= top + 24,
+      'the empty break should take precedence over a paragraph spanning the screen');
+    paragraph.childNodes = [];
+    line.height = 24;
+    const unknown = textBarPosition(block, stage, stage, 0, 44, null);
+    check(!unknown.limit && unknown.top >= 4 && unknown.top + 44 <= stage.height - 4,
+      'a missing line rectangle must not clip closed tools at ' + width + ', top ' + top);
   }
 }
