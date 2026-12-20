@@ -152,18 +152,32 @@ const imports = (src) => [...src.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*)['"](\.
 const menuChecks = ['marks-check', 'standin-check', 'image-check'];
 const placementChecks = [...menuChecks, 'tiles-check'];
 const definitions = [
-  /^function (?:landingRow|frameToLanded|addBlock|addPicked|closeAddMenu|openAddAt|showAddAt)\([\s\S]*?^}/gm,
+  /^function (?:landingRow|frameToLanded|addBlock|addPicked|addMenuHtml|updateAddMenu|closeAddMenu|openAddAt|showAddAt)\(.*?\) \{(?:.*\}$|[\s\S]*?^})/gm,
   /^const ADD_TYPES = \[[\s\S]*?^\];/gm,
   /^const (?:PHONE_ROWS|NEW_ALIGN) = \{[\s\S]*?\};/gm,
   /^const STANDIN_TYPES\s*=\s*\[[\s\S]*?\];/gm,
   // pickTile may wrap its call across lines or use a block with several statements.
   /^const pickTile\s*=\s*[^;=]*=>\s*(?:\{(?:.*};|[\s\S]*?^};)|[^;]*;)/gm,
-  /^function (?:addMenuHtml|updateAddMenu)\(\)\s*\{(?:.*\}$|[\s\S]*?^})/gm,
+  /^const addMenu = .*;$/gm,
+  /^addBlockMenuKeys\(addMenu,[\s\S]*?}\);$/gm,
+  /^bindFavStars\(addMenu,[\s\S]*?^}\);/gm,
   /^addMenu\.addEventListener\('(?:click|input)',[\s\S]*?^}\);/gm,
   /^bindAddBlockDrag\(addMenu, \{[\s\S]*?^}\);/gm,
-  /^  if \(act === 'add-block'\) \{[\s\S]*?^  }/gm,
+  /^  const pill = chrome\.querySelector\(.*$/gm,
+  /^  if \(act === '(?:add-block|add-after)'\) \{[\s\S]*?^  }/gm,
+  /^  if \(btn\.dataset\.act === 'add'\) .*$/gm,
+  /^  } else if \(act === 'sm-add'\) .*$/gm,
+  /^    open: .*=> showAddAt\(.*$/gm,
 ];
-const placement = (src) => definitions.flatMap((re) => src?.match(re) ?? []).map((part) => {
+// tiles-check opens the menu on empty space and drops a tile. Stop at the
+// empty-space branch so double-click edits on existing blocks stay unrelated.
+const tileSites = [
+  /^  doc\.addEventListener\('dblclick', .*$/gm,
+  /^function onDblClick\([\s\S]*?^  .*?\bopenAddAt\(.*$/gm,
+  /^function atPointer\([\s\S]*?^}/gm,
+  /^const unAddGrid = .*$/gm,
+];
+const placement = (src, patterns) => patterns.flatMap((re) => src?.match(re) ?? []).map((part) => {
   if (!part.startsWith('function addPicked(')) return part;
   // Ignore whole-line notes only up to the first possible multiline literal or block comment.
   const stop = part.search(/`|\/\*|\\\r?\n/);
@@ -172,8 +186,14 @@ const placement = (src) => definitions.flatMap((re) => src?.match(re) ?? []).map
 }).join('\n');
 
 function menuJobs(file, read, readBase) {
-  // Both a double-click and a tile drop pass through addPicked's cell branch.
-  if (file === 'app/src/editor.js') return placement(read(file)) !== placement(readBase(file)) ? placementChecks : [];
+  if (file === 'app/src/editor.js') {
+    const before = readBase(file), after = read(file);
+    const changed = (patterns) => placement(before, patterns) !== placement(after, patterns);
+    if (changed(definitions)) return placementChecks;
+    // Only marks, standin and tiles call fe.addBlock directly. Image clicks the menu.
+    if (changed([/^    addBlock: .*$/gm])) return ['marks-check', 'standin-check', 'tiles-check'];
+    return changed(tileSites) ? ['tiles-check'] : [];
+  }
   if (file === 'app/src/editor-shell.css') {
     // marks measures the panel and tiles. The pointer jobs need reachable buttons.
     const rules = (css) => css?.match(/^[^{}\n]*(?:\.am-|\.sc-add-block\b|#add-block-menu\b|\[data-add\b)[^{}]*\{[^}]*\}/gm)?.join('\n');

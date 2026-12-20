@@ -122,7 +122,11 @@ add('Pointer press, tile drag, cell and drawn box use their own checks',
   same(menu(['app/src/add-block-drag.js']), [...base, 'standin-check', 'tiles-check'])
   && same(menu(['app/src/dblclick-add.js']), [...base, 'tiles-check']) && same(menu(['app/src/draw-add.js']), base));
 
-// Both a missing declaration and a selector that stops seeing its body fail.
+// Probe the actual declarations and calls independently of the planner's patterns.
+// Source slices assume the editor's brace style. A closing brace at column zero
+// inside a template or nested block, or a multiline function whose first line
+// ends in an inner '}', can end a slice early. So can a literal semicolon in
+// an expression-bodied pickTile. Probe past the delimiter if that shape appears.
 const source = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const sees = (file, pattern, expected) => {
   const before = source(file), after = before.replace(pattern, '$& ');
@@ -140,6 +144,30 @@ for (const event of ['click', 'input']) {
 add('Real cell placement after a double-click or drop selects tiles', sees(editor, /placeAtCell\(B\(sid, sel\.bid\), S\(sid\), cell\)/, placed));
 add('Real drag wiring selects tiles through its final callback', sees(editor, /^bindAddBlockDrag\(addMenu, \{[\s\S]*?^  add: /m, placed));
 add('Real section button opens the Add Block menu at the pill', sees(editor, /^  if \(act === 'add-block'\) \{[\s\S]*?addMenu\.style\.left = /m, placed));
+for (const [name, site] of [
+  ['addMenu element', /^const addMenu = \$\('add-block-menu'/m],
+  ['addBlockMenuKeys → pickTile', /^addBlockMenuKeys\(addMenu, .*add: pickTile/m],
+  ['bindFavStars → updateAddMenu', /^bindFavStars\(addMenu, .*\n  updateAddMenu\(/m],
+  ['section pill anchor', /^  const pill = chrome\.querySelector\('\[data-sc-part="layers"\]'/m],
+  ['panel add → addPicked', /^  if \(btn\.dataset\.act === 'add'\) return addPicked\(/m],
+  ['sm-add → showAddAt', /^  } else if \(act === 'sm-add'\) showAddAt\(/m],
+  ['add-after → showAddAt', /^  if \(act === 'add-after'\) \{[\s\S]*?^    showAddAt\(/m],
+  ['drawAdd → showAddAt', /^function drawAdd\([\s\S]*?^    open: \(area, x, y\) => showAddAt\(\{ sid: spot\.sid/m],
+]) add('Add Block call site: ' + name, sees(editor, site, placed));
+const tileJobs = [...base, 'tiles-check'];
+for (const [name, site] of [
+  ['dblclick → onDblClick', /^  doc\.addEventListener\('dblclick', onDblClick/m],
+  ['onDblClick → openAddAt', /^function onDblClick\(e\) \{\n  .*\n  if .*openAddAt\(/m],
+  ['atPointer', /^function atPointer\(.*\) \{/m],
+  ['unAddGrid', /^const unAddGrid = .+\.remove\(/m],
+]) add('Tile placement: ' + name, sees(editor, site, tileJobs));
+add('fe.addBlock → addBlock and frameToLanded', sees(editor, /^    addBlock: .*addBlock\(sid, name\).*frameToLanded\(/m,
+  [...base, 'marks-check', 'standin-check', 'tiles-check']));
+add('Double-click editing after the empty-space branch stays unrelated', sees(editor, /^  if \(b && dblClickAct\(b\) === 'markdown'\)/m, base));
+add('Other section actions leave the menu jobs alone', sees(editor, /^  if \(act === 'layers'\) \{/m, base));
+const shortPick = 'function addPicked() { return 1; }\n';
+add('A one-line addPicked ends before its neighbour', same(menu([editor], shortPick, shortPick.replace('1', '2')), placed)
+  && same(menu([editor], shortPick + body('other', 1), shortPick + body('other', 2)), base));
 add('Real tile style selects the layout and pointer checks', sees(shell, /^\.am-tile \{ display: /m, [...base, 'marks-check', 'standin-check', 'tiles-check']));
 add('Unrelated shell styles leave the jobs alone', same(menu([shell], '.bar { top: 0; }', '.bar { top: 1px; }'), base));
 add('Edits on a later line of each short menu declaration still select all four', [
@@ -191,4 +219,4 @@ const big = ['scripts/tiles-check.mjs', 'scripts/scrolling-check.mjs', 'scripts/
 add('PR whose shards would pass the cap: scrolling-check left out whole, later ones still run', same(jobs(big), [...base, 'tiles-check', 'menu-check']) && /^left out/.test(why(big, 'scrolling-check')), jobs(big));
 
 console.log(`ci-checks cases: ${pass} of ${total}`);
-process.exit(pass === total && total === 99 ? 0 : 1);
+process.exit(pass === total && total === 115 ? 0 : 1);
