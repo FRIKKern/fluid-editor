@@ -12,7 +12,7 @@ import { imageShapesOf } from '../app/src/image-shapes.js';
 import { emptyAudioRows } from './lib/scout9-visitors.mjs';
 import { audioFitRows } from './lib/scout9-audio-rows.mjs';
 import { menuPhoneRows } from './lib/scout14-menu-phone.mjs';
-const CASES = 271; // the rows standin-check runs: scripts/lib/cases-count.mjs
+const CASES = 273; // the rows standin-check runs: scripts/lib/cases-count.mjs
 const STANDIN_FONT_CASES = 3; // the rows --fonts runs (npm run standin-font-check): scripts/lib/cases-count.mjs
 const FONTS = process.argv.includes('--fonts');
 // Any other argument is refused before the browser is used.
@@ -175,6 +175,18 @@ const opened = await realPress('[data-sc="add-block"]'), pressed = opened && awa
 await pause(300);
 const real = evalJs(S, `(() => JSON.stringify(fe.model.sections[0].blocks[0]?.layout.desktop.area.join('/') ?? null))()`);
 add('Real presses, frame by 100: row 3', pressed && real === '3/2/5/10', `${opened} ${pressed} ${real}`);
+// A section whose only block is hidden on desktop (phone only) is blank there: the same landing, by the same presses.
+const PHONE_ONLY = JSON.stringify({ id: 'phone-only', type: 'shape', fill: '#d9d4ca', radius: '0', layout: {
+  desktop: { area: [1, 2, 3, 10], z: 1, justify: 'flex-start', align: 'flex-start', hidden: true },
+  mobile: { area: [1, 2, 3, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } });
+const newArea = (i) => `fe.model.sections[${i}].blocks.find((b) => b.id !== 'phone-only')?.layout.desktop.area.join('/')`;
+evalJs(S, `(async () => { const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[0]; s.blocks = [${PHONE_ONLY}]; s.rows = { desktop: 8, mobile: 8 }; fe.setBp('desktop'); fe.load(next); await new Promise((res) => setTimeout(res, 250)); document.getElementById('site-frame').contentWindow.scrollTo({ top: 100, behavior: 'instant' }); return 'true'; })()`);
+await pause(200);
+mouse(S, 'move', 800, 300); await pause(60); mouse(S, 'move', 801, 301); await pause(300);
+const pickedHidden = await realPress('[data-sc="add-block"]') && await realPress('button[data-add="Text"]');
+await pause(300);
+const hidden = evalJs(S, `(() => JSON.stringify(${newArea(0)} ?? null))()`);
+add('Real presses, phone-only section: row 3', pickedHidden && hidden === '3/2/5/10', `${pickedHidden} ${hidden}`);
 // And past the last row, by real presses.
 blankPage(4);
 evalJs(S, `(async () => { document.getElementById('site-frame').contentWindow.scrollTo({ top: ${BACK['Text s1 above 400'].atPress.frameY}, behavior: 'instant' }); return 'true'; })()`);
@@ -185,6 +197,15 @@ await pause(300);
 const pressedPast = evalJs(S, `(() => JSON.stringify({ y: document.getElementById('site-frame').contentWindow.scrollY, area: fe.model.sections[1].blocks[0]?.layout.desktop.area.join('/') }))()`);
 add('Past the last row, by real presses: to 384', pickedPast && Math.abs(pressedPast.y - BACK['Text s1 above 400'].afterFrameY) <= 1
   && pressedPast.area === BACK['Text s1 above 400, area'].areas[0][0], JSON.stringify(pressedPast));
+blankPage(4);
+evalJs(S, `(async () => { const next = JSON.parse(JSON.stringify(fe.model)); next.sections[1].blocks = [${PHONE_ONLY}]; fe.load(next); await new Promise((res) => setTimeout(res, 300)); document.getElementById('site-frame').contentWindow.scrollTo({ top: ${BACK['Text s1 above 400'].atPress.frameY}, behavior: 'instant' }); return 'true'; })()`);
+await pause(200);
+mouse(S, 'move', 800, 200); await pause(60); mouse(S, 'move', 801, 201); await pause(300);
+const pickedHiddenPast = await realPress('[data-sc="add-block"]') && await realPress('button[data-add="Text"]');
+await pause(300);
+const hiddenPast = evalJs(S, `(() => JSON.stringify({ y: document.getElementById('site-frame').contentWindow.scrollY, area: ${newArea(1)} }))()`);
+add('Past the last row, phone-only section: to 384', pickedHiddenPast && Math.abs(hiddenPast.y - BACK['Text s1 above 400'].afterFrameY) <= 1
+  && hiddenPast.area === BACK['Text s1 above 400, area'].areas[0][0], JSON.stringify(hiddenPast));
 evalJs(S, `(async () => { const next = JSON.parse(JSON.stringify(fe.model)); fe.setBp('desktop'); fe.load(next); return 'true'; })()`);
 if (process.env.T14_SHOT) screenshot(S, process.env.T14_SHOT);
 viewport(S, 1600, 1400);
