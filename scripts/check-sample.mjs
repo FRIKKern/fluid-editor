@@ -1,16 +1,25 @@
 // The behaviour sample's score can't pass what differs (scripts/lib/sample-look.mjs), and the stored picks hold what the
 // scoring needs.
 import { readFileSync } from 'node:fs';
+import { near } from './lib/near.mjs';
 import { lookDiff, scoreOne } from './lib/sample-look.mjs';
 
 const bad = [];
 const is = (what, ok) => { if (!ok) bad.push(what); };
+// Compare every coordinate, including the last. A matching prefix is not a complete box.
+is('at the 1px tolerance', near([1, 2, 3, 4], [1, 2, 3, 5], 1));
+is('last coordinate outside tolerance', !near([1, 2, 3, 4], [1, 2, 3, 6], 1));
+is('missing coordinate', !near([1, 2, 3], [1, 2, 3, 4], 1));
 const a = { w: 100, h: 50, cl: 0, words: 'x', align: 'start', fills: [], opacity: 1 };
 is('no change is no diff', Object.keys(lookDiff(a, { ...a })).length === 0);
 is('under 1 px is no change', Object.keys(lookDiff(a, { ...a, h: 50.6 })).length === 0);
 is('a height change is a diff', lookDiff(a, { ...a, h: 60 }).h?.[1] === 60);
 is('a fill is a diff', !!lookDiff(a, { ...a, fills: ['rgb(1, 2, 3)'] }).fills);
 is('a block gone is a diff', !!lookDiff(a, null).gone);
+is('exactly 1 px counts', lookDiff(a, { ...a, h: 51 }).h?.[1] === 51);
+is('new field counts', lookDiff(a, { ...a, weight: 'bold' }).weight?.[1] === 'bold');
+is('lost field counts', lookDiff({ ...a, weight: 'bold' }, a).weight?.[0] === 'bold');
+is('weight must end at the same value', !scoreOne({ weight: [400, 600] }, { weight: [400, 700] }).match);
 const up = lookDiff(a, { ...a, h: 60 }), down = lookDiff(a, { ...a, h: 40 });
 is('the same change matches', scoreOne(up, { h: [50, 70] }).match);
 is('nothing on both matches', scoreOne({}, {}).match);

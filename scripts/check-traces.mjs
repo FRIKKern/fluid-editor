@@ -22,6 +22,8 @@ if (files.length) {
   const base = JSON.parse(readFileSync(new URL(files[0], dir), 'utf8'));
   const count = (t) => validate(t, files[0]).length, plant = (edit) => { const t = structuredClone(base); edit(t); return count(t); };
   proof('a trace with no undo.afterUndo', plant((t) => { if (t.undo) delete t.undo.afterUndo; }) > count(base));
+  proof('zero undo steps', plant(t => { t.undo.steps = 0; }) > count(base));
+  proof('unrestored trace', plant(t => { t.undo.restored = false; }) > count(base));
   const key = (keys) => plant((t) => { t.gesture = { kind: 'key', target: t.gesture?.target, keys }; });
   proof('a key gesture with no keys', key([]) > key(['ArrowRight']));
   proof('a key gesture with keys missing', key(undefined) > key(['ArrowRight']));
