@@ -8,6 +8,8 @@ export default ({ errors }) => {
   for (const [word, cells] of [
     ['コーヒー', 8], ['コーヒー'.repeat(9), 72], ['ｶﾀｶﾅ', 4], ['ｶﾞ', 2], ['あﾞ', 3], ['ﾡ', 1],
     ['漢字', 4], ['㍻', 2], ['Ａ￥', 4], ['。・〜', 6], ['𠮷', 2], ['e\u0301', 1],
+    ['க்界', 3], ['க்한', 3], ['క్日本', 5], ['க்Aா', 3], ['க்ஷி', 2],
+    ['ꦩꦠꦸꦂꦤꦸꦮꦸꦤ꧀', 6], ['ᬲᬸᬓ᭄ᬱ᭄ᬫ', 6], ['x\u1b44x', 3], ['x\ua9c0x', 3],
     ['👩‍💻', 2], ['🇳🇴', 2], ['각', 2], ['│─┘', 3],
   ]) {
     const pad = 76 - cells;
@@ -18,17 +20,40 @@ export default ({ errors }) => {
     const wrap = terminalBox(full + 'Q').split('\n');
     check(wrap.length === 4 && wrap[1] === row(full) && wrap[2] === row('Q' + ' '.repeat(75)), 'wrap at exactly 80 for ' + word);
   }
-  // The independent wcswidth readings for the reviewer's five complete strings.
+  // Each prepended concatenation mark takes one cell. Adjacent format controls take none.
+  for (const cp of [0x600, 0x601, 0x602, 0x603, 0x604, 0x605, 0x6dd, 0x70f, 0x890, 0x891, 0x8e2, 0x110bd, 0x110cd]) {
+    const mark = String.fromCodePoint(cp);
+    check(['', 'a'].every((prefix) => {
+      const text = prefix + mark + '١\u200c';
+      return terminalBox(text).split('\n')[1] === '│ ' + text + ' '.repeat(75 - prefix.length) + '│';
+    }), 'prepended mark U+' + cp.toString(16) + ' alone and after a letter');
+  }
+  const escaped = terminalBox('port\x00\x1b[31mred\x1b[0m\x07\x9bfinish');
+  check(!/[\x00-\x09\x0b-\x1f\x7f-\x9f]/.test(escaped) && /port.*red.*finish/.test(escaped),
+    'no terminal controls survive in printed words');
+  // Complete wrapped phrases, measured independently with Python wcwidth 0.6.0.
   const rowsOf = (html) => terminalText({ sections: [{ blocks: [{ type: 'text', html: '<p>' + html + '</p>' }] }] })
     .split('\n').slice(1, -1);
-  for (const [phrase, n, split, last] of [
-    ['น้ำ ทำ คำ ', 12, 25, 32], ['हिन्दी भाषा ', 10, 15, 24],
-    ['தமிழ் மொழி ', 10, 15, 24], ['বাংলা ভাষা ', 10, 15, 24],
+  for (const [phrase, n, readings] of [
+    ['น้ำ ทำ คำ ', 12, [[25, 74], [11, 32]]], ['हिन्दी भाषा ', 10, [[15, 74], [5, 24]]],
+    ['தமிழ் மொழி ', 10, [[15, 74], [5, 24]]], ['বাংলা ভাষা ', 10, [[15, 74], [5, 24]]],
+    ['நன்றி தமிழ்நாடு ', 10, [[13, 75], [7, 43]]], ['ಕರ್ನಾಟಕ ', 12, [[12, 71]]],
+    ['ဘာသာစကား ကျေးဇူး ', 8, [[11, 72], [5, 30]]], ['آية ۝١ ', 30, [[22, 76], [22, 76], [16, 55]]],
   ]) {
     const input = phrase.repeat(n), words = input.trim().split(' '), lines = rowsOf(input);
-    check(lines.length === 2 && lines[0] === '│ ' + words.slice(0, split).join(' ') + '   │'
-      && lines[1] === '│ ' + words.slice(split).join(' ') + ' '.repeat(77 - last) + '│',
+    check(lines.length === readings.length && readings.every(([count, width], i) =>
+      lines[i] === '│ ' + words.splice(0, count).join(' ') + ' '.repeat(77 - width) + '│') && !words.length,
       'script vowels and conjuncts wrap into 80 cells for ' + phrase);
+  }
+  // Sweep every column at which these words can end, with and without a following wrap.
+  for (const [word, cells] of [['நன்றி', 3], ['தமிழ்நாடு', 7], ['ಕರ್ನಾಟಕ', 5], ['ဘာသာစကား', 7], ['ကျေးဇူး', 4], ['۝١', 2]]) {
+    let ok = true;
+    for (let start = 0; start <= 76 - cells; start++) {
+      const text = 'x'.repeat(start) + word + 'y'.repeat(76 - start - cells);
+      const rows = terminalBox(text + 'Z').split('\n');
+      ok &&= rows.length === 4 && rows[1] === '│ ' + text + ' │' && rows[2] === '│ Z' + ' '.repeat(76) + '│';
+    }
+    check(ok, 'exact boundary sweep for ' + word);
   }
   for (const shy of ['\u00ad', '&shy;']) {
     const split = rowsOf(('ord' + shy + 'deling ').repeat(12));
