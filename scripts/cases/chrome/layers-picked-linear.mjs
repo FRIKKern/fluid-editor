@@ -18,12 +18,15 @@ const EDITOR = readFileSync(new URL('../../../app/src/editor.js', import.meta.ur
 const HAS = `data:text/javascript,${encodeURIComponent(readFileSync(new URL('../../../app/src/group-has.js', import.meta.url), 'utf8'))}`;
 
 // layerRows as editor.js has it, from its line to the first line that is only a closing brace.
-const at = EDITOR.indexOf('\nfunction layerRows(s) {\n');
-const NOW_SRC = at < 0 ? '' : EDITOR.slice(at + 1, EDITOR.indexOf('\n}\n', at) + 2);
-const MAIN_SRC = NOW_SRC.replace(/, isPicked = hasPickedId\(picked, [^;\n]*\);/, ';').replace(/on: isPicked\(b(?:\.id)?\),/, 'on: picked.includes(b.id),');
+function sources(editor) {
+  const draw = editor.match(/^function layerRows\(s\) \{[^]*?^}/m)?.[0] ?? '';
+  // The optional two-revision profile also accepts the hasId implementation preceding hasPickedId.
+  const scan = draw.replace(/, isPicked = has(?:Picked)?Id\(picked, [^;\n]*\);/, ';').replace(/on: isPicked\(b(?:\.id)?\),/, 'on: picked.includes(b.id),');
+  return { draw, scan };
+}
+const { draw: NOW_SRC, scan: MAIN_SRC } = sources(EDITOR);
 // The names layerRows reads from editor.js, given as arguments; rowWithWords gives back the row it is handed.
 const NAMES = ['sel', 'lay', 'tileName', 'rowWithWords', 'blockWords', 'hasOverrides', 'onlyIn', 'bp', 'ONLY_LABEL', 'layerLabel', 'hasPickedId'];
-const make = (src) => new Function(...NAMES, `${src}\nreturn layerRows;`);
 // The stand-ins: each a plain function of the fixture, so nothing but layerRows' own asks differ.
 const STUBS = `({
   lay: (b) => b.layout.desktop,
@@ -36,7 +39,10 @@ const STUBS = `({
   layerLabel: (b) => b.type + ' ' + b.id,
 })`;
 const stubs = (0, eval)(STUBS);
-const rowsWith = (src, sel) => make(src)(sel, stubs.lay, stubs.tileName, stubs.rowWithWords, stubs.blockWords, stubs.hasOverrides, stubs.onlyIn, 'desktop', stubs.ONLY_LABEL, stubs.layerLabel, hasPickedId);
+function rowsWith(src, sel, helpers = { hasPickedId }) {
+  const deps = { sel, ...stubs, bp: 'desktop', ...helpers };
+  return new Function(...Object.keys(deps), `${src}\nreturn layerRows;`)(...Object.values(deps));
+}
 
 function mulberry32(a) {
   return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -209,21 +215,54 @@ export default ({ errors }) => {
     if (!isDeepStrictEqual(v.out.map(count), [15, 0, 0, 0]) || v.load.length) say(`a self-vouching toString was asked ${JSON.stringify(v.out.map(count))} times by draw`);
   }
 
-  // Scaling: a section of n blocks, all picked, as Cmd+A picks them. Main's draw against now's at 20,000; now's alone at
-  // 200,000. The same rows.
-  const big = (n) => {
-    const blocks = [];
-    for (let i = 0; i < n; i++) blocks.push({ id: `block-${i}`, type: 'text', layout: { desktop: { area: [i + 1, 1, i + 2, 3], z: i } } });
-    return { s: { id: 's1', blocks }, sel: { sid: 's1', bid: blocks[0].id, more: blocks.slice(1).map((b) => b.id) } };
-  };
-  const time = (src, s, sel) => { const t = performance.now(), rows = rowsWith(src, sel)(s); return { ms: performance.now() - t, rows }; };
-  {
-    const { s, sel } = big(20000), a = time(MAIN_SRC, s, sel), b = time(NOW_SRC, s, sel);
-    if (!isDeepStrictEqual(a.rows, b.rows) || !b.rows.every((x) => x.on)) say('20,000 blocks: the rows differ from main\'s');
-    if (b.ms * 10 > a.ms) say(`20,000 blocks: ${Math.round(b.ms)} ms, main ${Math.round(a.ms)} ms (want ten times faster)`);
-  }
-  {
-    const { s, sel } = big(200000), b = time(NOW_SRC, s, sel);
-    if (b.ms > 1500 || b.rows.length !== 200000 || !b.rows.every((x) => x.on)) say(`200,000 blocks: ${Math.round(b.ms)} ms (budget 1500)`);
-  }
+  // Keep the 10x boundary inclusive. One isolated stall on either side must not decide the result.
+  if (!margin([1, 10, 10, 10, 10, 10]).ok || margin([9.99, 9.99, 9.99, 9.99, 9.99, 100]).ok) say('incorrect paired median or 10x boundary');
+  const [result] = profileLayers([{ editor: EDITOR, helpers: { hasPickedId } }]);
+  if (!result.ok) say(result.report);
+
+  const { s, sel } = big(200000), b = time(() => rowsWith(NOW_SRC, sel)(s));
+  if (b.ms > 1500 || b.rows.length !== 200000 || !b.rows.every((x) => x.on)) say(`200,000 blocks: ${Math.round(b.ms)} ms (budget 1500)`);
 };
+
+// All blocks picked, as Cmd+A picks them. Build the fixture and compile the functions outside the timer.
+const big = (n) => {
+  const blocks = [];
+  for (let i = 0; i < n; i++) blocks.push({ id: `block-${i}`, type: 'text', layout: { desktop: { area: [i + 1, 1, i + 2, 3], z: i } } });
+  return { s: { id: 's1', blocks }, sel: { sid: 's1', bid: blocks[0].id, more: blocks.slice(1).map((b) => b.id) } };
+};
+function time(draw) {
+  const start = performance.now(), rows = draw();
+  return { ms: performance.now() - start, rows };
+}
+
+function margin(ratios) {
+  const sorted = ratios.toSorted((a, b) => a - b), mid = Math.floor(sorted.length / 2);
+  const median = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2, bar = 10;
+  const samples = ratios.map(x => x.toFixed(2)).join(', ');
+  return { ok: median >= bar, report: `20,000 blocks: median ${median.toFixed(2)}x, margin ${(median - bar).toFixed(2)}x vs ${bar}x (scan/draw pairs: ${samples})` };
+}
+
+// Each revision is compared to its own includes scan. Alternate both revision order and which draw goes first.
+// Only the repeated 20k draws count. Check every result after timing, including warmup.
+export function profileLayers(revisions) {
+  const { s, sel } = big(20000);
+  const variants = revisions.map(({ editor, helpers }) => {
+    const { draw, scan } = sources(editor);
+    if (!draw || scan === draw || scan.includes('isPicked')) throw new Error('cannot reconstruct the layerRows scan');
+    const compile = src => rowsWith(src, sel, helpers).bind(null, s);
+    return { draw: compile(draw), scan: compile(scan), ratios: [] };
+  });
+  for (let round = -1; round < 6; round++) {
+    const drawFirst = round % 2 !== 0;
+    for (const variant of drawFirst ? variants.toReversed() : variants) {
+      const first = time(drawFirst ? variant.draw : variant.scan);
+      const second = time(drawFirst ? variant.scan : variant.draw);
+      const [scan, draw] = drawFirst ? [second, first] : [first, second];
+      if (draw.rows.length !== s.blocks.length || !draw.rows.every(x => x.on) || !isDeepStrictEqual(scan.rows, draw.rows)) {
+        throw new Error('layers picked linear: 20,000 blocks: the rows differ from the scan');
+      }
+      if (round >= 0) variant.ratios.push(scan.ms / draw.ms);
+    }
+  }
+  return variants.map(v => margin(v.ratios));
+}
