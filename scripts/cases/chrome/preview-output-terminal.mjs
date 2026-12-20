@@ -10,15 +10,19 @@ export default ({ errors }) => {
     ['漢字', 4], ['㍻', 2], ['Ａ￥', 4], ['。・〜', 6], ['𠮷', 2], ['e\u0301', 1],
     ['க்界', 3], ['க்한', 3], ['క్日本', 5], ['க்Aா', 3], ['க்ஷி', 2],
     ['ꦩꦠꦸꦂꦤꦸꦮꦸꦤ꧀', 6], ['ᬲᬸᬓ᭄ᬱ᭄ᬫ', 6], ['x\u1b44x', 3], ['x\ua9c0x', 3],
-    ['👩‍💻', 2], ['🇳🇴', 2], ['각', 2], ['│─┘', 3],
+    ['👩‍💻', 2], ['🇳🇴', 2], ['각', 2], ['│─┘', 3], ['xදේශයx', 6],
   ]) {
     const pad = 76 - cells;
     const row = (text) => '│ ' + text + ' │';
-    const one = terminalBox(word).split('\n');
-    check(one.length === 3 && one[1] === row(word + ' '.repeat(pad)), 'wcswidth ' + cells + ' for ' + word);
-    const full = 'x'.repeat(pad) + word;
-    const wrap = terminalBox(full + 'Q').split('\n');
-    check(wrap.length === 4 && wrap[1] === row(full) && wrap[2] === row('Q' + ' '.repeat(75)), 'wrap at exactly 80 for ' + word);
+    const printed = word.normalize('NFC'), prefix = 'x'.repeat(pad);
+    for (const form of ['NFC', 'NFD']) {
+      const input = word.normalize(form);
+      const one = terminalBox(input).split('\n');
+      check(one.length === 3 && one[1] === row(printed + ' '.repeat(pad)), form + ' wcswidth ' + cells + ' for ' + word);
+      const wrap = terminalBox(prefix + input + 'Q').split('\n');
+      check(wrap.length === 4 && wrap[1] === row(prefix + printed) && wrap[2] === row('Q' + ' '.repeat(75)),
+        form + ' wrap at exactly 80 for ' + word);
+    }
   }
   // Each prepended concatenation mark takes one cell. Adjacent format controls take none.
   for (const cp of [0x600, 0x601, 0x602, 0x603, 0x604, 0x605, 0x6dd, 0x70f, 0x890, 0x891, 0x8e2, 0x110bd, 0x110cd]) {
@@ -39,19 +43,25 @@ export default ({ errors }) => {
     ['தமிழ் மொழி ', 10, [[15, 74], [5, 24]]], ['বাংলা ভাষা ', 10, [[15, 74], [5, 24]]],
     ['நன்றி தமிழ்நாடு ', 10, [[13, 75], [7, 43]]], ['ಕರ್ನಾಟಕ ', 12, [[12, 71]]],
     ['ဘာသာစကား ကျေးဇူး ', 8, [[11, 72], [5, 30]]], ['آية ۝١ ', 30, [[22, 76], [22, 76], [16, 55]]],
+    ['දේශය ', 38, [[15, 74], [15, 74], [8, 39]]],
   ]) {
-    const input = phrase.repeat(n), words = input.trim().split(' '), lines = rowsOf(input);
-    check(lines.length === readings.length && readings.every(([count, width], i) =>
-      lines[i] === '│ ' + words.splice(0, count).join(' ') + ' '.repeat(77 - width) + '│') && !words.length,
-      'script vowels and conjuncts wrap into 80 cells for ' + phrase);
+    const input = phrase.repeat(n), words = input.normalize('NFC').trim().split(' ');
+    const expected = readings.map(([count, width]) => '│ ' + words.splice(0, count).join(' ') + ' '.repeat(77 - width) + '│');
+    for (const form of ['NFC', 'NFD']) {
+      const lines = rowsOf(input.normalize(form));
+      check(!words.length && lines.length === expected.length && lines.every((line, i) => line === expected[i]),
+        form + ' script vowels and conjuncts wrap into 80 cells for ' + phrase);
+    }
   }
   // Sweep every column at which these words can end, with and without a following wrap.
-  for (const [word, cells] of [['நன்றி', 3], ['தமிழ்நாடு', 7], ['ಕರ್ನಾಟಕ', 5], ['ဘာသာစကား', 7], ['ကျေးဇူး', 4], ['۝١', 2]]) {
+  for (const [word, cells] of [['දේශය', 4], ['நன்றி', 3], ['தமிழ்நாடு', 7], ['ಕರ್ನಾಟಕ', 5], ['ဘာသာစကား', 7], ['ကျေးဇူး', 4], ['۝١', 2]]) {
     let ok = true;
     for (let start = 0; start <= 76 - cells; start++) {
       const text = 'x'.repeat(start) + word + 'y'.repeat(76 - start - cells);
-      const rows = terminalBox(text + 'Z').split('\n');
-      ok &&= rows.length === 4 && rows[1] === '│ ' + text + ' │' && rows[2] === '│ Z' + ' '.repeat(76) + '│';
+      for (const form of ['NFC', 'NFD']) {
+        const rows = terminalBox(text.normalize(form) + 'Z').split('\n');
+        ok &&= rows.length === 4 && rows[1] === '│ ' + text.normalize('NFC') + ' │' && rows[2] === '│ Z' + ' '.repeat(76) + '│';
+      }
     }
     check(ok, 'exact boundary sweep for ' + word);
   }

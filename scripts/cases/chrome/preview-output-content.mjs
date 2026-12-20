@@ -81,7 +81,8 @@ function checkLinks(check) {
     const links = [...html.matchAll(/(<a [^>]*>)(.*?)<\/a>/gs)];
     check(links.length === 1 && htmlAttribute(links[0][1], 'href') === href && links[0][2] === label,
       block.type + ' has exactly one link around ' + label);
-    check(words(model) === label + ' (' + href + ')', block.type + ' keeps its own destination for ' + label);
+    const expected = label === href ? href : label + ' (' + href + ')';
+    check(words(model) === expected, block.type + ' prints its destination once for ' + label);
   };
   for (const label of ['post@example.org', 'www.example.org', 'Visit www.example.org today', 'https://example.org/buy']) {
     action({ type: 'button', label, href }, label);
@@ -90,6 +91,21 @@ function checkLinks(check) {
   for (const media of [{ type: 'embed', embedUrl: href }, { type: 'video', videoUrl: href }, { type: 'video', video: { src: href } }]) {
     action(media, href);
     action({ ...media, description: 'post@example.org' }, 'post@example.org');
+  }
+  action({ type: 'button', label: href, href }, href);
+  const inline = page(text('See <a href="' + href + '"><b>https://example.org</b>/contact-form</a> today'));
+  check(words(inline) === 'See ' + href + ' today', 'only compare the words inside the link to its destination');
+  const quoted = 'mailto:post@example.org" onmouseover="alert(2)';
+  const tag = emailHtml(page({ type: 'button', label: 'Send', href: quoted })).match(/<a [^>]*>/)?.[0];
+  check(tag && htmlAttribute(tag, 'href') === new URL(quoted).href && htmlAttribute(tag, 'onmouseover') === null,
+    'a quote in a mail address stays inside the escaped href attribute');
+  const labels = page(
+    { type: 'accordion', items: [{ title: 'Where', description: 'www.harbour.org' }] },
+    { type: 'shape', standin: 'quote', quote: 'writer@example.org', source: '' },
+    { type: 'form', fields: [{ label: 'www.booking.org' }] });
+  for (const view of [emailHtml(labels), words(labels)]) {
+    check(/www\.harbour\.org.*writer@example\.org.*www\.booking\.org/s.test(view) && !/<a |mailto:|https?:/.test(view),
+      'addresses in accordion, quote and form words stay plain');
   }
   const literal = page({ type: 'button', label: '<b>A & B</b> **literal**', href: 'javascript:alert(1)' });
   check(emailHtml(literal).includes('&lt;b&gt;A &amp; B&lt;/b&gt; **literal**') && !emailHtml(literal).includes('<a ')

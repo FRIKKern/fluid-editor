@@ -92,7 +92,8 @@ function* blocks(model) {
       const html = b.type === 'text'
         ? calloutHtml(b, fillTokens(b.html || '', ctx), model.siteStyles)
         : markdownHtml(blockMarkdown(b, [], ctx, model), {
-          inlineImages: true, autolink: !['button', 'embed', 'video'].includes(b.type),
+          // Only an authored Markdown block turns bare addresses into links.
+          inlineImages: true, autolink: b.type === 'markdown',
         });
       if (html) yield parts(richSafe(html, { inlineImages: true }));
     }
@@ -182,7 +183,7 @@ export function emailPackage(model, local) {
 
 function terminalBlock(block) {
   const lines = [], lists = [];
-  let line = '', href = '', marker = '', quote = false, pre = false;
+  let line = '', href = '', linkStart = 0, marker = '', quote = false, pre = false;
   // A list item or quote may open a paragraph before its first word.
   const flush = () => {
     if (pre && line) lines.push(line.replace(/\n$/, '').replace(/\t/g, '    '));
@@ -197,8 +198,9 @@ function terminalBlock(block) {
     if (text != null) line += pre ? text : text.replace(/\s+/g, ' ');
     else if (name === 'img') line += part.alt ? `[Image: ${part.alt}]` : '[Image]';
     else if (name === 'a') {
-      if (close && href) line += ` (${href})`;
+      if (close && href && line.slice(linkStart).trim() !== href) line += ` (${href})`;
       href = part.href || '';
+      linkStart = line.length;
     } else if (name === 'ul' || name === 'ol') {
       flush();
       if (close) lists.pop(); else lists.push(name === 'ol' ? 1 : 0);

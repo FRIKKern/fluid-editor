@@ -128,7 +128,10 @@ export function terminalBox(text) {
     lines.push(`│ ${row}${' '.repeat(room - used)} │`);
     row = ''; used = 0;
   };
-  for (const line of text.replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/g, ' ').split('\n')) {
+  // In decomposed Sinhala a vowel can end in a virama. Compose before
+  // measuring so it cannot join the next consonant. Print the same form.
+  const printable = text.replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/g, ' ').normalize('NFC');
+  for (const line of printable.split('\n')) {
     let from = 0;
     for (const match of line.matchAll(/\S+/g)) {
       const word = match[0];

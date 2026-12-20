@@ -2,9 +2,10 @@
 import { readFileSync } from 'node:fs';
 import { DEMO } from '../../../app/src/demo-data.js';
 import { richSafe } from '../../../app/src/markdown.js';
-import { decodeHtmlText } from '../../../app/src/html-attributes.js';
+import { decodeHtmlText, htmlAttribute } from '../../../app/src/html-attributes.js';
 import { bindPreviewOutputs } from '../../../app/src/preview-output-view.js';
 import { emailHtml, terminalText } from '../../../app/src/preview-outputs.js';
+import { contrastOf } from '../../../app/src/theme-rows.js';
 
 const picture = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
 const at = (row, col, b) => ({ ...b, layout: { desktop: { area: [row, col, row + 1, col + 1] } } });
@@ -66,7 +67,7 @@ export default ({ errors }) => {
   const lines = box.split('\n');
   check(lines[0] === '┌' + '─'.repeat(78) + '┐' && lines.at(-1) === '└' + '─'.repeat(78) + '┘', 'corners meet the rules');
   check(lines.slice(1, -1).every((s) => /^│ .* │$/.test(s) && s.replaceAll('👩‍💻', 'xx').replaceAll('界', 'xx').replaceAll('\u0301', '').length === 80), 'each wrapped row occupies 80 cells');
-  check(lines.slice(1, -1).join('').replace(/[│ ]/g, '') === words.replaceAll(' ', ''), 'a long word wraps without dropping text or splitting a grapheme');
+  check(lines.slice(1, -1).join('').replace(/[│ ]/g, '') === words.normalize('NFC').replaceAll(' ', ''), 'a long word wraps without dropping text or splitting a grapheme');
 
   check(terminal.includes('Map (https://example.org/map)'), 'terminal keeps a Markdown link destination');
   checkReader(check);
@@ -74,10 +75,16 @@ export default ({ errors }) => {
   const css = readFileSync(new URL('../../../app/src/preview-output.css', import.meta.url), 'utf8');
   const pre = /#preview-output > pre\s*\{([^}]*)\}/.exec(css)?.[1];
   check(Number(/font:\s*(\d+)px\//.exec(pre)?.[1]) >= 16, 'terminal uses at least 16px even in a narrow window');
+  const ink = /\.bar-right \.tb-output\s*\{[^}]*color:\s*#([\da-f]{6})/i.exec(css)?.[1];
+  const rgb = ink?.match(/../g).map((pair) => parseInt(pair, 16));
+  check(rgb && [242, 255].every((c) => contrastOf({ rgb }, { rgb: [c, c, c] }, {}) >= 7),
+    'the two output labels have at least 7:1 contrast on the grey switcher and white selection');
   const html = readFileSync(new URL('../../../app/index.html', import.meta.url), 'utf8');
   const group = html.split('role="radiogroup" aria-label="Device"')[1]?.split('</div>')[0] || '';
   for (const view of ['Email', 'Terminal']) {
-    check(group.includes(`id="bp-${view.toLowerCase()}"`) && group.includes(`aria-label="${view}"`), `${view} belongs to the device switcher`);
+    const button = group.match(/<button\b[^>]*>/g)?.find((tag) => htmlAttribute(tag, 'id') === 'bp-' + view.toLowerCase());
+    check(button && htmlAttribute(button, 'aria-label') === view && /\btb-output\b/.test(htmlAttribute(button, 'class')),
+      `${view} belongs to the device switcher and uses its output label style`);
   }
 };
 
@@ -112,6 +119,11 @@ function checkSwitcher(check) {
   terminal.click();
   const copy = decodeHtmlText(surface.innerHTML.replace(/<[^>]*>/g, ''));
   check(selected('terminal') && copy === terminalText(model), 'Terminal keeps all 80 columns and the box when copied');
+  const literal = '&lt;img src=x onerror=alert(1)&gt;';
+  model = { sections: [{ blocks: [{ type: 'text', html: '<p>' + literal + '</p>' }] }] };
+  views.refresh();
+  check(surface.innerHTML.includes(literal) && !/<img\b/i.test(surface.innerHTML),
+    'Terminal writes escaped document text into the preview without creating an image');
   views.close();
   check(selected('mobile') && !frame.inert && surface.hidden && !surface.innerHTML, 'device switch restores the canvas');
   terminal.click();
