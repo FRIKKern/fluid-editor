@@ -18,15 +18,22 @@ const errors = [];
 
 // Proof that each rule can fail, on planted copies of a stored trace: a rule that stops firing would pass every trace.
 const proof = (name, ok) => { if (!ok) errors.push(`the guard itself: ${name}`); };
-if (files.length) {
-  const base = JSON.parse(readFileSync(new URL(files[0], dir), 'utf8'));
-  const count = (t) => validate(t, files[0]).length, plant = (edit) => { const t = structuredClone(base); edit(t); return count(t); };
-  proof('a trace with no undo.afterUndo', plant((t) => { if (t.undo) delete t.undo.afterUndo; }) > count(base));
-  proof('zero undo steps', plant(t => { t.undo.steps = 0; }) > count(base));
-  proof('unrestored trace', plant(t => { t.undo.restored = false; }) > count(base));
+function checkTrace(base, file) {
+  const diagnostics = validate(base, file);
+  // Only a valid first trace is a baseline for single-fault controls.
+  if (file !== files[0] || diagnostics.length) return diagnostics;
+  const plant = (edit) => {
+    const t = structuredClone(base);
+    edit(t);
+    return validate(t, file).length;
+  };
+  proof('a trace with no undo.afterUndo', plant(t => { delete t.undo.afterUndo; }) > 0);
+  proof('zero undo steps', plant(t => { t.undo.steps = 0; }) > 0);
+  proof('unrestored trace', plant(t => { t.undo.restored = false; }) > 0);
   const key = (keys) => plant((t) => { t.gesture = { kind: 'key', target: t.gesture?.target, keys }; });
   proof('a key gesture with no keys', key([]) > key(['ArrowRight']));
   proof('a key gesture with keys missing', key(undefined) > key(['ArrowRight']));
+  return diagnostics;
 }
 proof('journey J15 is not a JOURNEYS.md row', !knownJourney('J15'));
 proof('journey J01 is a JOURNEYS.md row', knownJourney('J01'));
@@ -35,7 +42,15 @@ const stale = [];
 const daysOld = (d) => Math.floor((Date.now() - Date.parse(`${d}T00:00:00Z`)) / 864e5);
 for (const f of files) {
   const t = JSON.parse(readFileSync(new URL(f, dir), 'utf8'));
-  for (const e of validate(t, f)) errors.push(`traces/${f}: ${e}`);
+  const diagnostics = checkTrace(t, f);
+  for (const e of diagnostics) errors.push(`traces/${f}: ${e}`);
+  if (f === files[0] && !diagnostics.length) {
+    const { undo, ...withoutUndo } = t;
+    const missing = checkTrace(withoutUndo, f);
+    for (const field of ['undo.restored', 'undo.steps', 'undo.afterUndo.rows', 'undo.afterUndo.blocks']) {
+      proof(`missing undo on the first trace must report ${field}`, missing.some(e => e.startsWith(field + ' ')));
+    }
+  }
   for (const i of t.items || []) if (!ids.has(i)) errors.push(`traces/${f}: item ${i} is not in parity/items.json`);
   const at = t.oracle?.capturedAt;
   if (at && daysOld(at) > 30) stale.push(`traces/${f}: captured ${at}, ${daysOld(at)} days ago; recapture on the oracle`);
