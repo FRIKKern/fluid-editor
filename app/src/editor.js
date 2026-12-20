@@ -238,7 +238,7 @@ import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDr
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js'; import { bindSsSheet } from './ss-sheet.js';
 import { stashPictures, fillPictures, failOf } from './picture-store.js';
 import { bindSsListKeys, ssRoving, ssFocusKeep, ssFocusBack } from './ss-list-keys.js'; import { styleSearch, bindStyleSearch } from './ss-search.js';
-import { bindPageFile, fileName, saveFile } from './page-file.js'; import { pageMarkdown, markdownNote } from './export-markdown.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageName, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove, bindChartGridStats } from './chart-grid.js'; import { bindChartCsvFile, chartCsvInput } from './chart-csv-file.js'; import { bindChartTranspose } from './chart-transpose.js'; import { bindPageList, exportPages, isMade, pageHref, pageStatus, publishPages, unpublishedPages, takeMadeFocus } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { exitBack } from './exit-back.js'; import { popBack } from './ss-pop-back.js'; import { bindPackKeys, focusPackTile, packRedraw } from './ss-pack-keys.js'; import { openPageSettings } from './page-settings.js'; import { readingStats } from './page-stats.js'; import { openCookieBanner } from './cookie-banner.js'; import { openPromoPopup, keepSitePromo, withSitePromo } from './promo-popup.js'; import { pageLang } from './page-seo.js'; import { pagePictures } from './page-icon.js'; import { bindExportSite, zipFiles, siteModels, writeSiteZip, siteExportNames } from './export-site.js'; import { writeOneFile } from './export-onefile.js'; import { bindExportDialog, bindExportResult } from './export-dialog.js'; import { checkBeforeExport, handShow, takeShow } from './export-check.js'; import { bindPrintSite } from './print-site.js'; import { exportFiles } from './export-pictures.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js'; import { embedFonts, fontsNote } from './export-fonts.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindSectionThumbs } from './section-thumbs.js'; import { bindSectionRename, sectionNameTag } from './section-name.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { bindCodeChanges } from './code-changes.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty, deskHow } from './phone-empty.js'; import { keep as keepPicked, give as givePicked } from './preview-return.js';
+import { bindPageFile, fileName, saveFile } from './page-file.js'; import { pageMarkdown, markdownNote } from './export-markdown.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageName, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove, bindChartGridStats } from './chart-grid.js'; import { bindChartCsvFile, chartCsvInput } from './chart-csv-file.js'; import { bindChartTranspose } from './chart-transpose.js'; import { bindPageList, exportPages, isMade, pageHref, pageStatus, publishPages, unpublishedPages, takeMadeFocus } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { exitBack } from './exit-back.js'; import { popBack } from './ss-pop-back.js'; import { bindPackKeys, focusPackTile, packRedraw } from './ss-pack-keys.js'; import { openPageSettings } from './page-settings.js'; import { readingStats } from './page-stats.js'; import { openCookieBanner } from './cookie-banner.js'; import { openPromoPopup, keepSitePromo, withSitePromo } from './promo-popup.js'; import { pageLang } from './page-seo.js'; import { pagePictures } from './page-icon.js'; import { bindExportSite, zipFiles, siteModels, writeSiteZip, siteExportNames } from './export-site.js'; import { writeOneFile } from './export-onefile.js'; import { bindExportDialog, bindExportResult } from './export-dialog.js'; import { checkBeforeExport, handShow, takeShow } from './export-check.js'; import { bindPrintSite } from './print-site.js'; import { exportFiles } from './export-pictures.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js'; import { embedFonts, fontsNote } from './export-fonts.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindSectionThumbs } from './section-thumbs.js'; import { bindSectionRename, sectionNameTag } from './section-name.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { bindCodeChanges } from './code-changes.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty, deskHow } from './phone-empty.js'; import { keep as keepPicked, give as givePicked, textPlace, textRange } from './preview-return.js';
 import { openAnnouncementBar, keepSiteAnnouncement, withSiteAnnouncement } from './announcement-bar.js';
 import { openHeaderFixed, keepSiteHeaderFixed, withSiteHeaderFixed } from './header-fixed.js';
 import { openInfoBar, keepSiteInfo, withSiteInfo, infoSeed } from './info-bar.js';
@@ -2978,8 +2978,6 @@ const textHeight = (b) => blockEl(b.id)?.querySelector('.sqs-block-content')?.of
 const lineX = (m, k) => layoutPx(k - 1 < m.colStart.length ? m.colStart[k - 1] : m.colEnd[m.colEnd.length - 1]);
 const selectionLeft = new Map(); // block id: the html it was left with and where its selection was
 const previewed = new Map(); // the text of each block when Preview last forgot its selection
-const pathFrom = (root, node) => { const path = []; for (let n = node; n !== root; n = n.parentNode) path.unshift([...n.parentNode.childNodes].indexOf(n)); return path; };
-const nodeAtPath = (root, path) => path.reduce((n, k) => n?.childNodes[k], root);
 
 function startTextEdit(sid, bid) {
   if (editing?.soft && editing.bid === bid) { editing.soft = false; blockEl(bid).classList.add('is-text-editing'); editing.ce.focus(); renderTextBar(); placeToolbar(); return; }
@@ -2996,8 +2994,8 @@ function startTextEdit(sid, bid) {
   ce.contentEditable = 'true';
   ce.focus();
   // The caret starts inside the last text, so a press finds its block even when it's empty (CAP-E4ENTER.json).
-  // Opened again, the selection is where it was left (CAP-E4REOPEN.json), unless the text changed since. A Preview
-  // forgets it and the caret starts at the very start (CAP-E4REOPEN2.json).
+  // Opened again, the selection is where it was left (CAP-E4REOPEN.json), unless the text changed since.
+  // Preview forgets a dismissed block's selection (CAP-E4REOPEN2.json), but keeps the one still picked.
   const range = doc.createRange();
   const fromStart = previewed.get(b.id) === b.html; // A change since, an Undo say, puts it back at the end (CAP-E4REOPEN2.json)
   range.selectNodeContents([...ce.querySelectorAll('h1, h2, h3, h4, p, pre')].at(fromStart ? 0 : -1) ?? ce);
@@ -3005,8 +3003,8 @@ function startTextEdit(sid, bid) {
   const s = win.getSelection();
   s.removeAllRanges();
   s.addRange(range);
-  const kept = selectionLeft.get(b.id), keptA = kept?.html === ce.innerHTML && nodeAtPath(ce, kept.anchor), keptF = keptA && nodeAtPath(ce, kept.focus);
-  if (keptF) s.setBaseAndExtent(keptA, kept.anchorOffset, keptF, kept.focusOffset);
+  const kept = textRange(ce, selectionLeft.get(b.id));
+  if (kept) s.setBaseAndExtent(...kept);
   const fe = feEl(sid);
   const m = measure(fe);
   fe.style.gridAutoRows = `${m.rowMin}px`;
@@ -8182,7 +8180,7 @@ function finishTextEdit() {
   const height = textHeight(b);
   b.html = ed.ce.innerHTML;
   const left = win.getSelection();
-  if (ed.ce.contains(left.anchorNode) && ed.ce.contains(left.focusNode)) selectionLeft.set(b.id, { html: b.html, anchor: pathFrom(ed.ce, left.anchorNode), anchorOffset: left.anchorOffset, focus: pathFrom(ed.ce, left.focusNode), focusOffset: left.focusOffset });
+  if (ed.ce.contains(left.anchorNode) && ed.ce.contains(left.focusNode)) selectionLeft.set(b.id, textPlace(ed.ce, left));
   lay(b).area = ed.area;
   growRows(S(ed.sid));
   feEl(ed.sid).style.gridAutoRows = '';
@@ -12457,6 +12455,10 @@ frameBarKeys();
 function onBarKey(e) {
   if (!(e.metaKey || e.ctrlKey)) return;
   if (e.code === 'KeyS' && !e.shiftKey && !e.altKey) { e.preventDefault(); if (editing) finishTextEdit(); if (!$('save').disabled) $('save').click(); }
+  if (e.code === 'KeyP' && !e.shiftKey && !e.altKey && !e.defaultPrevented && document.body.classList.contains('is-preview')) {
+    e.preventDefault();
+    if (!e.repeat) $('print-page').click();
+  }
   if (e.code === 'KeyP' && e.shiftKey && !e.altKey) { e.preventDefault(); if (siteStyles.hidden) $('preview').click(); } // Site Styles hides Preview
 }
 function frameBarKeys() {
@@ -12602,7 +12604,7 @@ const exportDialog = bindExportDialog({
     pagefile: (back, start) => { start(); return { name: pageFile.download() }; },
   },
 });
-bindPrintSite({ read: () => { if (editing) finishTextEdit(); return model; }, current: page, told: (t) => { note(t); updateUi(); } }); // print-site.js
+const cancelPagePrint = bindPrintSite({ read: readForExport, current: page, failed: fail, told: (t) => { note(t); updateUi(); } }); // print-site.js
 bindExportPreview({ read: () => { if (editing) finishTextEdit(); return model; }, current: page, told: (t) => { note(t); updateUi(); } }); // export-preview.js
 
 // keep: a press on Desktop or Mobile, or Alt+Shift+M: the selected block, or the section in the middle, keeps its place in the
@@ -12662,10 +12664,22 @@ const rowsOfBlock = (id) => { for (const sec of model.sections) { const b = sec.
 let previewScripts = null;
 function setPreview(on) {
   // What was picked comes back on leaving, after the key's other listeners have run (preview-return.js; ours).
-  if (on) previewKept = keepPicked({ sel, designOpen, designTab, dlgTab, editSid, sectionTab, layersSid: layersPanel.hidden ? null : layersPanel.dataset.sid });
-  else { const k = previewKept; previewKept = null; setTimeout(() => { if (!document.body.classList.contains('is-preview')) givePicked(k, previewReturn); }); }
+  if (on) {
+    previewKept = keepPicked({ sel, editing, designOpen, designTab, dlgTab, editSid, sectionTab, layersSid: layersPanel.hidden ? null : layersPanel.dataset.sid });
+    // A view switch or a layout move may already have closed the writer. Keep only the picked text's place.
+    const left = !editing && sel && !sel.more?.length && selectionLeft.get(sel.bid);
+    selectionLeft.clear();
+    if (left) selectionLeft.set(sel.bid, left);
+    if (editing) finishTextEdit(); // commit the last keystroke and its range before the published scripts run
+    for (const o of model.sections.flatMap((x) => x.blocks)) previewed.set(o.id, o.html);
+  } else {
+    cancelPagePrint();
+    const k = previewKept;
+    previewKept = null;
+    setTimeout(() => { if (!document.body.classList.contains('is-preview')) givePicked(k, previewReturn); });
+  }
   const redraw = !on && !!previewScripts?.leave(); // the phone menu closes while Preview still holds it
-  if (on) { selectionLeft.clear(); for (const o of model.sections.flatMap((x) => x.blocks)) previewed.set(o.id, o.html); } else { stopPageMotion(); if (doc) playSiteAnim(doc, null, false); }
+  if (!on) { stopPageMotion(); if (doc) playSiteAnim(doc, null, false); }
   document.body.classList.toggle('is-preview', on);
   doc?.body.classList.toggle('is-preview', on);
   canvasKeys(doc); // the header's links and the blocks' fields take Tab in Preview only
@@ -12680,7 +12694,7 @@ function setPreview(on) {
   deskWidth.preview(on); // and a tablet width's Rotate (desk-width.js)
   $('preview').setAttribute('aria-pressed', String(on));
   $('page-state').textContent = on ? 'Previewing' : saveConflict?.note() || pageStatus(page);
-  if (on) { closeFloating(); closeSectionPanel(); designOpen = null; animStopPreview(); if (editing) finishTextEdit(); select(null); syncAnimView(null); startPageMotion(doc, rowsOfBlock, { less: lessMotion() }); playSiteAnim(doc, model.siteStyles); } // Site Styles Animations play here as on the page
+  if (on) { closeFloating(); closeSectionPanel(); designOpen = null; animStopPreview(); select(null); syncAnimView(null); startPageMotion(doc, rowsOfBlock, { less: lessMotion() }); playSiteAnim(doc, model.siteStyles); } // Site Styles Animations play here as on the page
   grid.redraw(); // Show Grid is off in Preview and back after it
   hiddenShow.redraw(); // and Show Hidden Blocks
   animMarks.redraw(); // and the Animations marks (anim-badges.js)
@@ -12688,6 +12702,14 @@ function setPreview(on) {
 let previewKept = null;
 const previewReturn = { has: (sid, bid) => !!S(sid) && (bid == null || !!B(sid, bid)), select,
   shown: (sid, bid) => !B(sid, bid)?.layout?.[bp]?.hidden, hidden: () => { note(`Hidden on ${bp}`); renderPanel(); }, // nothing may be selected after, so draw the note now
+  write: (sid, bid) => {
+    const b = B(sid, bid), left = selectionLeft.get(bid);
+    if (editing || !sectionEditable(model, sid) || b.type !== 'text' || !left || b.html !== left.html) return false;
+    if (!textRange(blockEl(bid)?.querySelector('.sqs-html-content'), left)) return false;
+    frame.focus({ preventScroll: true });
+    startTextEdit(sid, bid);
+    return true;
+  },
   openEdit: (bid, p) => { const b = B(sel.sid, bid); dblPanel = null; kidSizeOpen = null; designOpen = bid; if (dialogOf(b)) dlgTab = p.dlgTab; else designTab = p.tab; updateUi(); },
   openSection: (sid, tab) => { openEditSection(sid, { restore: true }); sectionTab = tab; renderSectionPanel(); placeChrome(); },
   openLayers: (sid) => { layersPanel.dataset.sid = sid; layersPanel.dataset.openerSid = sid; renderLayersPanel(); layersPanel.hidden = false; markChromeOpen(); } };
