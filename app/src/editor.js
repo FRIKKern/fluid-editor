@@ -231,6 +231,7 @@ import { LIMIT_KEY } from './form-limit.js';
 import { newField, changeFieldKind, writeFieldText, writeFieldSet, fieldBoxText, postOf, followOf, addFollow, deleteFollow, deleteOption, moveOption, optionMenuHtml, optionMenuAct, OPTION_MENU_LABELS, pasteOptions, formView, setFormView, bindPhonePrefix } from './form-fields.js';
 import { setFields, pastedFields } from './form-field-sets.js';
 import { fieldsFromText, previewHtml as pastePreviewHtml } from './form-paste-fields.js';
+import { bindPreviewOutputs } from './preview-output-view.js';
 import { bindPreviewDevice } from './preview-device.js';
 import { bindPhoneWidth } from './phone-width.js'; import { bindDeskWidth } from './desk-width.js'; import { bindViewFit, DESK_MIN, windowFor } from './view-fit.js'; import { bindPhoneOrder } from './phone-numbers.js'; import { bindPhonePeek } from './phone-peek.js'; import { bindOptionPaste } from './option-paste.js'; import { bindLayersPoint } from './layers-point.js';
 import './code-keys.js'; import './code-pairs.js'; import { routeHint } from './key-hints.js';
@@ -280,6 +281,7 @@ let model = withSiteHeaderFixed(withSiteInfo(withSitePromo(withSiteAnnouncement(
 model = withSiteCode(model); // Code Injection's Site Header and Footer as last saved on any page (code-injection.js)
 let savedJson = JSON.stringify(model);
 let bp = 'desktop';
+const previewOutputs = bindPreviewOutputs({ stage, frame, read: () => model, device: () => bp });
 setLiveView(bp); // the frame draws Blur and Background color for the view it shows (render.js liveStyle)
 let phonePeek = null; // the Desktop view's phone peek, bound below (phone-peek.js)
 let sel = null; // { sid, bid }
@@ -679,6 +681,7 @@ function syncDark() {
 const blockHadFocus = (root) => !!root && doc.hasFocus() && root.contains(doc.activeElement) && !!doc.activeElement.closest('.fe-block, .stack-child-container');
 const refocusSelected = (had) => { if (had && sel?.bid) blockEl(sel.bid)?.focus({ preventScroll: true }); };
 function renderAll() {
+  previewOutputs.refresh();
   dropMissingSelection();
   applySiteStyles();
   renderHeaderOnce();
@@ -12656,6 +12659,7 @@ bindExportPreview({ read: () => { if (editing) finishTextEdit(); return model; }
 // canvas; a selected block hidden in the other view lets go with a note (view-switch.js; ours).
 // auto: the window made the change (view-fit.js), so the view to reopen stays the person's.
 function setBp(next, keep = false, auto = false) {
+  if (!auto) previewOutputs.close();
   if (!auto && !viewFit.allow(next)) return; // Desktop View in a stage under 768 px draws the phone layout (view-fit.js)
   if (next === bp) return;
   if (keep && sel && !gesture && [sel.bid, ...(sel.more || [])].some((id) => B(sel.sid, id)?.layout?.[next]?.hidden)) { if (editing) finishTextEdit(); note(`Hidden on ${next}`); select(null); }
@@ -12676,10 +12680,7 @@ function setBp(next, keep = false, auto = false) {
   // A Text in columns draws one column on the phone (text-columns.js columnsCss), so its section draws again too.
   for (const s of model.sections) if (s.blocks.some((b) => b.designMobile || (b.type === 'text' && textCols(b.design)))) renderSectionDom(s.id);
   for (const s of model.sections) markViewHidden(sectionEl(s.id), s, bp); // faded in the view it is hidden in
-  $('bp-desktop').classList.toggle('is-on', bp === 'desktop');
-  $('bp-mobile').classList.toggle('is-on', bp === 'mobile');
-  $('bp-desktop').setAttribute('aria-checked', String(bp === 'desktop'));
-  $('bp-mobile').setAttribute('aria-checked', String(bp === 'mobile'));
+  previewOutputs.sync();
   stage.classList.toggle('is-mobile', bp === 'mobile');
   phoneWidth.show(bp === 'mobile'); // the width chip (phone-width.js)
   deskWidth.show(bp === 'desktop'); // the Desktop width chip (desk-width.js)
@@ -12735,6 +12736,7 @@ function setPreview(on) {
   if (!on) { doc?.querySelectorAll('.cdk-image-lightbox, body > .form-lightbox').forEach((x) => x.remove()); doc?.documentElement.feUnlock?.(true); }
   if (!on) doc?.querySelectorAll('.followup-question-container').forEach((x) => { x.hidden = true; if (x.firstElementChild) x.firstElementChild.disabled = true; });
   if (!on) { doc?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); doc?.querySelectorAll('.native-video-player video, .audio-player audio').forEach((v) => v.pause()); } // no controls while editing
+  previewOutputs.preview(on);
   previewDevice.preview(on); // Rotate shows in Preview only; leaving draws the phone upright (preview-device.js)
   deskWidth.preview(on); // and a tablet width's Rotate (desk-width.js)
   $('preview').setAttribute('aria-pressed', String(on));
@@ -12796,6 +12798,7 @@ document.addEventListener('keydown', onKey);
 // being written keeps its edit open.
 const regionPanels = [[blockPanel, 'Edit panel'], [sectionPanel, 'Edit Section'], [siteStyles, 'Site Styles'], [layersPanel, 'Layers'], [addMenu, 'Add Block']];
 const enterCanvas = () => {
+  if (!$('preview-output').hidden) { $('preview-output').focus({ preventScroll: true }); return; }
   frame.focus({ preventScroll: true });
   if (editing?.ce?.isConnected) { editing.ce.focus({ preventScroll: true }); return; }
   const b = sel && blockEl(sel.bid);
@@ -12810,7 +12813,7 @@ const regionKeysOf = regionKeys({ doc: document,
     const text = editing && !editing.soft && toolbar.hidden && !textBar.hidden;
     return [
       { name: 'top', label: 'Top bar', el: document.querySelector('header.bar'), shown: true },
-      { name: 'canvas', label: 'Canvas', el: frame, owns: (a) => chrome.contains(a), shown: true, enter: enterCanvas },
+      { name: 'canvas', label: 'Canvas', el: frame, owns: (a) => chrome.contains(a) || $('preview-output').contains(a), shown: true, enter: enterCanvas },
       { name: 'panel', label, el: p, shown: !!p },
       text ? { name: 'toolbar', label: 'Text toolbar', el: textBar, shown: true, enter: () => textKeys.open() }
         : { name: 'toolbar', label: 'Block toolbar', el: toolbar, shown: !!sel && !toolbar.hidden, enter: () => barKeys.open() },

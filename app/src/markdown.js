@@ -76,7 +76,9 @@ export function safeUrl(u) {
   return !scheme || /^(?:https?|mailto|tel|sms|copy|event)$/i.test(scheme[1]);
 }
 // Raster data addresses can be rendered by Markdown images. Links and raw HTML keep their scheme checks.
-const INLINE_IMAGE_DATA = /^data:image\/(?:apng|avif|bmp|gif|jpe?g|png|webp|x-icon|vnd\.microsoft\.icon);base64,[a-z0-9+/=]+$/i;
+export const INLINE_IMAGE_DATA = /^data:image\/(?:apng|avif|bmp|gif|jpe?g|png|webp|x-icon|vnd\.microsoft\.icon);base64,[a-z0-9+/=]+$/i;
+
+const localImage = (src) => /^(?:cid:[a-z0-9._+@-]+|blob:\S+)$/i.test(src);
 
 const ATTRS = /([^\s=/"'<>`]+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s"'=<>`]+))?/g;
 // Stored rich text as the page writes it: an <a> whose href safeUrl refuses (javascript:, data: and the like)
@@ -124,7 +126,7 @@ export function unwrapUnsafeLinks(html) {
 const TAG = /^<(\/?)([a-z][a-z\d-]*)((?:\s+[^\s=/"'<>`]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*(\/?)>/i;
 const TAG_AT = new RegExp(TAG.source.slice(1), 'iy');
 const LIKE_TAG = /<([a-z][^\s<>]*)>/iy;
-function tag(m, taken, box = false) {
+function tag(m, taken, box = false, inlineImages = false) {
   const name = m[2].toLowerCase();
   if (!KEPT_TAGS.has(name)) return '';
   if (m[1]) return VOID.has(name) ? '' : `</${name}>`;
@@ -136,7 +138,9 @@ function tag(m, taken, box = false) {
     if (seen.has(k)) continue;
     seen.add(k);
     const value = raw === undefined ? '' : decode(raw.replace(/^["']|["']$/g, ''));
-    const v = (box && Object.hasOwn(BOX_OWN, name) && Object.hasOwn(BOX_OWN[name], k) && BOX_OWN[name][k](value)) || keptValue(k, value);
+    const picture = inlineImages && name === 'img' && k === 'src'
+      && (INLINE_IMAGE_DATA.test(value) || localImage(value));
+    const v = picture ? value : (box && Object.hasOwn(BOX_OWN, name) && Object.hasOwn(BOX_OWN[name], k) && BOX_OWN[name][k](value)) || keptValue(k, value);
     // An id the page already gives a section (its anchor) stays that section's: a #link must not land on raw HTML.
     if (v == null || (k === 'id' && taken?.has(v))) continue;
     out += ` ${k}="${attr(v)}"`;
@@ -153,7 +157,8 @@ function pastDropped(s, name) {
 // as raw HTML is: the same tags and attributes kept, so one that came in a file carries no handler, frame or style. A link
 // with an unsafe address is unwrapped first, its words kept, as unwrapUnsafeLinks does.
 // The bar's own paragraph classes and highlight style stay (BOX_OWN), so a stored message reads on the page as written.
-export const richSafe = (html) => rawHtml(unwrapUnsafeLinks(html), { box: true }).replaceAll(' data-preserve-html-node="true"', '');
+// A reading preview can also resolve local image references before it writes the image.
+export const richSafe = (html, { inlineImages = false } = {}) => rawHtml(unwrapUnsafeLinks(html), { box: true, inlineImages }).replaceAll(' data-preserve-html-node="true"', '');
 // Raw HTML as a whole, for a block of it. Comments are dropped too (ours: not read on the oracle).
 function rawHtml(s, ctx) {
   let out = '';
@@ -164,7 +169,7 @@ function rawHtml(s, ctx) {
     const m = rest.match(TAG);
     if (m) {
       if (!m[1] && DROPPED_WITH_CONTENT.test(m[2])) { if (/script/i.test(m[2])) ctx.onScript?.(); i += m[0].length + pastDropped(rest.slice(m[0].length), m[2]); out += ctx.scriptNote && /script/i.test(m[2]) ? ctx.scriptNote : ''; continue; }
-      out += tag(m, ctx.takenIds, ctx.box); i += m[0].length; continue;
+      out += tag(m, ctx.takenIds, ctx.box, ctx.inlineImages); i += m[0].length; continue;
     }
     const lt = rest.indexOf('<', 1), run = lt < 0 ? rest : rest.slice(0, lt);
     out += text(run); i += run.length;
@@ -223,7 +228,7 @@ function inline(s, ctx) {
       const t = rest.match(TAG);
       if (t) {
         if (!t[1] && DROPPED_WITH_CONTENT.test(t[2])) { if (/script/i.test(t[2])) ctx.onScript?.(); i += t[0].length + pastDropped(rest.slice(t[0].length), t[2]); out += ctx.scriptNote && /script/i.test(t[2]) ? ctx.scriptNote : ''; continue; }
-        out += tag(t, ctx.takenIds); i += t[0].length; continue;
+        out += tag(t, ctx.takenIds, false, ctx.inlineImages); i += t[0].length; continue;
       }
       // Anything else that looks like a tag: the oracle's reader marks it as one and then shows it as text.
       LIKE_TAG.lastIndex = i;
@@ -239,7 +244,7 @@ function inline(s, ctx) {
       const l = link(s, i + 1, ctx, labelAt(i + 1));
       if (l) {
         const label = s.slice(i + 2, l.close);
-        if (safeUrl(l.href) || INLINE_IMAGE_DATA.test(l.href)) {
+        if (safeUrl(l.href) || INLINE_IMAGE_DATA.test(l.href) || (ctx.inlineImages && localImage(l.href))) {
           out += `<img src="${attr(decode(l.href))}" alt="${attr(decode(label))}"${l.title == null ? '' : ` title="${attr(decode(l.title))}"`}>`;
         } else out += text(label);
         i = l.end;
@@ -273,7 +278,7 @@ function inline(s, ctx) {
       done += doneBr ? out : `${out}\n`;
       out = ''; i++; while (s[i] === ' ') i++; continue;
     }
-    if (!WORD_IN_ADDRESS.test(s[i - 1] || ' ')) {
+    if (ctx.autolink !== false && !WORD_IN_ADDRESS.test(s[i - 1] || ' ')) {
       const length = autolinkLength(s, i, s.length);
       if (length) {
         const raw = s.slice(i, i + length), u = raw.replace(URL_ESCAPE, '$1');
@@ -1008,4 +1013,4 @@ export function markdownParts(source, opts = {}) {
   return blocks(lines, { refs, ...opts });
 }
 // The Markdown block's page: no new lines between blocks. A script is dropped. opts.takenIds as in markdownParts.
-export const markdownHtml = (source, opts = {}) => markdownParts(source, { takenIds: opts.takenIds }).map((p) => p.replace(/\n$/, '')).join('');
+export const markdownHtml = (source, opts = {}) => markdownParts(source, { takenIds: opts.takenIds, inlineImages: opts.inlineImages, autolink: opts.autolink }).map((p) => p.replace(/\n$/, '')).join('');

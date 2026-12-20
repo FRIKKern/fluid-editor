@@ -183,6 +183,11 @@ const NAMES = { quote: 'Quote', newsletter: 'Newsletter', soundcloud: 'SoundClou
 const noted = (what) => `*${what} is on the web page only.*`;
 const playable = (u) => (u && !/^(data|blob):/i.test(u) ? u : '');
 
+// A local video and a code embed stay on the web page in all reading exports.
+export function mediaDestination(b) {
+  return b.type === 'embed' ? b.embedAs !== 'code' && b.embedUrl : b.videoUrl || playable(b.video?.src);
+}
+
 // One block as Markdown ('' for nothing to say); left gathers what the file could not hold.
 export function blockMarkdown(b, left, ctx, model) {
   switch (b.type) {
@@ -205,7 +210,7 @@ export function blockMarkdown(b, left, ctx, model) {
     case 'code': return b.html != null ? fence(b.html, b.codeMode || 'html') : b.code ? fence(b.code, 'css') : '';
     case 'accordion': return (b.items || []).map((it) => detailsMarkdown(it.title, words(it.description || ''))).join('\n\n');
     case 'video': case 'embed': {
-      const to = b.type === 'embed' ? b.embedAs !== 'code' && b.embedUrl : b.videoUrl || playable(b.video?.src);
+      const to = mediaDestination(b);
       if (!to) { left.push(b.type === 'video' ? 'a video' : 'an embed'); return noted(b.type === 'video' ? 'A video' : 'An embed'); }
       return linkMarkdown(esc(b.description?.trim() || to), to);
     }

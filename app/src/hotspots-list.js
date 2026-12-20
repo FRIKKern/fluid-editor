@@ -12,15 +12,16 @@ import { safeUrl } from './markdown.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 // The points that say something, each { n, title, text, href } with only the parts it has; a link safeUrl refuses is ''.
-export function hotListItems(hotspots) {
+// Static previews also need the card's action when it is the only content.
+export function hotListItems(hotspots, includeLinkOnly = false) {
   const out = [];
   (Array.isArray(hotspots) ? hotspots : []).forEach((h, i) => {
-    if (!h || !(String(h.title ?? '').trim() || String(h.text ?? '').trim())) return;
+    if (!h) return;
     const item = { n: i + 1 };
     if (h.title != null) item.title = String(h.title);
     if (h.text != null) item.text = String(h.text);
     if (h.href != null) item.href = h.href && safeUrl(String(h.href)) ? String(h.href) : '';
-    out.push(item);
+    if (item.title?.trim() || item.text?.trim() || (includeLinkOnly && item.href)) out.push(item);
   });
   return out;
 }
