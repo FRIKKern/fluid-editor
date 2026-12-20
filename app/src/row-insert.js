@@ -28,38 +28,104 @@ export function insertAfter(blocks, block, ids, view, lastLine) {
     const [, left, bottom, last] = area(order[k]);
     if (i < 0 || k === i || across(left, last)) row = Math.max(row, bottom);
   }
-  if (i >= 0) row = makeRoom(order.slice(i + 1), view, row, h, across, lastLine);
+  if (i >= 0) row = makeRoom(order, i, view, row, h, across, lastLine);
   block.layout[view].area = [row, col, row + h, col + w];
 }
 
-// Only a collision carries a move onward. Activate a moved block's new bottom
-// once we pass its old bottom, so existing overlaps don't become extra pushes.
-function makeRoom(blocks, view, row, height, across, lastLine) {
-  const area = (b) => areaOf(b, view);
-  const ends = [...blocks].sort((a, b) => area(a)[2] - area(b)[2]);
-  const floor = Array(lastLine).fill(0), moves = new Map();
-  let passed = 0, bottom = row;
-  for (const b of blocks) {
-    const [top, left, end, last] = area(b);
-    if (end <= row) continue;
-    while (passed < ends.length && area(ends[passed])[2] <= top) {
-      const move = moves.get(ends[passed++]);
-      if (move) for (let c = move[1]; c < move[3]; c++) floor[c] = Math.max(floor[c], move[2]);
+// In each column the furthest occupied edge either overlaps this block or
+// leaves a gap. Overlaps connect a picture, caption and further overlays into
+// one rigid group. Gaps absorb part of a push between groups.
+function insertGroups(order, selected, across, lastLine) {
+  const columns = Array(lastLine), gaps = [];
+  const nodes = order.map((block, i) => {
+    const [top, left, end, last] = areaOf(block, 'desktop');
+    const node = { block, top, end, shares: across(left, last), fixed: i <= selected || block.locked, overlaps: [] };
+    for (const prev of new Set(columns.slice(left, last))) {
+      if (!prev) continue;
+      if (prev.end <= top) gaps.push([prev, node, top - prev.end]);
+      else { prev.overlaps.push(node); node.overlaps.push(prev); }
     }
-    const shares = across(left, last);
-    if (shares) bottom = Math.max(bottom, end);
-    let next = shares ? row + height : top;
-    for (let c = left; c < last; c++) next = Math.max(next, floor[c]);
-    if (next <= top) continue;
-    if (top < row || !shares || b.locked || view === 'mobile') {
-      // No room before a fixed placement. Leave this run in place and try
-      // below it. A neighbour outside the insert's columns never has to move.
-      row = bottom;
-      moves.clear();
-      floor.fill(0);
-    } else moves.set(b, [next, left, next + end - top, last]);
+    for (let c = left; c < last; c++) if (!columns[c] || end > columns[c].end) columns[c] = node;
+    return node;
+  });
+  for (const node of nodes) {
+    if (node.group) continue;
+    const group = { above: [], below: [], fixed: false, shares: false, blocked: 0, move: 0 };
+    const members = new Set([node]);
+    for (const member of members) {
+      member.group = group;
+      if (member.fixed) group.fixed = true;
+      if (member.shares) group.shares = true;
+      for (const other of member.overlaps) members.add(other);
+    }
   }
-  for (const [b, next] of moves) b.layout[view].area = next;
+  for (const [upper, lower, gap] of gaps) {
+    if (upper.group === lower.group) continue;
+    upper.group.below.push([lower.group, gap]);
+    lower.group.above.push([upper.group, gap]);
+  }
+  return nodes;
+}
+
+// Groups can interleave across columns. A stronger push may arrive later.
+function propagate(pending, direction, amount) {
+  for (const group of pending) {
+    pending.delete(group);
+    for (const [other, gap] of group[direction]) {
+      const next = group[amount] - gap;
+      if (next <= other[amount]) continue;
+      other[amount] = next;
+      pending.add(other);
+    }
+  }
+}
+
+function makeRoom(order, selected, view, row, height, across, lastLine) {
+  if (view === 'mobile') {
+    for (const block of order) {
+      const [top, left, end, last] = areaOf(block, view);
+      if (top < row + height && across(left, last)) row = Math.max(row, end);
+    }
+    return row;
+  }
+  const nodes = insertGroups(order, selected, across, lastLine);
+  // A lock, the selection or an unrelated column limits how far the groups
+  // above can move. Find those limits before choosing a landing row.
+  const pending = new Set();
+  for (const { group } of nodes) {
+    if (group.fixed || !group.shares) { group.blocked = height; pending.add(group); }
+  }
+  propagate(pending, 'above', 'blocked');
+  let bottom = row, past = 0;
+  for (const { shares, top, end, group } of nodes) {
+    if (!shares) continue;
+    bottom = Math.max(bottom, end);
+    // The available push is height - blocked. Skip a run that cannot clear the insert.
+    if (top >= row + group.blocked) continue;
+    row = bottom;
+    // A group can wrap around the insertion point. Pin its upper arm as
+    // soon as we pass it, before a lower arm can pull it into the new block.
+    while (past < nodes.length && nodes[past].top < row) {
+      const prior = nodes[past++];
+      if (prior.shares && prior.group.blocked < height) {
+        prior.group.blocked = height;
+        pending.add(prior.group);
+      }
+    }
+    propagate(pending, 'above', 'blocked');
+  }
+  for (const { shares, top, end, group } of nodes) {
+    if (shares && end > row && top < row + height) {
+      group.move = Math.max(group.move, row + height - top);
+      pending.add(group);
+    }
+  }
+  propagate(pending, 'below', 'move');
+  for (const { block, group } of nodes) {
+    if (!group.move) continue;
+    const [top, left, end, last] = areaOf(block, view);
+    block.layout[view].area = [top + group.move, left, end + group.move, last];
+  }
   return row;
 }
 

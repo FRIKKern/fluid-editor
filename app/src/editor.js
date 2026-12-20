@@ -8544,7 +8544,7 @@ function addBlock(sid, name, after = null) {
   // An ordinary insert must find space in the user's phone grid. Keep the measured
   // landing behaviour for free placement and the stack that follows desktop.
   const placeOnGrid = after && (bp === 'mobile' || !s.phoneFollows);
-  if (placeOnGrid || s.blocks.some((b) => b.locked)) insertAfter(s.blocks, block, after || [], 'mobile', LAST_LINE.mobile);
+  if (placeOnGrid || (!s.phoneFollows && s.blocks.some((b) => b.locked))) insertAfter(s.blocks, block, after || [], 'mobile', LAST_LINE.mobile);
   else if (s.phoneFollows) followNewBlock(s, block);
   else for (const b of stack.slice(slot)) {
     const a = b.layout.mobile.area;
@@ -10171,9 +10171,10 @@ function addPicked(type, sid, cell, box) {
   if (phone) { s.rows.mobile = phone.rows; for (const [o, a] of phone.areas) o.layout.mobile.area = a; }
   if (other) { s.rows[hide] = other.rows; for (const [o, a] of other.areas) o.layout[hide].area = a; B(sid, sel.bid).layout[hide].hidden = true; }
   // Opened by a Cmd+drag box: the block fills it in this view, a Text's rows grown to its words (draw-add.js).
-  if (box) { lay(B(sid, sel.bid)).area = box; landedPast = false; growRows(s); if (bp === 'desktop' && s.phoneFollows && !s.blocks.some((b) => b.locked)) followDesktopEdit(s); }
+  if (box) { lay(B(sid, sel.bid)).area = box; landedPast = false; growRows(s); }
   // Opened by a double-click on an empty spot, or dropped there: the block at that cell on desktop (dblclick-add.js).
   else if (cell && bp === 'desktop') { placeAtCell(B(sid, sel.bid), S(sid), cell); landedPast = false; }
+  if (bp === 'desktop' && s.phoneFollows && !hide && (box || (cell && s.blocks.some((b) => b.locked)))) followDesktopEdit(s);
   delete addMenu.dataset.cell; delete addMenu.dataset.box;
   closeAddMenu();
   renderSectionDom(sid);

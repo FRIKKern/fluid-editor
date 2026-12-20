@@ -19,19 +19,19 @@ const block = (id, desktop, mobile) => ({ id, layout: { desktop: { area: desktop
 const fixture = () => ({ id: 's', rows: { desktop: 6, mobile: 6 }, blocks: [
   block('title', [1, 2, 4, 15], [1, 2, 3, 10]), block('words', [4, 2, 7, 15], [3, 2, 7, 10]),
 ] });
-const pick = (s, name, bid = null, cell = null) => {
+const pick = (s, name, bid = null, cell = null, box = null) => {
   const noop = () => {}, steps = [];
   let focused = 0;
   const deps = {
-    ...phone, ...rows, LAST_LINE, placeAtCell, cell, landedPast: false, model: { sections: [s] }, S: () => s, B: (_, id) => s.blocks.find((b) => b.id === id),
+    ...phone, ...rows, LAST_LINE, placeAtCell, cell, box, lay: (b) => b.layout.desktop, growRows: noop, landedPast: false, model: { sections: [s] }, S: () => s, B: (_, id) => s.blocks.find((b) => b.id === id),
     sayHeld: noop, sayLocked: noop, document: {}, LOCK_NOTE: 'locked', note: noop, updateUi: noop,
     ADD_TYPES: [['Text', 8, 2, () => ({ type: 'text' })], ['Line', 4, 1, () => ({ type: 'line' })],
-      ['Quote', ...STANDINS.Quote, () => ({ label: 'Quote' })], ['Image', 6, 6, () => ({ type: 'image' })]],
+      ['Quote', ...STANDINS.Quote, () => ({ label: 'Quote' })], ['Image', 6, 6, () => ({ type: 'image' })], ['Wide', 24, 3, () => ({ type: 'shape' })]],
     PHONE_ROWS: {}, NEW_ALIGN: {}, landingRow: () => 1, bp: 'desktop', sel: bid && { sid: 's', bid },
     addOnly: { hides: noop }, recentBlocks: { add: noop }, addMenu: { dataset: {} }, closeAddMenu: noop,
     renderSectionDom: noop, frameToLanded: noop, refocusSelected: (keep) => { if (keep) focused = steps.length; }, commit: (before) => steps.push(before),
   };
-  const run = new Function(...Object.keys(deps), method('addBlock') + '\n' + method('addPicked') + '\nreturn (type) => { addPicked(type, "s", cell); return sel && B("s", sel.bid); }');
+  const run = new Function(...Object.keys(deps), method('addBlock') + '\n' + method('addPicked') + '\nreturn (type) => { addPicked(type, "s", cell, box); return sel && B("s", sel.bid); }');
   return { added: run(...Object.values(deps))(name), steps, focused };
 };
 
@@ -78,6 +78,7 @@ export default ({ errors }) => {
   check(JSON.stringify(dropped.blocks[1]) === fixed, 'an explicit desktop drop must leave a locked phone block alone');
 
   checkColumns(check);
+  checkOverlays(check);
   checkFrameAfterInsert(check);
   checkInsertionLocks(check);
   checkPhoneSpace(check);
@@ -131,6 +132,7 @@ export default ({ errors }) => {
 // that was already made while placing the new block on the other grid.
 function checkPhoneSpace(check) {
   const follow = new Function('bp', 'followPairs', ...Object.keys(phone), method('phoneFollowsMove') + '\nreturn phoneFollowsMove;')('desktop', followPairs, ...Object.values(phone));
+  checkFollowingLocks(check, follow);
   // A fresh section follows the final desktop placement on this very edit.
   for (const type of ['Text', 'Line', 'Image']) for (const after of ['b', 'c', null]) {
     const section = { id: 's', phoneFollows: true, rows: { desktop: 9, mobile: 9 }, blocks: [
@@ -362,4 +364,69 @@ function checkParagraphEdge(check) {
       check(!fallback.limit, 'a paragraph-sized fallback cannot squeeze the primary tools on ' + label);
     }
   }
+}
+
+function checkFollowingLocks(check, follow) {
+  const areas = (s) => s.blocks.map((b) => b.layout.mobile.area.join('/')).join(' ');
+  for (const lock of ['a', 'b', 'c']) for (const after of ['a', 'b', 'c', null, 'box', 'drop', 'columns']) {
+    const s = { id: 's', phoneFollows: true, rows: { desktop: 18, mobile: 9 }, blocks: [
+      block('a', [1, 2, 4, 8], [1, 2, 4, 10]), block('b', [4, 2, 7, 8], [4, 2, 7, 10]),
+      block('c', [7, 2, 10, 8], [7, 2, 10, 10]),
+    ] };
+    const [a, b, c] = s.blocks, explicit = after === 'box' || after === 'drop';
+    if (explicit) { b.layout.desktop.area = [12, 2, 15, 8]; c.layout.desktop.area = [15, 2, 18, 8]; }
+    if (after === 'columns') c.layout.desktop.area = [1, 15, 4, 21];
+    const held = s.blocks.find((x) => x.id === lock);
+    held.locked = true;
+    const fixed = JSON.stringify(held), label = 'lock ' + lock + ', insert ' + after;
+    const { added } = pick(s, 'Image', after === 'columns' ? 'a' : after, after === 'drop' ? [4, 2] : null, after === 'box' ? [4, 2, 10, 8] : null);
+    const order = (view) => s.blocks.slice().sort((x, y) => x.layout[view].area[0] - y.layout[view].area[0])
+      .map((x) => x === added ? '+' : x.id).join('');
+    const expected = after === 'columns' || explicit ? { a: 'a+bc', b: 'ab+c', c: 'ac+b' }[lock] : order('desktop');
+    const phoneRows = s.blocks.map((x) => x.layout.mobile.area).sort((x, y) => x[0] - y[0]);
+    const clear = phoneRows.every((area, i) => !i || phoneRows[i - 1][2] <= area[0]);
+    check(order('mobile') === expected && JSON.stringify(held) === fixed && clear && s.phoneFollows,
+      label + ' follows desktop around the fixed phone area, expected ' + expected + ', got ' + order('mobile'));
+    const was = structuredClone(s);
+    (held === a ? b : a).layout.desktop.area[3]++;
+    follow(s, was);
+    check(areas(s) === areas(was) && JSON.stringify(held) === fixed, label + ' should be settled before a desktop resize');
+  }
+}
+
+function checkOverlays(check) {
+  const area = (b) => b.layout.desktop.area;
+  for (const locked of [false, true]) {
+    const s = fixture();
+    s.blocks[0].layout.desktop.area = [1, 2, 5, 12];
+    s.blocks[1].layout.desktop.area = [5, 2, 15, 8];
+    s.blocks.push(block('caption', [13, 2, 15, 9], [7, 2, 9, 10]),
+      { ...block('badge', [14, 8, 16, 10], [9, 2, 11, 10]), locked });
+    const { added } = pick(s, 'Image', 'title');
+    check(area(added)[0] === (locked ? 15 : 5) && s.blocks.slice(1, 4).map((b) => area(b)[0]).join() === (locked ? '5,13,14' : '11,19,20'),
+      'the picture, caption and badge must move as one, badge locked ' + locked);
+  }
+  // The bridge is outside the new block's columns. Pulling its foot down
+  // would pull its top into the new block from above.
+  const linked = fixture();
+  linked.blocks[0].layout.desktop.area = [1, 2, 5, 6];
+  linked.blocks[1].layout.desktop.area = [2, 7, 5, 12];
+  linked.blocks.push(block('bridge', [4, 10, 9, 12], [7, 2, 10, 10]), block('foot', [7, 7, 10, 12], [10, 2, 12, 10]));
+  const image = pick(linked, 'Image', 'title').added;
+  check(area(image)[0] === 10 && area(linked.blocks[1])[0] === 2, 'clear both ends of a connected overlay across the insertion line');
+  let pairs = 0, preserved = 0;
+  for (const section of demoModel().sections) for (const selected of section.blocks) for (const type of ['Image', 'Text', 'Wide']) {
+    const s = structuredClone(section);
+    s.id = 's';
+    const before = s.blocks.map((b) => [...area(b)]);
+    pick(s, type, selected.id);
+    for (const [i, a] of before.entries()) for (let j = 0; j < i; j++) {
+      const b = before[j];
+      if (s.blocks[i].layout.desktop.hidden || s.blocks[j].layout.desktop.hidden) continue;
+      if (a[0] >= b[2] || b[0] >= a[2] || a[1] >= b[3] || b[1] >= a[3]) continue;
+      pairs++;
+      if (area(s.blocks[i])[0] - area(s.blocks[j])[0] === a[0] - b[0]) preserved++;
+    }
+  }
+  check(pairs > 0 && pairs === preserved, 'demo overlap pairs preserved ' + preserved + '/' + pairs);
 }

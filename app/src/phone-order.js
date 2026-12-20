@@ -603,11 +603,26 @@ const turned = (order, first) => {
 };
 // Each block keeps its height and the gap above it. A new block has no gap.
 function layStack(s, old, order) {
+  // In a following section a lock reserves its phone rows on insertion and
+  // on later edits alike. Consume those intervals in their physical order.
+  const fixed = s.phoneFollows ? old.filter((b) => b.locked) : [];
   const gap = new Map();
-  let end = 1, row = 1, changed = false;
+  let end = 1, row = 1, changed = false, next = 0;
   for (const b of old) { gap.set(b, b.layout.mobile.area[0] - end); end = b.layout.mobile.area[2]; }
   for (const b of order) {
-    const a = b.layout.mobile.area, at = row + (gap.get(b) ?? 0), h = a[2] - a[0];
+    const a = b.layout.mobile.area, h = a[2] - a[0];
+    if (fixed.length && b.locked) { row = Math.max(row, a[2]); continue; }
+    let at = row + (gap.get(b) ?? 0);
+    if (fixed.length) {
+      at = Math.max(row, at);
+      while (next < fixed.length) {
+        const [start, , bottom] = fixed[next].layout.mobile.area;
+        // Shorten a gap before displacing a block past a lock.
+        if (row + h <= start) { at = Math.min(at, start - h); break; }
+        if (bottom > row) at = row = bottom;
+        next++;
+      }
+    }
     if (a[0] !== at) changed = true;
     b.layout.mobile.area = [at, a[1], at + h, a[3]];
     row = at + h;
