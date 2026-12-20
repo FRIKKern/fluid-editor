@@ -51,6 +51,18 @@ export function insertAfter(blocks, block, ids, view, lastLine) {
   }
 }
 
+// A duplicate or a split Text normally opens its own height directly below the original.
+// Where a lock could move, use the same gap search as Add Block and keep the original columns.
+export function copyBelow(blocks, orig, copy, view, lastLine) {
+  const m = areaOf(orig, view), h = m[2] - m[0];
+  if (blocks.some((b) => b.locked)) return insertAfter(blocks, copy, [orig.id], view, lastLine);
+  for (const b of blocks) {
+    const a = areaOf(b, view);
+    if (b !== orig && a[0] >= m[2]) b.layout[view].area = [a[0] + h, a[1], a[2] + h, a[3]];
+  }
+  copy.layout[view].area = [m[2], m[1], m[2] + h, m[3]];
+}
+
 // n rows opened at row: a block starting at or below it moves down n, a block spanning it grows by n, one above stays.
 export function insertRows(blocks, row, n, view) {
   return blocks.map((b) => {
