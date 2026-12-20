@@ -16,17 +16,17 @@ const { textBarPosition } = textTools;
 const editor = readFileSync(new URL('../../../app/src/editor.js', import.meta.url), 'utf8');
 const method = (name) => editor.match(new RegExp('^function ' + name + '\\([\\s\\S]*?^}', 'm'))[0];
 const block = (id, desktop, mobile) => ({ id, layout: { desktop: { area: desktop, z: 1 }, mobile: { area: mobile, z: 1 } } });
-const fixture = () => ({ id: 's', rows: { desktop: 6, mobile: 6 }, blocks: [
+export const fixture = () => ({ id: 's', rows: { desktop: 6, mobile: 6 }, blocks: [
   block('title', [1, 2, 4, 15], [1, 2, 3, 10]), block('words', [4, 2, 7, 15], [3, 2, 7, 10]),
 ] });
 const followMove = (bp) => new Function('bp', 'followPairs', ...Object.keys(phone),
   method('phoneFollowsMove') + '\nreturn phoneFollowsMove;')(bp, followPairs, ...Object.values(phone));
-const pick = (s, name, bid = null, { bp: view = 'desktop', cell = null, box = null } = {}) => {
+export const pick = (s, name, bid = null, { bp: view = 'desktop', cell = null, box = null, path = 'menu' } = {}) => {
   const bp = view === 'phone' ? 'mobile' : view;
   const noop = () => {}, steps = [];
-  let focused = 0;
+  let focused = 0, followed = 0;
   const deps = {
-    ...phone, ...rows, LAST_LINE, placeAtCell, cell, box, lay: (b) => b.layout[bp], growRows: noop, landedPast: false, model: { sections: [s] }, S: () => s, B: (_, id) => s.blocks.find((b) => b.id === id),
+    ...phone, ...rows, LAST_LINE, placeAtCell, cell, box, path, lay: (b) => b.layout[bp], landedPast: false, model: { sections: [s] }, S: () => s, B: (_, id) => s.blocks.find((b) => b.id === id),
     sayHeld: noop, sayLocked: noop, document: {}, LOCK_NOTE: 'locked', note: noop, updateUi: noop,
     ADD_TYPES: [['Text', 8, 2, () => ({ type: 'text' })], ['Line', 4, 1, () => ({ type: 'line' })],
       ['Quote', ...STANDINS.Quote, () => ({ label: 'Quote' })], ['Image', 6, 6, () => ({ type: 'image' })], ['Wide', 24, 3, () => ({ type: 'shape' })]],
@@ -36,11 +36,25 @@ const pick = (s, name, bid = null, { bp: view = 'desktop', cell = null, box = nu
     commit: (before, label, force, base = before, placed = null) => {
       steps.push(before);
       // As in followPhoneRows, an explicit placement skips the follow bookkeeping.
-      if (s.id !== placed) followMove(bp)(s, JSON.parse(base).sections[0]);
+      if (s.id !== placed) {
+        followed++;
+        followMove(bp)(s, JSON.parse(base).sections[0]);
+      }
     },
   };
-  const run = new Function(...Object.keys(deps), method('addBlock') + '\n' + method('addPicked') + '\nreturn (type) => { addPicked(type, "s", cell, box); return sel && B("s", sel.bid); }');
-  return { added: run(...Object.values(deps))(name), steps, focused };
+  const methods = ['growRows', 'addBlock', 'addInDropOrder', 'addPicked'].map(method).join('\n');
+  const run = new Function(...Object.keys(deps), methods + `
+    return (type) => {
+      if (path === 'menu') addPicked(type, 's', cell, box);
+      else {
+        const before = JSON.stringify(model);
+        if (path === 'files') sel = { sid: 's', bid: addInDropOrder('s', [type], [() => {}])[0] };
+        else addBlock('s', type);
+        if (path !== 'replay') commit(before, type);
+      }
+      return sel && B('s', sel.bid);
+    };`);
+  return { added: run(...Object.values(deps))(name), steps, focused, followed };
 };
 
 export default ({ errors }) => {
@@ -70,8 +84,6 @@ export default ({ errors }) => {
     const added = pick(locked, 'Quote', 'title').added;
     check(JSON.stringify(locked.blocks[1].layout.desktop) === fixed && added.layout.desktop.area[0] >= 7,
       'a locked paragraph must stay put and clear of the new quote on desktop, follows ' + follows);
-    if (!follows) check(locked.blocks[1].layout.mobile.area.join() === '3,2,7,10' && added.layout.mobile.area[0] >= 7,
-      'the stopped phone grid keeps its locked paragraph in place');
   }
 
   const gap = fixture();
@@ -154,29 +166,6 @@ function checkPhoneSpace(check) {
     const areas = (s) => s.blocks.map((b) => b.layout.mobile.area.join('/')).join(' ');
     check(areas(section) === areas(was) && section.rows.mobile === was.rows.mobile,
       'a later desktop nudge cannot change phone placement of ' + label);
-  }
-  for (const stopped of [false, true]) for (const selected of [null, 'title']) {
-    const section = fixture();
-    if (stopped) Object.assign(section, { phoneFollows: false, phoneStop: 'move' });
-    const [title, words] = section.blocks;
-    title.layout.mobile.area = [1, 2, 4, 6];
-    words.layout.mobile.area = [1, 6, 4, 10];
-    const still = () => title.layout.mobile.area.join() === '1,2,4,6' && words.layout.mobile.area.join() === '1,6,4,10';
-    const { added } = pick(section, 'Image', selected);
-    check(still() && added.layout.mobile.area.join() === '4,2,10,10' && section.rows.mobile === 9,
-      'Image must clear both manual columns without moving either, stopped ' + stopped + ', selected ' + selected);
-    const was = structuredClone(section);
-    added.layout.desktop.area[1]++;
-    added.layout.desktop.area[3]++;
-    follow(section, was);
-    check(still() && added.layout.mobile.area[0] === 4, 'manual columns must survive the next desktop nudge');
-  }
-  for (const end of [8, 11]) {
-    const s = fixture();
-    s.blocks[1].layout.mobile.area = [end, 2, end + 3, 10];
-    const { added } = pick(s, 'Image', 'title');
-    check(s.blocks[1].layout.mobile.area[0] === end && added.layout.mobile.area[0] === (end === 8 ? 11 : 3),
-      'use the gap after the selection only when the whole image fits, next row ' + end);
   }
 }
 
@@ -369,8 +358,8 @@ function checkParagraphEdge(check) {
   }
 }
 
-// Main (4853c9a) uses the landing cell for phone edits and for drops, even
-// when the final desktop area is elsewhere. Compare by block, before DOM sorting.
+// Main (4853c9a) follows the desktop area at insertion time. A cell drop
+// changes that area later. Compare by block, before DOM sorting.
 function checkMainPhonePlacement(check, follow) {
   const section = (lock) => {
     const blocks = ['a', 'b', 'c'].map((id, i) => block(id, [1 + 3 * i, 2, 4 + 3 * i, 8], [1 + 3 * i, 2, 4 + 3 * i, 10]));
@@ -379,6 +368,8 @@ function checkMainPhonePlacement(check, follow) {
   };
   const areas = (s) => s.blocks.map((b) => b.layout.mobile.area.join('/')).join(' ');
   const first = '7/2/10/10 10/2/13/10 13/2/16/10 1/2/7/10';
+  const afterA = '1/2/4/10 10/2/13/10 13/2/16/10 4/2/10/10';
+  const afterB = '1/2/4/10 4/2/7/10 13/2/16/10 7/2/13/10';
   const last = '1/2/4/10 4/2/7/10 7/2/10/10 10/2/16/10';
 
   // Moving a below c on desktop puts b first on the phone, despite b's lock.
@@ -392,10 +383,26 @@ function checkMainPhonePlacement(check, follow) {
     for (const after of ['a', 'b', 'c', null, 'columns']) {
       const s = section(lock), held = s.blocks.find((b) => b.locked);
       if (after === 'columns') s.blocks[2].layout.desktop.area = [1, 15, 4, 21];
-      const fixed = held.layout.desktop.area.join();
-      pick(s, 'Image', after === 'columns' ? 'a' : after);
-      check(areas(s) === first && s.rows.mobile === 15 && s.phoneFollows && held.layout.desktop.area.join() === fixed,
-        'main landing stack for Image after ' + after + ' with ' + lock + ' locked on desktop');
+      const fixed = held.layout.desktop.area.join(), label = 'Image after ' + after + ' with ' + lock + ' locked';
+      const edit = s.blocks.find((b) => !b.locked);
+      Object.assign(edit, { type: 'text', html: '<p>a</p>' });
+      const { followed } = pick(s, 'Image', after === 'columns' ? 'a' : after);
+      // These are main's stacks for the resulting desktop rectangles. The
+      // right column follows all left-column blocks, even when it starts higher.
+      const expected = {
+        a: { a: afterA, b: afterB, c: last }, b: { a: afterB, b: afterB, c: last },
+        columns: { a: afterA, b: afterB, c: afterA },
+      }[after]?.[lock] ?? last;
+      check(followed === 1 && areas(s) === expected && s.rows.mobile === 15 && s.phoneFollows && held.layout.desktop.area.join() === fixed,
+        label + ' uses the main phone stack and ordinary commit');
+      const was = structuredClone(s);
+      edit.html = '<p>ab</p>';
+      follow(s, was);
+      check(areas(s) === areas(was) && s.rows.mobile === was.rows.mobile, label + ' should be settled before typing');
+      const typed = structuredClone(s);
+      edit.layout.desktop.area[3]++;
+      follow(s, typed);
+      check(areas(s) === areas(was) && s.rows.mobile === was.rows.mobile, label + ' should be settled before a desktop resize');
     }
     const drop = section(lock), drawn = section(lock);
     pick(drop, 'Image', null, { cell: [10, 2] });
@@ -406,9 +413,10 @@ function checkMainPhonePlacement(check, follow) {
 
   for (const lock of [null, 'a', 'b', 'c']) for (const after of ['a', 'b', 'c', null]) {
     const s = section(lock), label = 'phone Image after ' + after + ', lock ' + lock;
-    const { added, steps, focused } = pick(s, 'Image', after, { bp: 'phone' });
-    check(areas(s) === first && s.rows.mobile === 15 && s.phoneEdited && s.phoneFollows === false && s.phoneStop === 'move',
+    const { added, steps, focused, followed } = pick(s, 'Image', after, { bp: 'phone' });
+    check(followed === 1 && areas(s) === first && s.rows.mobile === 15 && s.phoneEdited && s.phoneFollows === false && s.phoneStop === 'move',
       label + ' must record the moved phone rows as on main');
+    check(added.layout.desktop.area.join() === '1,2,7,8', label + ' keeps the default desktop landing on a phone edit');
     const was = structuredClone(s);
     added.layout.desktop.area[3]++;
     follow(s, was);

@@ -12,24 +12,25 @@ export function lockedParent(blocks, ids) {
   return blocks.some((b) => held(b, false));
 }
 
-// Place after the last selection in reading order, or below the section. Keep
-// anything crossing the insertion line intact, including intentional overlaps.
+// Place on desktop after the last selection in reading order, or below the section.
+// Keep anything crossing the insertion line intact, including intentional overlaps.
 export function insertAfter(blocks, block, ids, view, lastLine) {
+  if (view !== 'desktop') return;
   const area = (b) => areaOf(b, view);
   const order = blocks.filter((b) => shown(b, view))
     .sort((a, b) => area(a)[0] - area(b)[0] || area(a)[1] - area(b)[1]);
   const selected = new Set(ids);
   const i = order.findLastIndex((b) => selected.has(b.id) || b.children?.some((c) => selected.has(c.id)));
   const [r, c, end, right] = area(block), w = right - c, h = end - r;
-  const col = view === 'desktop' && i >= 0 ? Math.max(2, Math.min(area(order[i])[1], lastLine - 1 - w)) : c;
+  const col = i >= 0 ? Math.max(2, Math.min(area(order[i])[1], lastLine - 1 - w)) : c;
   const across = (left, last) => left < col + w && col < last;
   let row = 1;
   for (let k = 0; k < order.length && (i < 0 || k <= i); k++) {
     const [, left, bottom, last] = area(order[k]);
     if (i < 0 || k === i || across(left, last)) row = Math.max(row, bottom);
   }
-  if (i >= 0) row = makeRoom(order, i, view, row, h, across, lastLine);
-  block.layout[view].area = [row, col, row + h, col + w];
+  if (i >= 0) row = makeRoom(order, i, row, h, across, lastLine);
+  block.layout.desktop.area = [row, col, row + h, col + w];
 }
 
 // In each column the furthest occupied edge either overlaps this block or
@@ -80,14 +81,7 @@ function propagate(pending, direction, amount) {
   }
 }
 
-function makeRoom(order, selected, view, row, height, across, lastLine) {
-  if (view === 'mobile') {
-    for (const block of order) {
-      const [top, left, end, last] = areaOf(block, view);
-      if (top < row + height && across(left, last)) row = Math.max(row, end);
-    }
-    return row;
-  }
+function makeRoom(order, selected, row, height, across, lastLine) {
   const nodes = insertGroups(order, selected, across, lastLine);
   // A lock, the selection or an unrelated column limits how far the groups
   // above can move. Find those limits before choosing a landing row.
@@ -123,8 +117,8 @@ function makeRoom(order, selected, view, row, height, across, lastLine) {
   propagate(pending, 'below', 'move');
   for (const { block, group } of nodes) {
     if (!group.move) continue;
-    const [top, left, end, last] = areaOf(block, view);
-    block.layout[view].area = [top + group.move, left, end + group.move, last];
+    const [top, left, end, last] = areaOf(block, 'desktop');
+    block.layout.desktop.area = [top + group.move, left, end + group.move, last];
   }
   return row;
 }

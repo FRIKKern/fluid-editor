@@ -8517,8 +8517,8 @@ function addInDropOrder(sid, kinds, fills) {
   ids.forEach((id, n) => fills[n](B(sid, id), S(sid), bp));
   return ids;
 }
-// after: selected ids for an ordinary insert, [] to append. A placement with its own coordinates
-// (drop, drawn box, recorded grid gesture) starts at the measured landing cell.
+// after: selected ids for a desktop menu insert, [] to append. Other
+// placements start at the measured landing cell on both grids.
 function addBlock(sid, name, after = null) {
   const s = S(sid);
   if (s.locked) { sayHeld(); return false; }
@@ -8538,20 +8538,13 @@ function addBlock(sid, name, after = null) {
     desktop: { area: [row, 2, row + h, 2 + w], z: zTop('desktop'), justify: at, align: at },
     mobile: { area: [mobileEnd, 2, mobileEnd + phoneH, 10], z: zTop('mobile'), justify: at, align: at },
   } };
+  if (after) insertAfter(s.blocks, block, after, 'desktop', LAST_LINE.desktop);
   if (model.scaleLockNew) block.scaleLock = { design: true, pose: true }; // once the Scale link was switched on (scale-link.js)
-  // Only an unlocked, following desktop insert gives the phone its final area.
-  // Phone edits and locked following sections use the original landing cell.
-  const locked = s.blocks.some((b) => b.locked);
-  const followFinal = bp === 'desktop' && s.phoneFollows && !locked;
-  const placeDesktop = () => insertAfter(s.blocks, block, after, 'desktop', LAST_LINE.desktop);
-  if (after && followFinal) placeDesktop();
   if (s.phoneFollows) followNewBlock(s, block);
-  else if (bp === 'desktop' && (after || locked)) insertAfter(s.blocks, block, after || [], 'mobile', LAST_LINE.mobile);
   else for (const b of stack.slice(slot)) {
     const a = b.layout.mobile.area;
     b.layout.mobile.area = [a[0] + phoneH, a[1], a[2] + phoneH, a[3]];
   }
-  if (after && !followFinal) placeDesktop();
   s.blocks.push(block);
   // The blocks that moved down can grow the phone section too (CAP-PHONE.json: 10 to 11 rows).
   for (const bpName of ['desktop', 'mobile']) s.rows[bpName] = Math.max(s.rows[bpName], ...s.blocks.map((b) => b.layout[bpName].area[2] - 1));
@@ -10167,7 +10160,7 @@ function addPicked(type, sid, cell, box) {
   const phone = box && bp === 'mobile' ? { rows: s.rows.mobile, areas: s.blocks.map((o) => [o, o.layout.mobile.area]) } : null;
   // Phone only or Desktop only on (phone-only.js): the other layout's blocks and rows stay as they were, the new block hidden there.
   const hide = addOnly.hides(bp), other = hide ? { rows: s.rows[hide], areas: s.blocks.map((o) => [o, o.layout[hide].area]) } : null;
-  const after = cell || box ? null : sel?.sid === sid ? [sel.bid, ...(sel.more || [])] : [];
+  const after = bp !== 'desktop' || cell || box ? null : sel?.sid === sid ? [sel.bid, ...(sel.more || [])] : [];
   if (!addBlock(sid, type, after)) { closeAddMenu(); return; }
   recentBlocks.add(type);
   if (phone) { s.rows.mobile = phone.rows; for (const [o, a] of phone.areas) o.layout.mobile.area = a; }
@@ -10182,8 +10175,7 @@ function addPicked(type, sid, cell, box) {
   const nb = B(sid, sel.bid);
   if (box && nb.type === 'text') { const a = lay(nb).area; a[2] = Math.max(a[2], a[0] + contentRows(nb, measure(feEl(sid)))); growRows(s); renderSectionDom(sid); }
   frameToLanded(sel.bid, !!after);
-  // On the phone, let the normal commit record any moved rows as a hand edit.
-  commit(before, `Added ${type} to ${sid}`, false, before, after && bp === 'desktop' ? sid : null);
+  commit(before, `Added ${type} to ${sid}`);
   // Committing can move the new block in the DOM to match phone order, which drops its focus.
   refocusSelected(true);
 }
