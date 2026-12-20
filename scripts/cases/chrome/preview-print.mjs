@@ -132,6 +132,45 @@ async function printCurrent() {
     assert.equal(page['aria-disabled'], undefined);
     await published.load();
     assert.equal(published.contentWindow.prints, 0);
+    // Release the old site's last image while the replacement page is still waiting for CSS.
+    const image = button();
+    whole.contentDocument.images.push(image);
+    const loadingSite = whole.load();
+    assert.equal(typeof image.load, 'function', 'site must be waiting on an image');
+    let releasePage;
+    globalThis.fetch = () => new Promise(resolve => { releasePage = () => resolve(new Response(css)); });
+    const nextPage = page.click();
+    assert.equal(typeof releasePage, 'function', 'page styles must be pending');
+    image.load();
+    await loadingSite;
+    assert.equal(whole.contentWindow.prints, 0, 'stale site printed while page styles were pending');
+    assert.equal(whole.isConnected, false, 'detach the site as soon as the page command starts');
+    assert.equal(frames.at(-1), whole, 'no replacement frame before styles arrive');
+    globalThis.fetch = async () => new Response(css);
+    releasePage();
+    await nextPage;
+    const replacement = frames.at(-1);
+    assert.notEqual(replacement, whole);
+    assert.equal(replacement.srcdoc, published.srcdoc);
+    await replacement.load();
+    assert.deepEqual([whole.contentWindow.prints, replacement.contentWindow.prints], [0, 1]);
+    replacement.contentWindow.afterprint();
+
+    // Reattaching a superseded frame during focus must not revive its permission to print.
+    await site.click();
+    const displaced = frames.at(-1);
+    let duringFocus;
+    displaced.contentWindow.focus = () => {
+      duringFocus = page.click();
+      doc.body.append(displaced);
+    };
+    await displaced.load();
+    assert.ok(duringFocus, 'the old site reached focus');
+    assert.equal(displaced.contentWindow.prints, 0, 'recheck job identity after focus');
+    displaced.remove();
+    await duringFocus;
+    leave();
+
     let release;
     globalThis.fetch = () => new Promise(resolve => { release = () => resolve(new Response(css)); });
     const lateSite = site.click();
