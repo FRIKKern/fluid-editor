@@ -232,11 +232,12 @@ export function blockMarkdown(b, left, ctx, model) {
 // Reading order on the page: desktop row first, then column.
 const at = (b) => b.layout?.desktop?.area || [0, 0];
 const order = (x, y) => at(x)[0] - at(y)[0] || at(x)[1] - at(y)[1];
+export const readingBlocks = (s) => (s.blocks || []).filter((b) => shownAt(b)).sort(order);
 
 // The page as one Markdown text, after its front matter. left, when given, collects what was left out (named in the editor's note).
 export function pageMarkdown(model, left = []) {
   const ctx = tokenCtx(model);
-  const parts = visibleSections(model).sections.flatMap((s) => (s.blocks || []).filter((b) => shownAt(b)).sort(order).map((b) => blockMarkdown(b, left, ctx, model)));
+  const parts = visibleSections(model).sections.flatMap((s) => readingBlocks(s).map((b) => blockMarkdown(b, left, ctx, model)));
   const text = parts.filter(Boolean).join('\n\n');
   return `${frontMatter(model)}\n${text ? `\n${text}\n` : ''}`;
 }
