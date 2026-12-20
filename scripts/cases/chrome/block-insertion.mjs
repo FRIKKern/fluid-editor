@@ -21,7 +21,7 @@ export const fixture = () => ({ id: 's', rows: { desktop: 6, mobile: 6 }, blocks
 ] });
 const followMove = (bp) => new Function('bp', 'followPairs', ...Object.keys(phone),
   method('phoneFollowsMove') + '\nreturn phoneFollowsMove;')(bp, followPairs, ...Object.values(phone));
-export const pick = (s, name, bid = null, { bp: view = 'desktop', cell = null, box = null, path = 'menu' } = {}) => {
+export const pick = (s, name, bid = null, { bp: view = 'desktop', cell = null, box = null, path = 'menu', canvas = {} } = {}) => {
   const bp = view === 'phone' ? 'mobile' : view;
   const noop = () => {}, steps = [];
   let focused = 0, followed = 0;
@@ -30,9 +30,10 @@ export const pick = (s, name, bid = null, { bp: view = 'desktop', cell = null, b
     sayHeld: noop, sayLocked: noop, document: {}, LOCK_NOTE: 'locked', note: noop, updateUi: noop,
     ADD_TYPES: [['Text', 8, 2, () => ({ type: 'text' })], ['Line', 4, 1, () => ({ type: 'line' })],
       ['Quote', ...STANDINS.Quote, () => ({ label: 'Quote' })], ['Image', 6, 6, () => ({ type: 'image' })], ['Wide', 24, 3, () => ({ type: 'shape' })]],
-    PHONE_ROWS: {}, NEW_ALIGN: {}, landingRow: () => 1, bp, sel: bid && { sid: 's', bid },
+    PHONE_ROWS: {}, NEW_ALIGN: {}, bp, sel: bid && { sid: 's', bid },
+    sectionEl: noop, feEl: noop, blockEl: noop, ...canvas,
     addOnly: { hides: noop }, recentBlocks: { add: noop }, addMenu: { dataset: {} }, closeAddMenu: noop,
-    renderSectionDom: noop, frameToLanded: noop, refocusSelected: (keep) => { if (keep) focused = steps.length; },
+    renderSectionDom: noop, refocusSelected: (keep) => { if (keep) focused = steps.length; },
     commit: (before, label, force, base = before, placed = null) => {
       steps.push(before);
       // As in followPhoneRows, an explicit placement skips the follow bookkeeping.
@@ -42,7 +43,7 @@ export const pick = (s, name, bid = null, { bp: view = 'desktop', cell = null, b
       }
     },
   };
-  const methods = ['growRows', 'addBlock', 'addInDropOrder', 'addPicked'].map(method).join('\n');
+  const methods = ['growRows', 'landingRow', 'frameToLanded', 'addBlock', 'addInDropOrder', 'addPicked'].map(method).join('\n');
   const run = new Function(...Object.keys(deps), methods + `
     return (type) => {
       if (path === 'menu') addPicked(type, 's', cell, box);

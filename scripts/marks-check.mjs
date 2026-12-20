@@ -1401,9 +1401,13 @@ const ST = JSON.parse(readFileSync(new URL('../parity/findings/S3.json', import.
   add('Search: No Results', evalJs(S, `(() => JSON.stringify(document.querySelector('.am-none')?.textContent))()`) === U.search.none && shown().length === 0, String(shown().length));
   mouse(S, 'move', cl[0], cl[1]); await pause(40); mouse(S, 'down', cl[0], cl[1], { buttons: 1 }); await pause(30); mouse(S, 'up', cl[0], cl[1]); await pause(150);
   add('Search: the X clears it, all groups back', shown().length === wantTiles.length && evalJs(S, `(() => JSON.stringify(document.querySelector('[data-am="search"]').value))()`) === '', String(shown().length));
-  // A click on a tile: its default place, one undo.
+  // In a populated section the tile appends at the last occupied grid line.
+  // Read it before the click, independently of the new block or any reflow.
+  const endRow = evalJs(S, `JSON.stringify(Math.max(...fe.model.sections[1].blocks.map((b) => b.layout.desktop.area[2])))`);
+  const [quoteWidth, quoteHeight] = U.sizes.Quote;
   const added = evalJs(S, `(() => { const had = new Set(fe.model.sections[1].blocks.map((x) => x.id)); const s = fe.model.sections[1], n = s.blocks.length; document.querySelector('button[data-add="Quote"]').click(); const b = fe.model.sections[1].blocks.find((x) => !had.has(x.id)); const r = [fe.model.sections[1].blocks.length - n, b.layout.desktop.area.join('/'), b.label]; fe.undo(); return JSON.stringify([...r, fe.model.sections[1].blocks.length - n]); })()`);
-  add('A tile adds its block, one undo', added.join() === '1,1/2/7/8,Quote,0', added.join());
+  const wantQuote = [1, [endRow, 2, endRow + quoteHeight, 2 + quoteWidth].join('/'), 'Quote', 0];
+  add('A tile adds its block, one undo', added.join() === wantQuote.join(), `${added.join()} want ${wantQuote.join()}`);
   // Every type's default size, on an empty section. The site footer the canvas draws under the page (4223ccc7) is left out
   // here and in the phone Line below, as when these were read: with it the page is taller and the frame keeps its scroll.
   const sizes = evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); m.sections = [{ ...m.sections[0], blocks: [] }]; delete m.footer; fe.load(m); const sid = fe.model.sections[0].id, out = {}; for (const n of ${JSON.stringify(Object.keys(U.sizes))}) { const had = new Set(fe.model.sections[0].blocks.map((x) => x.id)); fe.addBlock(sid, n); const b = fe.model.sections[0].blocks.find((x) => !had.has(x.id)), a = b.layout.desktop.area; out[n] = [a[3] - a[1], a[2] - a[0], a[0], a[1]]; fe.model.sections[0].blocks = []; } return JSON.stringify(out); })()`);

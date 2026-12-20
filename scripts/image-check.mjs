@@ -139,7 +139,17 @@ const addNew = async (name) => {
   goto(S, `${BASE}/index.html`); await pause(1800);
   const spot = evalJs(S, `(() => { const f = document.getElementById('site-frame'), sec = f.contentDocument.querySelectorAll('.page-section')[1]; sec.scrollIntoView(); const r = sec.getBoundingClientRect(), o = f.getBoundingClientRect(); return JSON.stringify([o.left + r.left + 40, Math.max(o.top + r.top + 30, 120)]); })()`);
   mouse(S, 'move', spot[0], spot[1]); await pause(500);
-  return evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const had = new Set(fe.model.sections[1].blocks.map((x) => x.id)); document.querySelector('[data-sc="add-block"]').click(); await sleep(250); document.querySelector('button[data-add="${name}"]').click(); await sleep(400); const s = fe.model.sections[1], b = s.blocks.find((x) => !had.has(x.id)); fe.select(s.id, b.id); await sleep(200); document.querySelector('#block-toolbar button[data-tb="edit"]').click(); await sleep(300); const L = b.layout.desktop.area; return JSON.stringify({ id: b.id, sid: s.id, rows: L[2] - L[0], cols: L[3] - L[1], tab: document.querySelector('#block-panel [role="tab"][aria-selected="true"]')?.textContent }); })()`);
+  return evalJs(S, `(async () => {
+    const sleep = (ms) => new Promise((res) => setTimeout(res, ms)), blocks = fe.model.sections[1].blocks;
+    const had = new Set(blocks.map((x) => x.id)), endRow = Math.max(...blocks.map((x) => x.layout.desktop.area[2]));
+    document.querySelector('[data-sc="add-block"]').click(); await sleep(250);
+    document.querySelector('button[data-add="${name}"]').click(); await sleep(400);
+    const s = fe.model.sections[1], b = s.blocks.find((x) => !had.has(x.id));
+    fe.select(s.id, b.id); await sleep(200);
+    document.querySelector('#block-toolbar button[data-tb="edit"]').click(); await sleep(300);
+    const L = b.layout.desktop.area;
+    return JSON.stringify({ id: b.id, sid: s.id, endRow, rows: L[2] - L[0], cols: L[3] - L[1], tab: document.querySelector('#block-panel [role="tab"][aria-selected="true"]')?.textContent });
+  })()`);
 };
 const words = () => evalJs(S, `(() => JSON.stringify(document.getElementById('block-panel').textContent.replace(/\\s+/g, ' ').trim()))()`);
 const tabTo = async (t) => { evalJs(S, `(() => { document.querySelector('#block-panel [data-btab="${t}"]').click(); return 'true'; })()`); await pause(250); };
@@ -180,9 +190,15 @@ const pull = async (dir, dc, dr) => {
   drag(S, [p.x, p.y], [p.x + dc * p.col, p.y + dr * p.row]); await pause(400);
   return areaOf();
 };
+// MEDIAEMPTY starts at row 1. In this populated section, translate both
+// recorded edges by the same pre-click offset for all three gestures.
+const offset = vid.endRow - M.video.area[0];
+const appended = ([top, left, bottom, right]) => [top + offset, left, bottom + offset, right].join();
 for (const [label, dir, dc, dr] of [['e 2 cols', 'e', 2, 0], ['s 2 rows', 's', 0, 2], ['se -2 cols', 'se', -2, 0]]) {
-  const got = await pull(dir, dc, dr), want = M.video.resize[label].to;
-  add(`Video resize ${label}`, got.join() === want.join(), `${got.join()} want ${want.join()}`);
+  const { from, to } = M.video.resize[label];
+  const before = areaOf().join(), got = (await pull(dir, dc, dr)).join();
+  add(`Video resize ${label}`, before === appended(from) && got === appended(to),
+    `${before} -> ${got} want ${appended(from)} -> ${appended(to)}`);
 }
 
 // The rows this check runs. A row added or dropped changes the total, and the check fails until CASES says so; then

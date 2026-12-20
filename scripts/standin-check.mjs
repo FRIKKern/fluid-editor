@@ -180,9 +180,11 @@ blankPage(4);
 evalJs(S, `(async () => { document.getElementById('site-frame').contentWindow.scrollTo({ top: ${BACK['Text s1 above 400'].atPress.frameY}, behavior: 'instant' }); return 'true'; })()`);
 await pause(200);
 mouse(S, 'move', 800, 200); await pause(60); mouse(S, 'move', 801, 201); await pause(300);
-await realPress('[data-sc="add-block"]'); await realPress('button[data-add="Text"]'); await pause(300);
+const pickedPast = await realPress('[data-sc="add-block"]') && await realPress('button[data-add="Text"]');
+await pause(300);
 const pressedPast = evalJs(S, `(() => JSON.stringify({ y: document.getElementById('site-frame').contentWindow.scrollY, area: fe.model.sections[1].blocks[0]?.layout.desktop.area.join('/') }))()`);
-add('Past the last row, by real presses: to 384', Math.abs(pressedPast.y - BACK['Text s1 above 400'].afterFrameY) <= 1 && pressedPast.area?.startsWith('1/2/'), JSON.stringify(pressedPast));
+add('Past the last row, by real presses: to 384', pickedPast && Math.abs(pressedPast.y - BACK['Text s1 above 400'].afterFrameY) <= 1
+  && pressedPast.area === BACK['Text s1 above 400, area'].areas[0][0], JSON.stringify(pressedPast));
 evalJs(S, `(async () => { const next = JSON.parse(JSON.stringify(fe.model)); fe.setBp('desktop'); fe.load(next); return 'true'; })()`);
 if (process.env.T14_SHOT) screenshot(S, process.env.T14_SHOT);
 viewport(S, 1600, 1400);
