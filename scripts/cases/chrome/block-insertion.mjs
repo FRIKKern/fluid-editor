@@ -7,6 +7,7 @@ import { LAST_LINE } from '../../../app/src/render.js';
 import { STANDINS } from '../../../app/src/block-kind.js';
 import { contextMenuHtml } from '../../../app/src/menus.js';
 import * as rows from '../../../app/src/row-insert.js';
+import { followPairs } from '../../../app/src/phone-follow-pairs.js';
 import * as phone from '../../../app/src/phone-order.js';
 import { textBarPosition } from '../../../app/src/text-bar.js';
 import { toolbarPosition } from '../../../app/src/toolbar.js';
@@ -74,6 +75,7 @@ export default ({ errors }) => {
   check(JSON.stringify(dropped.blocks[1]) === fixed, 'an explicit desktop drop must leave a locked phone block alone');
 
   checkInsertionLocks(check);
+  checkPhoneSpace(check);
 
   const columns = fixture();
   columns.blocks.unshift(block('tall', [1, 16, 10, 23], [8, 2, 17, 10]));
@@ -99,6 +101,10 @@ export default ({ errors }) => {
     'when More cannot fit on either side, its rows should scroll clear of the caret');
   const side = toolbarPosition({ ...frame, right: 430 }, stage, { top: 488, bottom: 532 }, true);
   check(side.top + 42 <= 506 && side.top >= 450, 'the toolbar beside a phone must stop inside its lower edge');
+  const short = { top: 0, left: 0, height: 170 };
+  const notice = textBarPosition(tall, short, short, 70, 125, { top: 16, bottom: 37 });
+  check(notice.top >= 70 && notice.top + (notice.limit || 125) <= 166 && notice.limit >= 44,
+    'expanded tools must fit below the notice in a short stage');
   checkToolbarScroll(check);
   checkAnchors(check);
 
@@ -110,6 +116,35 @@ export default ({ errors }) => {
     check(Math.abs(p.left - left - dx) <= 1 && Math.abs(p.top - top - dy) <= 1, 'stored toolbar position for ' + name);
   }
 };
+
+// Run the same follow-up as a desktop edit. A nudge must not reveal a displacement
+// that was already made while placing the new block on the other grid.
+function checkPhoneSpace(check) {
+  const follow = new Function('bp', 'followPairs', ...Object.keys(phone), method('phoneFollowsMove') + '\nreturn phoneFollowsMove;')('desktop', followPairs, ...Object.values(phone));
+  for (const stopped of [false, true]) for (const selected of [null, 'title']) {
+    const section = fixture();
+    if (stopped) Object.assign(section, { phoneFollows: false, phoneStop: 'move' });
+    const [title, words] = section.blocks;
+    title.layout.mobile.area = [1, 2, 4, 6];
+    words.layout.mobile.area = [1, 6, 4, 10];
+    const still = () => title.layout.mobile.area.join() === '1,2,4,6' && words.layout.mobile.area.join() === '1,6,4,10';
+    const { added } = pick(section, 'Image', selected);
+    check(still() && added.layout.mobile.area.join() === '4,2,10,10' && section.rows.mobile === 9,
+      'Image must clear both manual columns without moving either, stopped ' + stopped + ', selected ' + selected);
+    const was = structuredClone(section);
+    added.layout.desktop.area[1]++;
+    added.layout.desktop.area[3]++;
+    follow(section, was);
+    check(still() && added.layout.mobile.area[0] === 4, 'manual columns must survive the next desktop nudge');
+  }
+  for (const end of [8, 11]) {
+    const s = fixture();
+    s.blocks[1].layout.mobile.area = [end, 2, end + 3, 10];
+    const { added } = pick(s, 'Image', 'title');
+    check(s.blocks[1].layout.mobile.area[0] === end && added.layout.mobile.area[0] === (end === 8 ? 11 : 3),
+      'use the gap after the selection only when the whole image fits, next row ' + end);
+  }
+}
 
 // More has three rows but room for only one. Keyboard focus must reveal the tool, leaving the page still.
 function checkToolbarScroll(check) {
@@ -161,10 +196,11 @@ function checkAnchors(check) {
   const button = (height) => {
     row.scrollHeight = height;
     place();
-    const offset = row.style.flexWrap === 'wrap-reverse' ? height - 44 : 0;
+    const visible = parseFloat(row.style.maxHeight) || height;
+    const offset = row.style.flexWrap === 'wrap-reverse' ? visible - 44 : 0;
     return stage.top + parseFloat(textBar.style.top) + offset + 4;
   };
-  for (const [w, h, top] of [[390, 844, 366.9], [375, 667, 279.3], [390, 844, 8]]) {
+  for (const [w, h, top] of [[390, 844, 366.9], [375, 667, 279.3], [390, 844, 8], [390, 844, 90], [375, 667, 90]]) {
     Object.assign(stage, { width: w, height: h - stage.top });
     Object.assign(block, { top, bottom: top + 55 });
     const closed = button(44), open = button(125);
@@ -173,6 +209,12 @@ function checkAnchors(check) {
       'More should open clear of the text and stay under the pointer at ' + w + ' by ' + h + ', top ' + top);
   }
 
+  Object.assign(stage, { width: 390, height: 180 });
+  Object.assign(block, { top: 108, bottom: 163 });
+  check(Math.abs(button(44) - button(125)) < 0.01 && parseFloat(row.style.maxHeight) < 125,
+    'a clipped More opening upward must keep its first row anchored');
+
+  Object.assign(stage, { width: 390, height: 789 });
   const { reads } = JSON.parse(readFileSync(new URL('../../../parity/findings/CAP-TBTOP.json', import.meta.url)));
   const toolbar = { ...box({ left: 0, right: 190 }), style: {}, querySelector: () => null };
   const tools = { frame: box(stage), stage: box(stage), toolbar, bp: 'desktop', toolbarPosition,

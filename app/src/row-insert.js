@@ -28,12 +28,13 @@ export function insertAfter(blocks, block, ids, view, lastLine) {
     const [, left, bottom, last] = area(order[k]);
     if (i < 0 || k === i || (left < col + w && col < last)) row = Math.max(row, bottom);
   }
-  // A lock stops reflow. Use a gap before it if the shifted rows fit there. Otherwise
+  // Every existing phone placement is fixed. On desktop only a lock stops reflow.
+  // Use a gap before a fixed block if the shifted rows fit there. Otherwise
   // clear the locked block and try the next stretch, leaving everything above it still.
   let stop = order.length, bottom = 0;
   for (let k = i + 1; i >= 0 && k < order.length; k++) {
     const [top, , endRow] = area(order[k]);
-    if (order[k].locked) {
+    if (view === 'mobile' || order[k].locked) {
       const shift = row + h - area(order[i + 1])[0];
       if (shift <= 0 || Math.max(row + h, bottom + shift) <= top) { stop = k; break; }
       i = k;

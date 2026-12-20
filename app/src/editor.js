@@ -7613,11 +7613,11 @@ function placeTextBar() {
     if (rect.height) line = rect;
   }
   const fr = frame.getBoundingClientRect(), height = row.scrollHeight;
-  const p = textBarPosition(block, fr, st, noticeClear(st), height, line);
-  // Keep More next to the text when its extra rows open above it. A clipped bar
-  // scrolls down in keyboard order, starting with the primary tools.
-  const above = p.top + height <= fr.top - st.top + (line || block).top;
-  row.style.flexWrap = height > 44 && above && !p.limit ? 'wrap-reverse' : '';
+  const compact = st.width < 768 || textBar.classList?.contains('is-tight');
+  const p = textBarPosition(block, fr, st, noticeClear(st), height, line, compact);
+  // Keep More next to the text when its extra rows open above it.
+  const above = p.top + (p.limit || height) <= fr.top - st.top + (line || block).top + 0.01;
+  row.style.flexWrap = height > 44 && above ? 'wrap-reverse' : '';
   row.style.maxHeight = p.limit ? `${p.limit}px` : '';
   row.style.overflowY = p.limit ? 'auto' : '';
   textBar.style.left = `${p.left}px`;
@@ -8545,9 +8545,10 @@ function addBlock(sid, name, after = null) {
     mobile: { area: [mobileEnd, 2, mobileEnd + phoneH, 10], z: zTop('mobile'), justify: at, align: at },
   } };
   if (model.scaleLockNew) block.scaleLock = { design: true, pose: true }; // once the Scale link was switched on (scale-link.js)
-  // Keep the measured phone slot on desktop. An explicit phone insert opens its own rows.
-  // With a lock, use only the space available without displacing a fixed block.
-  if ((after && bp === 'mobile') || s.blocks.some((b) => b.locked)) insertAfter(s.blocks, block, after || [], 'mobile', LAST_LINE.mobile);
+  // An ordinary insert must find space in the user's phone grid. Keep the measured
+  // landing behaviour for free placement and the stack that follows desktop.
+  const placeOnGrid = after && (bp === 'mobile' || !s.phoneFollows);
+  if (placeOnGrid || s.blocks.some((b) => b.locked)) insertAfter(s.blocks, block, after || [], 'mobile', LAST_LINE.mobile);
   else if (s.phoneFollows) followNewBlock(s, block);
   else for (const b of stack.slice(slot)) {
     const a = b.layout.mobile.area;

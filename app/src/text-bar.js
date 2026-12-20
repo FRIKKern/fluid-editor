@@ -108,13 +108,29 @@ export function textBarHtml(style, open, color = null, custom = null, checked = 
 
 // At its usual height, 58px above the block. More can open into several rows.
 // text-bar-fit.js slides a bar crossing the right edge back into the stage.
-export function textBarPosition(block, frame, stage, clear = -Infinity, height = 44, line = null) {
+export function textBarPosition(block, frame, stage, clear = -Infinity, height = 44, line = null, compact = stage.width < 768) {
   const left = Math.max(4, frame.left - stage.left + block.left + 1);
-  // In a short window More can be taller than the space on either side. Scroll its rows.
   const y = frame.top - stage.top;
-  const above = line && y + line.top - Math.max(4, y + 4, clear);
-  const below = line && Math.min(y + frame.height, stage.height) - 4 - y - line.bottom;
-  const room = line ? Math.max(44, Math.floor(Math.max(above, below))) : height;
-  const top = barTop(block, frame, stage, clear, Math.min(height, room), 14, 4, line);
-  return room < height ? { left, top, limit: room } : { left, top };
+  const end = Math.min(y + frame.height, stage.height) - 4;
+  const start = Math.min(end - 1, Math.max(4, y + 4, clear));
+  const space = (box) => [Math.min(end, y + box.top) - start, end - Math.max(start, y + box.bottom)];
+  // With no visible gap (for example, a tall block without a caret rectangle),
+  // keep at least the primary tools accessible at the edge of the stage.
+  const place = (available, at) => {
+    const room = Math.max(1, Math.floor(available > 0 ? available : Math.min(44, end - start)));
+    const size = Math.min(height, room);
+    const top = Math.max(start, Math.min(end - size, at(size)));
+    return room < height ? { left, top, limit: room } : { left, top };
+  };
+  // Choose the side and anchor by the space around the writing, independent of how
+  // many rows More is showing. Grow away from the primary tools and scroll the excess.
+  if (compact) {
+    let [above, below] = space(block);
+    if (line && Math.max(above, below) < 44) [above, below] = space(line);
+    const side = Math.max(above, below);
+    const gap = Math.min(14, Math.max(0, side - 44));
+    return place(side - gap, (size) => above >= below ? start + above - gap - size : end - below + gap);
+  }
+  // A draft notice can end below the caret. Only count the rows below both.
+  return place(Math.max(...space(line || block)), (size) => barTop(block, frame, stage, clear, size, 14, 4, line));
 }
