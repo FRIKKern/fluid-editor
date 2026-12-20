@@ -178,6 +178,9 @@ let proofs = 0;
   const sha256 = createHash('sha256').update(text).digest('hex');
   const good = { startedAt: '2026-11-09T12:00:00.000Z', predictions: { file: 'P.json', commit: 'abc1234', committedAt: '2026-11-09T11:00:00Z', sha256 }, reads: { a: { x: 1, y: 2 }, 'a again': { y: 2, x: 1 } } };
   const proof = (why, ok) => { proofs++; if (!ok) fails.push(`the guard itself: ${why}`); };
+  const simultaneous = freshFails({ ...good, startedAt: good.predictions.committedAt }, text, null);
+  proof('predictions must precede the first read',
+    simultaneous.length === 1 && simultaneous[0].includes('not before the capture'));
   proof('a good round passes', freshFails(good, text, '2026-11-09T12:00:00+01:00').length === 0);
   proof('predictions committed after the read started fail', freshFails({ ...good, predictions: { ...good.predictions, committedAt: '2026-11-09T12:30:00Z' } }, text, null).length > 0);
   proof('a commit time other than the recorded one fails', freshFails(good, text, '2026-11-09T12:30:00Z').length > 0);
@@ -197,6 +200,14 @@ let proofs = 0;
     const t = JSON.stringify({ cases, compare });
     return [{ ...good, ...extra, predictions: { ...good.predictions, sha256: createHash('sha256').update(t).digest('hex') }, reads }, t];
   };
+  // A rejected declaration must fail validation itself, before comparing any readings.
+  proof('explicitly empty scored fields fail',
+    compareSpec({ fields: [] }, {}).error === 'compare.fields must be a non-empty list of dotted paths');
+  proof('negative tolerance fails validation',
+    compareSpec({ fields: ['x'], tolerance: -1 }, {}).error === 'compare.tolerance must be a number, 0 or more');
+  const moved = scoredDiffer({ boxes: { a: 1 } }, { boxes: { b: 1 } }, { fields: ['boxes.*'], tolerance: 0 });
+  proof('a different path with the same value differs',
+    moved?.why === 'field "boxes.*" selects boxes.a in one read and boxes.b in the other');
   const top = (y, rows) => ({ panel: { box: [1258, y, 320, 421] }, section: { rows: 11, rowSizes: rows } });
   proof('compare: a 1 px top inside a tolerance of 1 passes', freshFails(...withCompare({ fields: ['panel.box'], tolerance: 1 }, { a: top(177, '30.1x11'), 'a again': top(178, '38.2x11') }), null).length === 0);
   proof('compare: a 2 px top beyond a tolerance of 1 fails', freshFails(...withCompare({ fields: ['panel.box'], tolerance: 1 }, { a: top(177, '30.1x11'), 'a again': top(179, '30.1x11') }), null).length > 0);

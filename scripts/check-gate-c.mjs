@@ -4,6 +4,7 @@
 // (the traces changed since the run: replay again). No browser: the replay itself runs on main in browser-checks
 // (scripts/ci-checks.mjs, gate-c), which turns red when it finds other than this file says.
 import { readFileSync } from 'node:fs';
+import { diffStates } from './lib/trace.mjs';
 import { tracesSha, traceFiles } from './lib/gate-c.mjs';
 
 export function gateCErrors(g, ids, sha) {
@@ -32,8 +33,23 @@ errors.push(...gateCErrors(stored, ids, sha).map((e) => `gate-c: ${e}`));
 
 // Planted files, so a rule that stops firing fails here instead of passing quietly.
 const proof = (name, ok) => { if (!ok) errors.push(`gate-c, the guard itself: ${name}`); };
+// Gate C compares independently built states. Keep all but one field equal for each fault.
+const state = (rows, area, z) => ({ rows, blocks: { title: { area, z } } });
+const wanted = state(4, [1, 1, 2, 3], 1);
+proof('equal states differ', diffStates(wanted, state(4, [1, 1, 2, 3], 1)).length === 0);
+for (const [actual, expected] of [
+  [state(5, [1, 1, 2, 3], 1), 'rows: want 4, got 5'],
+  [state(4, [1, 2, 2, 4], 1), 'title: area want 1/1/2/3, got 1/2/2/4'],
+  [state(4, [1, 1, 2, 3], 2), 'title: z want 1, got 2'],
+]) {
+  const diffs = diffStates(wanted, actual);
+  proof(expected, diffs.length === 1 && diffs[0] === expected);
+}
+
 const row = (trace, ok = true) => ({ trace, pass: ok, diffs: ok ? [] : ['x'], undoPass: true, undoDiffs: [] });
 const good = { gate: 'C', pass: 2, total: 2, results: [row('A'), row('B')], inputs: { tracesSha: 's' } };
+const inflated = gateCErrors({ ...good, total: 3 }, ['A', 'B'], 's');
+proof('an inflated total passes', inflated.length === 1 && inflated[0] === 'claims 2 of 3, its rows say 2 of 2');
 proof('a good file is rejected', gateCErrors(good, ['A', 'B'], 's').length === 0);
 proof('an over-reported pass count is not rejected', gateCErrors({ ...good, results: [row('A'), row('B', false)] }, ['A', 'B'], 's').some((e) => e.includes('claims 2 of 2')));
 proof('a row passing with diffs is not rejected', gateCErrors({ ...good, results: [row('A'), { ...row('B'), diffs: ['x'] }] }, ['A', 'B'], 's').some((e) => e.includes('B: pass is true')));
