@@ -4,6 +4,7 @@
 // JOURNEYS.md's table. No traces fails (no skip-pass). Traces past 30 days are
 // listed, never failed.
 import { readdirSync, readFileSync } from 'node:fs';
+import './lib/check-feel-laws.mjs';
 import { validate } from './lib/trace.mjs';
 import { items } from './lib/board.mjs';
 
