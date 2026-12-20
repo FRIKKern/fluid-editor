@@ -1774,7 +1774,9 @@ body.is-preview #preview .tb-close { display: block; }
 body.dev-tools .dev-menu { display: block; }
 /* Preview (TOPBAR.json): the state reads Previewing; Undo, Redo and Site Styles go, Reload page
    preview takes Site Styles' place. */
-#reload-preview { display: none; }
+/* Print page takes the space Undo and Redo leave in Preview. */
+.bar-left #print-page { width: 80px; margin-left: 22px; }
+body:not(.is-preview) #print-page, #reload-preview { display: none; }
 body.is-preview #undo, body.is-preview #redo, body.is-preview #site-styles-toggle { display: none; }
 body.is-preview #reload-preview { display: inline-flex; }
 

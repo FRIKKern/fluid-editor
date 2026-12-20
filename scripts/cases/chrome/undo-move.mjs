@@ -41,7 +41,7 @@ const deps = {
   keepDraft: noop, keepSteps: noop, keyFor: noop, page: '', savedJson: '', savedBaseline: null,
   ADD_TYPES: [['Text', 8, 2, () => ({ type: 'text', html: '<p></p>' })]], PHONE_ROWS: {}, NEW_ALIGN: {},
 };
-const editor = new Function(...Object.keys(deps), `"use strict";
+export const editor = new Function(...Object.keys(deps), `"use strict";
   return (model) => {
     const undoStack = [], redoStack = [], textRises = new Map(), bp = 'desktop';
     let stepsMade = 0, undoRuns = 0, tick = 0, editing = null, sel, stored, unsettled, holdUndone, footAt = null, waveAlone = null;

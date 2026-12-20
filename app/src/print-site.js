@@ -72,37 +72,87 @@ export function picturesReady(doc, ms = 10000) {
   return Promise.race([Promise.all([...pics, doc.fonts?.ready]), new Promise((done) => (doc.defaultView || globalThis).setTimeout(done, ms))]);
 }
 
+// Both print commands use the same document and wait for the same assets. Closing Preview can
+// remove the frame while its pictures load, before it has a chance to open the print dialog.
+function printFrame(html, done, failed) {
+  document.querySelector('iframe.fe-print-frame')?.remove();
+  const x = document.createElement('iframe');
+  x.className = 'fe-print-frame';
+  x.setAttribute('aria-hidden', 'true');
+  x.tabIndex = -1;
+  x.style.cssText = 'position:fixed;width:0;height:0;border:0;left:-9999px';
+  x.addEventListener('load', async () => {
+    if (!x.isConnected) return;
+    try {
+      await picturesReady(x.contentDocument);
+      if (!x.isConnected) return;
+      x.contentWindow.addEventListener('afterprint', () => { x.remove(); done?.(); }, { once: true });
+      x.contentWindow.focus();
+      x.contentWindow.print();
+    } catch {
+      x.remove();
+      failed();
+    }
+  }, { once: true });
+  x.srcdoc = html;
+  document.body.append(x);
+  return x;
+}
+
+async function printStyles() {
+  const response = await fetch('src/site.css');
+  if (!response.ok) throw new Error('Missing print styles');
+  return response.text();
+}
+
 // read(): the open model, any open edit closed first. current: the open page's name (null for the demo).
 // told(text): the editor's own note of what happened, 'Printing 5 pages'.
-export function bindPrintSite({ read, current, told }) {
+export function bindPrintSite({ read, current, told, failed }) {
   const tick = document.getElementById('print-contents');
   if (tick) {
     tick.checked = keptContents();
     tick.addEventListener('change', () => { try { localStorage.setItem(CONTENTS_KEY, tick.checked ? 'on' : 'off'); } catch {} });
   }
+  const problem = () => failed("Couldn't prepare the printout. Try printing again.");
   document.getElementById('print-site').addEventListener('click', async () => {
-    const open = read(); // the words still in the edit are printed
-    const [css, models] = await Promise.all([fetch('src/site.css').then((r) => r.text()), siteModels(current, open)]);
-    const text = `Printing ${models.length} page${models.length === 1 ? '' : 's'}`;
-    document.getElementById('page-file-note').textContent = text;
-    told(text);
-    document.querySelector('iframe.fe-print-frame')?.remove(); // a press before the last dialog closed
-    const x = document.createElement('iframe');
-    x.className = 'fe-print-frame';
-    x.setAttribute('aria-hidden', 'true');
-    x.tabIndex = -1;
-    x.style.cssText = 'position:fixed;width:0;height:0;border:0;left:-9999px';
-    x.addEventListener('load', async () => {
-      await picturesReady(x.contentDocument);
-      if (!x.isConnected) return;
-      x.contentWindow.addEventListener('afterprint', () => x.remove(), { once: true });
-      x.contentWindow.focus();
-      x.contentWindow.print();
-    }, { once: true });
-    const date = new Date().toLocaleDateString(pageLang(open), { year: 'numeric', month: 'long', day: 'numeric' });
-    const folders = keptFolders(), address = siteAddress(keptAddress()) || '';
-    const names = address ? siteArchiveNames(models, folders) : [];
-    x.srcdoc = printSiteHtml(models, css, open, { contents: keptContents(), address, date, folders, names });
-    document.body.append(x);
+    try {
+      const open = read(); // the words still in the edit are printed
+      const [css, models] = await Promise.all([printStyles(), siteModels(current, open)]);
+      const text = `Printing ${models.length} page${models.length === 1 ? '' : 's'}`;
+      document.getElementById('page-file-note').textContent = text;
+      told(text);
+      const date = new Date().toLocaleDateString(pageLang(open), { year: 'numeric', month: 'long', day: 'numeric' });
+      const folders = keptFolders(), address = siteAddress(keptAddress()) || '';
+      const names = address ? siteArchiveNames(models, folders) : [];
+      printFrame(printSiteHtml(models, css, open, { contents: keptContents(), address, date, folders, names }), null, problem);
+    } catch { problem(); }
   });
+
+  // Preview prints only the page being edited, including unpublished pages. No site lookup or save.
+  const page = document.getElementById('print-page');
+  let pending = null;
+  const cancel = () => {
+    if (!pending) return;
+    pending.frame?.remove();
+    pending = null;
+    page.removeAttribute('aria-disabled');
+    page.textContent = 'Print page';
+  };
+  page.addEventListener('click', async () => {
+    if (pending) return;
+    const job = pending = {};
+    page.setAttribute('aria-disabled', 'true');
+    page.textContent = 'Preparing…';
+    const error = () => { if (pending === job) { cancel(); problem(); } };
+    try {
+      const open = read(), css = await printStyles();
+      if (pending !== job) return;
+      job.frame = printFrame(printSiteHtml([open], css), () => {
+        if (pending !== job) return;
+        cancel();
+        page.focus({ preventScroll: true });
+      }, error);
+    } catch { error(); }
+  });
+  return cancel;
 }
