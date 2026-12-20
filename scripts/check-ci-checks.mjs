@@ -86,7 +86,19 @@ add('main, a name not in the list: throws and names it', /nope-check/.test(threw
 // pull request
 add('PR with no changed path: chrome-check\'s 5 shards and t11-check', same(jobs([]), base), jobs([]));
 add('  chrome-check\'s shards added up under its own job name, at 20 min a shard', same(sums([]), [`chrome-check|5|${L}`]) && prPlan([], read).include.filter((j) => j.check === 'chrome-check').every((j) => j.minutes === 20 && /^[1-5]-of-5$/.test(j.shard)), prPlan([], read));
-add('PR editing app code and docs only: the same two', same(jobs(['app/src/editor.js', 'README.md', 'parity/tiles-check.json']), base), jobs(['app/src/editor.js']));
+add('Stored-case selection ignores app edits', same(jobs(['app/src/editor.js', 'README.md', 'parity/tiles-check.json']), base), jobs(['app/src/editor.js']));
+const editor = 'app/src/editor.js', rows = 'app/src/row-insert.js';
+const inserted = [...base, 'marks-check', 'standin-check', 'image-check'];
+const menu = (paths, before = '', after = '') => prPlan(paths, (p) => p === editor ? after : read(p), () => before)
+  .include.map((j) => [j.check, j.args].filter(Boolean).join(' '));
+const body = (name, row) => `function ${name}(s) {\n  return ${row};\n}\n`;
+add('PR changing insertion geometry runs the three menu checks', same(menu([rows]), inserted), menu([rows]));
+add('PR changing just one landing function or the tile sizes runs all three',
+  ['landingRow', 'frameToLanded', 'addBlock', 'addPicked'].every((n) => same(menu([editor], body(n, 1), body(n, 3)), inserted))
+  && same(menu([editor], 'const ADD_TYPES = [\n  2,\n];', 'const ADD_TYPES = [\n  6,\n];'), inserted));
+add('Unrelated editor edit leaves the PR jobs alone', same(menu([editor], body('addPicked', 1), body('other', 2) + body('addPicked', 1)), base));
+const both = menu([rows, editor, 'scripts/image-check.mjs'], '', body('addBlock', 2));
+add('Menu and case edits schedule each job once, direct edits first', same(both, [...base, 'image-check', 'marks-check', 'standin-check']), both);
 const t11 = prPlan([], read).include.find((j) => j.check === 't11-check');
 add('t11-check keeps its PR limit: 12 min, job 17', t11.minutes === 12 && t11.joblimit === 17 && t11.os === 'ubuntu-24.04', t11);
 add('PR editing tiles-check.mjs: + tiles-check', same(jobs(['scripts/tiles-check.mjs']), [...base, 'tiles-check']), jobs(['scripts/tiles-check.mjs']));
@@ -120,8 +132,9 @@ add('PR editing a retired trace or the traces README: nothing more', same(jobs([
 const eight = ['accordion-check', 'anim-check', 'button-check', 'dialog-check', 'fold-check', 'form-check', 'image-check', 'menu-check'].map((c) => `scripts/${c}.mjs`);
 add(`PR editing 8 checks: the first ${EXTRA}, in path order`, same(jobs(eight), [...base, 'accordion-check', 'anim-check', 'button-check', 'dialog-check', 'fold-check', 'form-check']), jobs(eight));
 add('  and the 2 left out are named', ['image-check', 'menu-check'].every((c) => /^left out: over the cap of 6/.test(why(eight, c))), prPlan(eight, read).picked.slice(-2));
+add('Extra menu jobs respect the cap without displacing edited cases', same(menu([rows, ...eight]), jobs(eight)));
 const big = ['scripts/tiles-check.mjs', 'scripts/scrolling-check.mjs', 'scripts/menu-check.mjs'];
 add('PR whose shards would pass the cap: scrolling-check left out whole, later ones still run', same(jobs(big), [...base, 'tiles-check', 'menu-check']) && /^left out/.test(why(big, 'scrolling-check')), jobs(big));
 
 console.log(`ci-checks cases: ${pass} of ${total}`);
-process.exit(pass === total && total === 58 ? 0 : 1);
+process.exit(pass === total && total === 63 ? 0 : 1);

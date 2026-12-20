@@ -1,8 +1,9 @@
 // The browser checks the hosted runners run, and which jobs a run gets: browser-checks.yml on main (all of them, or a
-// hand-picked few) and pr-browser-checks.yml on a pull request (chrome-check, t11-check and each check the PR edits).
+// hand-picked few) and pr-browser-checks.yml on a pull request (chrome-check, t11-check, edited checks and Add Block).
 // Usage: node scripts/ci-checks.mjs main            (ONLY: a comma list of checks, blank for all; REF: the run's git ref)
 //        node scripts/ci-checks.mjs pr <file>       (<file>: the PR's changed paths, one a line, as git diff --name-only)
 // Each writes matrix=, sums= and sharded= to $GITHUB_OUTPUT; main writes its macOS jobs apart, as macos=, with linux_jobs= and macos_jobs=. Test: scripts/check-ci-checks.mjs
+import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
 import { posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -142,9 +143,13 @@ export const MAIN_ONLY = {
 };
 const imports = (src) => [...src.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g)].map((m) => m[1]);
 
-// changed: the PR's paths. read(path): a repo file's text, or null when it has none. Returns the jobs, and what each
-// check got: { check, files, jobs | null, why } in the order picked, ran or not.
-export function prPlan(changed, read) {
+// #2405 broke three menu checks on main. marks-check alone took 59 minutes,
+// so compare just the Add Block definitions when the large editor file changes.
+const placement = (src) => (src ?? '').match(/^function (?:landingRow|frameToLanded|addBlock|addPicked)\([\s\S]*?^}|^const ADD_TYPES = \[[\s\S]*?^\];/gm)?.join('\n');
+
+// readBase is supplied by the PR workflow only. check-stored-cases uses this
+// planner to find edited checks and must not count extra coverage as a case edit.
+export function prPlan(changed, read, readBase) {
   const names = [...new Set(CHECKS.map(([c]) => c))];
   let npm = {};
   try { npm = JSON.parse(read('package.json') ?? '{}').scripts ?? {}; } catch {}
@@ -167,6 +172,14 @@ export function prPlan(changed, read) {
     for (const by of own.length ? own : only ? names.filter((c) => fileOf(c) === only) : []) {
       if (!edited.has(by)) edited.set(by, []);
       edited.get(by).push(f);
+    }
+  }
+  // Direct case edits get first claim on the six extra slots. Run each job once.
+  if (readBase) {
+    const places = changed.filter((f) => f === 'app/src/row-insert.js'
+      || (f === 'app/src/editor.js' && placement(read(f)) !== placement(readBase(f))));
+    if (places.length) for (const name of ['marks-check', 'standin-check', 'image-check']) {
+      if (!edited.has(name)) edited.set(name, places);
     }
   }
   const lim = (c, m) => PR_MINUTES[c] ?? m;
@@ -253,11 +266,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const changed = readFileSync(list, 'utf8').split('\n').map((s) => s.trim()).filter(Boolean);
     const root = fileURLToPath(new URL('..', import.meta.url));
     const read = (p) => { try { return readFileSync(posix.join(root, p), 'utf8'); } catch { return null; } };
-    const { include, sums, picked } = prPlan(changed, read);
+    // The PR workflow checks out the merge commit and both parents.
+    const readBase = (p) => execFileSync('git', ['show', 'HEAD^1:' + p], { cwd: root, encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
+    const { include, sums, picked } = prPlan(changed, read, readBase);
     out(`matrix=${JSON.stringify({ include })}\nsums=${JSON.stringify({ include: sums })}\nsharded=${sums.length ? 'yes' : 'no'}\n`);
     const lines = [`${changed.length} changed paths. Every PR: ${ALWAYS.join(', ')}.`, ...picked.map((p) => `- ${p.check} (${p.files.join(', ')}): ${p.why}`)];
     if (!picked.length) lines.push('No browser check edited.');
-    for (const p of picked) if (p.why.startsWith('left out')) console.log(`::warning::${p.check} is edited but left out: over the cap of ${EXTRA} extra jobs. Run it by hand: gh workflow run browser-checks --ref ${process.env.GITHUB_HEAD_REF || '<branch>'} -f checks=${p.check}`);
+    for (const p of picked) if (p.why.startsWith('left out')) console.log(`::warning::${p.check} left out: over the cap of ${EXTRA} extra jobs. Run it by hand: gh workflow run browser-checks --ref ${process.env.GITHUB_HEAD_REF || '<branch>'} -f checks=${p.check}`);
     console.log(lines.join('\n'));
     console.log(`jobs: ${include.map((c) => [c.check, c.args].filter(Boolean).join(' ')).join(', ')}`);
     if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Browser checks on this PR\n\n${lines.join('\n')}\n`);
