@@ -71,6 +71,9 @@ export default ({ errors }) => {
   check(terminal.includes('Map (https://example.org/map)'), 'terminal keeps a Markdown link destination');
   checkReader(check);
   checkSwitcher(check);
+  const css = readFileSync(new URL('../../../app/src/preview-output.css', import.meta.url), 'utf8');
+  const pre = /#preview-output > pre\s*\{([^}]*)\}/.exec(css)?.[1];
+  check(Number(/font:\s*(\d+)px\//.exec(pre)?.[1]) >= 16, 'terminal uses at least 16px even in a narrow window');
   const html = readFileSync(new URL('../../../app/index.html', import.meta.url), 'utf8');
   const group = html.split('role="radiogroup" aria-label="Device"')[1]?.split('</div>')[0] || '';
   for (const view of ['Email', 'Terminal']) {

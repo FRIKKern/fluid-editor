@@ -13,6 +13,7 @@ const words = (model) => terminalText(model).split('\n').slice(1, -1).map((l) =>
 
 export default ({ errors }) => {
   const check = (ok, why) => { if (!ok) errors.push('Reading views: ' + why); };
+  checkLinks(check);
   const hotspots = [
     { title: 'Ferry dock', text: 'Boats leave hourly', href: 'https://example.org/dock' },
     { title: 'Cafe', text: 'Opens at seven' }, { href: 'https://example.org/pier' },
@@ -72,3 +73,33 @@ export default ({ errors }) => {
     check(new RegExp('<' + tag + ' [^>]*font-size:1[6-9]px').test(small), 'email ' + tag + ' is at least 16px');
   }
 };
+
+function checkLinks(check) {
+  const href = 'https://example.org/contact-form';
+  const action = (block, label) => {
+    const model = page(block), html = emailHtml(model);
+    const links = [...html.matchAll(/(<a [^>]*>)(.*?)<\/a>/gs)];
+    check(links.length === 1 && htmlAttribute(links[0][1], 'href') === href && links[0][2] === label,
+      block.type + ' has exactly one link around ' + label);
+    check(words(model) === label + ' (' + href + ')', block.type + ' keeps its own destination for ' + label);
+  };
+  for (const label of ['post@example.org', 'www.example.org', 'Visit www.example.org today', 'https://example.org/buy']) {
+    action({ type: 'button', label, href }, label);
+    action(md('[' + label + '](' + href + ')'), label);
+  }
+  for (const media of [{ type: 'embed', embedUrl: href }, { type: 'video', videoUrl: href }, { type: 'video', video: { src: href } }]) {
+    action(media, href);
+    action({ ...media, description: 'post@example.org' }, 'post@example.org');
+  }
+  const literal = page({ type: 'button', label: '<b>A & B</b> **literal**', href: 'javascript:alert(1)' });
+  check(emailHtml(literal).includes('&lt;b&gt;A &amp; B&lt;/b&gt; **literal**') && !emailHtml(literal).includes('<a ')
+    && words(literal) === '<b>A & B</b> **literal**', 'button words stay literal even when the address is refused');
+  const plain = page(md('Visit www.example.org today'));
+  check(emailHtml(plain).includes('href="http://www.example.org/"'), 'bare Markdown addresses still autolink');
+  // The editor allows these actions. A mail client cannot perform them.
+  const coupon = page({ type: 'button', label: 'post@example.org', href: 'copy:SUMMER' });
+  check(!emailHtml(coupon).includes('<a ') && words(coupon) === 'post@example.org: SUMMER',
+    'a copy action keeps its value without turning its label into a mail link');
+  const actions = emailHtml(page(text('<a href="copy:SUMMER">Coupon</a> <a href="event:meet">Meet</a>')));
+  check(!actions.includes('<a ') && actions.includes('Coupon Meet'), 'email excludes editor-only schemes after URL resolution');
+}

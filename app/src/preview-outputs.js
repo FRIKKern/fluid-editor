@@ -1,6 +1,6 @@
 // Email and Terminal follow the web reader. Use the Markdown writer for blocks
 // with a text equivalent, and keep pictures and rich content in the reading views.
-import { blockMarkdown } from './export-markdown.js';
+import { blockMarkdown, mediaDestination } from './export-markdown.js';
 import { visibleSections } from './section-hide.js';
 import { shownAt } from './block-schedule.js';
 import { fillTokens, tokenCtx } from './text-tokens.js';
@@ -21,7 +21,7 @@ function imagePart(src, alt, href, filename) {
 }
 
 function* parts(html) {
-  let href = '';
+  let href = '', nested = 0;
   for (const [, tag, text] of html.matchAll(HTML_PARTS)) {
     if (text) { yield { text: decodeHtmlReferences(text) }; continue; }
     const match = /^<(\/?)([\w-]+)/.exec(tag);
@@ -29,6 +29,9 @@ function* parts(html) {
     const name = match[2].toLowerCase();
     if (name === 'img') yield imagePart(htmlAttribute(tag, 'src'), htmlAttribute(tag, 'alt'), href);
     else if (name === 'a') {
+      // Markdown can autolink a URL inside an explicit label. Keep the outer destination.
+      if (!match[1] && href) { nested++; continue; }
+      if (match[1] && nested) { nested--; continue; }
       href = match[1] ? '' : safeHref(htmlAttribute(tag, 'href'));
       yield { name, href, close: !!match[1] };
     } else yield { name, close: !!match[1] };
@@ -59,6 +62,18 @@ function* imageBlocks(b, styles) {
   if (poster) yield parts(poster);
 }
 
+// Labels are literal words, even when they contain a different address. Calendar
+// and Copy actions still need the Markdown writer's readable event and coupon text.
+function actionParts(b) {
+  const button = b.type === 'button';
+  if (!button && b.type !== 'video' && b.type !== 'embed') return;
+  const to = String((button ? b.href : mediaDestination(b)) || '').trim();
+  if ((!button && !to) || /^(copy|event):/i.test(to)) return;
+  const href = safeHref(to);
+  const text = String((button ? b.label : b.description) || '').trim() || href;
+  return href ? [{ name: 'a', href }, { text }, { name: 'a', close: true }] : [{ text }];
+}
+
 function* blocks(model) {
   const ctx = tokenCtx(model), page = visibleSections(model);
   function* read(b, desktop, mobile) {
@@ -70,11 +85,15 @@ function* blocks(model) {
     } else if (b.type === 'image') {
       if (!b.empty) yield* imageBlocks(b, model.siteStyles);
     } else {
+      const action = actionParts(b);
+      if (action) { yield action; return; }
       // Keep rich text intact, including pictures in notes. Strip generated alert styles
       // before turning HTML into words, just as we strip author styles.
       const html = b.type === 'text'
         ? calloutHtml(b, fillTokens(b.html || '', ctx), model.siteStyles)
-        : markdownHtml(blockMarkdown(b, [], ctx, model), { inlineImages: true });
+        : markdownHtml(blockMarkdown(b, [], ctx, model), {
+          inlineImages: true, autolink: !['button', 'embed', 'video'].includes(b.type),
+        });
       if (html) yield parts(richSafe(html, { inlineImages: true }));
     }
   }

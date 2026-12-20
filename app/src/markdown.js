@@ -278,7 +278,7 @@ function inline(s, ctx) {
       done += doneBr ? out : `${out}\n`;
       out = ''; i++; while (s[i] === ' ') i++; continue;
     }
-    if (!WORD_IN_ADDRESS.test(s[i - 1] || ' ')) {
+    if (ctx.autolink !== false && !WORD_IN_ADDRESS.test(s[i - 1] || ' ')) {
       const length = autolinkLength(s, i, s.length);
       if (length) {
         const raw = s.slice(i, i + length), u = raw.replace(URL_ESCAPE, '$1');
@@ -1013,4 +1013,4 @@ export function markdownParts(source, opts = {}) {
   return blocks(lines, { refs, ...opts });
 }
 // The Markdown block's page: no new lines between blocks. A script is dropped. opts.takenIds as in markdownParts.
-export const markdownHtml = (source, opts = {}) => markdownParts(source, { takenIds: opts.takenIds, inlineImages: opts.inlineImages }).map((p) => p.replace(/\n$/, '')).join('');
+export const markdownHtml = (source, opts = {}) => markdownParts(source, { takenIds: opts.takenIds, inlineImages: opts.inlineImages, autolink: opts.autolink }).map((p) => p.replace(/\n$/, '')).join('');

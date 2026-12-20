@@ -17,7 +17,7 @@
 #preview-output[data-view="terminal"] { color-scheme: dark; background: #11191d; color: #dce8e7; }
 #preview-output > pre {
   position: relative; margin: 0 auto; width: 80ch; white-space: pre;
-  font: clamp(12px, 1.6vw, 16px)/1.5 Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  font: 16px/1.5 Menlo, Consolas, "DejaVu Sans Mono", monospace;
   font-variant-ligatures: none;
 }
 #preview-output > pre > span[aria-hidden] { color: transparent; forced-color-adjust: none; }
