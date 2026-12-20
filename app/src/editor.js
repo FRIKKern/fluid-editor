@@ -1098,22 +1098,23 @@ function placeToolbar() {
     if (sb && b.buttonStyle) { const n = b.buttonStyle[0].toUpperCase() + b.buttonStyle.slice(1); sb.setAttribute('aria-label', n); sb.querySelector('.tb-text').textContent = n; }
   }
   const r = el.getBoundingClientRect();
-  positionBlockToolbar(b.type === 'text' ? { left: r.left, top: r.top, bottom: Math.max(r.bottom, r.top + el.scrollHeight) } : r, false);
+  positionBlockToolbar(b.type === 'text' ? { left: r.left, top: r.top, bottom: Math.max(r.bottom, r.top + el.scrollHeight) } : r, false, b.type);
 }
-function positionBlockToolbar(rect, group) {
+function positionBlockToolbar(rect, group, kind) {
   toolbar.hidden = false;
   const fr = frame.getBoundingClientRect(), st = stage.getBoundingClientRect(), tq = toolbar.getBoundingClientRect();
   const barWidth = Math.max(tq.right, toolbar.querySelector('.tb-size')?.getBoundingClientRect().right ?? 0) - tq.left;
   // A phone's bar stands beside the phone when it fits there, its size chip too.
   const phone = bp === 'mobile' && (group || besidePhone(fr, st, barWidth));
   const inset = group ? (phone ? 1 : 7) : 0; // CAP-GROUPBAR.json
-  const anchor = toolbarPosition(fr, st, rect, phone, -Infinity, group);
+  const pin = group || kind !== 'text';
+  const anchor = toolbarPosition(fr, st, rect, phone, -Infinity, pin);
   const left = anchor.left - inset;
   // Only a bar across the notice needs to move down. Count the size chip and the slide at the stage's right edge.
   const x = toolbarLeft(left, barWidth, st);
   const n = document.querySelector('.draft-bar')?.getBoundingClientRect();
   const overlaps = n?.height && x < n.right - st.left && x + barWidth > n.left - st.left;
-  const p = overlaps ? toolbarPosition(fr, st, rect, phone, noticeClear(st, n) + (group ? 7 : 0), group) : anchor;
+  const p = overlaps ? toolbarPosition(fr, st, rect, phone, noticeClear(st, n) + (group ? 7 : 0), pin) : anchor;
   toolbar.style.left = `${left}px`;
   // The group's first button stops at the same y as one block's (CAP-GROUPBARTOP.json, CAP-PHONEBAR.json).
   toolbar.style.top = `${group ? Math.max(p.top - 7, fr.top - st.top + 22) : p.top}px`;
@@ -7611,7 +7612,12 @@ function placeTextBar() {
     const rect = caret.getBoundingClientRect();
     if (rect.height) line = rect;
   }
-  const p = textBarPosition(block, frame.getBoundingClientRect(), st, noticeClear(st), row.scrollHeight, line);
+  const fr = frame.getBoundingClientRect(), height = row.scrollHeight;
+  const p = textBarPosition(block, fr, st, noticeClear(st), height, line);
+  // Keep More next to the text when its extra rows open above it. A clipped bar
+  // scrolls down in keyboard order, starting with the primary tools.
+  const above = p.top + height <= fr.top - st.top + (line || block).top;
+  row.style.flexWrap = height > 44 && above && !p.limit ? 'wrap-reverse' : '';
   row.style.maxHeight = p.limit ? `${p.limit}px` : '';
   row.style.overflowY = p.limit ? 'auto' : '';
   textBar.style.left = `${p.left}px`;

@@ -100,6 +100,7 @@ export default ({ errors }) => {
   const side = toolbarPosition({ ...frame, right: 430 }, stage, { top: 488, bottom: 532 }, true);
   check(side.top + 42 <= 506 && side.top >= 450, 'the toolbar beside a phone must stop inside its lower edge');
   checkToolbarScroll(check);
+  checkAnchors(check);
 
   const geo = JSON.parse(readFileSync(new URL('../../../parity/findings/TOOLBARGEO.json', import.meta.url)));
   for (const name of Object.keys(geo.cases)) {
@@ -145,4 +146,45 @@ function checkInsertionLocks(check) {
     check(!steps.length && JSON.stringify(s) === before, 'Add Block After must respect a locked ' + how + ' without a step or a layout flag');
   }
   check(/data-cm="add-after"[^>]* disabled/.test(contextMenuHtml({ canAddAfter: false })), 'a locked parent disables Add Block After');
+}
+
+// Expand away from the writing. More stays on the row nearest the text so a second
+// press at the same point closes it (text-bar-phone.mjs, 390 and 375 px).
+function checkAnchors(check) {
+  const box = (r) => ({ getBoundingClientRect: () => r });
+  const block = { top: 0, bottom: 0, left: 12 }, row = { style: {}, scrollHeight: 44 };
+  const stage = { top: 55, left: 0, height: 789 }, el = box(block);
+  const textBar = { style: {}, querySelector: () => row };
+  const deps = { frame: box(stage), stage: box(stage), editing: { bid: 'b', ce: el }, blockEl: () => el, textBar, textBarPosition,
+    win: { getSelection: () => null }, noticeClear: () => -Infinity };
+  const place = new Function(...Object.keys(deps), method('placeTextBar') + '\nreturn placeTextBar;')(...Object.values(deps));
+  const button = (height) => {
+    row.scrollHeight = height;
+    place();
+    const offset = row.style.flexWrap === 'wrap-reverse' ? height - 44 : 0;
+    return stage.top + parseFloat(textBar.style.top) + offset + 4;
+  };
+  for (const [w, h, top] of [[390, 844, 366.9], [375, 667, 279.3], [390, 844, 8]]) {
+    Object.assign(stage, { width: w, height: h - stage.top });
+    Object.assign(block, { top, bottom: top + 55 });
+    const closed = button(44), open = button(125);
+    const y = parseFloat(textBar.style.top);
+    check(Math.abs(open - closed) < 0.01 && (y + 125 <= top || y >= block.bottom),
+      'More should open clear of the text and stay under the pointer at ' + w + ' by ' + h + ', top ' + top);
+  }
+
+  const { reads } = JSON.parse(readFileSync(new URL('../../../parity/findings/CAP-TBTOP.json', import.meta.url)));
+  const toolbar = { ...box({ left: 0, right: 190 }), style: {}, querySelector: () => null };
+  const tools = { frame: box(stage), stage: box(stage), toolbar, bp: 'desktop', toolbarPosition,
+    toolbarLeft: (x) => x, document: { querySelector: () => null }, avoidSectionButtons() {} };
+  const draw = new Function(...Object.keys(tools), method('positionBlockToolbar') + '\nreturn positionBlockToolbar;')(...Object.values(tools));
+  for (let gap = 0; gap <= 80; gap += 10) {
+    const edit = reads['gap ' + gap].controls.find((c) => c.label === 'Edit');
+    const r = { top: gap, bottom: gap + 180, left: 30 };
+    draw(r, false, 'line');
+    check(stage.top + parseFloat(toolbar.style.top) + 3 === edit.box[1], 'Line should keep its CAP-TBTOP stop at gap ' + gap);
+    draw(r, false, 'text');
+    const y = parseFloat(toolbar.style.top);
+    check(y + 42 <= gap || y >= r.bottom, 'Text must still clear its toolbar at gap ' + gap);
+  }
 }

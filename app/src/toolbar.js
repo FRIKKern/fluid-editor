@@ -134,7 +134,7 @@ export const besidePhone = (frameRect, stageRect, width) => frameRect.right - st
 
 // clear keeps the tools below a draft notice. A block near the top needs the bar below it.
 export const TOOLBAR_HEIGHT = 42;
-export function toolbarPosition(frameRect, stageRect, blockRect, phone = false, clear = -Infinity, group = false) {
+export function toolbarPosition(frameRect, stageRect, blockRect, phone = false, clear = -Infinity, pin = false) {
   // On a phone the bar stands beside the phone, level with the block (CAP-PHONE.json, CAP-ACCPHONE.json).
   if (phone) {
     const y = frameRect.top - stageRect.top;
@@ -143,9 +143,9 @@ export function toolbarPosition(frameRect, stageRect, blockRect, phone = false, 
     return { left: frameRect.right - stageRect.left + 23, top };
   }
   const left = frameRect.left - stageRect.left + blockRect.left + 4;
-  // A group keeps its measured handle position when scrolled (CAP-GROUPBARTOP).
+  // Non-text blocks and groups keep the measured stop (CAP-TBTOP, CAP-GROUPBARTOP).
   const pinned = frameRect.top - stageRect.top + Math.max(blockRect.top - 60, 23);
-  if (group && pinned >= clear) return { left, top: pinned };
+  if (pin && pinned >= clear) return { left, top: pinned };
   return { left, top: barTop(blockRect, frameRect, stageRect, clear, TOOLBAR_HEIGHT, 18, 23) };
 }
 
