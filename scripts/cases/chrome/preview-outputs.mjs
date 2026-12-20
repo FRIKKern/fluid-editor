@@ -74,6 +74,7 @@ export default ({ errors }) => {
   checkSwitcher(check);
   const css = readFileSync(new URL('../../../app/src/preview-output.css', import.meta.url), 'utf8');
   const pre = /#preview-output > pre\s*\{([^}]*)\}/.exec(css)?.[1];
+  check(/(?:^|;)\s*width:\s*80ch\s*(?:;|$)/.test(pre), 'the terminal preview is exactly 80 monospace characters wide');
   check(Number(/font:\s*(\d+)px\//.exec(pre)?.[1]) >= 16, 'terminal uses at least 16px even in a narrow window');
   const ink = /\.bar-right \.tb-output\s*\{[^}]*color:\s*#([\da-f]{6})/i.exec(css)?.[1];
   const rgb = ink?.match(/../g).map((pair) => parseInt(pair, 16));

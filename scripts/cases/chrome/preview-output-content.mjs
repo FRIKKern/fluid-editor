@@ -99,6 +99,14 @@ function checkLinks(check) {
   const tag = emailHtml(page({ type: 'button', label: 'Send', href: quoted })).match(/<a [^>]*>/)?.[0];
   check(tag && htmlAttribute(tag, 'href') === new URL(quoted).href && htmlAttribute(tag, 'onmouseover') === null,
     'a quote in a mail address stays inside the escaped href attribute');
+  const markup = '<img src=x onerror=alert(1)>', escaped = '&lt;img src=x onerror=alert(1)&gt;';
+  const absent = emailHtml(page({ type: 'image', src: 'https://example.org/a.png', alt: markup },
+    text('<p><img src="https://example.org/b.png" alt="' + escaped + '"></p>')));
+  check(absent.split(escaped).length === 3 && !/<img\b/i.test(absent), 'alt words of a picture without bytes stay escaped');
+  const beside = 'mailto:a@example.org"><img/src=x/onerror=alert(2)>';
+  const unnamed = emailHtml(page({ type: 'image', src: 'https://example.org/a.png', alt: '', href: beside }));
+  check(unnamed.includes('&quot;&gt;&lt;img/src=x/onerror=alert(2)&gt;</a>') && !/<img\b/i.test(unnamed),
+    'the address printed beside an unnamed picture stays escaped');
   const labels = page(
     { type: 'accordion', items: [{ title: 'Where', description: 'www.harbour.org' }] },
     { type: 'shape', standin: 'quote', quote: 'writer@example.org', source: '' },
