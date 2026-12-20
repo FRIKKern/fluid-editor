@@ -1,6 +1,7 @@
 // Email and Terminal are reading views. Keep the device canvas mounted at its own width
 // and scroll position so closing Preview can give back the edit and its selection.
 import { emailHtml, terminalText } from './preview-outputs.js';
+import { loadedPictures } from './mail-pictures.js';
 import { escapeHtml } from './render.js';
 
 // Box characters travel with copied text. One continuous border on screen bridges the
@@ -26,7 +27,7 @@ export function bindPreviewOutputs({ stage, frame, read, device }) {
     }
   };
   const refresh = () => {
-    if (active) surface.innerHTML = active === 'email' ? emailHtml(read()) : terminalHtml(read());
+    if (active) surface.innerHTML = active === 'email' ? emailHtml(read(), loadedPictures(frame.contentDocument)) : terminalHtml(read());
   };
   const show = (next) => {
     if (next === active) return;

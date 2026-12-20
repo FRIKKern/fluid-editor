@@ -36,8 +36,8 @@ export default ({ errors }) => {
   const check = (ok, why) => { if (!ok) errors.push(`Preview outputs: ${why}`); };
   const page = sample(), before = JSON.stringify(page);
   const email = emailHtml(page), terminal = terminalText(page);
-  check(/<table [^>]*role="presentation"/.test(email) && /background(-color)?:\s*#fff/.test(email) && /max-width:\s*600px/.test(email), 'light, bounded email table');
-  check(email.includes(`<img src="${picture}" alt="Kysten &quot;nord&quot; &amp; sør"`) && email.includes('src="/pier.jpg"'), 'uploaded and linked pictures with alt');
+  check(/<table [^>]*role="presentation"/.test(email) && /background(-color)?:\s*#fff/.test(email) && /max-width:\s*560px/.test(email), 'light, bounded email table');
+  check(email.includes(`<img src="${picture}" alt="Kysten &quot;nord&quot; &amp; sør"`) && !email.includes('src="/pier.jpg"'), 'uploaded pictures with alt and no unbundled sources');
   check(/<h1[^>]*>Havn &amp; fjell<\/h1>/.test(email) && email.includes('<strong>dawn</strong>') && email.includes('href="https://example.org/map"'), 'email keeps headings, emphasis and links');
   check(terminal.includes('[Image: Kysten "nord" & sør]') && terminal.includes('[Image: Pier]') && !/base64|pier\.jpg|<[^>]+>/.test(terminal), 'terminal names pictures and reads text');
   check(terminal.includes('› Go by sea.') && terminal.includes('1. Cast off') && terminal.includes('2. Dock'), 'quote and list markers stay with their text');

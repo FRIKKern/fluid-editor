@@ -1,5 +1,5 @@
-// Preview's Email and Terminal read the same blocks as Export Markdown. Keep pictures here:
-// a local upload can draw in an email preview even when it cannot travel in a .md file.
+// Email and Terminal follow the web reader. Use the Markdown writer for blocks
+// with a text equivalent, and keep pictures and rich content in the reading views.
 import { blockMarkdown } from './export-markdown.js';
 import { visibleSections } from './section-hide.js';
 import { shownAt } from './block-schedule.js';
@@ -9,6 +9,7 @@ import { calloutHtml } from './text-callout.js';
 import { markdownHtml, richSafe } from './markdown.js';
 import { decodeHtmlText, HTML_PARTS, htmlAttribute } from './html-attributes.js';
 import { escapeHtml, safeHref } from './render.js';
+import { mailPictures } from './mail-pictures.js';
 import { terminalBox } from './terminal-box.js';
 
 function* parts(html) {
@@ -67,15 +68,16 @@ const styles = {
   summary: 'font-weight:bold', tr: 'margin:0 0 6px',
 };
 const plain = new Set('h4 h5 h6 b strong i em s del u br li code sup sub div'.split(' '));
-function emailPart({ text, name, close, src, alt, href }) {
+function emailPart({ text, name, close, src, alt, href }, picture) {
   if (text != null) return escapeHtml(text);
   if (name === 'img') {
-    if (!src || !(/^(?:data:image\/|blob:)/i.test(src) || safeHref(src))) return escapeHtml(alt || '');
-    return `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt || '')}" width="536" style="display:block;width:100%;max-width:536px;height:auto;border:0">`;
+    src = picture(src);
+    if (!src) return escapeHtml(alt || '');
+    return `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt || '')}" width="500" style="display:block;width:100%;max-width:500px;height:auto;border:0">`;
   }
   if (name === 'a') {
     if (close) return '</a>';
-    return href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" style="color:#10655c;text-decoration:underline">` : '<a>';
+    return href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" style="color:#0c564e;text-decoration:underline">` : '<a>';
   }
   if (name === 'td' || name === 'th') return close ? ' ' : '';
   const tag = name === 'tr' || name === 'summary' ? 'div' : name;
@@ -83,15 +85,25 @@ function emailPart({ text, name, close, src, alt, href }) {
   return plain.has(name) ? `<${close ? '/' : ''}${name}>` : '';
 }
 
-export function emailHtml(model) {
+function emailTable(model, picture) {
   const rows = [];
   for (const block of blocks(model)) {
-    const body = Array.from(block, emailPart).join('').trim();
-    if (body) rows.push(`<tr><td style="padding:0 5.333% 16px;font:16px/1.6 Arial,sans-serif;color:#28383d;overflow-wrap:anywhere">${body}</td></tr>`);
+    const body = Array.from(block, (part) => emailPart(part, picture)).join('').trim();
+    if (body) rows.push(`<tr><td style="padding:0 5.333% 16px;font:18px/1.6 Georgia,serif;color:#28383d;overflow-wrap:anywhere">${body}</td></tr>`);
   }
   return '<table role="presentation" width="100%" align="center" bgcolor="#ffffff" cellpadding="0" cellspacing="0" border="0"'
-    + ' style="width:100%;max-width:600px;margin:0 auto;table-layout:fixed;background:#fff;color-scheme:light;padding:32px 0 12px">'
+    + ' style="width:100%;max-width:560px;margin:0 auto;table-layout:fixed;background:#fff;color-scheme:light;padding:32px 0 12px">'
     + `<tbody>${rows.join('')}</tbody></table>`;
+}
+
+export function emailHtml(model, local) {
+  return emailTable(model, mailPictures(model, local).source);
+}
+
+export function emailPackage(model, local) {
+  const { source, parts, missing } = mailPictures(model, local, true);
+  const html = emailTable(model, source);
+  return { html, attachments: [...parts.values()], missing: [...missing] };
 }
 
 function terminalBlock(block) {
@@ -122,7 +134,8 @@ function terminalBlock(block) {
     } else if (name === 'blockquote') { flush(); quote = !close; }
     else if (name === 'pre') { flush(); pre = !close; }
     else if (name === 'hr') { flush(); lines.push('─'.repeat(76)); }
-    else if (/^(?:br|tr|summary|div|p|h[1-6])$/.test(name)) flush();
+    else if (/^h[1-6]$/.test(name)) { flush(); marker = close ? '' : '#'.repeat(Number(name[1])) + ' '; }
+    else if (/^(?:br|tr|summary|div|p)$/.test(name)) flush();
     else if ((name === 'td' || name === 'th') && close) line += '  ';
   }
   flush();

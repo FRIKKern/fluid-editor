@@ -76,7 +76,7 @@ export function safeUrl(u) {
   return !scheme || /^(?:https?|mailto|tel|sms|copy|event)$/i.test(scheme[1]);
 }
 // Raster data addresses can be rendered by Markdown images. Links and raw HTML keep their scheme checks.
-const INLINE_IMAGE_DATA = /^data:image\/(?:apng|avif|bmp|gif|jpe?g|png|webp|x-icon|vnd\.microsoft\.icon);base64,[a-z0-9+/=]+$/i;
+export const INLINE_IMAGE_DATA = /^data:image\/(?:apng|avif|bmp|gif|jpe?g|png|webp|x-icon|vnd\.microsoft\.icon);base64,[a-z0-9+/=]+$/i;
 
 const ATTRS = /([^\s=/"'<>`]+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s"'=<>`]+))?/g;
 // Stored rich text as the page writes it: an <a> whose href safeUrl refuses (javascript:, data: and the like)
@@ -136,7 +136,8 @@ function tag(m, taken, box = false, inlineImages = false) {
     if (seen.has(k)) continue;
     seen.add(k);
     const value = raw === undefined ? '' : decode(raw.replace(/^["']|["']$/g, ''));
-    const picture = inlineImages && name === 'img' && k === 'src' && INLINE_IMAGE_DATA.test(value);
+    const picture = inlineImages && name === 'img' && k === 'src'
+      && (INLINE_IMAGE_DATA.test(value) || /^(?:cid:[a-z0-9._+@-]+|blob:\S+)$/i.test(value));
     const v = picture ? value : (box && Object.hasOwn(BOX_OWN, name) && Object.hasOwn(BOX_OWN[name], k) && BOX_OWN[name][k](value)) || keptValue(k, value);
     // An id the page already gives a section (its anchor) stays that section's: a #link must not land on raw HTML.
     if (v == null || (k === 'id' && taken?.has(v))) continue;
@@ -154,7 +155,7 @@ function pastDropped(s, name) {
 // as raw HTML is: the same tags and attributes kept, so one that came in a file carries no handler, frame or style. A link
 // with an unsafe address is unwrapped first, its words kept, as unwrapUnsafeLinks does.
 // The bar's own paragraph classes and highlight style stay (BOX_OWN), so a stored message reads on the page as written.
-// A reading preview can keep the same inline raster uploads as Markdown images.
+// A reading preview can also resolve local image references before it writes the image.
 export const richSafe = (html, { inlineImages = false } = {}) => rawHtml(unwrapUnsafeLinks(html), { box: true, inlineImages }).replaceAll(' data-preserve-html-node="true"', '');
 // Raw HTML as a whole, for a block of it. Comments are dropped too (ours: not read on the oracle).
 function rawHtml(s, ctx) {
