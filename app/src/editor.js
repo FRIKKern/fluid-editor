@@ -127,7 +127,7 @@ import { hitKeys } from './addsec-search.js';
 import { bindLayersWalk } from './layers-walk.js';
 import { convert, convertTargets, convertMenuHtml } from './convert-block.js';
 import { addBlockMenuHtml, updateAddBlockSearch, addTileNames, layersPanelHtml, contextMenuHtml, arrangeMenuHtml, copyPropsMenuHtml, pastePropsMenuHtml, buttonStyleMenuHtml, keepLayersFocus, NO_PROPERTIES } from './menus.js';
-import { textBarHtml, textBarPosition } from './text-bar.js';
+import { textBarHtml, textBarPosition, textCaretLine } from './text-bar.js';
 import './text-bar-fit.js'; // a text bar wider than its stage keeps one row and a More button (ours)
 import { toggleStates, syncToggles } from './text-toggles.js';
 import { blockCountHtml } from './text-count.js';
@@ -209,7 +209,7 @@ import { dupArea, pasteAreas, bindPasteGhost } from './paste-ghost.js';
 import { colGapOf, textCols } from './text-columns.js';
 import { blockMenuKeys } from './menu-keys.js'; import { sectionMenuHtml, cellShift, bindSectionPages } from './section-menu.js'; import { canSplit, splitAt, mergeNext } from './section-split.js';
 import { copySectionLink } from './section-link-copy.js';
-import { insertRows, removeRow, removeEmptyRows, emptyRows, rowBlocker, bindRowCount } from './row-insert.js';
+import { insertAfter, lockedParent, insertRows, removeRow, removeEmptyRows, emptyRows, rowBlocker, bindRowCount } from './row-insert.js';
 import { sectionChromeKeys, isChromeKey, pickSection } from './chrome-keys.js';
 import { bindSectionClip } from './section-clip.js';
 import { bindQuickAdd, isQuickAddKey, quickAddSection } from './addsec-quick.js';
@@ -1097,22 +1097,24 @@ function placeToolbar() {
     const sb = toolbar.querySelector('[data-tb="primary"]');
     if (sb && b.buttonStyle) { const n = b.buttonStyle[0].toUpperCase() + b.buttonStyle.slice(1); sb.setAttribute('aria-label', n); sb.querySelector('.tb-text').textContent = n; }
   }
-  positionBlockToolbar(el.getBoundingClientRect(), false);
+  const r = el.getBoundingClientRect();
+  positionBlockToolbar(b.type === 'text' ? { left: r.left, top: r.top, bottom: Math.max(r.bottom, r.top + el.scrollHeight) } : r, false, b.type);
 }
-function positionBlockToolbar(rect, group) {
+function positionBlockToolbar(rect, group, kind) {
   toolbar.hidden = false;
   const fr = frame.getBoundingClientRect(), st = stage.getBoundingClientRect(), tq = toolbar.getBoundingClientRect();
   const barWidth = Math.max(tq.right, toolbar.querySelector('.tb-size')?.getBoundingClientRect().right ?? 0) - tq.left;
   // A phone's bar stands beside the phone when it fits there, its size chip too.
   const phone = bp === 'mobile' && (group || besidePhone(fr, st, barWidth));
   const inset = group ? (phone ? 1 : 7) : 0; // CAP-GROUPBAR.json
-  const anchor = toolbarPosition(fr, st, rect, phone);
+  const pin = group || kind !== 'text';
+  const anchor = toolbarPosition(fr, st, rect, phone, -Infinity, pin);
   const left = anchor.left - inset;
   // Only a bar across the notice needs to move down. Count the size chip and the slide at the stage's right edge.
   const x = toolbarLeft(left, barWidth, st);
   const n = document.querySelector('.draft-bar')?.getBoundingClientRect();
   const overlaps = n?.height && x < n.right - st.left && x + barWidth > n.left - st.left;
-  const p = overlaps ? toolbarPosition(fr, st, rect, phone, noticeClear(st, n) + (group ? 7 : 0)) : anchor;
+  const p = overlaps ? toolbarPosition(fr, st, rect, phone, noticeClear(st, n) + (group ? 7 : 0), pin) : anchor;
   toolbar.style.left = `${left}px`;
   // The group's first button stops at the same y as one block's (CAP-GROUPBARTOP.json, CAP-PHONEBAR.json).
   toolbar.style.top = `${group ? Math.max(p.top - 7, fr.top - st.top + 22) : p.top}px`;
@@ -7588,8 +7590,8 @@ function renderTextBar() {
   if (cp && cb) { cp.style.left = `${cb.offsetLeft + cb.offsetWidth / 2 - 127}px`; cp.style.top = `${cb.offsetTop + cb.offsetHeight + 6}px`; }
   const mp = textBar.querySelector('.tx-markers'), mb = textBar.querySelector('[data-fmt="marker-menu"]'); // List Marker's menu, under its button
   if (mp && mb) mp.style.left = `${mb.offsetLeft}px`;
-  placeTextBar();
   textBar.hidden = false;
+  placeTextBar();
 }
 // The highest top a bar may take in the stage (st, #stage's box): 8 px under an unsaved-draft notice still up
 // (draft-keep.js, z-index 70), so the notice covers none of its tools and the bar none of it; with no notice, none.
@@ -7598,10 +7600,24 @@ function noticeClear(st, notice = document.querySelector('.draft-bar')?.getBound
 }
 function placeTextBar() {
   const st = stage.getBoundingClientRect();
-  const p = textBarPosition(blockEl(editing.bid).getBoundingClientRect(), frame.getBoundingClientRect(), st, noticeClear(st));
+  const el = blockEl(editing.bid), row = textBar.querySelector('.tx-row');
+  if (!el || !row) return;
+  const box = el.getBoundingClientRect(), words = editing.ce.getBoundingClientRect();
+  const block = { left: box.left, top: Math.min(box.top, words.top), bottom: Math.max(box.bottom, words.bottom) };
+  const line = textCaretLine(editing.ce, win.getSelection());
+  const fr = frame.getBoundingClientRect(), height = row.scrollHeight;
+  const compact = st.width < 768 || textBar.classList?.contains('is-tight');
+  const p = textBarPosition(block, fr, st, noticeClear(st), height, line, compact);
+  // Keep More next to the text when its extra rows open above it.
+  const above = p.top + (p.limit || height) <= fr.top - st.top + (line || block).top + 0.01;
+  row.style.flexWrap = height > 44 && above ? 'wrap-reverse' : '';
+  row.style.maxHeight = p.limit ? `${p.limit}px` : '';
+  row.style.overflowY = p.limit ? 'auto' : '';
   textBar.style.left = `${p.left}px`;
   textBar.style.top = `${p.top}px`;
 }
+// More changes the bar height without changing the frame or the text selection.
+new window.ResizeObserver(() => { if (editing && !textBar.hidden) placeTextBar(); }).observe(textBar);
 // A scroll or a resize moves the bar; while a style or colour is previewed (or about to be) it only moves, as a redraw
 // would end the preview: a Heading 1 shown grows the block, and its resize put the words back (text-preview.js).
 const followTextBar = () => { if (!editing) return; if (txPreview.busy && !textBar.hidden) placeTextBar(); else renderTextBar(); };
@@ -8414,9 +8430,7 @@ function renderPanel() {
   panel.innerHTML = parts.join('');
 }
 
-// Add Block (U5, T13): each type lands at the top left of the section with the size
-// the oracle gives it (parity/findings/T13.json). On phones it is full content width, and its
-// place in the stack goes by size (CAP-NEWORDER*.json).
+// Add Block (U5, T13) keeps the measured sizes from parity/findings/T13.json on both layouts.
 const pageTitle = () => model?.title || 'Page', showPageName = bindPageName(document.querySelector('.page-name'), { title: pageTitle }); // page-rename.js
 const renameTitle = (t) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.title = t; commit(before, 'Renamed the page'); }; // the Pages menu's Rename Page, a site page
 const STANDIN_TYPES = ['Quote', 'Newsletter', 'Chart', 'SoundCloud', 'Flickr', 'Instagram']; // their content follows the width (STANDINS.json)
@@ -8474,7 +8488,14 @@ function landingRow(s) {
   return 1;
 }
 // After the new block is drawn.
-function frameToLanded(bid) {
+function frameToLanded(bid, inserted = false) {
+  if (inserted) {
+    landedPast = false;
+    const box = blockEl(bid)?.getBoundingClientRect();
+    // Bring a low insert into writing position, with room above it for the toolbar.
+    if (box && (box.top < 0 || box.top > win.innerHeight * 0.6 || box.bottom > win.innerHeight - 88)) win.scrollBy({ top: box.top - 88, behavior: 'instant' });
+    return;
+  }
   if (!landedPast) return;
   landedPast = false;
   const c = blockEl(bid)?.getBoundingClientRect();
@@ -8486,13 +8507,23 @@ const NEW_ALIGN = { Line: 'center', 'Upright Line': 'center', Shape: 'center', I
 // before it, then each filled and placed. Placed one by one, a block moved to the drop cell no longer sits where the
 // next one lands, and the next goes ahead of it on the phone and in the section's order (picture-drop.js, text-drop.js).
 function addInDropOrder(sid, kinds, fills) {
-  const ids = kinds.map((kind, n) => { addBlock(sid, kind); const b = B(sid, sel.bid); b.id = `${b.id}-${n}`; return b.id; });
+  const ids = [];
+  for (const kind of kinds) {
+    if (!addBlock(sid, kind)) return null;
+    const b = B(sid, sel.bid);
+    b.id = `${b.id}-${ids.length}`;
+    ids.push(b.id);
+  }
   ids.forEach((id, n) => fills[n](B(sid, id), S(sid), bp));
   return ids;
 }
-function addBlock(sid, name) {
-  const [, w, h, make] = ADD_TYPES.find((t) => t[0] === name);
+// after: selected ids for a desktop menu insert, [] to append. Other
+// placements start at the measured landing cell on both grids.
+function addBlock(sid, name, after = null) {
   const s = S(sid);
+  if (s.locked) { sayHeld(); return false; }
+  if (after?.length && lockedParent(s.blocks, after)) { note(sayLocked(document, LOCK_NOTE)); return false; }
+  const [, w, h, make] = ADD_TYPES.find((t) => t[0] === name);
   const id = `${name.toLowerCase().replace(/ /g, '-')}-${Date.now().toString(36)}`;
   // Phone (L3.json, CAP-NEWORDER*.json): the new block takes its place in the phone stack by
   // size, and the blocks after it move down by its height.
@@ -8507,6 +8538,7 @@ function addBlock(sid, name) {
     desktop: { area: [row, 2, row + h, 2 + w], z: zTop('desktop'), justify: at, align: at },
     mobile: { area: [mobileEnd, 2, mobileEnd + phoneH, 10], z: zTop('mobile'), justify: at, align: at },
   } };
+  if (after) insertAfter(s.blocks, block, after, 'desktop', LAST_LINE.desktop);
   if (model.scaleLockNew) block.scaleLock = { design: true, pose: true }; // once the Scale link was switched on (scale-link.js)
   if (s.phoneFollows) followNewBlock(s, block);
   else for (const b of stack.slice(slot)) {
@@ -8517,6 +8549,7 @@ function addBlock(sid, name) {
   // The blocks that moved down can grow the phone section too (CAP-PHONE.json: 10 to 11 rows).
   for (const bpName of ['desktop', 'mobile']) s.rows[bpName] = Math.max(s.rows[bpName], ...s.blocks.map((b) => b.layout[bpName].area[2] - 1));
   sel = { sid, bid: id };
+  return true;
 }
 
 // Cmd+D (KEYS2): the copy is one row down and one column right on desktop, the same
@@ -9013,7 +9046,7 @@ panel.addEventListener('click', (e) => {
   if (btn.dataset.act === 'justify') L.justify = btn.dataset.v;
   if (btn.dataset.act === 'align') alignGroup(btn.dataset.v);
   if (btn.dataset.act === 'stack') stackBlocks();
-  if (btn.dataset.act === 'add') addBlock(sel.sid, btn.dataset.v);
+  if (btn.dataset.act === 'add') return addPicked(btn.dataset.v, sel.sid);
   renderSectionDom(sel.sid);
   frameToLanded(sel.bid);
   commit(before, `${btn.textContent} on ${b.id}`);
@@ -9872,6 +9905,7 @@ chrome.addEventListener('click', (e) => {
   // panel at the Layers box plus 5px, the Layers panel under the Layers button).
   const pill = chrome.querySelector('[data-sc-part="layers"]').getBoundingClientRect(), st = stage.getBoundingClientRect();
   if (act === 'add-block') {
+    if (S(sid).locked) { sayHeld(); return; }
     closeFloating();
     addMenu.innerHTML = addMenuHtml();
     addMenu.style.left = `${pill.left - st.left + 5}px`; addMenu.style.top = `${pill.top - st.top + 1}px`;
@@ -10126,7 +10160,9 @@ function addPicked(type, sid, cell, box) {
   const phone = box && bp === 'mobile' ? { rows: s.rows.mobile, areas: s.blocks.map((o) => [o, o.layout.mobile.area]) } : null;
   // Phone only or Desktop only on (phone-only.js): the other layout's blocks and rows stay as they were, the new block hidden there.
   const hide = addOnly.hides(bp), other = hide ? { rows: s.rows[hide], areas: s.blocks.map((o) => [o, o.layout[hide].area]) } : null;
-  addBlock(sid, type); recentBlocks.add(type);
+  const after = bp !== 'desktop' || cell || box ? null : sel?.sid === sid ? [sel.bid, ...(sel.more || [])] : [];
+  if (!addBlock(sid, type, after)) { closeAddMenu(); return; }
+  recentBlocks.add(type);
   if (phone) { s.rows.mobile = phone.rows; for (const [o, a] of phone.areas) o.layout.mobile.area = a; }
   if (other) { s.rows[hide] = other.rows; for (const [o, a] of other.areas) o.layout[hide].area = a; B(sid, sel.bid).layout[hide].hidden = true; }
   // Opened by a Cmd+drag box: the block fills it in this view, a Text's rows grown to its words (draw-add.js).
@@ -10138,7 +10174,7 @@ function addPicked(type, sid, cell, box) {
   renderSectionDom(sid);
   const nb = B(sid, sel.bid);
   if (box && nb.type === 'text') { const a = lay(nb).area; a[2] = Math.max(a[2], a[0] + contentRows(nb, measure(feEl(sid)))); growRows(s); renderSectionDom(sid); }
-  frameToLanded(sel.bid);
+  frameToLanded(sel.bid, !!after);
   commit(before, `Added ${type} to ${sid}`);
   // Committing can move the new block in the DOM to match phone order, which drops its focus.
   refocusSelected(true);
@@ -10180,9 +10216,11 @@ function drawAdd(e, fe) {
   return true;
 }
 function showAddAt(spot, x, y) {
+  if (S(spot.sid).locked) { sayHeld(); return; }
   closeFloating();
   addMenu.innerHTML = addMenuHtml();
-  addMenu.dataset.sid = spot.sid; addMenu.dataset.cell = spot.cell.join(); addMenu.hidden = false;
+  addMenu.dataset.sid = spot.sid; addMenu.hidden = false;
+  if (spot.cell) addMenu.dataset.cell = spot.cell.join(); else delete addMenu.dataset.cell;
   if (spot.box) addMenu.dataset.box = spot.box.join(); else delete addMenu.dataset.box;
   atPointer(addMenu, x, y);
   addMenu.querySelector('input')?.focus();
@@ -11837,7 +11875,8 @@ function onContextMenu(e) {
   if (sel?.bid !== blk.dataset.blockId || sel.more?.length) select({ sid, bid: blk.dataset.blockId });
   closeFloating();
   const kin = sameKind(S(sid), blk.dataset.blockId, bp, tileName);
-  contextMenu.innerHTML = contextMenuHtml({ canPaste: !!readClip(), canEarlier: hasEarlier(clipHistory(), readClip()), phone: bp === 'mobile', tile: tileName(B(sid, blk.dataset.blockId)), alone: S(sid).blocks.length < 2, kindRow: selectKindLabel(tileName(B(sid, blk.dataset.blockId))), kindOff: kin.length < 2, convert: convertTargets(B(sid, blk.dataset.blockId)).length > 0, revert: revertable(changes.diff(), sid, blk.dataset.blockId) });
+  const canAddAfter = !S(sid).locked && !lockedParent(S(sid).blocks, menuGroup?.ids || [blk.dataset.blockId]);
+  contextMenu.innerHTML = contextMenuHtml({ canAddAfter, canPaste: !!readClip(), canEarlier: hasEarlier(clipHistory(), readClip()), phone: bp === 'mobile', tile: tileName(B(sid, blk.dataset.blockId)), alone: S(sid).blocks.length < 2, kindRow: selectKindLabel(tileName(B(sid, blk.dataset.blockId))), kindOff: kin.length < 2, convert: convertTargets(B(sid, blk.dataset.blockId)).length > 0, revert: revertable(changes.diff(), sid, blk.dataset.blockId) });
   contextMenu.hidden = false;
   atPointer(contextMenu, e.clientX, e.clientY);
 
@@ -11965,6 +12004,12 @@ contextMenu.addEventListener('click', (e) => {
   if (openSubmenu(it)) return;
   const at = contextMenu.getBoundingClientRect();
   contextMenu.hidden = true; arrangeMenu.hidden = true; subClosed();
+  if (act === 'add-after') {
+    const fr = frame.getBoundingClientRect(), [bid, ...more] = menuIds();
+    if (more.length) select({ sid: sel.sid, bid, more });
+    showAddAt({ sid: sel.sid }, at.left - fr.left, at.top - fr.top);
+    return;
+  }
   if (act === 'select-kind') { const ids = sameKind(S(sel.sid), sel.bid, bp, tileName); if (ids.length > 1) select({ sid: sel.sid, bid: ids[0], more: ids.slice(1) }); return; } // select-kind.js, no undo step
   if (act === 'position') { openPosition(sel.sid, menuIds()); return; }
   if (act === 'schedule') { // block-schedule.js: the picked blocks take the box's schedule, one undo step
@@ -12896,22 +12941,22 @@ function boot() {
     renderAll(); placeChrome();
     commit(before, label);
   } });
-  const pictureEd = { off: () => document.body.classList.contains('is-preview'), sectionOf: (sid) => (S(sid) && sectionEl(sid) ? measure(feEl(sid)) : null), hover: (sid, bid = null) => { const to = bid ? null : sid; if (to !== hoverSid) { hoverSid = to; placeChrome(); } setHover(bid); }, isImage: (sid, bid) => B(sid, bid)?.type === 'image', read: (f) => readPicture(f).catch(() => null), refuse: (t) => { fail(t); updateUi(); }, add: (sid, fill) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); addBlock(sid, 'Image'); landedPast = false; fill(B(sid, sel.bid), S(sid), bp); renderSectionDom(sid); commit(before, 'Added an image'); },
+  const pictureEd = { off: () => document.body.classList.contains('is-preview'), sectionOf: (sid) => (S(sid) && sectionEl(sid) ? measure(feEl(sid)) : null), hover: (sid, bid = null) => { const to = bid ? null : sid; if (to !== hoverSid) { hoverSid = to; placeChrome(); } setHover(bid); }, isImage: (sid, bid) => B(sid, bid)?.type === 'image', read: (f) => readPicture(f).catch(() => null), refuse: (t) => { fail(t); updateUi(); }, add: (sid, fill) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); if (!addBlock(sid, 'Image')) return; landedPast = false; fill(B(sid, sel.bid), S(sid), bp); renderSectionDom(sid); commit(before, 'Added an image'); },
     // A drop of several pictures: each its own Image, the ids kept apart (they share a millisecond), selected as a group.
-    addMany: (sid, fills) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); const ids = addInDropOrder(sid, fills.map(() => 'Image'), fills); landedPast = false; sel = { sid, bid: ids[0], ...(ids.length > 1 ? { more: ids.slice(1) } : {}) }; renderSectionDom(sid); commit(before, `Added ${ids.length} images`); },
+    addMany: (sid, fills) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); const ids = addInDropOrder(sid, fills.map(() => 'Image'), fills); if (!ids) return; landedPast = false; sel = { sid, bid: ids[0], ...(ids.length > 1 ? { more: ids.slice(1) } : {}) }; renderSectionDom(sid); commit(before, `Added ${ids.length} images`); },
     // A picture dropped on an Image block: Replace's change, the block selected (picture-drop.js).
     replace: (sid, bid, fill) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); fill(B(sid, bid)); setHover(null); select({ sid, bid }); renderSectionDom(sid); commit(before, 'Image replaced'); renderBlockPanel(); } };
   bindPictureDrop(doc, pictureEd);
   bindEmptyImageAdd(doc, pictureEd); // the + on a new Image opens Add an Image's file picker (image-empty-add.js)
-  bindTextDrop(doc, { ...pictureEd, addTexts: (sid, fills) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); const kinds = fills.map((f) => f.kind || 'Text'); const ids = addInDropOrder(sid, kinds, fills); landedPast = false; sel = { sid, bid: ids[0], ...(ids.length > 1 ? { more: ids.slice(1) } : {}) }; renderSectionDom(sid); if (bp === 'desktop') { const m = measure(feEl(sid)); for (const id of ids) { const a = B(sid, id).layout.desktop.area; a[2] = Math.max(a[2], a[0] + contentRows(B(sid, id), m)); } growRows(S(sid)); renderSectionDom(sid); } const word = kinds.every((k) => k === kinds[0]) ? kinds[0].toLowerCase() : 'block'; commit(before, ids.length > 1 ? `Added ${ids.length} ${word}s` : `Added a ${word}`); if (ids.length === 1 && kinds[0] === 'Chart') openEdit(B(sid, ids[0])); } }); // a .txt, .md, .csv or .tsv file dropped from the computer (text-drop.js, csv-drop.js)
-  bindLinkDrop(doc, { off: pictureEd.off, sectionOf: pictureEd.sectionOf, hover: (sid) => pictureEd.hover(sid), add: (sid, fill, name) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); addBlock(sid, name); landedPast = false; fill(B(sid, sel.bid), S(sid), bp); renderSectionDom(sid); commit(before, `Dropped a link as ${name === 'Image' ? 'an Image' : `a ${name}`}`); } }); // a link or picture from another tab (link-drop.js)
+  bindTextDrop(doc, { ...pictureEd, addTexts: (sid, fills) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); const kinds = fills.map((f) => f.kind || 'Text'); const ids = addInDropOrder(sid, kinds, fills); if (!ids) return; landedPast = false; sel = { sid, bid: ids[0], ...(ids.length > 1 ? { more: ids.slice(1) } : {}) }; renderSectionDom(sid); if (bp === 'desktop') { const m = measure(feEl(sid)); for (const id of ids) { const a = B(sid, id).layout.desktop.area; a[2] = Math.max(a[2], a[0] + contentRows(B(sid, id), m)); } growRows(S(sid)); renderSectionDom(sid); } const word = kinds.every((k) => k === kinds[0]) ? kinds[0].toLowerCase() : 'block'; commit(before, ids.length > 1 ? `Added ${ids.length} ${word}s` : `Added a ${word}`); if (ids.length === 1 && kinds[0] === 'Chart') openEdit(B(sid, ids[0])); } }); // a .txt, .md, .csv or .tsv file dropped from the computer (text-drop.js, csv-drop.js)
+  bindLinkDrop(doc, { off: pictureEd.off, sectionOf: pictureEd.sectionOf, hover: (sid) => pictureEd.hover(sid), add: (sid, fill, name) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); if (!addBlock(sid, name)) return; landedPast = false; fill(B(sid, sel.bid), S(sid), bp); renderSectionDom(sid); commit(before, `Dropped a link as ${name === 'Image' ? 'an Image' : `a ${name}`}`); } }); // a link or picture from another tab (link-drop.js)
   pageFile.watch(doc); // a page file dropped on the canvas opens it (page-file.js)
   bindVideoPlayer(doc, () => doc.body.classList.contains('is-preview'));
   startRates(doc, startRate, false); // a Video block plays at its Starting speed (video-start-speed.js)
   bindAudioPlayers(doc, () => !doc.body.classList.contains('is-preview')); // an Audio block plays in Preview only (audio-block.js)
   bindTranscripts(doc, () => !doc.body.classList.contains('is-preview')); // its transcript opens and seeks in Preview only (audio-transcript.js)
   soloVideos(doc, () => doc.body.classList.contains('is-preview')); // one video with sound at a time, in Preview only
-  bindTextPaste(doc, { off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'), to: () => sel?.sid || hoverSid, section: S, came: () => { placeNext = !!pasteWait?.place; pasteWait = null; }, clip: (sid) => { const p = placeNext; placeNext = false; if (performance.now() - pasteFell < 500) { pasteFell = -Infinity; return; } pasteClipTo(sid, p); }, picture: pictureEd, add: (sid, fill, name = 'Text') => { const before = JSON.stringify(model); addBlock(sid, name); landedPast = false; fill(B(sid, sel.bid)); renderSectionDom(sid); commit(before, name === 'Text' ? 'Pasted text' : `Pasted a link as ${name === 'Image' ? 'an Image' : 'a Video'}`); } }); // text from another app (text-paste.js)
+  bindTextPaste(doc, { off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'), to: () => sel?.sid || hoverSid, section: S, came: () => { placeNext = !!pasteWait?.place; pasteWait = null; }, clip: (sid) => { const p = placeNext; placeNext = false; if (performance.now() - pasteFell < 500) { pasteFell = -Infinity; return; } pasteClipTo(sid, p); }, picture: pictureEd, add: (sid, fill, name = 'Text') => { const before = JSON.stringify(model); if (!addBlock(sid, name)) return; landedPast = false; fill(B(sid, sel.bid)); renderSectionDom(sid); commit(before, name === 'Text' ? 'Pasted text' : `Pasted a link as ${name === 'Image' ? 'an Image' : 'a Video'}`); } }); // text from another app (text-paste.js)
   new win.Function(IMAGE_EFFECT_SCRIPT)();
   new win.Function(MARQUEE_SCRIPT + ACCORDION_SCRIPT + MAP_SCRIPT)(); // the Scrolling block's moving text (marquee.js), Preview's accordion titles and map zoom
   previewScripts = bindPreviewScripts(win, () => document.body.classList.contains('is-preview'), new URL(publishedHref, location.href).href); // the published page's other scripts, live in Preview only (preview-scripts.js)
@@ -13049,7 +13094,7 @@ function boot() {
     finishEdit: () => { finishTextEdit(); return true; },
     // A blank section added at the page's end, one undo step, as the oracle's Add Section, Add Blank (the replay's blank step).
     addSection: () => { const before = JSON.stringify(model), s = blankSection(newId()); model.sections.push(s); commit(before, 'Added a blank section'); renderAll(); return s.id; },
-    addBlock: (sid, name, onList) => { const before = JSON.stringify(model); addBlock(sid, name); renderSectionDom(sid); frameToLanded(sel.bid); if (onList) commit(before, `Added ${name} to ${sid}`); return true; },
+    addBlock: (sid, name, onList) => { const before = JSON.stringify(model); if (!addBlock(sid, name)) return false; renderSectionDom(sid); frameToLanded(sel.bid); if (onList) commit(before, `Added ${name} to ${sid}`); return true; },
   };
 }
 

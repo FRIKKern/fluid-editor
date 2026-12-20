@@ -1,3 +1,4 @@
+import { barTop } from './bar-position.js';
 // The floating text toolbar (E4), laid out like the oracle's while writing (parity/findings/
 // TEXTBAR.json and its screenshots): a white 44px bar above the block with Squarespace AI, the
 // Text Style dropdown, Bold, Italic, Text Color, Scaled Text, Text Highlight, Link | Text
@@ -105,18 +106,71 @@ export function textBarHtml(style, open, color = null, custom = null, checked = 
   return `<div class="tx-row">${items}${count}</div>${styleMenu}${alignMenu}${colorMenu}${open === 'marker' && list ? listMarkerMenuHtml(list) : ''}`;
 }
 
-// 58px above the block's top edge, its left edge on the block's (oracle screenshot), kept inside the canvas. Ours past that
-// (#2073; the oracle was read on blocks with room above): with no room above the block in the frame, the bar sits 14px under
-// it, the oracle's gap between bar and block, when the bar's 44px fit there inside the frame and the stage. Pinned to the
-// frame's top it sat under the phone's width chip (phone-width.js), which hid Text Style and Bold. Only with no room either
-// side does it keep the old place, 4px under the frame's top. Across, text-bar-fit.js slides a bar that would cross the
-// stage's right edge back inside it. Ours too: clear, when given, is the highest top the bar may take in the stage, under
-// an unsaved-draft notice (draft-keep.js) that floats over the canvas's top at z-index 70 and hid the bar's middle tools.
-export function textBarPosition(block, frame, stage, clear = -Infinity) {
-  const ox = frame.left - stage.left, oy = frame.top - stage.top, left = Math.max(4, ox + block.left + 1), top = Math.max(oy + 4, clear);
-  const above = oy + block.top - 58;
-  if (above >= top) return { left, top: above };
-  const below = oy + block.bottom + 14;
-  if (Number.isFinite(below) && below >= top && below + 44 <= Math.min(oy + frame.height, stage.height) - 4) return { left, top: below };
-  return { left, top };
+// A collapsed range can have no box just after Enter. Use the break at the
+// focus, then its paragraph. Never insert a measuring node into the user's text.
+export function textCaretLine(root, selection) {
+  if (!selection?.rangeCount || !root.contains(selection.focusNode)) return null;
+  const { focusNode: node, focusOffset: offset } = selection;
+  const caret = selection.isCollapsed ? selection.getRangeAt(0) : root.ownerDocument.createRange();
+  if (!selection.isCollapsed) caret.setStart(node, offset);
+  const rect = caret.getBoundingClientRect();
+  if (rect.height) return rect;
+  const element = node.nodeType === 1 ? node : node.parentElement;
+  const end = node.nodeType === 1 ? offset === node.childNodes.length : offset > 0;
+  const child = node.childNodes[end ? offset - 1 : offset];
+  if (child?.nodeName === 'BR') {
+    const at = child.getBoundingClientRect();
+    if (at.height) return at;
+  }
+  // An element boundary (notably the end of the last paragraph when editing
+  // starts) may have no rect. Measure the adjacent text without moving the caret.
+  if (child?.nodeType === 3 && child.length) {
+    const near = root.ownerDocument.createRange();
+    const i = end ? child.length - 1 : 0;
+    near.setStart(child, i);
+    near.setEnd(child, i + 1);
+    const at = near.getBoundingClientRect();
+    if (at.height) return at;
+  }
+  const line = element === root && child?.nodeType === 1 ? child : element.closest('p,h1,h2,h3,h4,li,pre,div');
+  if (!line || line === root || !root.contains(line)) return null;
+  const box = line.getBoundingClientRect();
+  if (!box.height) return null;
+  const style = root.ownerDocument?.defaultView?.getComputedStyle(line);
+  const height = parseFloat(style?.lineHeight) || parseFloat(style?.fontSize) * 1.2 || 24;
+  if (box.height <= height) return box;
+  const top = end ? box.bottom - height : box.top;
+  return { top, bottom: top + height, height };
+}
+
+// At its usual height, 58px above the block. More can open into several rows.
+// text-bar-fit.js slides a bar crossing the right edge back into the stage.
+export function textBarPosition(block, frame, stage, clear = -Infinity, height = 44, line = null, compact = stage.width < 768) {
+  const left = Math.max(4, frame.left - stage.left + block.left + 1);
+  const y = frame.top - stage.top;
+  const end = Math.min(y + frame.height, stage.height) - 4;
+  const start = Math.min(end - 1, Math.max(4, y + 4, clear));
+  const space = (box) => [Math.min(end, y + box.top) - start, end - Math.max(start, y + box.bottom)];
+  // A box taller than the viewport cannot locate the caret. Keep the primary
+  // row visible there. Only a measured line in a genuinely cramped viewport
+  // can leave less than one row free on both sides.
+  if (line && line.bottom - line.top > Math.min(frame.height, stage.height)) line = null;
+  const place = (available, at) => {
+    const primary = Math.min(44, end - start);
+    const room = Math.max(1, Math.floor(line && available > 0 ? available : Math.max(primary, available)));
+    const size = Math.min(height, room);
+    const top = Math.max(start, Math.min(end - size, at(size)));
+    return room < height ? { left, top, limit: room } : { left, top };
+  };
+  // Choose the side and anchor by the space around the writing, independent of how
+  // many rows More is showing. Grow away from the primary tools and scroll the excess.
+  if (compact) {
+    let [above, below] = space(block);
+    if (line && Math.max(above, below) < 44) [above, below] = space(line);
+    const side = Math.max(above, below);
+    const gap = Math.min(14, Math.max(0, side - 44));
+    return place(side - gap, (size) => above >= below ? start + above - gap - size : end - below + gap);
+  }
+  // A draft notice can end below the caret. Only count the rows below both.
+  return place(Math.max(...space(line || block)), (size) => barTop(block, frame, stage, clear, size, 14, 4, line));
 }
