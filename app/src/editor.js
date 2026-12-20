@@ -10163,7 +10163,8 @@ function addPicked(type, sid, cell, box) {
   const phone = box && bp === 'mobile' ? { rows: s.rows.mobile, areas: s.blocks.map((o) => [o, o.layout.mobile.area]) } : null;
   // Phone only or Desktop only on (phone-only.js): the other layout's blocks and rows stay as they were, the new block hidden there.
   const hide = addOnly.hides(bp), other = hide ? { rows: s.rows[hide], areas: s.blocks.map((o) => [o, o.layout[hide].area]) } : null;
-  const after = bp !== 'desktop' || cell || box ? null : sel?.sid === sid ? [sel.bid, ...(sel.more || [])] : [];
+  // An empty section has nothing to clear. Keep T14's scroll-based landing and recentering.
+  const after = bp !== 'desktop' || cell || box || !s.blocks.length ? null : sel?.sid === sid ? [sel.bid, ...(sel.more || [])] : [];
   if (!addBlock(sid, type, after)) { closeAddMenu(); return; }
   recentBlocks.add(type);
   if (phone) { s.rows.mobile = phone.rows; for (const [o, a] of phone.areas) o.layout.mobile.area = a; }
