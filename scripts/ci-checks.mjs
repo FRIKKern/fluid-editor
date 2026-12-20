@@ -150,12 +150,18 @@ const imports = (src) => [...src.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*)['"](\.
 // #2405 broke three menu checks on main. marks-check alone took 59 minutes,
 // so compare just the Add Block definitions when the large editor file changes.
 const menuChecks = ['marks-check', 'standin-check', 'image-check'];
+const placementChecks = [...menuChecks, 'tiles-check'];
 const definitions = [
-  /^function (?:landingRow|frameToLanded|addBlock|addPicked)\([\s\S]*?^}/gm,
+  /^function (?:landingRow|frameToLanded|addBlock|addPicked|closeAddMenu|openAddAt|showAddAt)\([\s\S]*?^}/gm,
   /^const ADD_TYPES = \[[\s\S]*?^\];/gm,
   /^const (?:PHONE_ROWS|NEW_ALIGN) = \{[\s\S]*?\};/gm,
-  /^const (?:STANDIN_TYPES|pickTile) = .*|^function (?:addMenuHtml|updateAddMenu)\(.*/gm,
-  /^addMenu\.addEventListener\('click',[\s\S]*?^}\);/gm,
+  /^const STANDIN_TYPES\s*=\s*\[[\s\S]*?\];/gm,
+  // pickTile may wrap its call across lines or use a block with several statements.
+  /^const pickTile\s*=\s*[^;=]*=>\s*(?:\{(?:.*};|[\s\S]*?^};)|[^;]*;)/gm,
+  /^function (?:addMenuHtml|updateAddMenu)\(\)\s*\{(?:.*\}$|[\s\S]*?^})/gm,
+  /^addMenu\.addEventListener\('(?:click|input)',[\s\S]*?^}\);/gm,
+  /^bindAddBlockDrag\(addMenu, \{[\s\S]*?^}\);/gm,
+  /^  if \(act === 'add-block'\) \{[\s\S]*?^  }/gm,
 ];
 const placement = (src) => definitions.flatMap((re) => src?.match(re) ?? []).map((part) => {
   if (!part.startsWith('function addPicked(')) return part;
@@ -166,7 +172,13 @@ const placement = (src) => definitions.flatMap((re) => src?.match(re) ?? []).map
 }).join('\n');
 
 function menuJobs(file, read, readBase) {
-  if (file === 'app/src/editor.js') return placement(read(file)) !== placement(readBase(file)) ? menuChecks : [];
+  // Both a double-click and a tile drop pass through addPicked's cell branch.
+  if (file === 'app/src/editor.js') return placement(read(file)) !== placement(readBase(file)) ? placementChecks : [];
+  if (file === 'app/src/editor-shell.css') {
+    // marks measures the panel and tiles. The pointer jobs need reachable buttons.
+    const rules = (css) => css?.match(/^[^{}\n]*(?:\.am-|\.sc-add-block\b|#add-block-menu\b|\[data-add\b)[^{}]*\{[^}]*\}/gm)?.join('\n');
+    return rules(read(file)) !== rules(readBase(file)) ? ['marks-check', 'standin-check', 'tiles-check'] : [];
+  }
   if (file === 'app/src/row-insert.js') {
     // The section menu starts at insertRows. If either boundary vanishes, run the checks.
     const insertion = (src) => {
@@ -177,8 +189,10 @@ function menuJobs(file, read, readBase) {
     return before && before === insertion(read(file)) ? [] : menuChecks;
   }
   if (['app/src/block-kind.js', 'app/src/menus.js', 'app/src/phone-only.js'].includes(file)) return menuChecks;
+  if (['app/src/recent-blocks.js', 'app/src/block-favs.js'].includes(file)) return placementChecks;
+  if (file === 'app/src/add-block-fuzzy.js') return ['marks-check']; // Search for zzzz
   // standin sends real pointer presses. tiles drags and double-clicks. The
-  // always-on chrome-check covers drawn boxes and the Phone only switch.
+  // always-on chrome-check covers drawn boxes, menu keys and the Phone only switch.
   if (file === 'app/src/add-block-drag.js') return ['standin-check', 'tiles-check'];
   if (file === 'app/src/dblclick-add.js') return ['tiles-check'];
   return [];

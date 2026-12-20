@@ -37,7 +37,10 @@ export function editedChecks(changed, readFile) {
       const file = /\bnode (scripts\/[\w./-]+\.mjs)\b/.exec(cmd)?.[1];
       const src = file && NAMES.has(name) && !MAIN_ONLY[name] ? readFile(file) : null;
       if (!src) continue;
-      for (const m of src.matchAll(/runCaseFiles\(\s*['"]([\w-]+)['"]/g)) if (dirs.has(m[1])) out.set(name, [...(out.get(name) ?? []), ...dirs.get(m[1])]);
+      for (const m of src.matchAll(/runCaseFiles\(\s*['"]([\w-]+)['"]/g)) {
+        const cases = dirs.get(m[1]);
+        if (cases) out.set(name, [...new Set([...(out.get(name) ?? []), ...cases])]);
+      }
     }
   }
   return out;
@@ -236,6 +239,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const files = { 'package.json': JSON.stringify({ scripts: { 'mid-check': 'node scripts/mid-check.mjs', 'coverage-check': 'node scripts/coverage-check.mjs', 'neworder-check': 'node scripts/neworder-check.mjs', 'textpush-check': 'node scripts/neworder-check.mjs --text' } }), 'scripts/mid-check.mjs': "import x from './lib/only-mid.mjs';\nrunCaseFiles('mid', h)", 'scripts/coverage-check.mjs': "import y from '../app/src/cov.js';\nrunCaseFiles('cov', h)", 'scripts/neworder-check.mjs': '' };
     const rd = (p) => files[p] ?? null;
     proof('a case file maps to the check that runs its folder', editedChecks(['scripts/cases/mid/x8.mjs'], rd).get('mid-check')?.[0] === 'scripts/cases/mid/x8.mjs');
+    const marksCase = 'scripts/cases/marks/example.mjs';
+    proof('the planner and runCaseFiles count a marks case once', editedChecks([marksCase], read).get('marks-check')?.join() === marksCase);
     proof('non-ASCII and quoted/spaced case files map to the check that runs their folder',
       editedChecks(['scripts/cases/mid/résumé.mjs'], rd).get('mid-check')?.[0] === 'scripts/cases/mid/résumé.mjs'
       && editedChecks(['scripts/cases/mid/quote "space" case.mjs'], rd).get('mid-check')?.[0] === 'scripts/cases/mid/quote "space" case.mjs');

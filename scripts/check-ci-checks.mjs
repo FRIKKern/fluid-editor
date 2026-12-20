@@ -91,18 +91,19 @@ add('main, a name not in the list: throws and names it', /nope-check/.test(threw
 add('PR with no changed path: chrome-check\'s 5 shards and t11-check', same(jobs([]), base), jobs([]));
 add('  chrome-check\'s shards added up under its own job name, at 20 min a shard', same(sums([]), [`chrome-check|5|${L}`]) && prPlan([], read).include.filter((j) => j.check === 'chrome-check').every((j) => j.minutes === 20 && /^[1-5]-of-5$/.test(j.shard)), prPlan([], read));
 add('Stored-case selection ignores app edits', same(jobs(['app/src/editor.js', 'README.md', 'parity/tiles-check.json']), base), jobs(['app/src/editor.js']));
-const editor = 'app/src/editor.js', rows = 'app/src/row-insert.js';
+const editor = 'app/src/editor.js', rows = 'app/src/row-insert.js', shell = 'app/src/editor-shell.css';
 const inserted = [...base, 'marks-check', 'standin-check', 'image-check'];
-const menu = (paths, before = '', after = '') => prPlan(paths, (p) => p === editor || p === rows ? after : read(p), () => before)
+const placed = [...inserted, 'tiles-check'];
+const menu = (paths, before = '', after = '') => prPlan(paths, (p) => [editor, rows, shell].includes(p) ? after : read(p), () => before)
   .include.map((j) => [j.check, j.args].filter(Boolean).join(' '));
 const body = (name, row) => `function ${name}(s) {\n  return ${row};\n}\n`;
 add('PR changing insertion geometry runs the three menu checks', same(menu([rows]), inserted), menu([rows]));
-add('PR changing just one landing function or the tile sizes runs all three',
-  ['landingRow', 'frameToLanded', 'addBlock', 'addPicked'].every((n) => same(menu([editor], body(n, 1), body(n, 3)), inserted))
-  && same(menu([editor], 'const ADD_TYPES = [\n  2,\n];', 'const ADD_TYPES = [\n  6,\n];'), inserted));
+add('PR changing just one landing function or the tile sizes runs all four',
+  ['landingRow', 'frameToLanded', 'addBlock', 'addPicked'].every((n) => same(menu([editor], body(n, 1), body(n, 3)), placed))
+  && same(menu([editor], 'const ADD_TYPES = [\n  2,\n];', 'const ADD_TYPES = [\n  6,\n];'), placed));
 add('Unrelated editor edit leaves the PR jobs alone', same(menu([editor], body('addPicked', 1), body('other', 2) + body('addPicked', 1)), base));
 const both = menu([rows, editor, 'scripts/image-check.mjs'], '', body('addBlock', 2));
-add('Menu and case edits schedule each job once, direct edits first', same(both, [...base, 'image-check', 'marks-check', 'standin-check']), both);
+add('Menu and case edits schedule each job once, direct edits first', same(both, [...base, 'image-check', 'marks-check', 'standin-check', 'tiles-check']), both);
 for (const name of ['marks-check', 'standin-check', 'image-check']) {
   const path = 'parity/' + name + '.json';
   add('Stored result alone schedules ' + name, same(jobs([path]), [...base, name]), jobs([path]));
@@ -114,6 +115,9 @@ add('Only direct .mjs children run as marks cases', same(jobs(['scripts/cases/ma
 const paths = outputs('', ['scripts/cases/marks/Ø "lost case".mjs', 'parity/image-check.json']);
 add('PR plan reads NUL-separated paths even for absent files', same(names(paths.matrix).slice(-2), ['marks-check|' + L, 'image-check|' + L]), names(paths.matrix));
 add('Shared menu definitions run all three checks', ['block-kind', 'menus', 'phone-only'].every((n) => same(menu(['app/src/' + n + '.js']), inserted)));
+add('Recent and favourite tiles run all four checks', ['recent-blocks', 'block-favs'].every((n) => same(menu(['app/src/' + n + '.js']), placed)));
+add('Search fallback selects marks, menu keys already run in chrome-check',
+  same(menu(['app/src/add-block-fuzzy.js']), [...base, 'marks-check']) && same(menu(['app/src/add-block-keys.js']), base));
 add('Pointer press, tile drag, cell and drawn box use their own checks',
   same(menu(['app/src/add-block-drag.js']), [...base, 'standin-check', 'tiles-check'])
   && same(menu(['app/src/dblclick-add.js']), [...base, 'tiles-check']) && same(menu(['app/src/draw-add.js']), base));
@@ -124,18 +128,31 @@ const sees = (file, pattern, expected) => {
   const before = source(file), after = before.replace(pattern, '$& ');
   return before !== after && same(menu([file], before, after), expected);
 };
-for (const name of ['landingRow', 'frameToLanded', 'addBlock', 'addPicked']) {
-  add('Real editor definition triggers the menu jobs: ' + name, sees(editor, new RegExp('^function ' + name + '\\(.*\\) \\{', 'm'), inserted));
+for (const name of ['landingRow', 'frameToLanded', 'addBlock', 'addPicked', 'addMenuHtml', 'updateAddMenu', 'closeAddMenu', 'openAddAt', 'showAddAt']) {
+  add('Real editor definition triggers the menu jobs: ' + name, sees(editor, new RegExp('^function ' + name + '\\(.*?\\) \\{', 'm'), placed));
 }
-for (const name of ['ADD_TYPES', 'PHONE_ROWS', 'NEW_ALIGN']) {
-  add('Real tile data triggers the menu jobs: ' + name, sees(editor, new RegExp('^const ' + name + ' = .', 'm'), inserted));
+for (const name of ['ADD_TYPES', 'PHONE_ROWS', 'NEW_ALIGN', 'STANDIN_TYPES', 'pickTile']) {
+  add('Real tile declaration triggers the menu jobs: ' + name, sees(editor, new RegExp('^const ' + name + ' = .', 'm'), placed));
 }
+for (const event of ['click', 'input']) {
+  add('Real Add Block listener: ' + event, sees(editor, new RegExp("^addMenu\\.addEventListener\\('" + event + "', .*\\{\\n  ", 'm'), placed));
+}
+add('Real cell placement after a double-click or drop selects tiles', sees(editor, /placeAtCell\(B\(sid, sel\.bid\), S\(sid\), cell\)/, placed));
+add('Real drag wiring selects tiles through its final callback', sees(editor, /^bindAddBlockDrag\(addMenu, \{[\s\S]*?^  add: /m, placed));
+add('Real section button opens the Add Block menu at the pill', sees(editor, /^  if \(act === 'add-block'\) \{[\s\S]*?addMenu\.style\.left = /m, placed));
+add('Real tile style selects the layout and pointer checks', sees(shell, /^\.am-tile \{ display: /m, [...base, 'marks-check', 'standin-check', 'tiles-check']));
+add('Unrelated shell styles leave the jobs alone', same(menu([shell], '.bar { top: 0; }', '.bar { top: 1px; }'), base));
+add('Edits on a later line of each short menu declaration still select all four', [
+  'const STANDIN_TYPES = [\n  "old",\n];', 'const pickTile = (type) => addPicked(\n  type, old\n);',
+  'const pickTile = (type) => {\n  close();\n  addPicked(type, old);\n};',
+  'function addMenuHtml() {\n  return old();\n}', 'function updateAddMenu() {\n  old();\n}',
+].every((s) => same(menu([editor], s, s.replace('old', 'changed')), placed)));
 add('Real row-insert module still has the watched insertion path', sees(rows, /^export function insertAfter\(.*\) \{/m, inserted));
 add('Section-menu row edits alone skip the three jobs', sees(rows, /^export function insertRows\(.*\) \{/m, base));
 const picked = body('addPicked', 1);
 add('Ignore a standalone comment inside addPicked', same(menu([editor], picked, picked.replace('  return', '  // Explain the landing\n  return')), base));
 const literal = body('addPicked', '`one\n// two\nthree`');
-add('Keep comment-like text inside a template', same(menu([editor], literal, literal.replace('two', 'changed')), inserted));
+add('Keep comment-like text inside a template', same(menu([editor], literal, literal.replace('two', 'changed')), placed));
 const t11 = prPlan([], read).include.find((j) => j.check === 't11-check');
 add('t11-check keeps its PR limit: 12 min, job 17', t11.minutes === 12 && t11.joblimit === 17 && t11.os === 'ubuntu-24.04', t11);
 add('PR editing tiles-check.mjs: + tiles-check', same(jobs(['scripts/tiles-check.mjs']), [...base, 'tiles-check']), jobs(['scripts/tiles-check.mjs']));
@@ -174,4 +191,4 @@ const big = ['scripts/tiles-check.mjs', 'scripts/scrolling-check.mjs', 'scripts/
 add('PR whose shards would pass the cap: scrolling-check left out whole, later ones still run', same(jobs(big), [...base, 'tiles-check', 'menu-check']) && /^left out/.test(why(big, 'scrolling-check')), jobs(big));
 
 console.log(`ci-checks cases: ${pass} of ${total}`);
-process.exit(pass === total && total === 82 ? 0 : 1);
+process.exit(pass === total && total === 99 ? 0 : 1);
