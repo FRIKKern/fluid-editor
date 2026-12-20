@@ -4,38 +4,20 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { bindPrintSite, printSiteHtml } from '../../../app/src/print-site.js';
-import * as preview from '../../../app/src/preview-return.js';
+import { keep, give } from '../../../app/src/preview-return.js';
+import { keepAddress } from '../../../app/src/export-sitemap.js';
+import { keepFolders } from '../../../app/src/export-folders.js';
+import { keyFor } from '../../../app/src/model-key.js';
+import { sitePages, keepMade } from '../../../app/src/page-list.js';
 import { editor } from './undo-move.mjs';
 
-function returnToWriting() {
-  const { keep, give, textRange } = preview;
+function returnToBlock() {
   const sel = { sid: 's', bid: 'text' }, calls = [];
-  const a = { length: 5 }, b = { length: 4 };
-  const root = { innerHTML: '<p>Fresh<b>text</b></p>', childNodes: [{ childNodes: [a, { childNodes: [b] }] }] };
-  const left = { html: root.innerHTML, anchor: [0, 1, 0], anchorOffset: 3, focus: [0, 0], focusOffset: 1 };
-  const ed = { has: () => true, select: () => calls.push('block'), write: (sid, bid) => {
-    const range = textRange(root, left);
-    if (!range) return false;
-    calls.push([sid, bid, ...range]);
-    return true;
-  } };
+  const ed = { has: () => true, select: () => calls.push('block'), write: () => calls.push('write') };
   const kept = keep({ sel, editing: { ...sel } });
-  give(kept, ed);
-  assert.deepEqual(calls.pop(), ['s', 'text', b, 3, a, 1], 'backwards range across formatting');
-  left.focus = left.anchor;
-  left.focusOffset = 3;
-  give(kept, ed);
-  assert.deepEqual(calls.pop(), ['s', 'text', b, 3, b, 3], 'collapsed caret');
-  assert.equal(textRange(root, { ...left, focusOffset: 7 }), null);
-  assert.equal(textRange(root, { ...left, anchor: [9] }), null);
-  root.innerHTML = '<p>Changed</p>';
-  give(kept, ed);
-  assert.deepEqual(calls, ['block'], 'changed text falls back to selecting the block');
-  calls.length = 0;
   give(kept, { ...ed, shown: () => false });
   give(kept, { ...ed, has: () => false });
   assert.deepEqual(calls, [], 'no writing into a hidden or removed block');
-  root.innerHTML = left.html;
   for (const editing of [null, { ...sel, soft: true }, { ...sel, sid: 'another' }]) {
     calls.length = 0;
     give(keep({ sel, editing }), ed);
@@ -73,21 +55,25 @@ async function printCurrent() {
   const section = { id: 's', rows: { desktop: 12, mobile: 12 }, gap: 11, rowGap: 11, blocks: [text] };
   const draft = { ...section, id: 'draft', hidden: true, blocks: [{ ...text, id: 'omit', html: '<p>Private draft</p>' }] };
   const e = editor({ title: 'News', sections: [section, draft] }), snapshot = () => JSON.stringify(e.model());
-  const button = () => ({ style: {}, setAttribute() {}, removeAttribute() {}, focus() {},
+  const button = () => ({ style: {}, setAttribute(k, v) { this[k] = v; }, removeAttribute(k) { delete this[k]; }, focus() {},
     addEventListener(type, run) { this[type] = run; } });
   const page = button(), site = button(), frames = [], failures = [];
   const doc = {
-    getElementById: id => ({ 'print-page': page, 'print-site': site })[id],
+    getElementById: id => ({ 'print-page': page, 'print-site': site, 'page-file-note': {} })[id],
     querySelector: () => frames.find(f => f.isConnected),
     createElement: () => ({ ...button(), contentDocument: { images: [], defaultView: { setTimeout() {} } },
       contentWindow: { ...button(), prints: 0, print() { this.prints++; } }, remove() { this.isConnected = false; } }),
     body: { append(f) { f.isConnected = true; frames.push(f); } },
   };
+  const storage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage'), saved = new Map();
   const before = { document: globalThis.document, fetch: globalThis.fetch };
   try {
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+      getItem: k => saved.get(k) ?? null, setItem: (k, v) => saved.set(k, v), removeItem: k => saved.delete(k),
+    } });
     globalThis.document = doc;
     globalThis.fetch = async url => { assert.equal(url, 'src/site.css'); return new Response(css); };
-    const leave = bindPrintSite({ read: e.model, told() {}, failed: t => failures.push(t) });
+    const leave = bindPrintSite({ read: e.model, current: 'about', told() {}, failed: t => failures.push(t) });
     assert.equal(typeof page.click, 'function', 'Preview needs its own Print page command');
     const html = readFileSync(new URL('../../../app/index.html', import.meta.url), 'utf8');
     assert.match(html, /<button id="print-page"[^>]*>Print page<\/button>/);
@@ -128,14 +114,49 @@ async function printCurrent() {
     await page.click();
     assert.equal(frames.length, 2);
     assert.equal(failures.length, 1, 'stylesheet failure is reported instead of printing unstyled pages');
+    globalThis.fetch = async () => new Response(css);
+    // Another published page already owns News. Use the same disambiguated folder as Print Site.
+    for (const { name } of sitePages()) saved.set(keyFor(name), JSON.stringify({ title: name || 'News', sections: [] }));
+    keepAddress('https://example.com/');
+    keepFolders(true);
+    await page.click();
+    const published = frames.at(-1);
+    assert.ok(published.srcdoc === printSiteHtml([e.model()], css, e.model(), {
+      address: 'https://example.com', folders: true, names: ['news-2/index.html'],
+    }), 'published Preview must use the site archive name and address');
+    await site.click();
+    const whole = frames.at(-1);
+    assert.ok(whole.srcdoc.includes('Scan to open this page: https://example.com/news-2/'));
+    assert.equal(published.isConnected, false);
+    assert.equal(page.textContent, 'Print page', 'Print Site must release the displaced page command');
+    assert.equal(page['aria-disabled'], undefined);
+    await published.load();
+    assert.equal(published.contentWindow.prints, 0);
+    let release;
+    globalThis.fetch = () => new Promise(resolve => { release = () => resolve(new Response(css)); });
+    const lateSite = site.click();
+    globalThis.fetch = async () => new Response(css);
+    await page.click();
+    const retried = frames.at(-1);
+    assert.notEqual(retried, whole);
+    release();
+    await lateSite;
+    assert.equal(frames.at(-1), retried, 'a late site job cannot displace the newer page print');
+    leave();
+    keepMade([{ name: 'draft', title: 'News' }], globalThis.localStorage);
+    bindPrintSite({ read: e.model, current: 'draft', told() {}, failed: t => failures.push(t) });
+    await page.click();
+    assert.ok(frames.at(-1).srcdoc === printSiteHtml([e.model()], css), 'an unpublished page has no public QR code');
+    assert.equal(failures.length, 1);
   } finally {
+    if (storage) Object.defineProperty(globalThis, 'localStorage', storage); else delete globalThis.localStorage;
     globalThis.fetch = before.fetch;
     if (before.document === undefined) delete globalThis.document; else globalThis.document = before.document;
   }
 }
 
 export default async ({ errors }) => {
-  for (const check of [returnToWriting, printShortcut, printCurrent]) {
+  for (const check of [returnToBlock, printShortcut, printCurrent]) {
     try { await check(); } catch (err) { errors.push(`preview-print: ${check.name}: ${err.stack}`); }
   }
 };

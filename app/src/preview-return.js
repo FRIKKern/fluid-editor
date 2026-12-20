@@ -34,14 +34,43 @@ export function give(kept, ed) {
   if (layers && ed.has(layers)) ed.openLayers(layers);
 }
 
-// Resolve both ends on the redrawn text, in selection order (including a backwards selection).
-// Equal HTML can have different text nodes after parsing. Never apply an offset outside its new node.
+// Paste can leave A, X and B as separate text nodes, with the caret at child 2 of the paragraph.
+// Parsing the same HTML joins them. Count UTF-16 units within each run of text, and count elements
+// separately so a merge never shifts a formatting boundary, a break or the next paragraph.
+export function textPlace(root, selection) {
+  const point = (node, offset) => {
+    const inText = node.nodeType === 3, parent = inText ? node.parentNode : node, path = [];
+    for (let n = parent; n !== root; n = n.parentNode) path.unshift([...n.parentNode.children].indexOf(n));
+    const children = [...parent.childNodes], end = inText ? children.indexOf(node) : offset;
+    let slot = 0, chars = 0;
+    for (let i = 0; i < end; i++) {
+      if (children[i].nodeType === 3) chars += children[i].length;
+      else { slot++; chars = 0; }
+    }
+    return { path, slot, chars: chars + (inText ? offset : 0) };
+  };
+  return { html: root.innerHTML, anchor: point(selection.anchorNode, selection.anchorOffset), focus: point(selection.focusNode, selection.focusOffset) };
+}
+
+// Resolve anchor and focus independently, preserving backwards selections.
 export function textRange(root, kept) {
   if (!kept || kept.html !== root?.innerHTML) return null;
-  const at = (path, offset) => {
-    const node = path.reduce((n, i) => n?.childNodes[i], root);
-    return node && offset <= (node.length ?? node.childNodes.length) ? node : null;
+  const at = ({ path, slot, chars }) => {
+    const parent = path.reduce((n, i) => n?.children[i], root);
+    if (!parent) return null;
+    let i = 0;
+    for (const child of parent.childNodes) {
+      if (child.nodeType === 3) {
+        if (!slot) {
+          if (chars <= child.length) return [child, chars];
+          chars -= child.length;
+        }
+      } else if (!slot) break;
+      else slot--;
+      i++;
+    }
+    return !slot && !chars ? [parent, i] : null;
   };
-  const a = at(kept.anchor, kept.anchorOffset), f = at(kept.focus, kept.focusOffset);
-  return a && f ? [a, kept.anchorOffset, f, kept.focusOffset] : null;
+  const a = at(kept.anchor), f = at(kept.focus);
+  return a && f ? [...a, ...f] : null;
 }

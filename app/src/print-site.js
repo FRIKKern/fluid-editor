@@ -8,6 +8,7 @@ import { siteStylesHead } from './site-style-packs.js';
 import { NO_SCRIPT_CSP } from './raw-held.js';
 import { htmlLangAttrs, pageLang } from './page-seo.js';
 import { siteArchiveNames, siteModels, pageNames } from './export-site.js';
+import { exportPages } from './page-list.js';
 import { siteAddress, keptAddress } from './export-sitemap.js';
 import { keptFolders, folderNames } from './export-folders.js';
 import { contentsEntries, contentsHtml, CONTENTS_CSS } from './print-contents.js';
@@ -105,6 +106,16 @@ async function printStyles() {
   return response.text();
 }
 
+// Only a published page gets a QR code. The home page and duplicate names depend on the whole
+// archive, even when printing just the current page. siteModels returns the open model by identity.
+async function pagePrintOptions(current, open) {
+  const address = siteAddress(keptAddress());
+  if (!address || !exportPages().some(({ name }) => name === (current ?? null))) return {};
+  const folders = keptFolders(), models = await siteModels(current, open), index = models.indexOf(open);
+  if (index < 0) return {};
+  return { address, folders, names: [siteArchiveNames(models, folders)[index]] };
+}
+
 // read(): the open model, any open edit closed first. current: the open page's name (null for the demo).
 // told(text): the editor's own note of what happened, 'Printing 5 pages'.
 export function bindPrintSite({ read, current, told, failed }) {
@@ -114,21 +125,7 @@ export function bindPrintSite({ read, current, told, failed }) {
     tick.addEventListener('change', () => { try { localStorage.setItem(CONTENTS_KEY, tick.checked ? 'on' : 'off'); } catch {} });
   }
   const problem = () => failed("Couldn't prepare the printout. Try printing again.");
-  document.getElementById('print-site').addEventListener('click', async () => {
-    try {
-      const open = read(); // the words still in the edit are printed
-      const [css, models] = await Promise.all([printStyles(), siteModels(current, open)]);
-      const text = `Printing ${models.length} page${models.length === 1 ? '' : 's'}`;
-      document.getElementById('page-file-note').textContent = text;
-      told(text);
-      const date = new Date().toLocaleDateString(pageLang(open), { year: 'numeric', month: 'long', day: 'numeric' });
-      const folders = keptFolders(), address = siteAddress(keptAddress()) || '';
-      const names = address ? siteArchiveNames(models, folders) : [];
-      printFrame(printSiteHtml(models, css, open, { contents: keptContents(), address, date, folders, names }), null, problem);
-    } catch { problem(); }
-  });
-
-  // Preview prints only the page being edited, including unpublished pages. No site lookup or save.
+  // Preview prints only the page being edited, including unpublished pages.
   const page = document.getElementById('print-page');
   let pending = null;
   const cancel = () => {
@@ -138,16 +135,38 @@ export function bindPrintSite({ read, current, told, failed }) {
     page.removeAttribute('aria-disabled');
     page.textContent = 'Print page';
   };
+
+  // The two commands share one frame. A late site lookup must not replace a newer page job.
+  let request = 0;
+  document.getElementById('print-site').addEventListener('click', async () => {
+    cancel();
+    const job = ++request;
+    try {
+      const open = read(); // the words still in the edit are printed
+      const [css, models] = await Promise.all([printStyles(), siteModels(current, open)]);
+      if (job !== request) return;
+      const text = `Printing ${models.length} page${models.length === 1 ? '' : 's'}`;
+      document.getElementById('page-file-note').textContent = text;
+      told(text);
+      const date = new Date().toLocaleDateString(pageLang(open), { year: 'numeric', month: 'long', day: 'numeric' });
+      const folders = keptFolders(), address = siteAddress(keptAddress()) || '';
+      const names = address ? siteArchiveNames(models, folders) : [];
+      printFrame(printSiteHtml(models, css, open, { contents: keptContents(), address, date, folders, names }), null, problem);
+    } catch { if (job === request) problem(); }
+  });
+
   page.addEventListener('click', async () => {
     if (pending) return;
+    request++;
     const job = pending = {};
     page.setAttribute('aria-disabled', 'true');
     page.textContent = 'Preparing…';
     const error = () => { if (pending === job) { cancel(); problem(); } };
     try {
-      const open = read(), css = await printStyles();
+      const open = read();
+      const [css, options] = await Promise.all([printStyles(), pagePrintOptions(current, open)]);
       if (pending !== job) return;
-      job.frame = printFrame(printSiteHtml([open], css), () => {
+      job.frame = printFrame(printSiteHtml([open], css, open, options), () => {
         if (pending !== job) return;
         cancel();
         page.focus({ preventScroll: true });
