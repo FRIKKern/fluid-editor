@@ -1,18 +1,22 @@
-// A2: the DOM follows phone rows, then columns (CAP-ORDER). The editor shares one DOM between views.
-// Blocks at equal z paint in DOM order. CSS transforms can extend beyond their grid cells.
-// CAP-A2SAMEZ observed a desktop paint swap on a new page. Only the measured, phone-only sort
-// below reproduces that swap. The editor protects desktop layers even after a phone edit.
+// A2: after an edit a section's blocks follow the phone rows, top to bottom, then left to right
+// (parity/findings/CAP-ORDER.json). A pair that overlaps on desktop with the same z follows them too, though blocks
+// with the same z paint in DOM order, so the other one shows on top after: a Cmd+D copy at B's z over B, moved ahead of
+// it by the phone rows at the next desktop move, both runs (CAP-A2SAMEZ.json, ours as built kept the pair, 0 of 2).
+// Read in a section made here (Add Blank), so only there; a saved page's sections can't be read (0005), and there a
+// desktop overlap still holds the pair, as before: ours, not read. A pair that overlaps on the phone with the same z
+// keeps its order, in every section: ours, not read.
 const overlaps = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
-const holdsIn = (names, keepLayers) => (x, y) => names.some((name) => {
+const holdsIn = (names) => (x, y) => names.some((name) => {
   const L = x.layout[name], R = y.layout[name];
-  return !!L && !!R && L.z === R.z && ((keepLayers && name === 'desktop') || overlaps(L.area, R.area));
+  return !!L && !!R && L.z === R.z && overlaps(L.area, R.area);
 });
 const phoneRank = (b) => b.layout.mobile?.area ?? [Infinity, Infinity];
 
 // Held pairs don't sort on their own: take the first block by phone rows among those with no
 // block held ahead of them still to come. The order that results never swaps a held pair, and a
 // chain of held blocks stays in order even when its two ends don't overlap.
-// made selects the phone-only comparison for the recorded new-section behaviour.
+// made: the section was made here (its phoneFollows is set, true or false), where a desktop overlap holds nothing;
+// read while it still follows, inferred once it stops.
 // It is a topological sort: a held pair is an edge from the block that comes first to the other, and each turn takes, of
 // the blocks with no edge left into them, the first by phone rows (by place among equals). The pairs are found once, by
 // a sweep down each layout's rows, and the turns read a heap, so a section of 800 blocks no longer reads every pair of
@@ -21,22 +25,14 @@ const phoneRank = (b) => b.layout.mobile?.area ?? [Infinity, Infinity];
 // four numbers, a phone row that is NaN) or array methods that are not the language's take the old walk, as does
 // anything that would throw there.
 export function phoneOrder(blocks, made = false) {
-  return orderByPhone(blocks, made ? ['mobile'] : ['desktop', 'mobile'], false);
-}
-
-// Use phone positions for reading order, but never swap blocks sharing a desktop z.
-export function editorOrder(blocks) {
-  return orderByPhone(blocks, ['desktop', 'mobile'], true);
-}
-
-function orderByPhone(blocks, names, keepLayers) {
+  const names = made ? ['mobile'] : ['desktop', 'mobile'];
   const left = [...blocks];
-  return heapOrder(left, names, keepLayers) ?? walkOrder(left, names, keepLayers);
+  return heapOrder(left, names) ?? walkOrder(left, names);
 }
 
 // The old walk: each turn reads every block against the ones before it.
-function walkOrder(left, names, keepLayers) {
-  const held = holdsIn(names, keepLayers), out = [];
+function walkOrder(left, names) {
+  const held = holdsIn(names), out = [];
   while (left.length) {
     const free = left.filter((b, k) => !left.slice(0, k).some((o) => held(o, b)));
     const next = free.reduce((best, b) => {
@@ -126,7 +122,7 @@ const layoutOf = (layout, name) => {
 };
 
 // phoneOrder by a sweep and a heap, or null where the old walk has to run.
-function heapOrder(left, names, keepLayers) {
+function heapOrder(left, names) {
   if (!builtinsAsLoaded()) return null;
   const n = left.length, lays = [], rank = [], next = [], into = [];
   for (let k = 0; k < names.length; k++) lays[k] = [];
@@ -155,20 +151,6 @@ function heapOrder(left, names, keepLayers) {
   // away when its first block is out. A top or bottom that is NaN overlaps nothing.
   for (let k = 0; k < lays.length; k++) {
     const lay = lays[k], order = [];
-    if (keepLayers && names[k] === 'desktop') {
-      // Only link each layer to its previous block. The chain protects all pairs in linear space.
-      const last = create(null);
-      for (let i = 0; i < n; i++) {
-        if (!lay[i]) continue;
-        const z = lay[i].z;
-        if (z !== undefined && typeof z !== 'number') return null;
-        if (z !== z) continue;
-        const prev = last[z];
-        if (prev !== undefined) { next[prev].push(i); into[i]++; }
-        last[z] = i;
-      }
-      continue;
-    }
     for (let i = 0; i < n; i++) { const l = lay[i]; if (l && l.area[0] === l.area[0] && l.area[2] === l.area[2]) order.push(i); }
     order.sort((p, q) => lay[p].area[0] - lay[q].area[0] || p - q);
     let open = [];
@@ -234,12 +216,10 @@ export function resizedAhead(blocks, was) {
   if (edited.length !== 1) return null;
   const out = [];
   const height = (a) => a[2] - a[0];
-  const desktopTie = holdsIn(['desktop'], true);
-  for (const b of editorOrder(blocks)) {
+  for (const b of phoneOrder(blocks, true)) {
     const { area, z } = b.layout.mobile;
     let at = out.length;
     for (let k = out.length - 1; k >= 0; k--) {
-      if (desktopTie(b, out[k])) break;
       const other = out[k].layout.mobile;
       if (!overlaps(area, other.area)) continue;
       if (z === other.z) break;
@@ -590,7 +570,6 @@ function desktopOrder(stack, areas = null, moved = null) {
 // Lift the block out, then put it after both its desktop predecessor and all overlapping
 // phone rows. Desktop row ties take the moved block last before containment and column placement.
 export function stoppedMove(s, same) {
-  if (s.locked || s.blocks.some((b) => b.locked)) return false;
   const edits = same.filter(([b, o]) => b.layout.desktop.area.join() !== o.layout.desktop.area.join());
   if (edits.length !== 1) return false;
   const [[moved, old]] = edits, a = moved.layout.desktop.area, was = old.layout.desktop.area;
@@ -624,22 +603,11 @@ const turned = (order, first) => {
 };
 // Each block keeps its height and the gap above it. A new block has no gap.
 function layStack(s, old, order) {
-  const gap = new Map(), fixed = [];
-  let end = 1, row = 1, cursor = 0, changed = false;
-  for (const b of old) {
-    const a = b.layout.mobile.area;
-    if (b.locked) fixed.push(a);
-    gap.set(b, a[0] - end);
-    end = a[2];
-  }
+  const gap = new Map();
+  let end = 1, row = 1, changed = false;
+  for (const b of old) { gap.set(b, b.layout.mobile.area[0] - end); end = b.layout.mobile.area[2]; }
   for (const b of order) {
-    const a = b.layout.mobile.area, h = a[2] - a[0];
-    if (b.locked) { row = Math.max(row, a[2]); continue; }
-    const space = gap.get(b) ?? 0;
-    let at = row + (s.phoneReadingOrder || fixed.length ? Math.max(0, space) : space);
-    // The old stack lists locks from top to bottom. Skip any that the next block cannot fit above,
-    // even when their turn in the new desktop order has not come yet.
-    while (cursor < fixed.length && fixed[cursor][0] < at + h) at = Math.max(at, fixed[cursor++][2]);
+    const a = b.layout.mobile.area, at = row + (gap.get(b) ?? 0), h = a[2] - a[0];
     if (a[0] !== at) changed = true;
     b.layout.mobile.area = [at, a[1], at + h, a[3]];
     row = at + h;
@@ -648,53 +616,9 @@ function layStack(s, old, order) {
   return changed;
 }
 
-// Ordinary inserts follow the desktop's reading order, including after a drag. The free-form
-// layout's containment, column and one-row rules still apply to its measured placements.
-const readingOrder = (blocks) => [...blocks].sort((a, b) =>
-  a.layout.desktop.area[0] - b.layout.desktop.area[0] || a.layout.desktop.area[1] - b.layout.desktop.area[1]);
-
-function followReadingOrder(s, added) {
-  // Sections saved with phoneFollows alone also use desktop rows from their first edit.
-  s.phoneReadingOrder = true;
-  const old = stackOf(s.blocks.filter((b) => !b.layout.mobile.hidden));
-  return layStack(s, old, readingOrder(added ? [...old, added] : old));
-}
-
-// Older saves did not record hand moves. Compare the layouts BEFORE the edit, so a drag
-// that happens to line them up cannot switch an author's arrangement back to automatic.
-export function startPhoneOrder(s, was = s) {
-  if (s.locked || s.phoneFollows === false) return;
-  if (s.phoneFollows == null) {
-    const mobile = stackOf(was.blocks.filter((b) => !b.layout.mobile.hidden));
-    if (was.phoneEdited || readingOrder(mobile).some((b, i) => b !== mobile[i])) {
-      s.phoneFollows = false;
-      s.phoneEdited = true;
-      s.phoneStop = 'move';
-      return;
-    }
-  }
-  s.phoneFollows = true;
-  s.phoneReadingOrder = true;
-}
-
-// A saved section carries both layouts. Leave its existing phone geometry alone on load, edits
-// next door and nudges that keep the same desktop order. A rearrangement starts following it.
-export function followSavedMove(s, was) {
-  if (s.locked) return false;
-  if (s.phoneEdited || s.blocks.length !== was.blocks.length || s.blocks.length < 2) return false;
-  const before = readingOrder(was.blocks), after = readingOrder(s.blocks);
-  if (before.every((b, i) => b.id === after[i].id)) return false;
-  const ids = new Set(before.map((b) => b.id));
-  if (!after.every((b) => ids.has(b.id))) return false;
-  startPhoneOrder(s, was);
-  return s.phoneFollows && followReadingOrder(s);
-}
-
 // Any desktop move or resize, of one block or a group. Returns true if a block moved on the phone.
 // from: blocks whose desktop areas set the order in place of the ones now (a Scrolling block's step, editor.js setScrolling).
 export function followDesktopEdit(s, from = null) {
-  if (s.locked) return false;
-  if (s.phoneFollows === true || s.phoneReadingOrder) return followReadingOrder(s);
   const old = stackOf(s.blocks);
   return layStack(s, old, turned(desktopOrder(old, from && new Map(from.map((b) => [b.id, b.layout.desktop.area]))), old[0]));
 }
@@ -702,8 +626,6 @@ export function followDesktopEdit(s, from = null) {
 // A new block in such a section; it isn't in s.blocks yet. It comes last in the old stack, so it
 // goes behind blocks at its own place with no holder, then the same rule runs.
 export function followNewBlock(s, block) {
-  if (s.locked) return false;
-  if (s.phoneFollows === true || s.phoneReadingOrder) return followReadingOrder(s, block);
   const old = stackOf(s.blocks);
   return layStack(s, old, turned(desktopOrder([...old, block]), old[0]));
 }
@@ -714,18 +636,11 @@ export function followNewBlock(s, block) {
 // Rows are counted once per gone block, not once per block below it: a block below starts under every row it
 // counts, so it never covers one of them itself, and the rows no block covers are the same for each.
 export function closeUp(s, gone) {
-  if (s.locked) return;
   for (const g of [...gone].sort((p, q) => q[0] - p[0])) {
     const was = s.blocks.map((b) => b.layout.mobile.area), free = freeRows(was, g);
-    // A gap above a fixed block can only close up to that block.
-    let stop = Infinity;
-    for (const b of s.blocks) {
-      const top = b.layout.mobile.area[0];
-      if (b.locked && top > g[0]) stop = Math.min(stop, top);
-    }
     s.blocks.forEach((b, k) => {
       const a = was[k];
-      if (a[0] <= g[0] || a[0] >= stop) return;
+      if (a[0] <= g[0]) return;
       const up = free(Math.min(g[2], a[0]));
       b.layout.mobile.area = [a[0] - up, a[1], a[2] - up, a[3]];
     });
@@ -1019,22 +934,19 @@ function sortIds(K, ids, n, less) {
 }
 
 // Restack from Desktop (ours, not read on the oracle): a phone moved by hand lays out again from the desktop. Every block
-// shown on the phone goes full width (columns 2 to 10, render.js COLS.mobile 8) in desktop reading order, each
+// shown on the phone goes full width (columns 2 to 10, render.js COLS.mobile 8) in the order followDesktopEdit takes, each
 // keeping its phone height, one under the other with no gaps; the phone rows become what that stack needs and the section
 // follows desktop edits again. Blocks hidden on the phone keep their place.
 export function restackFromDesktop(s) {
-  if (s.locked || s.blocks.some((b) => b.locked && !b.layout.mobile.hidden)) return false;
   const old = stackOf(s.blocks.filter((b) => !b.layout.mobile.hidden));
   let row = 1;
-  for (const b of readingOrder(old)) {
+  for (const b of turned(desktopOrder(old), old[0])) {
     const a = b.layout.mobile.area, h = a[2] - a[0];
     b.layout.mobile.area = [row, 2, row + h, 10];
     row += h;
   }
   s.rows.mobile = Math.max(1, row - 1);
   s.phoneFollows = true;
-  s.phoneReadingOrder = true;
   delete s.phoneEdited;
   delete s.phoneStop;
-  return true;
 }
