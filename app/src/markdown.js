@@ -78,6 +78,8 @@ export function safeUrl(u) {
 // Raster data addresses can be rendered by Markdown images. Links and raw HTML keep their scheme checks.
 export const INLINE_IMAGE_DATA = /^data:image\/(?:apng|avif|bmp|gif|jpe?g|png|webp|x-icon|vnd\.microsoft\.icon);base64,[a-z0-9+/=]+$/i;
 
+const localImage = (src) => /^(?:cid:[a-z0-9._+@-]+|blob:\S+)$/i.test(src);
+
 const ATTRS = /([^\s=/"'<>`]+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s"'=<>`]+))?/g;
 // Stored rich text as the page writes it: an <a> whose href safeUrl refuses (javascript:, data: and the like)
 // gives way to its words. Text saved before the link guards can still hold one.
@@ -137,7 +139,7 @@ function tag(m, taken, box = false, inlineImages = false) {
     seen.add(k);
     const value = raw === undefined ? '' : decode(raw.replace(/^["']|["']$/g, ''));
     const picture = inlineImages && name === 'img' && k === 'src'
-      && (INLINE_IMAGE_DATA.test(value) || /^(?:cid:[a-z0-9._+@-]+|blob:\S+)$/i.test(value));
+      && (INLINE_IMAGE_DATA.test(value) || localImage(value));
     const v = picture ? value : (box && Object.hasOwn(BOX_OWN, name) && Object.hasOwn(BOX_OWN[name], k) && BOX_OWN[name][k](value)) || keptValue(k, value);
     // An id the page already gives a section (its anchor) stays that section's: a #link must not land on raw HTML.
     if (v == null || (k === 'id' && taken?.has(v))) continue;
@@ -226,7 +228,7 @@ function inline(s, ctx) {
       const t = rest.match(TAG);
       if (t) {
         if (!t[1] && DROPPED_WITH_CONTENT.test(t[2])) { if (/script/i.test(t[2])) ctx.onScript?.(); i += t[0].length + pastDropped(rest.slice(t[0].length), t[2]); out += ctx.scriptNote && /script/i.test(t[2]) ? ctx.scriptNote : ''; continue; }
-        out += tag(t, ctx.takenIds); i += t[0].length; continue;
+        out += tag(t, ctx.takenIds, false, ctx.inlineImages); i += t[0].length; continue;
       }
       // Anything else that looks like a tag: the oracle's reader marks it as one and then shows it as text.
       LIKE_TAG.lastIndex = i;
@@ -242,7 +244,7 @@ function inline(s, ctx) {
       const l = link(s, i + 1, ctx, labelAt(i + 1));
       if (l) {
         const label = s.slice(i + 2, l.close);
-        if (safeUrl(l.href) || INLINE_IMAGE_DATA.test(l.href)) {
+        if (safeUrl(l.href) || INLINE_IMAGE_DATA.test(l.href) || (ctx.inlineImages && localImage(l.href))) {
           out += `<img src="${attr(decode(l.href))}" alt="${attr(decode(label))}"${l.title == null ? '' : ` title="${attr(decode(l.title))}"`}>`;
         } else out += text(label);
         i = l.end;
@@ -1011,4 +1013,4 @@ export function markdownParts(source, opts = {}) {
   return blocks(lines, { refs, ...opts });
 }
 // The Markdown block's page: no new lines between blocks. A script is dropped. opts.takenIds as in markdownParts.
-export const markdownHtml = (source, opts = {}) => markdownParts(source, { takenIds: opts.takenIds }).map((p) => p.replace(/\n$/, '')).join('');
+export const markdownHtml = (source, opts = {}) => markdownParts(source, { takenIds: opts.takenIds, inlineImages: opts.inlineImages }).map((p) => p.replace(/\n$/, '')).join('');

@@ -19,10 +19,12 @@ export const splitAt = (rect, x) => (rect.width > 0 ? Math.round(Math.min(100, M
 
 export const compareOn = (b, linked) => !!(b.compare && b.compareSrc && !b.lightbox && !linked);
 
+export const compareLabels = (b) => [b.beforeLabel ?? 'Before', b.afterLabel ?? 'After'];
+
 // The layer over the picture (render.js); focal is the base img's own style attribute, so After crops the same.
 export function compareHtml(b, safe, focal = '') {
   if (!compareOn(b, !!safe(b.href))) return '';
-  const v = b.compareDir === 'vertical', before = b.beforeLabel ?? 'Before', after = b.afterLabel ?? 'After';
+  const v = b.compareDir === 'vertical', [before, after] = compareLabels(b);
   return `<div class="fe-compare${v ? ' is-vertical' : ''}" style="--at:50%"><img class="fe-compare-after" src="${esc(b.compareSrc)}" alt="${esc(b.compareAlt)}"${focal}>`
     + (before ? `<span class="fe-compare-label is-before">${esc(before)}</span>` : '') + (after ? `<span class="fe-compare-label is-after">${esc(after)}</span>` : '')
     + `<div class="fe-compare-handle" role="slider" tabindex="0" aria-label="Before and after" aria-orientation="${v ? 'vertical' : 'horizontal'}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-valuetext="50%"></div></div>`;

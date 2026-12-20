@@ -4,24 +4,59 @@ import { blockMarkdown } from './export-markdown.js';
 import { visibleSections } from './section-hide.js';
 import { shownAt } from './block-schedule.js';
 import { fillTokens, tokenCtx } from './text-tokens.js';
+import { compareLabels, compareOn } from './image-compare.js';
+import { hotListItems } from './hotspots-list.js';
 import { posterHtml } from './image-layout-poster.js';
 import { calloutHtml } from './text-callout.js';
 import { markdownHtml, richSafe } from './markdown.js';
-import { decodeHtmlText, HTML_PARTS, htmlAttribute } from './html-attributes.js';
+import { decodeHtmlReferences } from './html-character-references.js';
+import { HTML_PARTS, htmlAttribute } from './html-attributes.js';
 import { escapeHtml, safeHref } from './render.js';
 import { mailPictures } from './mail-pictures.js';
 import { terminalBox } from './terminal-box.js';
 
+function imagePart(src, alt, href, filename) {
+  const unnamed = href && !String(alt || '').trim();
+  return { name: 'img', src, alt: unnamed ? String(filename || '').trim() || 'Image' : alt, unnamed };
+}
+
 function* parts(html) {
+  let href = '';
   for (const [, tag, text] of html.matchAll(HTML_PARTS)) {
-    if (text) { yield { text: decodeHtmlText(text) }; continue; }
+    if (text) { yield { text: decodeHtmlReferences(text) }; continue; }
     const match = /^<(\/?)([\w-]+)/.exec(tag);
     if (!match) continue;
     const name = match[2].toLowerCase();
-    if (name === 'img') yield { name, src: htmlAttribute(tag, 'src'), alt: htmlAttribute(tag, 'alt') };
-    else if (name === 'a' && !match[1]) yield { name, href: safeHref(htmlAttribute(tag, 'href')) };
-    else yield { name, close: !!match[1] };
+    if (name === 'img') yield imagePart(htmlAttribute(tag, 'src'), htmlAttribute(tag, 'alt'), href);
+    else if (name === 'a') {
+      href = match[1] ? '' : safeHref(htmlAttribute(tag, 'href'));
+      yield { name, href, close: !!match[1] };
+    } else yield { name, close: !!match[1] };
   }
+}
+
+// A slider becomes two labelled pictures. A point becomes its numbered card, once.
+function* imageBlocks(b, styles) {
+  const href = !b.lightbox && safeHref(b.href);
+  const image = imagePart(b.src, b.alt, href, b.filename);
+  if (href) yield [{ name: 'a', href }, image, { name: 'a', close: true }];
+  else if (b.src && compareOn(b, false)) {
+    const [before, after] = compareLabels(b);
+    const labelled = (label, pic) => label ? [{ text: label }, { name: 'br' }, pic] : [pic];
+    yield labelled(before, image);
+    yield labelled(after, imagePart(b.compareSrc, b.compareAlt));
+  } else yield [image];
+  if (b.src && !b.lightbox && !href) {
+    for (const item of hotListItems(b.hotspots, true)) {
+      const line = [{ text: item.n + '. ' }];
+      if (item.title) line.push({ name: 'b' }, { text: item.title }, { name: 'b', close: true }, { text: ' ' });
+      if (item.text) line.push({ text: item.text + ' ' });
+      if (item.href) line.push({ name: 'a', href: item.href }, { text: 'Learn more' }, { name: 'a', close: true });
+      yield line;
+    }
+  }
+  const poster = posterHtml(b, styles, escapeHtml, safeHref);
+  if (poster) yield parts(poster);
 }
 
 function* blocks(model) {
@@ -33,18 +68,13 @@ function* blocks(model) {
     if (b.type === 'stack') {
       for (const child of b.children || []) yield* read(child, desktop, mobile);
     } else if (b.type === 'image') {
-      if (b.empty) return;
-      const image = { name: 'img', src: b.src, alt: b.alt };
-      const href = !b.lightbox && safeHref(b.href);
-      yield href ? [{ name: 'a', href }, image, { name: 'a', close: true }] : [image];
-      const poster = posterHtml(b, model.siteStyles, escapeHtml, safeHref);
-      if (poster) yield parts(poster);
+      if (!b.empty) yield* imageBlocks(b, model.siteStyles);
     } else {
       // Keep rich text intact, including pictures in notes. Strip generated alert styles
       // before turning HTML into words, just as we strip author styles.
       const html = b.type === 'text'
         ? calloutHtml(b, fillTokens(b.html || '', ctx), model.siteStyles)
-        : markdownHtml(blockMarkdown(b, [], ctx, model));
+        : markdownHtml(blockMarkdown(b, [], ctx, model), { inlineImages: true });
       if (html) yield parts(richSafe(html, { inlineImages: true }));
     }
   }
@@ -60,24 +90,22 @@ const styles = {
   h1: 'margin:0 0 12px;font:700 32px/1.2 Georgia,serif;color:#17242a',
   h2: 'margin:0 0 10px;font:700 25px/1.3 Georgia,serif;color:#17242a',
   h3: 'margin:0 0 8px;font-size:20px;line-height:1.35',
+  h5: 'margin:0 0 8px;font-size:16px', h6: 'margin:0 0 8px;font-size:16px',
+  code: 'font-size:16px',
   p: 'margin:0 0 12px',
   blockquote: 'margin:0;padding:4px 0 4px 18px;border-left:3px solid #91b3ac;color:#394c50;font:italic 20px/1.5 Georgia,serif',
   hr: 'margin:0;border:0;border-top:1px solid #d7e0df',
-  pre: 'margin:0;white-space:pre-wrap;background:#f4f6f6;padding:14px;font-size:14px',
+  pre: 'margin:0;white-space:pre-wrap;background:#f4f6f6;padding:14px;font-size:16px',
   ul: 'margin:0 0 12px;padding-left:24px', ol: 'margin:0 0 12px;padding-left:24px',
   summary: 'font-weight:bold', tr: 'margin:0 0 6px',
 };
-const plain = new Set('h4 h5 h6 b strong i em s del u br li code sup sub div'.split(' '));
-function emailPart({ text, name, close, src, alt, href }, picture) {
+const plain = new Set('h4 b strong i em s del u br li sup sub div'.split(' '));
+function emailPart({ text, name, close, src, alt }, picture) {
   if (text != null) return escapeHtml(text);
   if (name === 'img') {
     src = picture(src);
     if (!src) return escapeHtml(alt || '');
     return `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt || '')}" width="500" style="display:block;width:100%;max-width:500px;height:auto;border:0">`;
-  }
-  if (name === 'a') {
-    if (close) return '</a>';
-    return href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" style="color:#0c564e;text-decoration:underline">` : '<a>';
   }
   if (name === 'td' || name === 'th') return close ? ' ' : '';
   const tag = name === 'tr' || name === 'summary' ? 'div' : name;
@@ -85,10 +113,37 @@ function emailPart({ text, name, close, src, alt, href }, picture) {
   return plain.has(name) ? `<${close ? '/' : ''}${name}>` : '';
 }
 
+const clean = (s) => s.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/g, '');
+
+function mailHref(href, base) {
+  if (!href) return '';
+  try {
+    const url = new URL(clean(href), base);
+    return /^(https?|mailto|tel|sms):$/.test(url.protocol) ? url.href : '';
+  } catch { return ''; } // A relative address without a document URL stays plain text.
+}
+
+function emailBlock(block, picture, base) {
+  let body = '', link = '';
+  for (const part of block) {
+    if (part.name === 'a') {
+      if (link) body += '</a>';
+      link = part.close ? '' : mailHref(part.href, base);
+      if (link) body += '<a href="' + escapeHtml(link) + '" target="_blank" rel="noopener noreferrer" style="color:#0c564e;text-decoration:underline">';
+    } else {
+      body += emailPart(part, picture);
+      if (part.unnamed && link) body += ' ' + escapeHtml(link);
+    }
+  }
+  return clean(body.trim()) + (link ? '</a>' : '');
+}
+
 function emailTable(model, picture) {
+  const origin = model.baseUrl || model.source;
+  const base = /^https?:\/\//i.test(origin) && URL.canParse(origin) ? origin : undefined;
   const rows = [];
   for (const block of blocks(model)) {
-    const body = Array.from(block, (part) => emailPart(part, picture)).join('').trim();
+    const body = emailBlock(block, picture, base);
     if (body) rows.push(`<tr><td style="padding:0 5.333% 16px;font:18px/1.6 Georgia,serif;color:#28383d;overflow-wrap:anywhere">${body}</td></tr>`);
   }
   return '<table role="presentation" width="100%" align="center" bgcolor="#ffffff" cellpadding="0" cellspacing="0" border="0"'
