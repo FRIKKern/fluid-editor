@@ -216,9 +216,12 @@ export default ({ errors }) => {
   }
 
   // Keep the 10x boundary inclusive. One isolated stall on either side must not decide the result.
-  if (!margin([1, 10, 10, 10, 10, 10]).ok || margin([9.99, 9.99, 9.99, 9.99, 9.99, 100]).ok) say('incorrect paired median or 10x boundary');
+  if (!margin([1, 10, 10, 10, 10, 10, 10, 10, 10]).ok || margin([9, 9, 9, 9, 9.99, 10, 10, 10, 100]).ok) {
+    say('incorrect paired median or 10x boundary');
+  }
   const [result] = profileLayers([{ editor: EDITOR, helpers: { hasPickedId } }]);
   if (!result.ok) say(result.report);
+  else console.log('layers picked linear ok: ' + result.report);
 
   const { s, sel } = big(200000), b = time(() => rowsWith(NOW_SRC, sel)(s));
   if (b.ms > 1500 || b.rows.length !== 200000 || !b.rows.every((x) => x.on)) say(`200,000 blocks: ${Math.round(b.ms)} ms (budget 1500)`);
@@ -235,31 +238,44 @@ function time(draw) {
   return { ms: performance.now() - start, rows };
 }
 
+const PAIRS = 9;
 function margin(ratios) {
-  const sorted = ratios.toSorted((a, b) => a - b), mid = Math.floor(sorted.length / 2);
-  const median = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2, bar = 10;
+  if (ratios.length !== PAIRS || !ratios.every(r => Number.isFinite(r) && r > 0)) {
+    throw new Error('layers picked linear: missing or invalid timing pairs');
+  }
+  const median = ratios.toSorted((a, b) => a - b)[Math.floor(PAIRS / 2)], bar = 10;
   const samples = ratios.map(x => x.toFixed(2)).join(', ');
   return { ok: median >= bar, report: `20,000 blocks: median ${median.toFixed(2)}x, margin ${(median - bar).toFixed(2)}x vs ${bar}x (scan/draw pairs: ${samples})` };
 }
 
-// Each revision is compared to its own includes scan. Alternate both revision order and which draw goes first.
-// Only the repeated 20k draws count. Check every result after timing, including warmup.
+// Measure the median of nine paired wall-time ratios after one discarded warmup pair.
+// Alternate revision order every round and draw order every two, so neither revision always
+// goes first when the scan does. Compilation and row checks stay outside both timers.
+// The all-picked fixture has unique ascending z values. Check literal ids in reverse order
+// as well as complete equality with the scan, even during warmup. No browser or DOM work.
 export function profileLayers(revisions) {
-  const { s, sel } = big(20000);
+  if (!revisions.length) throw new Error('layers picked linear: no revisions');
   const variants = revisions.map(({ editor, helpers }) => {
     const { draw, scan } = sources(editor);
-    if (!draw || scan === draw || scan.includes('isPicked')) throw new Error('cannot reconstruct the layerRows scan');
+    if (!draw || scan === draw || scan.includes('isPicked') || !scan.includes('on: picked.includes(b.id),')) {
+      throw new Error('cannot reconstruct the layerRows scan');
+    }
+    const { s, sel } = big(20000);
     const compile = src => rowsWith(src, sel, helpers).bind(null, s);
     return { draw: compile(draw), scan: compile(scan), ratios: [] };
   });
-  for (let round = -1; round < 6; round++) {
-    const drawFirst = round % 2 !== 0;
-    for (const variant of drawFirst ? variants.toReversed() : variants) {
+  for (let round = -1; round < PAIRS; round++) {
+    const drawFirst = (round & 2) !== 0;
+    for (const variant of round % 2 ? variants.toReversed() : variants) {
       const first = time(drawFirst ? variant.draw : variant.scan);
       const second = time(drawFirst ? variant.scan : variant.draw);
       const [scan, draw] = drawFirst ? [second, first] : [first, second];
-      if (draw.rows.length !== s.blocks.length || !draw.rows.every(x => x.on) || !isDeepStrictEqual(scan.rows, draw.rows)) {
+      if (draw.rows.length !== 20000 || !isDeepStrictEqual(scan.rows, draw.rows)) {
         throw new Error('layers picked linear: 20,000 blocks: the rows differ from the scan');
+      }
+      for (let i = 0; i < 20000; i++) {
+        const row = draw.rows[i];
+        if (row?.on !== true || row.id !== 'block-' + (19999 - i)) throw new Error('wrong picked row at ' + i);
       }
       if (round >= 0) variant.ratios.push(scan.ms / draw.ms);
     }
