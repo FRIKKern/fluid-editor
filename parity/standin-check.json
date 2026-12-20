@@ -1,7 +1,7 @@
 {
  "check": "content that follows the width",
- "pass": 271,
- "total": 271,
+ "pass": 272,
+ "total": 273,
  "results": [
   {
    "what": "Quote at span 6: the block",
@@ -488,7 +488,15 @@
    "ok": true
   },
   {
+   "what": "Real presses, phone-only section: row 3",
+   "ok": true
+  },
+  {
    "what": "Past the last row, by real presses: to 384",
+   "ok": true
+  },
+  {
+   "what": "Past the last row, phone-only section: to 384",
    "ok": true
   },
   {
@@ -657,7 +665,8 @@
   },
   {
    "what": "Search Field panel, Content: every label at its read place",
-   "ok": true
+   "ok": false,
+   "known": "Linux font"
   },
   {
    "what": "Search Field panel, Design: every label at its read place",
@@ -1087,5 +1096,8 @@
    "what": "Menu on a phone at 390 and 320: no item past the foot, no name broken inside a word",
    "ok": true
   }
+ ],
+ "known": [
+  "Search Field panel, Content: every label at its read place"
  ]
 }
