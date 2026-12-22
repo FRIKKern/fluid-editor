@@ -38,7 +38,7 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
   // Drags a block down by whole rows, and right by px. Gives the note at the canvas's foot after it.
   const pull = async (id, rows, px = 0) => {
     const p = await on(id);
-    if (!p) return null;
+    if (!p) return 'no press reached ' + id;
     const dy = Math.round(rows * evalJs(S, `fe.measure('s').pitch`));
     drag(S, p, [p[0] + px, p[1] + dy], { steps: 12, holdMs: 200 });
     await pause(400);
@@ -99,6 +99,30 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
   row('then b dragged below c on desktop: no phone place changes', after.desktop === 'a c b' && after.undo === 2 && after.places === hand.places && drawn.drawn === 'b c a', hand, after);
   await undo(); await undo();
   row('both undone: the page is byte for byte as opened, no mark left', page() && !read().hand, read());
-  evalJs(S, `(() => { delete window.phoneOrderStart; localStorage.clear(); sessionStorage.clear(); return 1; })()`);
+
+  // Arranged by hand with no mark, a last on the phone. The desktop comes to read as the phone, then goes back.
+  const [a, b, c] = PAGE.sections[0].blocks, put = (x, row) => ({ ...x, layout: { ...x.layout, mobile: at(row, true) } });
+  const own = { ...PAGE, sections: [{ ...PAGE.sections[0], blocks: [put(a, 7), put(b, 1), put(c, 4)] }] };
+  evalJs(S, `(async () => { delete window.phoneOrderStart; fe.setBp('desktop'); fe.load(${JSON.stringify(own)}); document.getElementById('site-frame').contentWindow.scrollTo(0, 0); await new Promise((r) => setTimeout(r, 400)); return 1; })()`);
+  page();
+  const start = read(), notes = [await pull('a', 13)], met = read();
+  notes.push(await pull('a', -13));
+  const back = read();
+  row('arranged by hand with no mark: a dragged below c, where the phone has it, and back above b leaves every phone place and says nothing',
+    met.desktop === 'b c a' && back.desktop === 'a b c' && back.undo === 2 && back.hand && [met, back].every((r) => r.places === start.places) && notes.every((n) => n === null), start, met, back, notes);
+  await undo(); await undo();
+  row('arranged by hand with no mark, both undone: the page is byte for byte as opened', back.undo === 2 && page() && !read().hand, read());
+
+  // Reset puts the start page back as it is stored: no order worked out for it, no answer left on it.
+  goto(S, `${BASE}/index.html?replay`);
+  waitFor(S, '() => !!window.fe && !!document.querySelector("#site-frame")?.contentDocument?.querySelector(".fe-block")');
+  const reset = evalJs(S, `(async () => { fe.setBp('desktop'); const s = fe.model.sections[0], first = JSON.stringify(fe.model); fe.select(s.id, s.blocks[0].id); window.phoneResetStart = first; return JSON.stringify(first.includes('phoneAuto')); })()`);
+  browser(S, 'press', 'ArrowDown');
+  await pause(400);
+  const edited = evalJs(S, `JSON.stringify([fe.undoDepth, JSON.stringify(fe.model) === window.phoneResetStart, typeof fe.model.sections[0].phoneAuto])`);
+  evalJs(S, `(async () => { document.getElementById('reset').click(); await new Promise((r) => setTimeout(r, 600)); return 1; })()`);
+  const whole = evalJs(S, `JSON.stringify(JSON.stringify(fe.model) === window.phoneResetStart)`);
+  row('a block moved on the demo page, then Reset: the start page byte for byte', !reset && edited[0] === 1 && !edited[1] && edited[2] === 'string' && whole, reset, edited, whole);
+  evalJs(S, `(() => { delete window.phoneOrderStart; delete window.phoneResetStart; localStorage.clear(); sessionStorage.clear(); return 1; })()`);
   viewport(S, 1600, 1000);
 };

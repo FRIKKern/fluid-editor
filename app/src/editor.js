@@ -93,7 +93,7 @@ import { pageRoutes } from './page-list.js';
 import { onLinkMenuKey } from './link-menu-keys.js';
 import { lockStart } from './position-shape.js';
 import { eventFormHref } from './calendar-link.js';
-import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, stoppedMove, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop, savedStack, followSaved, phoneSwapped, markByHand, canRestack } from './phone-order.js';
+import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, stoppedMove, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop, settlePhone, settleNew, savedStack, unsettle, takesPlace, followSaved, phoneSwapped, canRestack } from './phone-order.js';
 import { followPairs } from './phone-follow-pairs.js';
 import { wasFinder } from './phone-rows-was.js';
 import { hasId, hasItem, hasPickedId } from './group-has.js';
@@ -371,16 +371,18 @@ function fail(text) {
 // force: a drop that moves nothing is still an undo step on the oracle (GROUPRESIZE.json, TEXTUNDO.json).
 // base: what the phone order compares with, when a text's save while typing already laid the section out (textSave).
 // placed: a section whose phone places the edit set itself (a View Layouts pick), so it doesn't follow desktop then.
+// '*': the page or a section was replaced (Reset, a page file, Revert Section), no edit of a block: nothing follows.
 function commit(before, label, force = false, base = before, placed = null) {
   if (keyLift?.holding()) { updateUi(); return; } // an arrow on a lifted block: its drop makes the one step (key-lift.js)
   const foot = footAt !== null && JSON.stringify(model) === footAt; footAt = null;
   const alone = waveAlone !== null && JSON.stringify(model) === waveAlone ? sel?.sid : null; waveAlone = null;
   if (!force && JSON.stringify(model) === before) return;
   pushStep(undoStack, before, label); stepsMade++;
-  keepSel(undoStack, before, sel, JSON.stringify(model)); // the selection before and after the step, for Undo and Redo (undo-select.js)
   redoStack.length = 0;
   trash.note(before, model, layerLabel); // blocks the step took off the page, for Layers' Removed list (block-trash.js)
-  const swapped = followPhoneRows(base, placed, foot, alone);
+  if (placed !== '*') settlePhones(JSON.parse(before), placed);
+  const swapped = followPhoneRows(base, placed, foot, alone, false, true);
+  keepSel(undoStack, before, sel, JSON.stringify(model)); // the selection before and after the step, for Undo and Redo (undo-select.js)
   keepDraft(keyFor(page), JSON.stringify(model), savedJson, window, savedBaseline); // a closed tab offers it back (draft-keep.js)
   keepSteps();
   note(label);
@@ -412,11 +414,20 @@ let footAt = null;
 // the commit after leaves it: the model as the step left it, up to the next commit, as footAt. Not read: a step that
 // changes no rows, three blocks.
 let waveAlone = null;
-// Returns true when a desktop edit made blocks change places on the phone.
-function followPhoneRows(before, placed = null, foot = false, alone = null, lag = false) {
+// Automatic or by hand, stored for each saved section the step changed, from how it was before it (phone-order.js).
+function settlePhones(old, placed = null) {
+  const was = new Map([...old.sections, ...(old.footer || [])].map((s) => [s.id, s]));
+  for (const s of [...model.sections, ...(model.footer || [])]) {
+    if (!was.has(s.id)) settleNew(s, [...was.values()], bp);
+    else if (s.id !== placed) settlePhone(s, was.get(s.id), bp);
+  }
+}
+// Returns true when a desktop edit made blocks change places on the phone. settled: commit() has stored the answers.
+function followPhoneRows(before, placed = null, foot = false, alone = null, lag = false, settled = false) {
   let swapped = false;
   // Each section's copy before, by id from one table (phone-rows-was.js); the finder is made first, so it sees the JSON.parse that parses.
   const wasOf = wasFinder(), old = JSON.parse(before);
+  if (!settled) settlePhones(old, placed);
   for (const s of model.sections) {
     const was = wasOf(old.sections, s);
     if (!was || editing?.sid === s.id || s.id === alone || JSON.stringify(was.blocks) === JSON.stringify(s.blocks)) continue;
@@ -464,7 +475,6 @@ function followPhoneRows(before, placed = null, foot = false, alone = null, lag 
 // lag: the desktop order is the one before the edit (a Scrolling block's step, followPhoneRows).
 function phoneFollowsMove(s, was, foot = false, lag = false) {
   if (s.phoneFollows == null) {
-    if (bp === 'mobile' && !foot) markByHand(s, was);
     return bp !== 'mobile' && !lag && followSaved(s, was, sel?.sid === s.id ? [sel.bid, ...(sel.more || [])] : [], (b) => placing.has(b));
   }
   // Each block with its copy before the edit, and the phone places of those taken away, read in one pass (phone-follow-pairs.js).
@@ -1478,11 +1488,14 @@ function normalize(sid, keep = null) {
     const n = keep?.has(b.id) ? a[2] - a[0] : Math.max(a[2] - a[0], contentRows(b, m, true));
     return [r0, a[1], r0 + n, a[3]];
   });
+  const was = structuredClone(s);
   s.blocks.forEach((b, i) => {
     if (!same(lay(b).area, next[i])) moved++;
     lay(b).area = next[i];
   });
   s.rows[bp] = Math.max(Math.ceil((m.r.height + m.rg) / m.pitch - 0.02), ...next.map((a) => a[2] - 1));
+  // No undo step, but the phone moved, or a phone by hand came to look automatic: the answer from before stands.
+  if (bp === 'mobile' || savedStack(was) !== savedStack(s)) settlePhone(s, was, bp);
   if (wasClean) savedJson = JSON.stringify(model);
   renderSectionDom(sid);
   note(`Normalized ${stretched} stretched rows, ${moved} blocks remapped`);
@@ -1660,7 +1673,7 @@ function revertSection(sid) {
   const elsewhere = new Set(model.sections.filter((o) => o.id !== sid).flatMap((o) => o.blocks.map((b) => b.id)));
   back.blocks = back.blocks.filter((b) => !elsewhere.has(b.id));
   model.sections[k] = back;
-  commit(before, `Reverted ${sid} to the last Save`, false, JSON.stringify(model));
+  commit(before, `Reverted ${sid} to the last Save`, false, JSON.stringify(model), '*');
   renderAll();
 }
 // Revert Block (block-revert.js): one ringed block, or a removed one, back as at the last Save in this view, one undo step
@@ -7887,11 +7900,26 @@ function joinOrStep(ed) {
   ed.stepNext = false;
   ed.lastInput = now;
 }
+// Each step of one text edit holds the phone's answer from before the whole edit (settlePhone), so an Undo to a step in the
+// middle does not ask again from there. Text that is back as it was holds none.
+function answerText(ed) {
+  const s = S(ed.sid);
+  if (s.phoneFollows != null) return;
+  if (ed.answerFor !== ed.before) {
+    const page = JSON.parse(ed.before);
+    ed.answerFor = ed.before;
+    ed.answerFrom = [...page.sections, ...(page.footer || [])].find((o) => o.id === ed.sid);
+  }
+  if (!ed.answerFrom) return;
+  unsettle(s, ed.answerFrom);
+  settlePhone(s, ed.answerFrom, bp);
+}
 function textSnap(ed, html, area) {
   const b = B(ed.sid, ed.bid), keep = [b.html, lay(b).area];
   b.html = html;
   lay(b).area = [...area];
   growRows(S(ed.sid));
+  answerText(ed);
   const snap = JSON.stringify(model);
   [b.html, lay(b).area] = keep;
   return snap;
@@ -7954,6 +7982,7 @@ function showTextStep(ed, snap) {
     if (o !== b) setArea(blockEl(o.id), lay(o).area);
   }
   Object.assign(s, was, { blocks: s.blocks });
+  unsettle(s, was);
   // The step's block order too, which textSave may have turned (inferred: an undo after it is not read).
   const ix = new Map(was.blocks.map((o, k) => [o.id, k])), order = s.blocks.map((o) => o.id).join();
   s.blocks.sort((x, y) => (ix.get(x.id) ?? Infinity) - (ix.get(y.id) ?? Infinity));
@@ -8002,6 +8031,7 @@ function textOnly(ed, snap) {
     if (!b) return null;
     b.html = '';
     s.rows = 0;
+    delete s.phoneByHand; delete s.phoneAuto; // the text's own too (answerText)
     for (const o of s.blocks) for (const k of Object.keys(o.layout)) o.layout[k].area = 0;
     s.blocks.sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0)); // the order textSave turned is the text's too
     return JSON.stringify(m);
@@ -8230,6 +8260,7 @@ function finishTextEdit() {
   commitTextSteps(ed, height);
 }
 function commitTextSteps(ed, height) {
+  answerText(ed);
   const now = JSON.stringify(model);
   // A step can look like where the edit ended (Bold, then Clear Formatting): it's still a step (CAP-E4SCORE.json).
   const steps = ed.marks.at(-1) === now ? ed.marks.slice(0, -1) : ed.marks;
@@ -8383,7 +8414,7 @@ const textChars = (html) => {
 };
 function textFall(ed, live, target, lost, height) {
   const m = JSON.parse(live), s = m.sections.find((o) => o.id === ed.sid), b = s.blocks.find((o) => o.id === ed.bid);
-  const t = JSON.parse(target).sections.find((o) => o.id === ed.sid)?.blocks.find((o) => o.id === ed.bid);
+  const ts = JSON.parse(target).sections.find((o) => o.id === ed.sid), t = ts?.blocks.find((o) => o.id === ed.bid);
   if (!b || !t) return target;
   const a = b.layout[bp].area, rows = a[2] - a[0], then = t.layout[bp].area, thenRows = then[2] - then[0];
   const need = (h) => Math.max(1, Math.ceil((h + ed.m.rg) / ed.m.pitch - 0.02));
@@ -8396,6 +8427,7 @@ function textFall(ed, live, target, lost, height) {
   moveWithText(s, b, a, next - rows);
   a[2] = a[0] + next;
   b.html = t.html;
+  unsettle(s, ts);
   return JSON.stringify(m);
 }
 
@@ -8555,8 +8587,8 @@ function addBlock(sid, name, after = null) {
   // size, and the blocks after it move down by its height.
   const stack = [...s.blocks].sort((p, q) => p.layout.mobile.area[0] - q.layout.mobile.area[0] || p.layout.mobile.area[1] - q.layout.mobile.area[1]);
   const row = landingRow(s);
-  // On a saved phone arranged by hand the block goes below the others and moves none (savedStack).
-  const slot = s.phoneFollows ? 0 : s.phoneFollows == null && bp !== 'mobile' && !savedStack(s) ? stack.length : s.phoneFollows === false && s.phoneStop === 'overlap' && phoneOverlaps(s) ? stoppedSlot(stack, w, h, [row, 2]) : newBlockSlot(stack, w, h, [row, 2]);
+  // On a saved phone arranged by hand the block goes below the others and moves none (takesPlace).
+  const slot = s.phoneFollows ? 0 : s.phoneFollows == null && bp !== 'mobile' && !takesPlace(s) ? stack.length : s.phoneFollows === false && s.phoneStop === 'overlap' && phoneOverlaps(s) ? stoppedSlot(stack, w, h, [row, 2]) : newBlockSlot(stack, w, h, [row, 2]);
   const mobileEnd = slot ? Math.max(...stack.slice(0, slot).map((b) => b.layout.mobile.area[2])) : 1;
   const phoneH = PHONE_ROWS[name] ?? h;
   const at = NEW_ALIGN[name] ?? 'flex-start';
@@ -9137,6 +9169,7 @@ function followHeight(input) {
     return;
   }
   // A step of its own, with no redraw of the panel under the held slider: it redraws on let go.
+  settlePhones(JSON.parse(before));
   pushStep(undoStack, before, `Section ${s.id} customHeight set to ${n}`);
   redoStack.length = 0; keepSteps();
   note(`Section ${s.id} customHeight set to ${n}`);
@@ -9837,7 +9870,8 @@ layoutsPanel.addEventListener('click', (e) => {
   }
   layoutsPicks++;
   if (sel?.sid === layoutsSid) select(null);
-  if (S(layoutsSid).phoneFollows == null) S(layoutsSid).phoneByHand = true; // a layout chosen on a saved page stands
+  // A layout chosen on a saved page stands. Pressing the one shown chooses nothing.
+  if (S(layoutsSid).phoneFollows == null && JSON.stringify(model) !== before) { S(layoutsSid).phoneByHand = true; delete S(layoutsSid).phoneAuto; }
   commit(before, `Layout ${layoutsPicked + 1}`, false, before, layoutsSid);
   renderAll();
   pickMovesLayouts();
@@ -12542,7 +12576,7 @@ function frameBarKeys() {
 }
 // The open page goes, as one undo step, for its start (Reset demo: an imported page goes back to its import) or an opened
 // page file (page-file.js).
-function replacePage(next, label, keepLayout = false) {
+function replacePage(next, label) {
   if (editing) finishTextEdit(); // else its close writes the typed text into the demo block with the same id
   closeFloating(); closeSectionPanel();
   const previous = model, selection = sel, before = JSON.stringify(previous);
@@ -12555,7 +12589,7 @@ function replacePage(next, label, keepLayout = false) {
     ruleForget(); renderAll();
     throw error;
   }
-  commit(before, label, false, keepLayout ? JSON.stringify(next) : before);
+  commit(before, label, false, JSON.stringify(next), '*');
 }
 $('reset').addEventListener('click', () => replacePage(startModel(), page ? 'Reset to the imported page' : 'Reset to the demo page'));
 const readForExport = () => { if (editing) finishTextEdit(); return model; };
@@ -12567,7 +12601,7 @@ const pageFile = bindPageFile({
   replace: (next, opened, failed) => {
     if (!$('exit-dialog').hidden) return;
     const apply = () => {
-      try { replacePage(next, 'Opened a page file', true); }
+      try { replacePage(next, 'Opened a page file'); }
       catch { failed(); return; }
       document.querySelector('.page-name').focus({ preventScroll: true });
       opened();

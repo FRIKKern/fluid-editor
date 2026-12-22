@@ -33,7 +33,8 @@ export function diffSections(saved, now, view) {
     }
     const ids = new Set((s.blocks || []).map((b) => b.id));
     for (const o of old?.blocks || []) if (!ids.has(o.id)) { d.removed.push(o.id); d.removedAt[o.id] = o.layout?.[view]?.area || null; }
-    d.look = !!old && own(s, ['blocks', 'rows']) !== own(old, ['blocks', 'rows']);
+    const drop = ['blocks', 'rows', 'phoneByHand', 'phoneAuto']; // the last two no setting: phone-order.js' own answer
+    d.look = !!old && own(s, drop) !== own(old, drop);
     d.count = d.added.length + d.moved.length + d.edited.length + d.removed.length + (d.look ? 1 : 0);
     d.changed = !old || JSON.stringify(s) !== JSON.stringify(old);
     out[s.id] = d;
