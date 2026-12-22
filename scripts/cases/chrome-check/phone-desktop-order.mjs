@@ -38,7 +38,7 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
   // Drags a block down by whole rows, and right by px. Gives the note at the canvas's foot after it.
   const pull = async (id, rows, px = 0) => {
     const p = await on(id);
-    if (!p) return null;
+    if (!p) return 'no press reached ' + id;
     const dy = Math.round(rows * evalJs(S, `fe.measure('s').pitch`));
     drag(S, p, [p[0] + px, p[1] + dy], { steps: 12, holdMs: 200 });
     await pause(400);
@@ -103,7 +103,7 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
   // Arranged by hand with no mark, a last on the phone. The desktop comes to read as the phone, then goes back.
   const [a, b, c] = PAGE.sections[0].blocks, put = (x, row) => ({ ...x, layout: { ...x.layout, mobile: at(row, true) } });
   const own = { ...PAGE, sections: [{ ...PAGE.sections[0], blocks: [put(a, 7), put(b, 1), put(c, 4)] }] };
-  evalJs(S, `(async () => { delete window.phoneOrderStart; fe.setBp('desktop'); fe.load(${JSON.stringify(own)}); await new Promise((r) => setTimeout(r, 400)); return 1; })()`);
+  evalJs(S, `(async () => { delete window.phoneOrderStart; fe.setBp('desktop'); fe.load(${JSON.stringify(own)}); document.getElementById('site-frame').contentWindow.scrollTo(0, 0); await new Promise((r) => setTimeout(r, 400)); return 1; })()`);
   page();
   const start = read(), notes = [await pull('a', 13)], met = read();
   notes.push(await pull('a', -13));
@@ -111,7 +111,7 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
   row('arranged by hand with no mark: a dragged below c, where the phone has it, and back above b leaves every phone place and says nothing',
     met.desktop === 'b c a' && back.desktop === 'a b c' && back.undo === 2 && back.hand && [met, back].every((r) => r.places === start.places) && notes.every((n) => n === null), start, met, back, notes);
   await undo(); await undo();
-  row('arranged by hand with no mark, both undone: the page is byte for byte as opened', page() && !read().hand, read());
+  row('arranged by hand with no mark, both undone: the page is byte for byte as opened', back.undo === 2 && page() && !read().hand, read());
 
   // Reset puts the start page back as it is stored: no order worked out for it, no answer left on it.
   goto(S, `${BASE}/index.html?replay`);

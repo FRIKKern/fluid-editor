@@ -12568,7 +12568,7 @@ function replacePage(next, label) {
     ruleForget(); renderAll();
     throw error;
   }
-  commit(before, label, false, before);
+  commit(before, label, false, JSON.stringify(next), '*');
 }
 $('reset').addEventListener('click', () => replacePage(startModel(), page ? 'Reset to the imported page' : 'Reset to the demo page'));
 const readForExport = () => { if (editing) finishTextEdit(); return model; };
