@@ -93,7 +93,7 @@ import { pageRoutes } from './page-list.js';
 import { onLinkMenuKey } from './link-menu-keys.js';
 import { lockStart } from './position-shape.js';
 import { eventFormHref } from './calendar-link.js';
-import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, stoppedMove, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop } from './phone-order.js';
+import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, stoppedMove, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop, savedStack, followSaved, markByHand, canRestack } from './phone-order.js';
 import { followPairs } from './phone-follow-pairs.js';
 import { wasFinder } from './phone-rows-was.js';
 import { hasId, hasItem, hasPickedId } from './group-has.js';
@@ -437,15 +437,24 @@ function followPhoneRows(before, placed = null, foot = false, alone = null, lag 
       if (el === at) { do at = at.nextElementSibling; while (at && !at.matches('.fe-block')); } else fe.insertBefore(el, at);
     }
   }
+  // A saved section in the footer: its phone places only, its order in the page as before.
+  for (const s of model.footer || []) {
+    const was = s.phoneFollows == null && editing?.sid !== s.id && old.footer?.find((o) => o.id === s.id);
+    if (was && s.id !== placed && phoneFollowsMove(s, was, foot, lag) && !softening) renderSectionDom(s.id);
+  }
 }
 
 // A section built here follows any desktop move or resize on the phone until the phone is moved by
-// hand (CAP-DESKMOVE*.json). A saved page has no flag: a saved section can't be read (0006), so it stays.
+// hand (CAP-DESKMOVE*.json). A saved page has no flag: a saved section can't be read (0006), so ours is followSaved
+// (phone-order.js): the block moved or added on desktop takes its place, unless the phone was arranged by hand.
 // foot: the blocks that moved on the phone moved only to follow a Scrolling block's foot as Wave Intensity changed its
 // rows; that is no hand move, so a later desktop move still reorders the phone (CAP-T12FOLLOW.json, plan V against W).
 // lag: the desktop order is the one before the edit (a Scrolling block's step, followPhoneRows).
 function phoneFollowsMove(s, was, foot = false, lag = false) {
-  if (s.phoneFollows == null) return false;
+  if (s.phoneFollows == null) {
+    if (bp === 'mobile' && !foot) markByHand(s, was);
+    return bp !== 'mobile' && !lag && followSaved(s, was, sel?.sid === s.id ? [sel.bid, ...(sel.more || [])] : []);
+  }
   // Each block with its copy before the edit, and the phone places of those taken away, read in one pass (phone-follow-pairs.js).
   const { same, gone } = followPairs(s, was);
   const changed = (name, part) => same.some(([b, o]) => part(b.layout[name].area).join() !== part(o.layout[name].area).join());
@@ -8532,7 +8541,8 @@ function addBlock(sid, name, after = null) {
   // size, and the blocks after it move down by its height.
   const stack = [...s.blocks].sort((p, q) => p.layout.mobile.area[0] - q.layout.mobile.area[0] || p.layout.mobile.area[1] - q.layout.mobile.area[1]);
   const row = landingRow(s);
-  const slot = s.phoneFollows ? 0 : s.phoneFollows === false && s.phoneStop === 'overlap' && phoneOverlaps(s) ? stoppedSlot(stack, w, h, [row, 2]) : newBlockSlot(stack, w, h, [row, 2]);
+  // On a saved phone arranged by hand the block goes below the others and moves none (savedStack).
+  const slot = s.phoneFollows ? 0 : s.phoneFollows == null && bp !== 'mobile' && !savedStack(s) ? stack.length : s.phoneFollows === false && s.phoneStop === 'overlap' && phoneOverlaps(s) ? stoppedSlot(stack, w, h, [row, 2]) : newBlockSlot(stack, w, h, [row, 2]);
   const mobileEnd = slot ? Math.max(...stack.slice(0, slot).map((b) => b.layout.mobile.area[2])) : 1;
   const phoneH = PHONE_ROWS[name] ?? h;
   const at = NEW_ALIGN[name] ?? 'flex-start';
@@ -9000,7 +9010,7 @@ function onSectionClick(e) {
   if (act === 'valign') { if (v !== s.valign && s.height === 'custom' && s.customHeight != null) s.flat = true; if (v !== 'middle' && s.height !== 'custom' && !s.flat) s.gutter = true; s.valign = v; }
   if (act === 'bgWidth') s.bgWidth = v;
   // Restack from Desktop: one step, and the section's own phone places stand, so the commit doesn't take it as a hand move.
-  if (act === 'restack') { if (bp !== 'mobile' || s.phoneFollows !== false) return; restackFromDesktop(s); renderSectionDom(s.id); commit(before, 'Restacked the phone layout from desktop', false, before, s.id); return; }
+  if (act === 'restack') { if (bp !== 'mobile' || !canRestack(s)) return; restackFromDesktop(s); renderSectionDom(s.id); commit(before, 'Restacked the phone layout from desktop', false, before, s.id); return; }
   // With sections picked together, every picked one takes it in the same step (section-multi.js).
   if (act === 'pasteStyle' && copiedStyle) { for (const x of sectionMulti?.pasteTargets(s) || [s]) { pasteSectionStyle(x, copiedStyle); if (x !== s) renderSectionDom(x.id); } customGap = false; panelFlat = null; heightShown = null; }
   if (act === 'theme') s.theme = v;
@@ -9623,7 +9633,7 @@ function renderSectionPanel() {
   themeColors = themeColors || readThemeColors();
   const top = sectionPanel.scrollTop, keep = panelKeyed ? keptControl(sectionPanel) : null;
   const shownAs = panelFlat === s.id && s.flat && s.height === 'custom' ? { ...s, height: 'small', customHeight: undefined } : s;
-  sectionPanel.innerHTML = sectionPanelHtml(shownAs, { tab: sectionTab, bp, gapKind: gapKind(s), fill: fillScreen(s), minRows: Math.max(1, ...s.blocks.map((b) => b.layout[bp].area[2] - 1)), restack: bp === 'mobile' && s.phoneFollows === false, themes: THEMES, themeColors, view: secView, more: secMore, filterOpen, tipOpen, styleCopied: !!copiedStyle, anims: animatedBlocks(s, (b) => lay(b).z).map((b) => ({ id: b.id, label: layerLabel(b), animations: animRowsOf(b) })) });
+  sectionPanel.innerHTML = sectionPanelHtml(shownAs, { tab: sectionTab, bp, gapKind: gapKind(s), fill: fillScreen(s), minRows: Math.max(1, ...s.blocks.map((b) => b.layout[bp].area[2] - 1)), restack: bp === 'mobile' && canRestack(s), themes: THEMES, themeColors, view: secView, more: secMore, filterOpen, tipOpen, styleCopied: !!copiedStyle, anims: animatedBlocks(s, (b) => lay(b).z).map((b) => ({ id: b.id, label: layerLabel(b), animations: animRowsOf(b) })) });
   sectionPanel.hidden = false;
   sectionPanel.scrollTop = top;
   const [range, field] = sectionPanel.querySelectorAll('.sp-custom-height input');
@@ -9812,6 +9822,7 @@ layoutsPanel.addEventListener('click', (e) => {
   }
   layoutsPicks++;
   if (sel?.sid === layoutsSid) select(null);
+  if (S(layoutsSid).phoneFollows == null) S(layoutsSid).phoneByHand = true; // a layout chosen on a saved page stands
   commit(before, `Layout ${layoutsPicked + 1}`, false, before, layoutsSid);
   renderAll();
   pickMovesLayouts();

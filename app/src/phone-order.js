@@ -630,6 +630,60 @@ export function followNewBlock(s, block) {
   return layStack(s, old, turned(desktopOrder([...old, block]), old[0]));
 }
 
+// A saved section carries no phoneFollows (ours: one can't be read on the oracle, 0005). Whether it is automatic is read off
+// it at each edit and never stored: its phone is exactly the stack followDesktopEdit's order gives for its desktop, full
+// width, from row 1, with no gap, nothing locked and nothing hidden on either width. Any other phone was arranged by hand.
+// The turn of a one-row block is left out. phoneByHand: someone moved a block on the phone, or picked a layout.
+const heldIn = (b) => !!b.locked || !!b.children?.some(heldIn);
+export function savedStack(s) {
+  if (s.phoneFollows != null || s.phoneByHand || s.locked || !s.blocks.every((b) => b.layout.mobile?.area && b.layout.desktop?.area)) return false;
+  const stack = stackOf(s.blocks);
+  let row = 1;
+  for (const b of stack) {
+    const { area: [top, left, end, right], hidden } = b.layout.mobile;
+    if (heldIn(b) || hidden || b.layout.desktop.hidden || top !== row || left !== 2 || right !== 10) return false;
+    row = end;
+  }
+  return desktopOrder(stack).every((b, k) => b === stack[k]);
+}
+
+// A desktop edit of a section that was automatic before it: the blocks added, or moved or resized, go where the order puts
+// them, each after the one before it there. The others keep their order, also where the rule would change it. picked: the
+// ids selected, so a block the edit only pushed isn't taken for a moved one. Text growing as it is typed, or a block taken
+// away, places nothing. Returns true if a block moved on the phone.
+export function followSaved(s, was, picked = []) {
+  const old = new Map(was.blocks.map((b) => [b.id, b]));
+  const added = s.blocks.filter((b) => !old.has(b.id)), kept = s.blocks.filter((b) => old.has(b.id));
+  if (kept.length !== was.blocks.length || kept.some((b) => b.html !== old.get(b.id).html)) return false;
+  const moved = kept.filter((b) => b.layout.desktop.area.join() !== old.get(b.id).layout.desktop.area.join());
+  const own = moved.filter((b) => picked.includes(b.id));
+  const placed = new Set(added.length ? added : own.length ? own : moved);
+  if (!placed.size || s.phoneByHand || s.blocks.some((b) => heldIn(b) || b.layout.mobile.hidden) || !savedStack(was)) return false;
+  const now = new Map(kept.map((b) => [b.id, b])), stack = stackOf(was.blocks).map((b) => now.get(b.id));
+  const order = stack.filter((b) => !placed.has(b));
+  desktopOrder([...stack, ...added]).forEach((b, k, rule) => { if (placed.has(b)) order.splice(k && order.indexOf(rule[k - 1]) + 1, 0, b); });
+  let row = 1, changed = false;
+  for (const b of order) {
+    const [top, left, end, right] = b.layout.mobile.area;
+    if (top !== row) changed = true;
+    b.layout.mobile.area = [row, left, row + end - top, right];
+    row += end - top;
+  }
+  s.rows.mobile = Math.max(was.rows.mobile, row - 1);
+  return changed;
+}
+
+// A phone edit of a saved section that moves or resizes a block: from then on it is arranged by hand, also if the phone
+// matches the desktop again later. One that leaves an automatic stack automatic (a text that grew) is no hand move.
+export function markByHand(s, was) {
+  if (s.phoneByHand || s.blocks.length !== was.blocks.length) return;
+  const old = new Map(was.blocks.map((b) => [b.id, String(b.layout.mobile?.area)]));
+  if (!s.blocks.every((b) => old.has(b.id)) || s.blocks.every((b) => String(b.layout.mobile?.area) === old.get(b.id))) return;
+  if (!(savedStack(was) && savedStack(s))) s.phoneByHand = true;
+}
+// Restack from Desktop is offered on a phone that stopped following; a saved one only with nothing locked in it.
+export const canRestack = (s) => s.phoneFollows === false || (!!s.phoneByHand && !s.blocks.some(heldIn));
+
 // A block taken away: each block below it moves up by the rows the gone block held above that block's top which no
 // other block covers, so no higher than where the gone one started, and the gaps above the rest stay. With no
 // overlap that is its height. A tall block over it keeps those rows (CAP-A2ROUND2 f2 and f3).
@@ -936,17 +990,19 @@ function sortIds(K, ids, n, less) {
 // Restack from Desktop (ours, not read on the oracle): a phone moved by hand lays out again from the desktop. Every block
 // shown on the phone goes full width (columns 2 to 10, render.js COLS.mobile 8) in the order followDesktopEdit takes, each
 // keeping its phone height, one under the other with no gaps; the phone rows become what that stack needs and the section
-// follows desktop edits again. Blocks hidden on the phone keep their place.
+// follows desktop edits again. Blocks hidden on the phone keep their place. A saved section stays without phoneFollows.
 export function restackFromDesktop(s) {
   const old = stackOf(s.blocks.filter((b) => !b.layout.mobile.hidden));
+  const saved = s.phoneFollows == null, order = desktopOrder(old);
   let row = 1;
-  for (const b of turned(desktopOrder(old), old[0])) {
+  for (const b of saved ? order : turned(order, old[0])) {
     const a = b.layout.mobile.area, h = a[2] - a[0];
     b.layout.mobile.area = [row, 2, row + h, 10];
     row += h;
   }
   s.rows.mobile = Math.max(1, row - 1);
-  s.phoneFollows = true;
+  if (!saved) s.phoneFollows = true;
+  delete s.phoneByHand;
   delete s.phoneEdited;
   delete s.phoneStop;
 }

@@ -83,8 +83,6 @@ export default ({ errors }) => {
     check(!wrong.length, `${kind}: ${wrong.length} of ${CASES.length} wrong\n  ${wrong.join('\n  ')}`);
     check(!undone.length, `${kind}, undo and redo: ${undone.length} of ${CASES.length} differ: ${undone.join('; ')}`);
   }
-  // Without the fix there is nothing more to ask: these would only repeat the failures above.
-  if (!phone.savedStack) return;
   byHand(check);
   phoneEdits(check);
   stored(check);
@@ -106,6 +104,7 @@ function byHand(check) {
     o.move('a', [23, 2, 26, 14]);
     o.insert('n1', 'b');
     o.insert('n2');
+    o.e.model().sections[1].phoneByHand = true;
     const before = o.json();
     phone.restackFromDesktop(o.e.model().sections[1]);
     o.e.commit(before, 'Restack', false, before, 'other');
@@ -168,12 +167,12 @@ function stored(check) {
     if (phone.savedStack(state)) { automatic++; if (state.blocks.length > 1) several++; continue; }
     if (!state.blocks.length || !state.blocks.every((b) => b.layout.mobile && b.layout.desktop)) continue;
     hand++;
-    const o = open(JSON.parse(saved)), s = o.at(), ids = s.blocks.map((b) => b.id), was = places(s, ids);
-    s.id = 's';
-    const [r, c, end, right] = s.blocks[0].layout.desktop.area;
-    o.move(ids[0], [r + 40, c, end + 40, right]);
-    o.insert('new');
-    check(places(o.at(), ids) === was, `${state.id}: a phone arranged by hand moved`);
+    const ids = state.blocks.map((b) => b.id), [r, c, end, right] = state.blocks[0].layout.desktop.area;
+    for (const act of [(o) => o.move(ids[0], [r + 40, c, end + 40, right]), (o) => o.insert('new')]) {
+      const o = open({ ...JSON.parse(saved), id: 's' });
+      act(o);
+      check(o.e.undoStack.length === 1 && places(o.at(), ids) === places(state, ids), `${state.id}: a phone arranged by hand moved`);
+    }
   }
   check(automatic && hand, `the stored sections hold ${automatic} automatic and ${hand} by hand`);
   console.log(`phone order: ${states.length} stored sections unchanged by open and save; ${automatic} of ${states.length - marked} without a mark read as automatic (${several} with 2 or more blocks); ${hand} by hand kept every phone place`);
