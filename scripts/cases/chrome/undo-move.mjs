@@ -13,13 +13,17 @@ import { removeSelection } from '../../../app/src/block-cut.js';
 import { anyLocked } from '../../../app/src/block-lock.js';
 import { areaFrom, fieldsOf } from '../../../app/src/block-position.js';
 import { lockStart } from '../../../app/src/position-shape.js';
-import { phoneOrder, newBlockSlot } from '../../../app/src/phone-order.js';
+import * as phone from '../../../app/src/phone-order.js';
+import * as rows from '../../../app/src/row-insert.js';
+import { followPairs } from '../../../app/src/phone-follow-pairs.js';
+import { dupArea, pasteAreas } from '../../../app/src/paste-ghost.js';
+import { LAST_LINE } from '../../../app/src/render.js';
 import { wasFinder } from '../../../app/src/phone-rows-was.js';
 
 // Like layers-picked-linear, run the editor's own functions without booting the canvas. Saved sections,
 // desktop, no open panels. Give each history its own stacks and a clock that advances on every insert.
 const source = readFileSync(new URL('../../../app/src/editor.js', import.meta.url), 'utf8');
-const functions = ['commit', 'undo', 'redo', 'followPhoneRows', 'phoneFollowsMove', 'openPosition', 'growRows',
+const functions = ['commit', 'undo', 'redo', 'followPhoneRows', 'letPhoneFollow', 'phoneFollowsMove', 'replacePage', 'duplicateBlock', 'pasteBlocks', 'openPosition', 'growRows',
   'keyAcross', 'removeOne', 'addBlock', 'finishTextEdit', 'commitTextSteps'].map((name) => {
   const match = source.match(new RegExp(`^function ${name}\\([^]*?^}`, 'm'));
   assert.ok(match, `missing editor function ${name}`);
@@ -27,9 +31,13 @@ const functions = ['commit', 'undo', 'redo', 'followPhoneRows', 'phoneFollowsMov
 });
 const noop = () => {};
 const box = { getBoundingClientRect: () => ({ top: 0, bottom: 1, left: 0, right: 1 }) };
+export const said = []; // the notes at the canvas's foot, each with its offer
+let copies = 0; // a copy's id is its own, also from another editor
 const deps = {
-  pushStep, keepLabel, labelOf, stepTimeAt, keepSel, holdSel, passSel, textStepSel, wasFinder, phoneOrder,
-  keyAreas, moveAcross, anyLocked, areaFrom, fieldsOf, lockStart, newBlockSlot,
+  ...phone, ...rows, followPairs, LAST_LINE, dupArea, pasteAreas, removedNote: { show: (text, offer) => said.push({ text, ...offer }) },
+  closeFloating: noop, closeSectionPanel: noop, ruleForget: noop, renewIds: (b, id) => { b.id = `${id}-${++copies}`; },
+  pushStep, keepLabel, labelOf, stepTimeAt, keepSel, holdSel, passSel, textStepSel, wasFinder,
+  keyAreas, moveAcross, anyLocked, areaFrom, fieldsOf, lockStart,
   document: {}, window: {}, chrome: { contains: () => false }, sectionPanel: { hidden: true }, frame: box,
   blockEl: () => box, sectionEl: noop, feEl: () => ({ style: {} }), measure: noop, contentRows: () => 1, landingRow: () => 1,
   doc: { removeEventListener: noop }, win: { getSelection: () => ({}) }, txPreview: { end: noop },
@@ -42,16 +50,18 @@ const deps = {
   ADD_TYPES: [['Text', 8, 2, () => ({ type: 'text', html: '<p></p>' })]], PHONE_ROWS: {}, NEW_ALIGN: {},
 };
 export const editor = new Function(...Object.keys(deps), `"use strict";
-  return (model) => {
-    const undoStack = [], redoStack = [], textRises = new Map(), bp = 'desktop';
+  return (model, bp = 'desktop') => {
+    const undoStack = [], redoStack = [], textRises = new Map(), askedAbout = new Set();
+    ${source.match(/^const mayRestack = .*$/m)[0]}
+    let clip = []; const readClip = () => clip;
     let stepsMade = 0, undoRuns = 0, tick = 0, editing = null, sel, stored, unsettled, holdUndone, footAt = null, waveAlone = null;
     const Date = { now: () => ++tick }, keyLift = null, thickCustom = null, shapeUi = null;
     const layoutsSid = null, softening = false, parentStack = () => null;
-    const S = sid => model.sections.find(s => s.id === sid), B = (sid, bid) => S(sid).blocks.find(b => b.id === bid);
+    const S = sid => model.sections.find(s => s.id === sid) || model.footer?.find(s => s.id === sid), B = (sid, bid) => S(sid).blocks.find(b => b.id === bid);
     const select = pick => { sel = pick; }, selBlocks = () => [B(sel.sid, sel.bid)], lay = b => b.layout[bp];
     const openPositionBox = ({ fields, apply }) => apply({ ...fields, column: fields.column + 1 });
     ${functions.join('\n')}
-    return { model: () => model, undoStack, redoStack, commit, undo, redo, select, openPosition, keyAcross,
+    return { model: () => model, undoStack, redoStack, commit, undo, redo, select, openPosition, keyAcross, letPhoneFollow, replacePage, duplicateBlock, paste: (sid, blocks) => { clip = blocks; pasteBlocks(sid); },
       removeOne, addBlock, edit: ed => { editing = ed; finishTextEdit(); } };
   };
 `)(...Object.values(deps));

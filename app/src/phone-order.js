@@ -937,7 +937,10 @@ function sortIds(K, ids, n, less) {
 // shown on the phone goes full width (columns 2 to 10, render.js COLS.mobile 8) in the order followDesktopEdit takes, each
 // keeping its phone height, one under the other with no gaps; the phone rows become what that stack needs and the section
 // follows desktop edits again. Blocks hidden on the phone keep their place.
+// On a saved section (no phoneFollows) this is the author asking its phone to follow, and phoneAsked says so: nothing else
+// sets it. Such a section keeps a saved page's layers (bornHere), or two blocks on one layer could change places on desktop.
 export function restackFromDesktop(s) {
+  if (s.phoneFollows == null) s.phoneAsked = true;
   const old = stackOf(s.blocks.filter((b) => !b.layout.mobile.hidden));
   let row = 1;
   for (const b of turned(desktopOrder(old), old[0])) {
@@ -950,3 +953,24 @@ export function restackFromDesktop(s) {
   delete s.phoneEdited;
   delete s.phoneStop;
 }
+
+// Made here (Add Blank): the layer rules read on the oracle hold (CAP-A2SAMEZ, CAP-A2EDITS n).
+export const bornHere = (s) => s.phoneFollows != null && !s.phoneAsked;
+// A phone that keeps its own order: a saved one nobody asked to follow, or one asked and then moved by hand. A new block goes
+// below all others there and moves none.
+export const keepsOwn = (s) => s.phoneFollows == null || (!!s.phoneAsked && !s.phoneFollows);
+// Whether Restack is offered: never in a locked section, and on a saved one only with nothing in it locked or hidden.
+const still = (b) => !!b.locked || !!b.layout?.mobile?.hidden || !!b.layout?.desktop?.hidden || !!b.children?.some(still);
+export const canRestack = (s) => !s.locked && (s.phoneFollows === false
+  || (s.phoneFollows == null && s.blocks.length > 0 && s.blocks.every((b) => b.layout?.mobile?.area && b.layout.desktop?.area && !still(b))));
+const order = (s) => stackOf(s.blocks).map((b) => b.id).join();
+const restacked = (s) => { const c = structuredClone(s); restackFromDesktop(c); return order(c); };
+// Whether to ask: a desktop edit moved or added a block on a saved section, and its phone now has another order than Restack
+// would give.
+export function asksToFollow(s, was) {
+  if (s.phoneFollows != null || !canRestack(s) || !canRestack(was) || s.blocks.length < was.blocks.length) return false;
+  const now = restacked(s);
+  return now !== order(s) && now !== restacked(was);
+}
+// Whether blocks that were there before changed places with each other on the phone.
+export const phoneSwapped = (s, was) => { const both = (a, b) => stackOf(a.blocks).filter((x) => b.blocks.some((y) => y.id === x.id)).map((x) => x.id).join(); return both(s, was) !== both(was, s); };
