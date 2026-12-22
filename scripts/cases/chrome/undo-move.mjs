@@ -13,7 +13,10 @@ import { removeSelection } from '../../../app/src/block-cut.js';
 import { anyLocked } from '../../../app/src/block-lock.js';
 import { areaFrom, fieldsOf } from '../../../app/src/block-position.js';
 import { lockStart } from '../../../app/src/position-shape.js';
-import { phoneOrder, newBlockSlot } from '../../../app/src/phone-order.js';
+import * as phone from '../../../app/src/phone-order.js';
+import * as rows from '../../../app/src/row-insert.js';
+import { followPairs } from '../../../app/src/phone-follow-pairs.js';
+import { LAST_LINE } from '../../../app/src/render.js';
 import { wasFinder } from '../../../app/src/phone-rows-was.js';
 
 // Like layers-picked-linear, run the editor's own functions without booting the canvas. Saved sections,
@@ -28,8 +31,9 @@ const functions = ['commit', 'undo', 'redo', 'followPhoneRows', 'phoneFollowsMov
 const noop = () => {};
 const box = { getBoundingClientRect: () => ({ top: 0, bottom: 1, left: 0, right: 1 }) };
 const deps = {
-  pushStep, keepLabel, labelOf, stepTimeAt, keepSel, holdSel, passSel, textStepSel, wasFinder, phoneOrder,
-  keyAreas, moveAcross, anyLocked, areaFrom, fieldsOf, lockStart, newBlockSlot,
+  ...phone, ...rows, followPairs, LAST_LINE,
+  pushStep, keepLabel, labelOf, stepTimeAt, keepSel, holdSel, passSel, textStepSel, wasFinder,
+  keyAreas, moveAcross, anyLocked, areaFrom, fieldsOf, lockStart,
   document: {}, window: {}, chrome: { contains: () => false }, sectionPanel: { hidden: true }, frame: box,
   blockEl: () => box, sectionEl: noop, feEl: () => ({ style: {} }), measure: noop, contentRows: () => 1, landingRow: () => 1,
   doc: { removeEventListener: noop }, win: { getSelection: () => ({}) }, txPreview: { end: noop },
@@ -42,8 +46,8 @@ const deps = {
   ADD_TYPES: [['Text', 8, 2, () => ({ type: 'text', html: '<p></p>' })]], PHONE_ROWS: {}, NEW_ALIGN: {},
 };
 export const editor = new Function(...Object.keys(deps), `"use strict";
-  return (model) => {
-    const undoStack = [], redoStack = [], textRises = new Map(), bp = 'desktop';
+  return (model, bp = 'desktop') => {
+    const undoStack = [], redoStack = [], textRises = new Map();
     let stepsMade = 0, undoRuns = 0, tick = 0, editing = null, sel, stored, unsettled, holdUndone, footAt = null, waveAlone = null;
     const Date = { now: () => ++tick }, keyLift = null, thickCustom = null, shapeUi = null;
     const layoutsSid = null, softening = false, parentStack = () => null;

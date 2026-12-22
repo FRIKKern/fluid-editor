@@ -19,8 +19,8 @@ const block = (id, desktop, mobile) => ({ id, layout: { desktop: { area: desktop
 export const fixture = () => ({ id: 's', rows: { desktop: 6, mobile: 6 }, blocks: [
   block('title', [1, 2, 4, 15], [1, 2, 3, 10]), block('words', [4, 2, 7, 15], [3, 2, 7, 10]),
 ] });
-const followMove = (bp) => new Function('bp', 'followPairs', ...Object.keys(phone),
-  method('phoneFollowsMove') + '\nreturn phoneFollowsMove;')(bp, followPairs, ...Object.values(phone));
+const followMove = (bp) => new Function('bp', 'sel', 'followPairs', ...Object.keys(phone),
+  method('phoneFollowsMove') + '\nreturn phoneFollowsMove;')(bp, null, followPairs, ...Object.values(phone));
 export const pick = (s, name, bid = null, { bp: view = 'desktop', cell = null, box = null, path = 'menu', canvas = {} } = {}) => {
   const bp = view === 'phone' ? 'mobile' : view;
   const noop = () => {}, steps = [];
