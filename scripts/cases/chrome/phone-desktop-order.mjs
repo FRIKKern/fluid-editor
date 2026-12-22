@@ -335,7 +335,7 @@ function phoneEdits(check) {
   }
   for (const [name, change] of [['the last block taller', (s) => { area('c', [7, 2, 12, 10])(s); s.rows.mobile = 11; }], ['spare rows', (s) => { s.rows.mobile = 14; }],
     ['a stack turned', put('b', { phone: { direction: 'row' } })], ['a child sized', put('b', { children: [{ id: 'k', sizeM: { w: '120px' } }] })],
-    ['a block taken away', (s) => { s.blocks.pop(); }], ['a colour', (s) => { block(s, 'a').color = 'red'; }],
+    ['a block taken away', (s) => { s.blocks.pop(); }], ['a colour', (s) => { block(s, 'a').color = 'red'; }], ['the reading order', (s) => { s.blocks.reverse(); }], ["the section's height", (s) => { s.height = 'large'; }],
     ['a block drawn below', (s) => { s.blocks.push({ ...structuredClone(block(s, 'a')), id: 'd' }); area('d', [12, 2, 15, 10])(s); }], ['a block hidden', (s) => { block(s, 'b').layout.mobile.hidden = true; }], ['a layer', (s) => { block(s, 'a').layout.mobile.z = 9; }]]) {
     const p = open(section('one column'), 'mobile');
     p.step(change);

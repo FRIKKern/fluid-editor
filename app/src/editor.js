@@ -9169,6 +9169,7 @@ function followHeight(input) {
     return;
   }
   // A step of its own, with no redraw of the panel under the held slider: it redraws on let go.
+  settlePhones(JSON.parse(before));
   pushStep(undoStack, before, `Section ${s.id} customHeight set to ${n}`);
   redoStack.length = 0; keepSteps();
   note(`Section ${s.id} customHeight set to ${n}`);

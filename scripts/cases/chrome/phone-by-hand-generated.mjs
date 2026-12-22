@@ -87,7 +87,7 @@ export default ({ errors }) => {
     if (o.json() !== start) log.push('undo differs');
     if (log.length) wrong.push(`page ${k}, ${who}, ${what}: ${log[0]}`);
   }
-  if (wrong.length) errors.push(`A phone made by hand was changed:\n  ${wrong.join('\n  ')}`);
+  if (wrong.length) { errors.push(`A phone made by hand was changed:\n  ${wrong.join('\n  ')}`); return; }
   if (tried < PAGES * 0.7) errors.push(`Phone by hand: only ${tried} of ${PAGES} made-up pages were tried`);
   for (const who of ['this editor', 'an older editor', 'the file']) for (const what of Object.keys(TOUCH)) if (!(seen[`${who}, ${what}`] >= 10)) errors.push(`Phone by hand: ${who}, ${what} was tried ${seen[`${who}, ${what}`] || 0} times`);
 

@@ -694,7 +694,7 @@ export const takesPlace = (s) => savedAuto(s) && canFollow(s);
 const byHand = (s) => { s.phoneByHand = true; delete s.phoneAuto; };
 // What a desktop edit has to change for the answer to be stored: a place, a size or a layer on either width, or the phone.
 const places = (s) => JSON.stringify([!!s.locked, s.rows, wholePhone(s), byId(s).map((b) => [b.id, b.layout, heldIn(b)])]);
-const whole = ({ phoneAuto, ...s }) => JSON.stringify({ ...s, blocks: byId(s) });
+const whole = ({ phoneAuto, ...s }) => JSON.stringify(s);
 
 // Stores the answer for a section an edit changed: was is the section before it, view the one edited in.
 export function settlePhone(s, was, view) {
@@ -1078,8 +1078,9 @@ export function restackFromDesktop(s) {
     row += h;
   }
   s.rows.mobile = Math.max(1, row - 1);
-  if (saved) s.phoneAuto = phoneKey(s); else s.phoneFollows = true;
+  if (!saved) s.phoneFollows = true;
   delete s.phoneByHand;
   delete s.phoneEdited;
   delete s.phoneStop;
+  if (saved) s.phoneAuto = phoneKey(s); // last: the key reads the marks above
 }
