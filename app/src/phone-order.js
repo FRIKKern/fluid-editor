@@ -686,6 +686,7 @@ function phoneKey(s) {
 const savedAuto = (s) => s.phoneFollows == null && !s.phoneByHand && (s.phoneAuto != null ? s.phoneAuto === phoneKey(s) : savedStack(s));
 // A new block takes its place on this saved phone; on any other it goes below the rest and moves none.
 export const takesPlace = (s) => savedAuto(s) && canFollow(s);
+const content = (b) => JSON.stringify({ ...b, layout: null });
 const byHand = (s) => { s.phoneByHand = true; delete s.phoneAuto; };
 // All that savedAuto reads, and the phone's layout whole. An edit that leaves it alone leaves the answer alone.
 const answered = (s) => JSON.stringify([!!s.locked, s.rows.mobile, sectionValues(s), s.blocks.map((b) => [b.id, b.layout?.desktop?.area, b.layout?.desktop?.z, b.layout?.mobile, !!b.layout?.desktop && handSet(b)])]);
@@ -704,9 +705,9 @@ function arrangedOnPhone(s, was) {
   if (s.blocks.length !== was.blocks.length || !s.blocks.every((b) => old.has(b.id))) return false;
   const differ = (part) => s.blocks.some((b) => text(part(b)) !== text(part(old.get(b.id))));
   if (text(sectionValues(s)) !== text(sectionValues(was)) || differ((b) => phoneValues(b))) return true;
-  const content = differ((b) => ({ ...b, layout: null }));
-  if (!differ((b) => b.layout.mobile)) return !content && s.rows.mobile !== was.rows.mobile;
-  return !content || phoneIds(s) !== phoneIds(was) || differ((b) => [b.layout.mobile.area[1], b.layout.mobile.area[3]]);
+  const grown = differ(content);
+  if (!differ((b) => b.layout.mobile)) return !grown && s.rows.mobile !== was.rows.mobile;
+  return !grown || phoneIds(s) !== phoneIds(was) || differ((b) => [b.layout.mobile.area[1], b.layout.mobile.area[3]]);
 }
 // An undo inside an open text edit puts a section's fields back by hand: an answer it did not have goes too.
 export function unsettle(s, was) { for (const k of ['phoneByHand', 'phoneAuto']) if (!(k in was)) delete s[k]; }
@@ -719,18 +720,19 @@ export function keepByHand(to, ...from) {
 
 // A desktop edit of a saved section that is automatic: the blocks added, or moved or resized so that the rule's order is
 // another one, go where that order puts them, each after the one before it there. The others keep their order, also where
-// the rule would change it. picked: the ids selected, so a block the edit only pushed isn't taken for a moved one. isNew:
-// whether an added block is a new one, or came from another section; a copy keeps the place Duplicate or Paste gave it
-// (CAP-COPYPASTE.json). Text growing as it is typed, or a block taken away, places nothing. Each block keeps its height,
-// and a gap a deleted block left closes. Returns true if a block moved on the phone.
+// the rule would change it. picked: the ids selected, so a block the edit only pushed isn't taken for a moved one, nor are
+// several that were refitted with none of them selected. isNew: whether an added block is a new one, or came from another
+// section; a copy keeps the place Duplicate or Paste gave it (CAP-COPYPASTE.json). Content that changed (it may have grown
+// its block), or a block taken away, places nothing. Each block keeps its height, and a gap a deleted block left closes.
+// Returns true if a block moved on the phone.
 export function followSaved(s, was, picked, isNew) {
   if (s.phoneAuto == null || !canFollow(was)) return false;
   const old = new Map(was.blocks.map((b) => [b.id, b]));
   const added = s.blocks.filter((b) => !old.has(b.id)), kept = s.blocks.filter((b) => old.has(b.id));
-  if (kept.length !== was.blocks.length || added.some((b) => !isNew(b) || b.layout.mobile.hidden) || kept.some((b) => handSet(b) || b.html !== old.get(b.id).html)) return false;
+  if (kept.length !== was.blocks.length || added.some((b) => !isNew(b) || b.layout.mobile.hidden) || kept.some((b) => handSet(b) || content(b) !== content(old.get(b.id)))) return false;
   const moved = kept.filter((b) => b.layout.desktop.area.join() !== old.get(b.id).layout.desktop.area.join());
   const own = moved.filter((b) => picked.includes(b.id));
-  const placed = new Set(added.length ? added : own.length ? own : moved);
+  const placed = new Set(added.length ? added : own.length || moved.length > 1 ? own : moved);
   const now = new Map(kept.map((b) => [b.id, b])), before = stackOf(was.blocks), stack = before.map((b) => now.get(b.id));
   const rule = desktopOrder([...stack, ...added]);
   if (!placed.size || (!added.length && desktopOrder(before).every((b, k) => b.id === rule[k].id))) return false;

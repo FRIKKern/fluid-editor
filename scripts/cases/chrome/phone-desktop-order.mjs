@@ -202,6 +202,15 @@ function answers(check) {
     later.move('c', [1, 2, 4, 14]);
     check(later.at().phoneByHand && !later.at().phoneAuto && places(later.at(), ['a', 'b', 'c']) === was, `${what} by an older editor: the phone moved`);
   }
+  // The order changes only when the author moves or adds a block: not when content or a site style refits blocks.
+  const fitted = open(section('one column'));
+  fitted.e.select(null);
+  fitted.step((s) => { block(s, 'a').layout.desktop.area = [23, 2, 26, 14]; block(s, 'b').layout.desktop.area = [30, 2, 33, 14]; });
+  check(reads(fitted.at()) === 'a b c', 'several blocks refitted with none selected, got ' + reads(fitted.at()));
+  const filled = open(section('one column'));
+  filled.e.select({ sid: 's', bid: 'a' });
+  filled.step((s) => { block(s, 'a').layout.desktop.area = [5, 2, 30, 14]; block(s, 'a').layout.desktop.area[0] = 20; block(s, 'a').src = 'x'; });
+  check(reads(filled.at()) === 'a b c', 'a block whose content changed, got ' + reads(filled.at()));
   // A lock holds an automatic phone still; taken off, the phone follows again.
   const lock = open(section('one column'));
   lock.step((s) => { block(s, 'b').locked = true; });
