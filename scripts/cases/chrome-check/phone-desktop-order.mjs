@@ -35,15 +35,16 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
     }
     return null;
   };
-  // Drags a block down by whole rows.
-  const down = async (id, rows) => {
+  // Drags a block down by whole rows, and right by px. Gives the note at the canvas's foot after it.
+  const pull = async (id, rows, px = 0) => {
     const p = await on(id);
-    if (!p) return;
+    if (!p) return null;
     const dy = Math.round(rows * evalJs(S, `fe.measure('s').pitch`));
-    drag(S, p, [p[0], p[1] + dy], { steps: 12, holdMs: 200 });
+    drag(S, p, [p[0] + px, p[1] + dy], { steps: 12, holdMs: 200 });
     await pause(400);
-    browser(S, 'press', 'Escape');
+    return evalJs(S, `(() => { const t = document.querySelector('#stage .undo-toast'); return JSON.stringify(t && t.getClientRects().length ? { role: t.getAttribute('role'), text: t.querySelector('span').textContent } : null); })()`);
   };
+  const down = async (id, rows) => { await pull(id, rows); browser(S, 'press', 'Escape'); };
   const press = async (sel) => {
     const p = evalJs(S, `(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e?.getClientRects().length) return 'null'; e.scrollIntoView({ block: 'nearest' }); const q = e.getBoundingClientRect(); return JSON.stringify([q.left + q.width / 2, q.top + q.height / 2]); })()`);
     if (!p) return;
@@ -74,6 +75,19 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
     await press('[data-cm="add-after"]');
     await press('#add-block-menu button[data-add="Text"]');
   });
+
+  // The note, its Undo and a Redo: the desktop and the phone go together. A nudge that keeps the phone's order says nothing.
+  const note = await pull('a', 13);
+  await press('#stage .undo-toast-btn');
+  row("a dragged below c: a [role=status] note says Also moved on the phone, and its Undo takes both back", note?.role === 'status' && note.text === 'Also moved on the phone' && page() && read().undo === 0, note, read());
+  browser(S, 'press', 'Meta+Shift+z');
+  await pause(400);
+  const redone = read();
+  row('then redo: the desktop and the phone both read b c a again, in one step', redone.desktop === 'b c a' && redone.phone === 'b c a' && redone.undo === 1, redone);
+  await undo();
+  const quiet = await pull('b', 0, 90), nudged = read(), moved = !page();
+  row('b dragged a little right: the phone keeps its order and no note shows', moved && nudged.phone === 'a b c' && nudged.undo === 1 && quiet === null, quiet, nudged);
+  await undo();
 
   await width(390);
   await down('a', 10);

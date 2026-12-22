@@ -2,7 +2,7 @@
 // (no mark). The order is main's recorded rule, written out here as read from main's own run. Each step is undone and
 // redone. Phones arranged by hand stay. Runs the editor's own functions (undo-move.mjs), no browser.
 import { readFileSync } from 'node:fs';
-import { editor } from './undo-move.mjs';
+import { editor, said } from './undo-move.mjs';
 import { demoModel } from '../../../app/src/demo.js';
 import { parseSectionCss } from '../../lib/parse.mjs';
 import * as phone from '../../../app/src/phone-order.js';
@@ -83,23 +83,57 @@ export default ({ errors }) => {
     check(!wrong.length, `${kind}: ${wrong.length} of ${CASES.length} wrong\n  ${wrong.join('\n  ')}`);
     check(!undone.length, `${kind}, undo and redo: ${undone.length} of ${CASES.length} differ: ${undone.join('; ')}`);
   }
+  kinds(check);
   byHand(check);
   phoneEdits(check);
   stored(check);
 };
 
-// Every way a phone is arranged by hand: a move, inserts and Restack in the next section leave each phone place as it was.
-function byHand(check) {
-  const area = (id, a) => (s) => { block(s, id).layout.mobile.area = a; };
-  const HAND = {
-    inset: area('b', [4, 3, 7, 9]), gap: area('c', [8, 2, 11, 10]), 'two columns': (s) => { area('a', [1, 2, 4, 6])(s); area('b', [1, 6, 4, 10])(s); area('c', [4, 2, 7, 10])(s); },
-    'another order': (s) => { area('a', [4, 2, 7, 10])(s); area('b', [1, 2, 4, 10])(s); }, 'a lock': (s) => { block(s, 'b').locked = true; },
-    'a hidden block': (s) => { block(s, 'b').layout.mobile.hidden = true; }, 'a mark': (s) => { s.phoneByHand = true; },
-  };
+const area = (id, a) => (s) => { block(s, id).layout.mobile.area = a; };
+const put = (id, values) => (s) => { Object.assign(block(s, id), values); };
+// Every sign, stored on an old page or a new one, that someone arranged the phone.
+const HAND = {
+  inset: area('b', [4, 3, 7, 9]), gap: area('c', [8, 2, 11, 10]), 'spare rows': (s) => { s.rows.mobile = 14; },
+  'two columns': (s) => { area('a', [1, 2, 4, 6])(s); area('b', [1, 6, 4, 10])(s); area('c', [4, 2, 7, 10])(s); },
+  'another order': (s) => { area('a', [4, 2, 7, 10])(s); area('b', [1, 2, 4, 10])(s); },
+  'another stacking order': (s) => { block(s, 'a').layout.mobile.z = 5; },
+  'a lock': put('b', { locked: true }), 'a lock in a stack': put('b', { children: [{ id: 'k', locked: true }] }),
+  'hidden on the phone': (s) => { block(s, 'b').layout.mobile.hidden = true; }, 'hidden on desktop': (s) => { block(s, 'b').layout.desktop.hidden = true; },
+  'a pin': (s) => { block(s, 'b').layout.mobile.sticky = { anchor: 'top', offset: 0 }; }, 'a pin taken off': (s) => { block(s, 'b').layout.mobile.unpinned = { anchor: 'top', offset: 0 }; },
+  'a phone animation': put('b', { animations: [{ phone: {} }] }),
+  ...Object.fromEntries(['designMobile', 'btnMobile', 'formMobile', 'socialMobile'].map((k) => [k, put('b', { [k]: { align: 'left' } })])),
+  waveMobile: put('b', { waveMobile: 0 }), animPhoneGone: put('b', { animPhoneGone: true }),
+  ...Object.fromEntries([['phoneByHand', true], ['phoneEdited', true], ['phoneStop', 'move'], ['phoneMode', 'manual'], ['bgFocalMobile', { x: 0, y: 0 }]].map(([k, v]) => [k, (s) => { s[k] = v; }])),
+};
+
+// The three kinds, by one desktop move: automatic follows and says so; arranged by hand stays and says nothing; arranged
+// by hand with no trace, the same byte for byte as an automatic one, follows as that one does.
+function kinds(check) {
+  const move = (s) => { said.length = 0; const o = open(s); o.move('a', [23, 2, 26, 14]); return [reads(o.at()), said.join()].join('; '); };
+  const automatic = section('one column'), twin = section('one column');
+  area('a', [4, 2, 7, 10])(twin); area('b', [1, 2, 4, 10])(twin); // an older editor, which left no mark
+  area('a', [1, 2, 4, 10])(twin); area('b', [4, 2, 7, 10])(twin);
+  check(text(twin) === text(automatic) && move(twin) === 'b c a; Also moved on the phone', 'a phone the same as the automatic stack follows');
+  check(move(automatic) === 'b c a; Also moved on the phone', 'an automatic phone follows, and the note says so');
   for (const [name, arrange] of Object.entries(HAND)) {
     const s = section('one column');
     arrange(s);
-    s.rows.mobile = 10;
+    const was = reads(s), got = move(s);
+    check(got === was + '; ', `${name}: arranged by hand, it moved: ${got}`);
+  }
+  // No note for a nudge that keeps the phone's order, nor for a block that is only added.
+  said.length = 0;
+  const o = open(section('one column'));
+  o.move('b', [12, 3, 15, 15]);
+  o.insert('new', 'a');
+  check(!said.length, 'a nudge and an insert say nothing, got ' + said.join());
+}
+
+// Arranged by hand: a move, inserts and Restack in the next section leave each phone place as it was.
+function byHand(check) {
+  for (const [name, arrange] of Object.entries(HAND)) {
+    const s = section('one column');
+    arrange(s);
     const o = open(s), ids = ['a', 'b', 'c'], was = places(s, ids), low = Math.max(...s.blocks.map((b) => b.layout.mobile.area[2]));
     o.move('a', [23, 2, 26, 14]);
     o.insert('n1', 'b');

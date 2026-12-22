@@ -93,7 +93,7 @@ import { pageRoutes } from './page-list.js';
 import { onLinkMenuKey } from './link-menu-keys.js';
 import { lockStart } from './position-shape.js';
 import { eventFormHref } from './calendar-link.js';
-import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, stoppedMove, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop, savedStack, followSaved, markByHand, canRestack } from './phone-order.js';
+import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, stoppedMove, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop, savedStack, followSaved, phoneSwapped, markByHand, canRestack } from './phone-order.js';
 import { followPairs } from './phone-follow-pairs.js';
 import { wasFinder } from './phone-rows-was.js';
 import { hasId, hasItem, hasPickedId } from './group-has.js';
@@ -380,13 +380,16 @@ function commit(before, label, force = false, base = before, placed = null) {
   keepSel(undoStack, before, sel, JSON.stringify(model)); // the selection before and after the step, for Undo and Redo (undo-select.js)
   redoStack.length = 0;
   trash.note(before, model, layerLabel); // blocks the step took off the page, for Layers' Removed list (block-trash.js)
-  followPhoneRows(base, placed, foot, alone);
+  const swapped = followPhoneRows(base, placed, foot, alone);
   keepDraft(keyFor(page), JSON.stringify(model), savedJson, window, savedBaseline); // a closed tab offers it back (draft-keep.js)
   keepSteps();
   note(label);
   updateUi();
+  if (swapped) removedNote.show('Also moved on the phone'); // with Undo for the whole step (undo-toast.js)
 }
 
+// Blocks added (addBlock) or moved in from another section: on a saved page they take their place on the phone.
+const placing = new WeakSet();
 // A2: only a section whose blocks an edit changed. A saved page stays as it loads, and undo brings
 // the order back with the model. Not while its text is being edited: the close commits again.
 let softening = false; // one Escape: the model follows, the page isn't touched
@@ -406,7 +409,9 @@ let footAt = null;
 // the commit after leaves it: the model as the step left it, up to the next commit, as footAt. Not read: a step that
 // changes no rows, three blocks.
 let waveAlone = null;
+// Returns true when a desktop edit made blocks change places on the phone.
 function followPhoneRows(before, placed = null, foot = false, alone = null, lag = false) {
+  let swapped = false;
   // Each section's copy before, by id from one table (phone-rows-was.js); the finder is made first, so it sees the JSON.parse that parses.
   const wasOf = wasFinder(), old = JSON.parse(before);
   for (const s of model.sections) {
@@ -419,6 +424,7 @@ function followPhoneRows(before, placed = null, foot = false, alone = null, lag 
     // an Add Blank section, and the phone areas right after it are the layout's (57 of 57), where following desktop would
     // restack 8 of them. Whether the section follows desktop again on a later edit: not read, ours still does.
     const reflowed = s.id !== placed && phoneFollowsMove(s, was, foot, lag);
+    if (reflowed && bp !== 'mobile' && phoneSwapped(s, was)) swapped = true;
     if (first && s.phoneEdited) { if (reflowed && !softening) renderSectionDom(s.id); continue; }
     // Later phone edits give taller overlapping blocks priority, including neighbours
     // resized on earlier edits (CAP-A2RESIZEAHEAD, CAP-A2CORPUS1STEPS, CAP-A2CORPUS2).
@@ -440,8 +446,11 @@ function followPhoneRows(before, placed = null, foot = false, alone = null, lag 
   // A saved section in the footer: its phone places only, its order in the page as before.
   for (const s of model.footer || []) {
     const was = s.phoneFollows == null && editing?.sid !== s.id && old.footer?.find((o) => o.id === s.id);
-    if (was && s.id !== placed && phoneFollowsMove(s, was, foot, lag) && !softening) renderSectionDom(s.id);
+    if (!was || s.id === placed || !phoneFollowsMove(s, was, foot, lag)) continue;
+    if (phoneSwapped(s, was)) swapped = true;
+    if (!softening) renderSectionDom(s.id);
   }
+  return swapped;
 }
 
 // A section built here follows any desktop move or resize on the phone until the phone is moved by
@@ -453,7 +462,7 @@ function followPhoneRows(before, placed = null, foot = false, alone = null, lag 
 function phoneFollowsMove(s, was, foot = false, lag = false) {
   if (s.phoneFollows == null) {
     if (bp === 'mobile' && !foot) markByHand(s, was);
-    return bp !== 'mobile' && !lag && followSaved(s, was, sel?.sid === s.id ? [sel.bid, ...(sel.more || [])] : []);
+    return bp !== 'mobile' && !lag && followSaved(s, was, sel?.sid === s.id ? [sel.bid, ...(sel.more || [])] : [], (b) => placing.has(b));
   }
   // Each block with its copy before the edit, and the phone places of those taken away, read in one pass (phone-follow-pairs.js).
   const { same, gone } = followPairs(s, was);
@@ -1973,7 +1982,7 @@ function dropNewSection(g) {
   const from = S(g.sid), ids = [g.bid, ...g.more.map((o) => o.id)], areas = newSectionAreas(ids, from);
   if (!areas) return false;
   const to = dressLike(blankSection(newId()), from);
-  moveAcross(ids, areas, from, to);
+  if (moveAcross(ids, areas, from, to)) for (const id of ids) placing.add(B(to.id, id));
   model.sections.splice(model.sections.findIndex((s) => s.id === g.gap.after) + 1, 0, to);
   endGesture();
   renderAll();
@@ -2004,6 +2013,7 @@ function keyAcross(dir) {
   if (to.locked) { sayHeld(); return; }
   const before = JSON.stringify(model), areas = keyAreas(ids, from, to);
   if (!areas || !moveAcross(ids, areas, from, to)) { note('A block in a stack stays in its section'); return; }
+  for (const id of ids) placing.add(B(to.id, id));
   sel = null; // its blocks have left `from`: drawn there, the old selection reads a block that is gone (drawSelection)
   renderSectionDom(from.id);
   renderSectionDom(to.id);
@@ -8559,6 +8569,7 @@ function addBlock(sid, name, after = null) {
     b.layout.mobile.area = [a[0] + phoneH, a[1], a[2] + phoneH, a[3]];
   }
   s.blocks.push(block);
+  placing.add(block);
   // The blocks that moved down can grow the phone section too (CAP-PHONE.json: 10 to 11 rows).
   for (const bpName of ['desktop', 'mobile']) s.rows[bpName] = Math.max(s.rows[bpName], ...s.blocks.map((b) => b.layout[bpName].area[2] - 1));
   sel = { sid, bid: id };

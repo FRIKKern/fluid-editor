@@ -30,7 +30,9 @@ const functions = ['commit', 'undo', 'redo', 'followPhoneRows', 'phoneFollowsMov
 });
 const noop = () => {};
 const box = { getBoundingClientRect: () => ({ top: 0, bottom: 1, left: 0, right: 1 }) };
+export const said = []; // what the note at the canvas's foot said
 const deps = {
+  removedNote: { show: (t) => said.push(t) }, placing: new WeakSet(),
   ...phone, ...rows, followPairs, LAST_LINE,
   pushStep, keepLabel, labelOf, stepTimeAt, keepSel, holdSel, passSel, textStepSel, wasFinder,
   keyAreas, moveAcross, anyLocked, areaFrom, fieldsOf, lockStart,

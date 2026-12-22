@@ -632,33 +632,44 @@ export function followNewBlock(s, block) {
 
 // A saved section carries no phoneFollows (ours: one can't be read on the oracle, 0005). Whether it is automatic is read off
 // it at each edit and never stored: its phone is exactly the stack followDesktopEdit's order gives for its desktop, full
-// width, from row 1, with no gap, nothing locked and nothing hidden on either width. Any other phone was arranged by hand.
+// width, from row 1, with no gap or spare rows, and none of the signs below. Any other phone was arranged by hand.
 // The turn of a one-row block is left out. phoneByHand: someone moved a block on the phone, or picked a layout.
 const heldIn = (b) => !!b.locked || !!b.children?.some(heldIn);
+// The signs: what only a phone edit leaves on a page, old ones too (phone-overrides.js' values, a pin set on the phone, the
+// phone's own picture focus), a lock, a block hidden on one width, or another stacking order on the phone than on desktop.
+const PHONE_SECTION = ['phoneByHand', 'phoneEdited', 'phoneStop', 'phoneMode', 'bgFocalMobile'];
+const PHONE_BLOCK = ['designMobile', 'btnMobile', 'formMobile', 'socialMobile', 'waveMobile', 'animPhoneGone'];
+const handSet = (b) => heldIn(b) || PHONE_BLOCK.some((k) => b[k] != null) || !!b.animations?.some((a) => a.phone) || !!b.children?.some(handSet)
+  || !!b.layout?.mobile?.hidden || !!b.layout?.desktop?.hidden || !!b.layout?.mobile?.sticky || !!b.layout?.mobile?.unpinned;
+const byZ = (s, name) => [...s.blocks].sort((p, q) => (p.layout[name].z || 0) - (q.layout[name].z || 0));
 export function savedStack(s) {
-  if (s.phoneFollows != null || s.phoneByHand || s.locked || !s.blocks.every((b) => b.layout.mobile?.area && b.layout.desktop?.area)) return false;
+  if (s.phoneFollows != null || s.locked || PHONE_SECTION.some((k) => s[k] != null) || !s.blocks.every((b) => b.layout.mobile?.area && b.layout.desktop?.area)) return false;
   const stack = stackOf(s.blocks);
   let row = 1;
   for (const b of stack) {
-    const { area: [top, left, end, right], hidden } = b.layout.mobile;
-    if (heldIn(b) || hidden || b.layout.desktop.hidden || top !== row || left !== 2 || right !== 10) return false;
+    const [top, left, end, right] = b.layout.mobile.area;
+    if (handSet(b) || top !== row || left !== 2 || right !== 10) return false;
     row = end;
   }
-  return desktopOrder(stack).every((b, k) => b === stack[k]);
+  // A blank section has two rows, one more than a Line fills.
+  if (s.rows.mobile > Math.max(2, row - 1)) return false;
+  const front = byZ(s, 'mobile');
+  return byZ(s, 'desktop').every((b, k) => b === front[k]) && desktopOrder(stack).every((b, k) => b === stack[k]);
 }
 
 // A desktop edit of a section that was automatic before it: the blocks added, or moved or resized, go where the order puts
 // them, each after the one before it there. The others keep their order, also where the rule would change it. picked: the
-// ids selected, so a block the edit only pushed isn't taken for a moved one. Text growing as it is typed, or a block taken
-// away, places nothing. Returns true if a block moved on the phone.
-export function followSaved(s, was, picked = []) {
+// ids selected, so a block the edit only pushed isn't taken for a moved one. isNew: whether an added block is a new one, or
+// came from another section; a copy keeps the place Duplicate or Paste gave it (CAP-COPYPASTE.json). Text growing as it is
+// typed, or a block taken away, places nothing. Returns true if a block moved on the phone.
+export function followSaved(s, was, picked, isNew) {
   const old = new Map(was.blocks.map((b) => [b.id, b]));
   const added = s.blocks.filter((b) => !old.has(b.id)), kept = s.blocks.filter((b) => old.has(b.id));
-  if (kept.length !== was.blocks.length || kept.some((b) => b.html !== old.get(b.id).html)) return false;
+  if (kept.length !== was.blocks.length || added.some((b) => !isNew(b)) || kept.some((b) => b.html !== old.get(b.id).html)) return false;
   const moved = kept.filter((b) => b.layout.desktop.area.join() !== old.get(b.id).layout.desktop.area.join());
   const own = moved.filter((b) => picked.includes(b.id));
   const placed = new Set(added.length ? added : own.length ? own : moved);
-  if (!placed.size || s.phoneByHand || s.blocks.some((b) => heldIn(b) || b.layout.mobile.hidden) || !savedStack(was)) return false;
+  if (!placed.size || s.blocks.some(handSet) || !savedStack(was)) return false;
   const now = new Map(kept.map((b) => [b.id, b])), stack = stackOf(was.blocks).map((b) => now.get(b.id));
   const order = stack.filter((b) => !placed.has(b));
   desktopOrder([...stack, ...added]).forEach((b, k, rule) => { if (placed.has(b)) order.splice(k && order.indexOf(rule[k - 1]) + 1, 0, b); });
@@ -671,6 +682,13 @@ export function followSaved(s, was, picked = []) {
   }
   s.rows.mobile = Math.max(was.rows.mobile, row - 1);
   return changed;
+}
+
+// Whether blocks that were there before an edit changed places with each other on the phone, for the note that says so.
+export function phoneSwapped(s, was) {
+  const ids = (a, b) => { const there = new Set(b.blocks.map((x) => x.id)); return stackOf(a.blocks).map((x) => x.id).filter((id) => there.has(id)); };
+  const before = ids(was, s);
+  return ids(s, was).some((id, k) => id !== before[k]);
 }
 
 // A phone edit of a saved section that moves or resizes a block: from then on it is arranged by hand, also if the phone
