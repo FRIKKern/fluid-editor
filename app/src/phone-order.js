@@ -709,6 +709,14 @@ function arrangedOnPhone(s, was) {
   if (!differ((b) => b.layout.mobile)) return !grown && s.rows.mobile !== was.rows.mobile;
   return !grown || phoneIds(s) !== phoneIds(was) || differ((b) => [b.layout.mobile.area[1], b.layout.mobile.area[3]]);
 }
+// Rows remapped with no undo step (editor.js normalize) are no edit: the section keeps the answer it had. It is stored only
+// where the rows would now give another, or where phoneAuto holds the order and gaps from before.
+export function carryAnswer(s, was) {
+  if (s.phoneFollows != null || s.phoneByHand) return;
+  const auto = savedAuto(was);
+  if (s.phoneAuto == null && auto === savedStack(s)) return;
+  if (auto) s.phoneAuto = phoneKey(s); else byHand(s);
+}
 // An undo inside an open text edit puts a section's fields back by hand: an answer it did not have goes too.
 export function unsettle(s, was) { for (const k of ['phoneByHand', 'phoneAuto']) if (!(k in was)) delete s[k]; }
 // Split and Merge (section-split.js): the part split off, and a merged section, stay by hand if what they came from was.

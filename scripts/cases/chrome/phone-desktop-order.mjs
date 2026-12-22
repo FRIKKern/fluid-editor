@@ -191,6 +191,14 @@ function answers(check) {
   check(!diffSections([JSON.parse(start).sections[0]], [auto.at()], 'desktop').s.look, "the answer is no change to the section's settings");
   auto.e.undo();
   check(auto.json() === start, 'undo takes automatic away');
+  // Stretched rows remapped with no step, as a gesture starts: the answer stays the one from before.
+  const remap = (page, change) => { const was = structuredClone(page); change(page); phone.carryAnswer(page, was); return page; };
+  const spread = remap(section('one column'), (s) => { area('b', [5, 2, 8, 10])(s); area('c', [9, 2, 12, 10])(s); s.rows.mobile = 11; });
+  const on = open(spread);
+  on.move('a', [23, 2, 26, 14]);
+  check(reads(on.at()) === 'b c a' && packed(on.at()), 'an automatic phone with remapped rows still follows, got ' + reads(on.at()));
+  check(remap(reversed(), (s) => { block(s, 'a').layout.desktop.area = [9, 2, 12, 14]; }).phoneByHand === true, 'a phone by hand that remapped rows come to match');
+  check(!('phoneAuto' in remap(section('one column'), (s) => { block(s, 'c').layout.desktop.area = [20, 2, 23, 14]; })), 'remapped rows that change no answer store none');
   // One text edit holds several undo steps: each has the answer from before the whole edit, the first none.
   for (const [what, page, key] of [['by hand', reversed(), 'phoneByHand'], ['automatic', section('one column'), 'phoneAuto']]) {
     const o = open(page), before = o.json();

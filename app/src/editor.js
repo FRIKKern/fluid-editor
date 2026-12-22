@@ -93,7 +93,7 @@ import { pageRoutes } from './page-list.js';
 import { onLinkMenuKey } from './link-menu-keys.js';
 import { lockStart } from './position-shape.js';
 import { eventFormHref } from './calendar-link.js';
-import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, stoppedMove, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop, settlePhone, unsettle, takesPlace, followSaved, phoneSwapped, canRestack } from './phone-order.js';
+import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, stoppedMove, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop, settlePhone, carryAnswer, unsettle, takesPlace, followSaved, phoneSwapped, canRestack } from './phone-order.js';
 import { followPairs } from './phone-follow-pairs.js';
 import { wasFinder } from './phone-rows-was.js';
 import { hasId, hasItem, hasPickedId } from './group-has.js';
@@ -1489,11 +1489,13 @@ function normalize(sid, keep = null) {
     const n = keep?.has(b.id) ? a[2] - a[0] : Math.max(a[2] - a[0], contentRows(b, m, true));
     return [r0, a[1], r0 + n, a[3]];
   });
+  const was = structuredClone(s);
   s.blocks.forEach((b, i) => {
     if (!same(lay(b).area, next[i])) moved++;
     lay(b).area = next[i];
   });
   s.rows[bp] = Math.max(Math.ceil((m.r.height + m.rg) / m.pitch - 0.02), ...next.map((a) => a[2] - 1));
+  if (moved) carryAnswer(s, was);
   if (wasClean) savedJson = JSON.stringify(model);
   renderSectionDom(sid);
   note(`Normalized ${stretched} stretched rows, ${moved} blocks remapped`);
