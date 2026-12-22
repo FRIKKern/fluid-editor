@@ -8,6 +8,7 @@ import { pick } from './block-insertion.mjs';
 import { copySectionIds } from '../../../app/src/block-ids.js';
 import { mergeNext, splitAt } from '../../../app/src/section-split.js';
 import * as phone from '../../../app/src/phone-order.js';
+import { undoToast } from '../../../app/src/undo-toast.js';
 
 const text = JSON.stringify;
 const T = (id, desktop, mobile, more = {}) => ({ id, type: 'text', layout: { desktop: { area: desktop, z: 1 }, mobile: { area: mobile, z: 1 } }, ...more });
@@ -28,6 +29,9 @@ const LAST = [30, 2, 33, 14], OFFER = 'The phone keeps its own order';
 export default ({ errors }) => {
   const check = (ok, what) => { if (!ok) errors.push('Let the phone follow: ' + what); };
   offer(check);
+  again(check);
+  note(check);
+  views(check);
   marks(check);
   remaining(check);
   untouched(check);
@@ -78,6 +82,73 @@ function offer(check) {
   const shown = open(saved(), 'mobile');
   shown.move('a', [20, 2, 23, 10]);
   check(!said.length, 'an edit in the phone view asks nothing');
+}
+
+// Asked again: on a page put in the place of this one, and when another note wrote over the offer before anyone saw it.
+function again(check) {
+  const o = open(saved()), ask = () => { said.length = 0; o.move('a', LAST); return said[0]?.text === OFFER; };
+  check(ask(), 'asked the first time');
+  o.e.replacePage({ sections: [saved()] }, 'Opened a page file');
+  check(ask(), 'asked on a page opened or reset in the place of the first');
+  o.e.replacePage({ sections: [saved()] }, 'Reset');
+  ask();
+  said[0]?.missed?.();
+  o.move('a', [5, 2, 8, 14]);
+  check(ask(), 'asked again when the offer was never seen');
+}
+
+// The note itself (undo-toast.js), on a page made of just what it uses.
+function note(check) {
+  const kept = globalThis.document, listeners = {};
+  const button = { textContent: '', addEventListener: (_, fn) => { listeners.click = fn; } }, words = { textContent: '' }, canvas = { isConnected: true, focus() { page.activeElement = canvas; } };
+  const box = { hidden: true, setAttribute() {}, append() {}, addEventListener: (type, fn) => { listeners[type] = fn; }, contains: (x) => x === button || x === box, querySelector: (q) => (q === 'span' ? words : button) };
+  const page = { activeElement: canvas, body: {}, createElement: () => box };
+  button.focus = () => { const from = page.activeElement; page.activeElement = button; listeners.focusin?.({ target: button, relatedTarget: from }); };
+  button.blur = () => { page.activeElement = page.body; };
+  globalThis.document = page;
+  try {
+    let step = 1, undone = 0, ran = 0, missed = 0;
+    const toast = undoToast({ host: { append() {} }, top: () => [step, step], undo: () => { undone++; }, ms: 1e6 }), offer = { label: 'Yes', run: () => { ran++; }, missed: () => { missed++; } };
+    toast.show('Offer', offer);
+    toast.show('Set 1 block to Heading 1');
+    check(missed === 1 && button.textContent === 'Undo', 'a note written over the offer in the same step: it was not seen');
+    toast.show('Offer', offer);
+    step++;
+    toast.check();
+    toast.show('Removed 1 block');
+    check(missed === 1, 'an offer that went at the next step was seen');
+    toast.drop?.();
+    check(!box.hidden, 'a view that opens leaves a note with Undo alone');
+    toast.show('Offer', offer);
+    toast.drop?.();
+    check(box.hidden, 'a view that opens takes the offer away');
+    toast.show('Offer', offer);
+    button.focus();
+    listeners.click();
+    check(ran === 1 && !undone && page.activeElement === canvas, 'a press runs the offer, and the focus goes back to where it was');
+    toast.hide();
+  } finally { globalThis.document = kept; }
+}
+
+// Preview, Mobile View and Edit Footer, each by the editor's own function: the offer goes, also one that closing an open text
+// brings up on the way. Every name the function uses and this case does not is a stand-in that does nothing.
+function views(check) {
+  const source = readFileSync(new URL('../../../app/src/editor.js', import.meta.url), 'utf8');
+  const fn = (name) => source.match(new RegExp('^function ' + name + '\\([\\s\\S]*?^}', 'm'))[0];
+  const nothing = new Proxy(function () {}, { get: (_, k) => (k === Symbol.iterator ? [][Symbol.iterator] : k === Symbol.toPrimitive ? () => '' : nothing), apply: () => nothing, set: () => true, construct: () => nothing });
+  const run = (code, names) => {
+    const scope = new Proxy(names, { has: (_, k) => typeof k === 'string' && k !== 'undefined', get: (t, k) => (k in t ? t[k] : k === Symbol.unscopables ? undefined : nothing), set: (t, k, v) => { t[k] = v; return true; } });
+    return new Function('scope', `with (scope) { ${code} }`)(scope);
+  };
+  const footer = source.match(/bindFooterEdit\(doc, (\(\) => \{.*\})\);/)[1];
+  for (const [name, code] of [['Mobile View', fn('setBp') + ' setBp("mobile");'], ['Preview', fn('setPreview') + ' setPreview(true);'], ['Edit Footer', `(${footer})();`]]) {
+    let up = true;
+    run(code, { String, Set, Map, model: { sections: [], footer: [] }, bp: 'desktop', editing: { sid: 's' }, finishTextEdit: () => { up = true; }, removedNote: { drop: () => { up = false; }, show() {}, hide() {} } });
+    check(!up, `${name} takes the offer away`);
+  }
+  const asked = new Set(['s']);
+  run('(' + source.match(/^    load\(next\) \{[\s\S]*?^    \}/m)[0].replace('    load(next)', 'function load(next)') + ')({ sections: [] });', { JSON, askedAbout: asked, undoStack: [], redoStack: [] });
+  check(!asked.size, 'a loaded page is asked about afresh');
 }
 
 // phoneAsked goes wherever phoneFollows goes, and is set by the press alone.

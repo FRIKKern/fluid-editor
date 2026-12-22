@@ -388,7 +388,7 @@ function commit(before, label, force = false, base = before, placed = null) {
   if (phoneSays === true) removedNote.show('Also moved on the phone');
   else if (phoneSays) {
     askedAbout.add(phoneSays);
-    removedNote.show('The phone keeps its own order', { label: 'Let the phone follow', run: () => { if (letPhoneFollow(phoneSays)) removedNote.show('The phone follows the desktop now'); } });
+    removedNote.show('The phone keeps its own order', { label: 'Let the phone follow', missed: () => askedAbout.delete(phoneSays), run: () => { if (letPhoneFollow(phoneSays)) removedNote.show('The phone follows the desktop now'); } });
   }
 }
 
@@ -12554,6 +12554,7 @@ function replacePage(next, label, keepLayout = false) {
     ruleForget(); renderAll();
     throw error;
   }
+  askedAbout.clear(); // another page: its author has not been asked
   commit(before, label, false, keepLayout ? JSON.stringify(next) : before);
 }
 $('reset').addEventListener('click', () => replacePage(startModel(), page ? 'Reset to the imported page' : 'Reset to the demo page'));
@@ -12700,6 +12701,7 @@ function setBp(next, keep = false, auto = false) {
   if (shapeUi?.kind === 'anchor') closeShapePop();
   if (editing) finishTextEdit();
   if (gesture) cancelGesture();
+  removedNote.drop(); // the offer is for a desktop edit
   const place = keep ? readPlace(doc, sel && blockEl(sel.bid)) : null;
   bp = next; if (!auto) keepView(page, bp); // a reload opens this view again (model-key.js)
   setLiveView(bp);
@@ -12752,6 +12754,7 @@ function setPreview(on) {
   }
   const redraw = !on && !!previewScripts?.leave(); // the phone menu closes while Preview still holds it
   if (!on) { stopPageMotion(); if (doc) playSiteAnim(doc, null, false); }
+  if (on) removedNote.drop(); // nothing changes the page from Preview
   document.body.classList.toggle('is-preview', on);
   doc?.body.classList.toggle('is-preview', on);
   canvasKeys(doc); // the header's links and the blocks' fields take Tab in Preview only
@@ -12958,7 +12961,7 @@ function boot() {
   bindLightboxCaption(doc);
   bindPhonePrefix(doc);
   // Edit Footer and Done Editing Footer: the selection and the hovered section let go, the canvas drawn again (footer-edit.js).
-  bindFooterEdit(doc, () => { if (editing) finishTextEdit(); hoverSid = null; select(null); renderAll(); placeChrome(); });
+  bindFooterEdit(doc, () => { if (editing) finishTextEdit(); removedNote.drop(); hoverSid = null; select(null); renderAll(); placeChrome(); });
   // The rule's Add Section, Add from List, Duplicate, Move Up, Move Down and Remove for the footer's sections, one undo step each (footer-sections.js).
   bindFooterSections(doc, { on: footerEditing, model: () => model, act: (act, sid, btn) => {
     if (editing) finishTextEdit();
@@ -13100,7 +13103,7 @@ function boot() {
     load(next) {
       model = JSON.parse(JSON.stringify(next));
       ruleForget(); // a loaded page's rules hold its values (render.js ruleValues)
-      editSectionOpened.clear();
+      editSectionOpened.clear(); askedAbout.clear();
       tabOfType.clear(); // as a fresh browser: no tab remembered
       trash.clear(); sectionsRemoved.clear(); // a loaded page has no Removed list
       undoStack.length = 0;

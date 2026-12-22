@@ -74,6 +74,19 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
   await pause(500);
   row('the offer has no time limit, and Enter on it does the same', waits.note?.button === 'Let the phone follow' && read().phone === 'b c a', waits, read());
 
+  // Preview takes the offer away, and it does not come back with the editor.
+  goto(S, `${BASE}/index.html?replay`);
+  waitFor(S, '() => !!window.fe');
+  load();
+  await pull('a', 13);
+  const open = read();
+  browser(S, 'click', '#preview');
+  await pause(500);
+  const preview = read();
+  browser(S, 'click', '#preview');
+  await pause(500);
+  row('Preview takes the offer away, and the page is as it was', open.note?.button === 'Let the phone follow' && preview.note === null && read().note === null && read().undo === open.undo && read().phone === 'a b c', open, preview, read());
+
   // 390 px: Restack from Desktop in Edit Section, for a saved section whose phone never followed.
   goto(S, `${BASE}/index.html?replay`);
   waitFor(S, '() => !!window.fe');
