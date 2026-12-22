@@ -23,7 +23,7 @@ import { wasFinder } from '../../../app/src/phone-rows-was.js';
 // desktop, no open panels. Give each history its own stacks and a clock that advances on every insert.
 const source = readFileSync(new URL('../../../app/src/editor.js', import.meta.url), 'utf8');
 const functions = ['commit', 'undo', 'redo', 'followPhoneRows', 'phoneFollowsMove', 'openPosition', 'growRows',
-  'keyAcross', 'removeOne', 'addBlock', 'finishTextEdit', 'commitTextSteps'].map((name) => {
+  'keyAcross', 'dropAcross', 'placeOnPhone', 'removeOne', 'addBlock', 'finishTextEdit', 'commitTextSteps'].map((name) => {
   const match = source.match(new RegExp(`^function ${name}\\([^]*?^}`, 'm'));
   assert.ok(match, `missing editor function ${name}`);
   return match[0];
@@ -32,7 +32,7 @@ const noop = () => {};
 const box = { getBoundingClientRect: () => ({ top: 0, bottom: 1, left: 0, right: 1 }) };
 export const said = []; // what the note at the canvas's foot said
 const deps = {
-  removedNote: { show: (t) => said.push(t) }, placing: new WeakSet(),
+  removedNote: { show: (t) => said.push(t) }, placing: new WeakSet(), endGesture: noop,
   ...phone, ...rows, followPairs, LAST_LINE,
   pushStep, keepLabel, labelOf, stepTimeAt, keepSel, holdSel, passSel, textStepSel, wasFinder,
   keyAreas, moveAcross, anyLocked, areaFrom, fieldsOf, lockStart,
@@ -57,7 +57,7 @@ export const editor = new Function(...Object.keys(deps), `"use strict";
     const select = pick => { sel = pick; }, selBlocks = () => [B(sel.sid, sel.bid)], lay = b => b.layout[bp];
     const openPositionBox = ({ fields, apply }) => apply({ ...fields, column: fields.column + 1 });
     ${functions.join('\n')}
-    return { model: () => model, undoStack, redoStack, commit, undo, redo, select, openPosition, keyAcross,
+    return { model: () => model, undoStack, redoStack, commit, undo, redo, select, openPosition, keyAcross, dropAcross,
       removeOne, addBlock, edit: ed => { editing = ed; finishTextEdit(); } };
   };
 `)(...Object.values(deps));

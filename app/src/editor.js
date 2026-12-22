@@ -390,6 +390,7 @@ function commit(before, label, force = false, base = before, placed = null) {
 
 // Blocks added (addBlock) or moved in from another section: on a saved page they take their place on the phone.
 const placing = new WeakSet();
+function placeOnPhone(ids, to) { for (const b of to.blocks) if (ids.includes(b.id)) placing.add(b); }
 // A2: only a section whose blocks an edit changed. A saved page stays as it loads, and undo brings
 // the order back with the model. Not while its text is being edited: the close commits again.
 let softening = false; // one Escape: the model follows, the page isn't touched
@@ -1970,6 +1971,7 @@ function onUp(e) {
 // Let go over another section: the blocks are there now (drag-across.js), selected there, one undo step.
 function dropAcross(g) {
   const to = g.across.sid;
+  placeOnPhone([g.bid, ...g.more.map((o) => o.id)], S(to));
   endGesture();
   renderSectionDom(g.sid);
   renderSectionDom(to);
@@ -1982,7 +1984,7 @@ function dropNewSection(g) {
   const from = S(g.sid), ids = [g.bid, ...g.more.map((o) => o.id)], areas = newSectionAreas(ids, from);
   if (!areas) return false;
   const to = dressLike(blankSection(newId()), from);
-  if (moveAcross(ids, areas, from, to)) for (const id of ids) placing.add(B(to.id, id));
+  moveAcross(ids, areas, from, to);
   model.sections.splice(model.sections.findIndex((s) => s.id === g.gap.after) + 1, 0, to);
   endGesture();
   renderAll();
@@ -2013,7 +2015,7 @@ function keyAcross(dir) {
   if (to.locked) { sayHeld(); return; }
   const before = JSON.stringify(model), areas = keyAreas(ids, from, to);
   if (!areas || !moveAcross(ids, areas, from, to)) { note('A block in a stack stays in its section'); return; }
-  for (const id of ids) placing.add(B(to.id, id));
+  placeOnPhone(ids, to);
   sel = null; // its blocks have left `from`: drawn there, the old selection reads a block that is gone (drawSelection)
   renderSectionDom(from.id);
   renderSectionDom(to.id);

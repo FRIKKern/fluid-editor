@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { editor, said } from './undo-move.mjs';
 import { demoModel } from '../../../app/src/demo.js';
+import { keyAreas, moveAcross } from '../../../app/src/drag-across.js';
 import { parseSectionCss } from '../../lib/parse.mjs';
 import * as phone from '../../../app/src/phone-order.js';
 
@@ -172,6 +173,21 @@ function phoneEdits(check) {
   const grown = open(section('one column'), 'mobile');
   grown.step((s) => { block(s, 'a').layout.mobile.area = [1, 2, 6, 10]; block(s, 'b').layout.mobile.area = [6, 2, 9, 10]; block(s, 'c').layout.mobile.area = [9, 2, 12, 10]; });
   check(!('phoneByHand' in grown.at()), 'text growing on the phone is no hand move');
+  // A block moved in from another section, by the key and by a drop: below its own column on the phone, not last.
+  for (const way of ['key', 'drop']) {
+    const a = open(section('two columns')), other = a.e.model().sections[1];
+    other.blocks.forEach((b) => { b.id = 'x' + b.id; });
+    const from = a.json(), pick = { sid: 'other', bid: 'xa' };
+    a.e.select(pick);
+    if (way === 'key') a.e.keyAcross(-1);
+    else {
+      moveAcross(['xa'], keyAreas(['xa'], other, a.at()), other, a.at());
+      a.e.dropAcross({ ...pick, before: from, more: [], across: { sid: 's' } });
+    }
+    check(reads(a.at()) === 'l1 l2 xa r1 r2', `a block from another section by ${way}: ${reads(a.at())}`);
+    a.e.undo();
+    check(a.json() === from, `undo of a block from another section by ${way}`);
+  }
   // Insert in the phone view: the others keep their order, one stack with no empty row, and no mark.
   for (const layout of Object.keys(LAYOUTS)) {
     const p = open(section(layout), 'mobile'), was = reads(p.at());
