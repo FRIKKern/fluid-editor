@@ -390,7 +390,9 @@ function commit(before, label, force = false, base = before, placed = null) {
 
 // Blocks added (addBlock) or moved in from another section: on a saved page they take their place on the phone.
 const placing = new WeakSet();
-function placeOnPhone(ids, to) { for (const b of to.blocks) if (ids.includes(b.id)) placing.add(b); }
+function placeOnPhone(ids, to) {
+  for (const b of to.blocks) if (ids.includes(b.id)) placing.add(b);
+}
 // A2: only a section whose blocks an edit changed. A saved page stays as it loads, and undo brings
 // the order back with the model. Not while its text is being edited: the close commits again.
 let softening = false; // one Escape: the model follows, the page isn't touched
