@@ -191,6 +191,20 @@ function answers(check) {
   check(!diffSections([JSON.parse(start).sections[0]], [auto.at()], 'desktop').s.look, "the answer is no change to the section's settings");
   auto.e.undo();
   check(auto.json() === start, 'undo takes automatic away');
+  // One text edit holds several undo steps: each has the answer from before the whole edit, the first none.
+  for (const [what, page, key] of [['by hand', reversed(), 'phoneByHand'], ['automatic', section('one column'), 'phoneAuto']]) {
+    const o = open(page), before = o.json();
+    const ed = { sid: 's', bid: 'a', before, area: block(o.at(), 'a').layout.desktop.area, ce: { innerHTML: '<p>3</p>', contains: () => false } };
+    const [top, left, bottom, right] = ed.area, tall = (n) => [top, left, bottom + n, right];
+    ed.marks = [before, o.e.textSnap(ed, '<p>1</p>', tall(1)), o.e.textSnap(ed, '<p>2</p>', tall(2))];
+    check(o.e.textSnap(ed, undefined, ed.area) === before, `text back as it was, ${what}: no answer`);
+    ed.area = tall(3);
+    o.e.edit(ed);
+    const [first, ...rest] = [...o.e.undoStack, o.json()].map((j) => JSON.parse(j).sections[0]);
+    check(rest.length === 3 && rest.every((s) => s[key]) && !('phoneByHand' in first) && !('phoneAuto' in first), `the steps of one text edit, ${what}`);
+    while (o.e.undoStack.length) o.e.undo();
+    check(o.json() === before, `the steps of one text edit undone, ${what}`);
+  }
   // An older editor moves the phone and leaves phoneAuto as it was: by hand from then on.
   for (const [what, change] of [['swapped', (s) => { area('a', [4, 2, 7, 10])(s); area('b', [1, 2, 4, 10])(s); }], ['spaced', (s) => { area('c', [9, 2, 12, 10])(s); s.rows.mobile = 11; }]]) {
     const o = open(section('one column'));

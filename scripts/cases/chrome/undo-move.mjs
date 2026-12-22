@@ -23,7 +23,7 @@ import { wasFinder } from '../../../app/src/phone-rows-was.js';
 // desktop, no open panels. Give each history its own stacks and a clock that advances on every insert.
 const source = readFileSync(new URL('../../../app/src/editor.js', import.meta.url), 'utf8');
 const functions = ['commit', 'undo', 'redo', 'settlePhones', 'followPhoneRows', 'replacePage', 'revertSection', 'phoneFollowsMove', 'openPosition', 'growRows',
-  'keyAcross', 'dropAcross', 'placeOnPhone', 'removeOne', 'addBlock', 'finishTextEdit', 'commitTextSteps'].map((name) => {
+  'keyAcross', 'dropAcross', 'placeOnPhone', 'removeOne', 'addBlock', 'finishTextEdit', 'answerText', 'textSnap', 'commitTextSteps'].map((name) => {
   const match = source.match(new RegExp(`^function ${name}\\([^]*?^}`, 'm'));
   assert.ok(match, `missing editor function ${name}`);
   return match[0];
@@ -59,7 +59,7 @@ export const editor = new Function(...Object.keys(deps), `"use strict";
     const select = pick => { sel = pick; }, selBlocks = () => [B(sel.sid, sel.bid)], lay = b => b.layout[bp];
     const openPositionBox = ({ fields, apply }) => apply({ ...fields, column: fields.column + 1 });
     ${functions.join('\n')}
-    return { model: () => model, undoStack, redoStack, commit, undo, redo, select, openPosition, keyAcross, dropAcross, replacePage, revertSection,
+    return { model: () => model, undoStack, redoStack, commit, undo, redo, select, openPosition, keyAcross, dropAcross, replacePage, revertSection, textSnap,
       removeOne, addBlock, edit: ed => { editing = ed; finishTextEdit(); } };
   };
 `)(...Object.values(deps));

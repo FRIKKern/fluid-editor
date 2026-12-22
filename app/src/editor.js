@@ -7898,11 +7898,26 @@ function joinOrStep(ed) {
   ed.stepNext = false;
   ed.lastInput = now;
 }
+// Each step of one text edit holds the phone's answer from before the whole edit (settlePhone), so an Undo to a step in the
+// middle does not ask again from there. Text that is back as it was holds none.
+function answerText(ed) {
+  const s = S(ed.sid);
+  if (s.phoneFollows != null) return;
+  if (ed.answerFor !== ed.before) {
+    const page = JSON.parse(ed.before);
+    ed.answerFor = ed.before;
+    ed.answerFrom = [...page.sections, ...(page.footer || [])].find((o) => o.id === ed.sid);
+  }
+  if (!ed.answerFrom) return;
+  unsettle(s, ed.answerFrom);
+  settlePhone(s, ed.answerFrom, bp);
+}
 function textSnap(ed, html, area) {
   const b = B(ed.sid, ed.bid), keep = [b.html, lay(b).area];
   b.html = html;
   lay(b).area = [...area];
   growRows(S(ed.sid));
+  answerText(ed);
   const snap = JSON.stringify(model);
   [b.html, lay(b).area] = keep;
   return snap;
@@ -8014,6 +8029,7 @@ function textOnly(ed, snap) {
     if (!b) return null;
     b.html = '';
     s.rows = 0;
+    delete s.phoneByHand; delete s.phoneAuto; // the text's own too (answerText)
     for (const o of s.blocks) for (const k of Object.keys(o.layout)) o.layout[k].area = 0;
     s.blocks.sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0)); // the order textSave turned is the text's too
     return JSON.stringify(m);
@@ -8242,6 +8258,7 @@ function finishTextEdit() {
   commitTextSteps(ed, height);
 }
 function commitTextSteps(ed, height) {
+  answerText(ed);
   const now = JSON.stringify(model);
   // A step can look like where the edit ended (Bold, then Clear Formatting): it's still a step (CAP-E4SCORE.json).
   const steps = ed.marks.at(-1) === now ? ed.marks.slice(0, -1) : ed.marks;
@@ -8395,7 +8412,7 @@ const textChars = (html) => {
 };
 function textFall(ed, live, target, lost, height) {
   const m = JSON.parse(live), s = m.sections.find((o) => o.id === ed.sid), b = s.blocks.find((o) => o.id === ed.bid);
-  const t = JSON.parse(target).sections.find((o) => o.id === ed.sid)?.blocks.find((o) => o.id === ed.bid);
+  const ts = JSON.parse(target).sections.find((o) => o.id === ed.sid), t = ts?.blocks.find((o) => o.id === ed.bid);
   if (!b || !t) return target;
   const a = b.layout[bp].area, rows = a[2] - a[0], then = t.layout[bp].area, thenRows = then[2] - then[0];
   const need = (h) => Math.max(1, Math.ceil((h + ed.m.rg) / ed.m.pitch - 0.02));
@@ -8408,6 +8425,7 @@ function textFall(ed, live, target, lost, height) {
   moveWithText(s, b, a, next - rows);
   a[2] = a[0] + next;
   b.html = t.html;
+  unsettle(s, ts);
   return JSON.stringify(m);
 }
 
