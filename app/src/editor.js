@@ -93,7 +93,7 @@ import { pageRoutes } from './page-list.js';
 import { onLinkMenuKey } from './link-menu-keys.js';
 import { lockStart } from './position-shape.js';
 import { eventFormHref } from './calendar-link.js';
-import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, stoppedMove, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop, settlePhone, carryAnswer, unsettle, takesPlace, followSaved, phoneSwapped, canRestack } from './phone-order.js';
+import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, stoppedMove, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop, settlePhone, settleNew, savedStack, unsettle, takesPlace, followSaved, phoneSwapped, canRestack } from './phone-order.js';
 import { followPairs } from './phone-follow-pairs.js';
 import { wasFinder } from './phone-rows-was.js';
 import { hasId, hasItem, hasPickedId } from './group-has.js';
@@ -414,12 +414,11 @@ let footAt = null;
 // the commit after leaves it: the model as the step left it, up to the next commit, as footAt. Not read: a step that
 // changes no rows, three blocks.
 let waveAlone = null;
-// Automatic or by hand, stored for each saved section the step changed, from how it was before it (phone-order.js). A
-// section that is new on the page answers at its first edit: a copy's phoneAuto was its source's.
+// Automatic or by hand, stored for each saved section the step changed, from how it was before it (phone-order.js).
 function settlePhones(old, placed = null) {
   const was = new Map([...old.sections, ...(old.footer || [])].map((s) => [s.id, s]));
   for (const s of [...model.sections, ...(model.footer || [])]) {
-    if (!was.has(s.id)) delete s.phoneAuto;
+    if (!was.has(s.id)) settleNew(s, [...was.values()], bp);
     else if (s.id !== placed) settlePhone(s, was.get(s.id), bp);
   }
 }
@@ -1495,7 +1494,8 @@ function normalize(sid, keep = null) {
     lay(b).area = next[i];
   });
   s.rows[bp] = Math.max(Math.ceil((m.r.height + m.rg) / m.pitch - 0.02), ...next.map((a) => a[2] - 1));
-  carryAnswer(s, was);
+  // No undo step, but the phone moved, or a phone by hand came to look automatic: the answer from before stands.
+  if (bp === 'mobile' || savedStack(was) !== savedStack(s)) settlePhone(s, was, bp);
   if (wasClean) savedJson = JSON.stringify(model);
   renderSectionDom(sid);
   note(`Normalized ${stretched} stretched rows, ${moved} blocks remapped`);

@@ -11,10 +11,10 @@ import { parseSectionCss } from '../../lib/parse.mjs';
 import * as phone from '../../../app/src/phone-order.js';
 
 const text = (o) => JSON.stringify(o);
-const reads = (s) => [...s.blocks].sort((a, b) => a.layout.mobile.area[0] - b.layout.mobile.area[0]).map((b) => b.id).join(' ');
+export const reads = (s) => [...s.blocks].sort((a, b) => a.layout.mobile.area[0] - b.layout.mobile.area[0]).map((b) => b.id).join(' ');
 const places = (s, ids) => ids.map((id) => s.blocks.find((b) => b.id === id).layout.mobile.area.join('/')).join(' ');
 // One stack from row 1 with no empty row, and the section's rows hold it.
-const packed = (s) => {
+export const packed = (s) => {
   const stack = s.blocks.map((b) => b.layout.mobile.area).sort((a, b) => a[0] - b[0]);
   return stack.every((a, k) => a[0] === (k ? stack[k - 1][2] : 1)) && s.rows.mobile >= stack.at(-1)[2] - 1;
 };
@@ -37,7 +37,7 @@ function section(layout, flags = {}) {
 }
 const block = (s, id) => s.blocks.find((b) => b.id === id);
 // An editor on the section, with the two edits as steps of their own.
-function open(s, view = 'desktop') {
+export function open(s, view = 'desktop') {
   const other = { ...section('one column'), id: 'other' };
   for (const b of other.blocks) b.id = 'x' + b.id;
   const e = editor({ sections: [s, other] }, view);
@@ -106,6 +106,8 @@ const HAND = {
   'a lock': put('b', { locked: true }), 'a lock in a stack': put('b', { children: [{ id: 'k', locked: true }] }),
   'hidden on the phone': (s) => { block(s, 'b').layout.mobile.hidden = true; }, 'hidden on desktop': (s) => { block(s, 'b').layout.desktop.hidden = true; },
   'a pin': (s) => { block(s, 'b').layout.mobile.sticky = { anchor: 'top', offset: 0 }; }, 'a pin taken off': (s) => { block(s, 'b').layout.mobile.unpinned = { anchor: 'top', offset: 0 }; },
+  'a stack child hidden on desktop': put('b', { children: [{ id: 'k', type: 'text', layout: { desktop: { area: [1, 2, 3, 6], z: 1, hidden: true }, mobile: { area: [1, 2, 3, 10], z: 1 } } }] }),
+  'another alignment on the phone': (s) => { block(s, 'b').layout.mobile.align = 'center'; },
   'a phone animation': put('b', { animations: [{ phone: {} }] }),
   ...Object.fromEntries(['designMobile', 'btnMobile', 'formMobile', 'socialMobile'].map((k) => [k, put('b', { [k]: { align: 'left' } })])),
   "a stack's phone direction": put('b', { phone: { direction: 'row', posX: 'center', posY: 'center' } }), "a stack child's phone size": put('b', { children: [{ id: 'k', sizeM: { w: '120px', h: 'Hug' } }] }),
@@ -191,14 +193,10 @@ function answers(check) {
   check(!diffSections([JSON.parse(start).sections[0]], [auto.at()], 'desktop').s.look, "the answer is no change to the section's settings");
   auto.e.undo();
   check(auto.json() === start, 'undo takes automatic away');
-  // Stretched rows remapped with no step, as a gesture starts: the answer stays the one from before.
-  const remap = (page, change) => { const was = structuredClone(page); change(page); phone.carryAnswer(page, was); return page; };
-  const spread = remap(section('one column'), (s) => { area('b', [5, 2, 8, 10])(s); area('c', [9, 2, 12, 10])(s); s.rows.mobile = 11; });
-  const on = open(spread);
-  on.move('a', [23, 2, 26, 14]);
-  check(reads(on.at()) === 'b c a' && packed(on.at()), 'an automatic phone with remapped rows still follows, got ' + reads(on.at()));
-  check(remap(reversed(), (s) => { block(s, 'a').layout.desktop.area = [9, 2, 12, 14]; }).phoneByHand === true, 'a phone by hand that remapped rows come to match');
-  check(!('phoneAuto' in remap(section('one column'), (s) => { block(s, 'c').layout.desktop.area = [20, 2, 23, 14]; })), 'remapped rows that change no answer store none');
+  // Stretched rows remapped with no step, as a gesture starts (editor.js normalize): in the phone view, by hand.
+  const remap = (page, view, change) => { const was = structuredClone(page); change(page); phone.settlePhone(page, was, view); return page; };
+  check(remap(section('one column'), 'mobile', (s) => { area('c', [8, 2, 11, 10])(s); }).phoneByHand && remap(reversed(), 'desktop', (s) => { block(s, 'a').layout.desktop.area = [9, 2, 12, 14]; }).phoneByHand,
+    'remapped rows: moved on the phone, or a phone by hand that they come to match');
   // One text edit holds several undo steps: each has the answer from before the whole edit, the first none.
   for (const [what, page, key] of [['by hand', reversed(), 'phoneByHand'], ['automatic', section('one column'), 'phoneAuto']]) {
     const o = open(page), before = o.json();
@@ -213,8 +211,10 @@ function answers(check) {
     while (o.e.undoStack.length) o.e.undo();
     check(o.json() === before, `the steps of one text edit undone, ${what}`);
   }
-  // An older editor moves the phone and leaves phoneAuto as it was: by hand from then on.
-  for (const [what, change] of [['swapped', (s) => { area('a', [4, 2, 7, 10])(s); area('b', [1, 2, 4, 10])(s); }], ['spaced', (s) => { area('c', [9, 2, 12, 10])(s); s.rows.mobile = 11; }]]) {
+  // An older editor, or a hand in the file, changes one thing on the phone and leaves phoneAuto as it was: by hand from then on.
+  for (const [what, change] of [['spare rows', (s) => { s.rows.mobile = 20; }], ['a layer', (s) => { block(s, 'a').layout.mobile.z = 9; }],
+    ['made taller', (s) => { area('a', [1, 2, 7, 10])(s); area('b', [7, 2, 10, 10])(s); area('c', [10, 2, 13, 10])(s); s.rows.mobile = 12; }],
+    ['an alignment', (s) => { block(s, 'c').layout.mobile.justify = 'center'; }], ['swapped', (s) => { area('a', [4, 2, 7, 10])(s); area('b', [1, 2, 4, 10])(s); }], ['spaced', (s) => { area('c', [9, 2, 12, 10])(s); s.rows.mobile = 11; }]]) {
     const o = open(section('one column'));
     o.move('a', [5, 3, 8, 15]);
     const page = JSON.parse(text(o.at()));
@@ -258,7 +258,7 @@ function answers(check) {
       said.length = 0;
       let at = o.at;
       if (way === 'Revert Section') { saved.splice(0, saved.length, next()); o.e.revertSection('s'); }
-      else if (way === 'a new section') { o.step(() => { o.e.model().sections.push({ ...next(), id: 'n', phoneAuto: 'from its source' }); }); at = () => ({ ...o.e.model().sections[2], id: 's' }); }
+      else if (way === 'a new section') { o.step(() => { o.e.model().sections.push({ ...next(), id: 'n' }); }); at = () => ({ ...o.e.model().sections[2], id: 's' }); }
       else o.e.replacePage(fresh(), way);
       check(text(way === 'a new section' ? { ...at(), id: 's' } : at()) === want && !said.length, `${way}, ${name}: the page as stored was changed`);
       o.e.undo();
@@ -269,6 +269,16 @@ function answers(check) {
       check(places(s, ['a', 'b']) === was && s.phoneByHand, `${way}, ${name}: its first edits moved the phone`);
     }
   }
+  // A copy of an automatic section is automatic. One that brings a key from another page can't be checked: by hand.
+  const copied = open(section('one column'));
+  copied.move('a', [5, 3, 8, 15]);
+  copied.step((s) => {
+    const copy = JSON.parse(text(s));
+    for (const b of copy.blocks) b.id = 'n' + b.id;
+    copied.e.model().sections.push({ ...copy, id: 'n' }, { ...copy, id: 'far', phoneAuto: 'elsewhere' });
+  });
+  const [copy, far] = copied.e.model().sections.slice(2);
+  check(copy.phoneAuto && !copy.phoneByHand && far.phoneByHand && !far.phoneAuto, 'a copied section, and one with a key from elsewhere');
   // Split closes gaps, so the part split off keeps the answer of the whole. Merge keeps by hand from either side.
   const gap = section('one column');
   area('c', [8, 2, 11, 10])(gap);
@@ -301,11 +311,14 @@ function phoneEdits(check) {
   next.move('c', [1, 2, 4, 14]);
   check(reads(next.at()) === 'b a c', 'a marked section stays when the desktop comes to match it, got ' + reads(next.at()));
   phone.restackFromDesktop(next.at());
+  next.move('c', [30, 2, 33, 14]);
+  check(reads(next.at()) === 'b a c', 'after Restack the phone follows again, got ' + reads(next.at()));
+  next.e.undo();
   check(reads(next.at()) === 'c b a' && phone.savedStack(next.at()) && !('phoneByHand' in next.at()) && !('phoneFollows' in next.at()), 'Restack makes a saved section automatic again');
-  // A text that grew in the phone view pushed the blocks below: nobody moved one.
+  // Any edit in the phone view makes the section by hand, also one that only typed.
   const grown = open(section('one column'), 'mobile');
   grown.step((s) => { block(s, 'a').html = '<p>longer</p>'; s.rows.mobile = 11; block(s, 'a').layout.mobile.area = [1, 2, 6, 10]; block(s, 'b').layout.mobile.area = [6, 2, 9, 10]; block(s, 'c').layout.mobile.area = [9, 2, 12, 10]; });
-  check(!('phoneByHand' in grown.at()), 'text growing on the phone is no hand move');
+  check(grown.at().phoneByHand === true, 'text typed in the phone view is by hand');
   // A block moved in from another section, by the key and by a drop: below its own column on the phone, not last.
   for (const way of ['key', 'drop']) {
     const a = open(section('two columns')), other = a.e.model().sections[1];
@@ -320,19 +333,19 @@ function phoneEdits(check) {
     a.e.undo();
     check(a.json() === from, `undo of a block from another section by ${way}`);
   }
-  // Any edit that only the phone gets is by hand: the last block made taller, spare rows, a stack's direction, a child's size.
   for (const [name, change] of [['the last block taller', (s) => { area('c', [7, 2, 12, 10])(s); s.rows.mobile = 11; }], ['spare rows', (s) => { s.rows.mobile = 14; }],
     ['a stack turned', put('b', { phone: { direction: 'row' } })], ['a child sized', put('b', { children: [{ id: 'k', sizeM: { w: '120px' } }] })],
-    ['a block hidden', (s) => { block(s, 'b').layout.mobile.hidden = true; }], ['a layer', (s) => { block(s, 'a').layout.mobile.z = 9; }]]) {
+    ['a block taken away', (s) => { s.blocks.pop(); }], ['a colour', (s) => { block(s, 'a').color = 'red'; }],
+    ['a block drawn below', (s) => { s.blocks.push({ ...structuredClone(block(s, 'a')), id: 'd' }); area('d', [12, 2, 15, 10])(s); }], ['a block hidden', (s) => { block(s, 'b').layout.mobile.hidden = true; }], ['a layer', (s) => { block(s, 'a').layout.mobile.z = 9; }]]) {
     const p = open(section('one column'), 'mobile');
     p.step(change);
     check(p.at().phoneByHand === true, `${name} in the phone view is by hand`);
   }
-  // Insert in the phone view: the others keep their order, one stack with no empty row, and no mark.
+  // Insert in the phone view: the others keep their order, one stack with no empty row.
   for (const layout of Object.keys(LAYOUTS)) {
     const p = open(section(layout), 'mobile'), was = reads(p.at());
     p.insert('new');
-    check(reads(p.at()).split(' ').filter((id) => id !== 'new').join(' ') === was && packed(p.at()) && !p.at().phoneByHand, `${layout}: an insert in the phone view restacks the page`);
+    check(reads(p.at()).split(' ').filter((id) => id !== 'new').join(' ') === was && packed(p.at()) && p.at().phoneByHand, `${layout}: an insert in the phone view restacks the page`);
   }
 }
 
