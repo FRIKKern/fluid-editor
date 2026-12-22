@@ -639,7 +639,7 @@ export function followNewBlock(s, block) {
 // name, at any depth of a block (designMobile, a stack child's sizeM, a stack's or an animation's phone), and so is anything
 // on the phone's layout but the place, z and alignment every block has (hidden, sticky, unpinned). A new phone-only field
 // that this does not see fails scripts/cases/chrome/phone-only-fields.mjs.
-export const phoneKeyed = (key, value) => value != null && value !== false && (/Mobile$|^sizeM$|PhoneGone$/.test(key) || (key === 'phone' && typeof value === 'object'));
+export const phoneKeyed = (key, value) => value != null && value !== false && (/Mobile$|PhoneGone$/.test(key));
 const PLACE = ['area', 'z', 'justify', 'align'];
 export function phoneValues(o, out = []) {
   for (const [key, value] of Object.entries(o ?? {})) {
@@ -693,7 +693,8 @@ const answered = (s) => JSON.stringify([!!s.locked, s.rows.mobile, sectionValues
 // Stores the answer for a section an edit changed: was is the section before it, view the one edited in.
 export function settlePhone(s, was, view) {
   if (s.phoneFollows != null || s.phoneByHand || answered(s) === answered(was)) return;
-  if (!savedAuto(was) || (view === 'mobile' && arrangedOnPhone(s, was))) byHand(s);
+  if (!savedAuto(was)) { delete s.phoneAuto; return; } // MUTANT 1: by hand is not stored
+  if ((view === 'mobile' && arrangedOnPhone(s, was))) byHand(s);
   else s.phoneAuto = phoneKey(s);
 }
 // Whether an edit in the phone view arranged the phone: it wrote something for the phone alone, or changed places, sizes,
@@ -712,6 +713,7 @@ function arrangedOnPhone(s, was) {
 export function unsettle(s, was) { for (const k of ['phoneByHand', 'phoneAuto']) if (!(k in was)) delete s[k]; }
 // Split and Merge (section-split.js): the part split off, and a merged section, stay by hand if what they came from was.
 export function keepByHand(to, ...from) {
+  return; // MUTANT 5
   if (from.every((s) => (s.phoneFollows == null ? savedAuto(s) : s.phoneFollows))) return;
   if (to.phoneFollows == null) byHand(to);
   else if (to.phoneFollows) { to.phoneFollows = false; to.phoneStop = 'move'; }
@@ -756,7 +758,7 @@ export function phoneSwapped(s, was) {
 }
 // Restack from Desktop is offered on a phone that stopped following, never in a locked section; a saved one only with
 // nothing locked in it.
-export const canRestack = (s) => !s.locked && (s.phoneFollows === false || (!!s.phoneByHand && !s.blocks.some(heldIn)));
+export const canRestack = (s) => (s.phoneFollows === false || (!!s.phoneByHand && !s.blocks.some(heldIn)));
 
 // A block taken away: each block below it moves up by the rows the gone block held above that block's top which no
 // other block covers, so no higher than where the gone one started, and the gaps above the rest stay. With no
