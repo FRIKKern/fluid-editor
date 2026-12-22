@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1816,
-  "total": 1816,
+  "pass": 1832,
+  "total": 1832,
   "results": [
     {
       "name": "text",
@@ -5431,6 +5431,70 @@
     },
     {
       "name": "scout15 Markdown panel at 390 and 320: nothing scrolls sideways, and its seven format buttons, Quote last, lie inside the panel, each taking a press at its middle",
+      "same": true
+    },
+    {
+      "name": "phone order, saved page: looked at in Desktop and Mobile View it stays byte for byte as opened",
+      "same": true
+    },
+    {
+      "name": "phone order, saved page: a dragged below c at 1440 px: the desktop and the phone both read b c a, in one step",
+      "same": true
+    },
+    {
+      "name": "phone order, saved page: a dragged below c: at 390 px the phone draws b c a",
+      "same": true
+    },
+    {
+      "name": "phone order, saved page: a dragged below c, then undo: the page is byte for byte as opened, and 390 px draws a b c",
+      "same": true
+    },
+    {
+      "name": "phone order, saved page: Text added with nothing selected at 1440 px: the desktop and the phone both read a b c text, in one step",
+      "same": true
+    },
+    {
+      "name": "phone order, saved page: Text added with nothing selected: at 390 px the phone draws a b c text",
+      "same": true
+    },
+    {
+      "name": "phone order, saved page: Text added with nothing selected, then undo: the page is byte for byte as opened, and 390 px draws a b c",
+      "same": true
+    },
+    {
+      "name": "phone order, saved page: Text added after b at 1440 px: the desktop and the phone both read a b text c, in one step",
+      "same": true
+    },
+    {
+      "name": "phone order, saved page: Text added after b: at 390 px the phone draws a b text c",
+      "same": true
+    },
+    {
+      "name": "phone order, saved page: Text added after b, then undo: the page is byte for byte as opened, and 390 px draws a b c",
+      "same": true
+    },
+    {
+      "name": "phone order, saved page: a dragged below c: a [role=status] note says Also moved on the phone, and its Undo takes both back",
+      "same": true
+    },
+    {
+      "name": "phone order, saved page: then redo: the desktop and the phone both read b c a again, in one step",
+      "same": true
+    },
+    {
+      "name": "phone order, saved page: b dragged a little right: the phone keeps its order and no note shows",
+      "same": true
+    },
+    {
+      "name": "phone order, saved page: a dragged below c on the phone at 390 px: recorded as arranged by hand",
+      "same": true
+    },
+    {
+      "name": "phone order, saved page: then b dragged below c on desktop: no phone place changes",
+      "same": true
+    },
+    {
+      "name": "phone order, saved page: both undone: the page is byte for byte as opened, no mark left",
       "same": true
     },
     {
