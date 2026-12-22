@@ -1495,7 +1495,7 @@ function normalize(sid, keep = null) {
     lay(b).area = next[i];
   });
   s.rows[bp] = Math.max(Math.ceil((m.r.height + m.rg) / m.pitch - 0.02), ...next.map((a) => a[2] - 1));
-  if (moved) carryAnswer(s, was);
+  carryAnswer(s, was);
   if (wasClean) savedJson = JSON.stringify(model);
   renderSectionDom(sid);
   note(`Normalized ${stretched} stretched rows, ${moved} blocks remapped`);
