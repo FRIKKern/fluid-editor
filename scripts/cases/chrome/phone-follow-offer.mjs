@@ -1,5 +1,7 @@
 // A2. A saved section never follows by itself. When a block is moved or added on desktop and the phone keeps its own order, the
 // author is asked once per section and visit, and one press lets the phone follow (editor.js letPhoneFollow).
+// Named phone-*, so it runs after md-html-paste-linear: phoneOverlaps' first call (phone-order.js sweepReady) puts a
+// constructor on an array, and from then on Array map takes more stack in this process than that case has.
 import { readdirSync, readFileSync } from 'node:fs';
 import { editor, said } from './undo-move.mjs';
 import { pick } from './block-insertion.mjs';
