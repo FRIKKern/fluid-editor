@@ -39,7 +39,9 @@ export const pick = (s, name, bid = null, { bp: view = 'desktop', cell = null, b
       // As in followPhoneRows, an explicit placement skips the follow bookkeeping.
       if (s.id !== placed) {
         followed++;
-        followMove(bp)(s, JSON.parse(base).sections[0]);
+        const was = JSON.parse(base).sections[0];
+        phone.settlePhone(s, was, bp);
+        followMove(bp)(s, was);
       }
     },
   };

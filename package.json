@@ -17,7 +17,7 @@
     "replay": "node scripts/replay.mjs",
     "gate-c": "node scripts/replay.mjs",
     "colors": "node scripts/color-diff.mjs",
-    "section-check": "node scripts/section-check.mjs",
+    "section-check": "node scripts/check-chrome.mjs",
     "text-check": "node scripts/text-check.mjs",
     "paste-check": "node scripts/paste-check.mjs",
     "row-check": "node scripts/row-check.mjs",

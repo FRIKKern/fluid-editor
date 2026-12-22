@@ -1,6 +1,8 @@
 // Split Section Here and Merge with Next Section on the section menu (section-menu.js), so a long section can be broken in
 // two, or two joined, without adding a blank section and moving each block. Ours, not read on the oracle. Both are pure:
 // they give new sections and leave the ones given as they were. A stack is one block, so it moves whole.
+import { keepByHand } from './phone-order.js';
+
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const top = (b) => b.layout.desktop.area[0];
 const lastRow = (blocks) => Math.max(0, ...blocks.map((b) => b.layout.desktop.area[2] - 1));
@@ -38,6 +40,7 @@ export function splitAt(section, row, newId) {
   delete moved.locked;
   stack(kept, phoneStack(kept.blocks));
   stack(moved, phoneStack(moved.blocks));
+  keepByHand(moved, section); // closing the gaps can make it look automatic; kept has its own answer (settlePhone)
   return [kept, moved];
 }
 
@@ -47,7 +50,7 @@ export function mergeNext(a, b) {
   add.forEach((x) => down(x, by));
   out.rows.desktop = a.rows.desktop + b.rows.desktop;
   out.blocks = [...out.blocks, ...add];
-  if (b.phoneByHand) out.phoneByHand = true; // a phone arranged by hand stays so (phone-order.js)
   stack(out, [...phoneStack(out.blocks.slice(0, a.blocks.length)), ...phoneStack(add)]);
+  keepByHand(out, a, b);
   return out;
 }
