@@ -50,12 +50,11 @@ Run `npm run check` for 37 fast local guards (Python 3 parses the README artwork
 <details><summary>News · the latest two reports</summary>
 
 <!-- news:start -->
+**Wednesday 23 December.** A quiet Wednesday with one merge: Tuesday’s recap reached the README. Nothing in the editor changed. [The full day](docs/news/2026-12-23.md)
+- **News:** Open the recap for 22 December from the project front page. ([#2418](https://github.com/FRIKKern/fluid-editor/pull/2418))
+
 **Tuesday 22 December.** A quiet Tuesday with one merge: Monday’s recap reached the README. Nothing in the editor changed. [The full day](docs/news/2026-12-22.md)
 - **News:** Open the recap for 21 December from the project front page. ([#2416](https://github.com/FRIKKern/fluid-editor/pull/2416))
-
-**Monday 21 December.** A quiet Monday with two merges. Add Block now lands where you are looking in a section that is blank on desktop because all its blocks are phone-only; before, the new block went to row 1. It closes a gap in Sunday’s Add Block fix, and two new browser checks fail if the old behaviour comes back. Sunday’s recap reached the README. [The full day](docs/news/2026-12-21.md)
-- **Add Block:** In a section with only phone-only blocks, a new block lands by scroll position, as it does in an empty section. ([#2412](https://github.com/FRIKKern/fluid-editor/pull/2412))
-- **News:** Open the recap for 20 December from the project front page. ([#2414](https://github.com/FRIKKern/fluid-editor/pull/2414))
 <!-- news:end -->
 
 </details>
