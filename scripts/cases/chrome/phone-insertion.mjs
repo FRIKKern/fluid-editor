@@ -1,4 +1,5 @@
-// U5. Main (4853c9a) picks the phone slot at the default landing cell.
+// U5. Main (4853c9a) picks the phone slot at the default landing cell. On a saved phone, which keeps its own order, a block
+// added on desktop goes below every block and moves none (A2, ours).
 // Compare complete areas, row count and follow state before any DOM sorting.
 import { fixture, pick } from './block-insertion.mjs';
 
@@ -22,7 +23,7 @@ export default ({ errors }) => {
       const { followed } = pick(s, 'Image', selected, options);
       // A 6 x 6 Image fits neither desktop block. A stopped overlap puts
       // it last. Otherwise it follows the title and shifts the second column.
-      const expected = stop === 'overlap' ? '1/2/4/6 1/5/4/10 4/2/10/10' : '1/2/4/6 7/6/10/10 4/2/10/10';
+      const expected = !stop && action !== 'phone' ? '1/2/4/6 1/6/4/10 4/2/10/10' : stop === 'overlap' ? '1/2/4/6 1/5/4/10 4/2/10/10' : '1/2/4/6 7/6/10/10 4/2/10/10';
       const label = action + ', ' + (stop || 'saved') + ', lock ' + lock;
       check(areas(s) === expected && s.rows.mobile === 9, label + ' areas and rows');
       check(s.phoneFollows === (stop ? false : undefined) && s.phoneStop === (stop || undefined)

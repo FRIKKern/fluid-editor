@@ -48,5 +48,8 @@ export function mergeNext(a, b) {
   out.rows.desktop = a.rows.desktop + b.rows.desktop;
   out.blocks = [...out.blocks, ...add];
   stack(out, [...phoneStack(out.blocks.slice(0, a.blocks.length)), ...phoneStack(add)]);
+  // Let the phone follow (phone-order.js): b's mark comes along, and a phone that kept its own order is not restacked.
+  if (out.phoneFollows != null && b.phoneAsked) out.phoneAsked = true;
+  if (out.phoneFollows && !b.phoneFollows) { out.phoneFollows = false; out.phoneStop = 'move'; }
   return out;
 }

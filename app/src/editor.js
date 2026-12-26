@@ -93,7 +93,7 @@ import { pageRoutes } from './page-list.js';
 import { onLinkMenuKey } from './link-menu-keys.js';
 import { lockStart } from './position-shape.js';
 import { eventFormHref } from './calendar-link.js';
-import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, stoppedMove, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop } from './phone-order.js';
+import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, stoppedMove, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop, bornHere, keepsOwn, canRestack, asksToFollow, phoneSwapped } from './phone-order.js';
 import { followPairs } from './phone-follow-pairs.js';
 import { wasFinder } from './phone-rows-was.js';
 import { hasId, hasItem, hasPickedId } from './group-has.js';
@@ -377,16 +377,35 @@ function commit(before, label, force = false, base = before, placed = null) {
   const alone = waveAlone !== null && JSON.stringify(model) === waveAlone ? sel?.sid : null; waveAlone = null;
   if (!force && JSON.stringify(model) === before) return;
   pushStep(undoStack, before, label); stepsMade++;
-  keepSel(undoStack, before, sel, JSON.stringify(model)); // the selection before and after the step, for Undo and Redo (undo-select.js)
   redoStack.length = 0;
   trash.note(before, model, layerLabel); // blocks the step took off the page, for Layers' Removed list (block-trash.js)
-  followPhoneRows(base, placed, foot, alone);
+  const phoneSays = followPhoneRows(base, placed, foot, alone);
+  keepSel(undoStack, before, sel, JSON.stringify(model)); // the selection before and after the step, for Undo and Redo (undo-select.js)
   keepDraft(keyFor(page), JSON.stringify(model), savedJson, window, savedBaseline); // a closed tab offers it back (draft-keep.js)
   keepSteps();
   note(label);
   updateUi();
+  if (phoneSays === true) removedNote.show('Also moved on the phone');
+  else if (phoneSays) {
+    askedAbout.add(phoneSays);
+    removedNote.show('The phone keeps its own order', { label: 'Let the phone follow', missed: () => askedAbout.delete(phoneSays), run: () => { if (letPhoneFollow(phoneSays)) removedNote.show('The phone follows the desktop now'); } });
+  }
 }
 
+// A saved section whose phone keeps its own order when a block is moved or added on desktop: the author is asked once per
+// section and visit. The press restacks the phone, and from then on it follows (phone-order.js restackFromDesktop). The
+// same as Restack from Desktop in Edit Section. The footer's sections never follow, so they are not asked about.
+const askedAbout = new Set();
+const mayRestack = (s) => canRestack(s) && (s.phoneFollows === false || model.sections.includes(s));
+function letPhoneFollow(sid) {
+  if (editing) finishTextEdit();
+  const s = S(sid), before = JSON.stringify(model);
+  if (!s || !mayRestack(s)) return false;
+  restackFromDesktop(s);
+  renderSectionDom(sid);
+  commit(before, 'Restacked the phone layout from desktop', false, before, sid);
+  return true;
+}
 // A2: only a section whose blocks an edit changed. A saved page stays as it loads, and undo brings
 // the order back with the model. Not while its text is being edited: the close commits again.
 let softening = false; // one Escape: the model follows, the page isn't touched
@@ -406,12 +425,15 @@ let footAt = null;
 // the commit after leaves it: the model as the step left it, up to the next commit, as footAt. Not read: a step that
 // changes no rows, three blocks.
 let waveAlone = null;
+// Returns true when a phone that was asked to follow moved too, or the id of the section to ask about.
 function followPhoneRows(before, placed = null, foot = false, alone = null, lag = false) {
+  let says = null;
   // Each section's copy before, by id from one table (phone-rows-was.js); the finder is made first, so it sees the JSON.parse that parses.
   const wasOf = wasFinder(), old = JSON.parse(before);
   for (const s of model.sections) {
     const was = wasOf(old.sections, s);
     if (!was || editing?.sid === s.id || s.id === alone || JSON.stringify(was.blocks) === JSON.stringify(s.blocks)) continue;
+    if (bp === 'desktop' && s.id !== placed && s.id === sel?.sid && !askedAbout.has(s.id) && mayRestack(s) && asksToFollow(s, was)) says = s.id;
     // The first phone edit of a section that still follows desktop keeps the DOM order, even when a block moves
     // below another (CAP-A2PHONEEDIT e1 to e7, 7 of 7, two reads each). Later edits sort again.
     const first = bp === 'mobile' && was.phoneFollows === true && !was.phoneEdited;
@@ -419,10 +441,11 @@ function followPhoneRows(before, placed = null, foot = false, alone = null, lag 
     // an Add Blank section, and the phone areas right after it are the layout's (57 of 57), where following desktop would
     // restack 8 of them. Whether the section follows desktop again on a later edit: not read, ours still does.
     const reflowed = s.id !== placed && phoneFollowsMove(s, was, foot, lag);
+    if (reflowed && bp === 'desktop' && s.phoneAsked && phoneSwapped(s, was)) says = true;
     if (first && s.phoneEdited) { if (reflowed && !softening) renderSectionDom(s.id); continue; }
     // Later phone edits give taller overlapping blocks priority, including neighbours
     // resized on earlier edits (CAP-A2RESIZEAHEAD, CAP-A2CORPUS1STEPS, CAP-A2CORPUS2).
-    const next = (bp === 'mobile' && s.phoneFollows != null && resizedAhead(s.blocks, was.blocks)) || phoneOrder(s.blocks, s.phoneFollows != null);
+    const next = (bp === 'mobile' && bornHere(s) && resizedAhead(s.blocks, was.blocks)) || phoneOrder(s.blocks, bornHere(s));
     if (next.every((b, k) => b === s.blocks[k])) { if (reflowed && !softening) renderSectionDom(s.id); continue; }
     s.blocks.splice(0, s.blocks.length, ...next);
     if (softening) continue; // The text stays open, in its place in the page; the close draws this
@@ -437,6 +460,7 @@ function followPhoneRows(before, placed = null, foot = false, alone = null, lag 
       if (el === at) { do at = at.nextElementSibling; while (at && !at.matches('.fe-block')); } else fe.insertBefore(el, at);
     }
   }
+  return says;
 }
 
 // A section built here follows any desktop move or resize on the phone until the phone is moved by
@@ -461,7 +485,7 @@ function phoneFollowsMove(s, was, foot = false, lag = false) {
     }
     return gone.length > 0;
   }
-  if (s.phoneFollows === false && s.phoneStop === 'overlap' && !gone.length && same.length === s.blocks.length && phoneOverlaps(s)) {
+  if (bornHere(s) && s.phoneFollows === false && s.phoneStop === 'overlap' && !gone.length && same.length === s.blocks.length && phoneOverlaps(s)) {
     return stoppedMove(s, same);
   }
   // Typing in a text counts as an edit even when no size changes, so the order turns (CAP-A2TYPED3 y5).
@@ -8532,7 +8556,7 @@ function addBlock(sid, name, after = null) {
   // size, and the blocks after it move down by its height.
   const stack = [...s.blocks].sort((p, q) => p.layout.mobile.area[0] - q.layout.mobile.area[0] || p.layout.mobile.area[1] - q.layout.mobile.area[1]);
   const row = landingRow(s);
-  const slot = s.phoneFollows ? 0 : s.phoneFollows === false && s.phoneStop === 'overlap' && phoneOverlaps(s) ? stoppedSlot(stack, w, h, [row, 2]) : newBlockSlot(stack, w, h, [row, 2]);
+  const slot = s.phoneFollows ? 0 : bp !== 'mobile' && keepsOwn(s) ? stack.length : s.phoneFollows === false && s.phoneStop === 'overlap' && phoneOverlaps(s) ? stoppedSlot(stack, w, h, [row, 2]) : newBlockSlot(stack, w, h, [row, 2]);
   const mobileEnd = slot ? Math.max(...stack.slice(0, slot).map((b) => b.layout.mobile.area[2])) : 1;
   const phoneH = PHONE_ROWS[name] ?? h;
   const at = NEW_ALIGN[name] ?? 'flex-start';
@@ -8599,7 +8623,7 @@ function duplicateBlock(sid, bid, suffix = '') {
   copy.layout.desktop.z = Math.max(...s.blocks.map((b) => b.layout.desktop.z)) + 1;
   // A section built here, on desktop: the copy goes last on the phone with its source's z + 1, even if
   // another block has that z (CAP-A2EDITS n, CAP-A2ROUND1 e).
-  if (s.phoneFollows != null && bp !== 'mobile') {
+  if (bornHere(s) && bp !== 'mobile') {
     const end = Math.max(...s.blocks.map((b) => b.layout.mobile.area[2]));
     copy.layout.desktop.z = orig.layout.desktop.z + 1;
     copy.layout.mobile.z = orig.layout.mobile.z + 1;
@@ -8675,7 +8699,7 @@ function pasteBlocks(sid, cell = null, place = false) {
     copy.layout.mobile.area = [top, m[1], top + m[2] - m[0], m[3]];
     for (const bpName of ['desktop', 'mobile']) {
       // A section built here, on desktop: its source's z + 1, as a copy does (CAP-A2ROUND2 c, 3 reads).
-      copy.layout[bpName].z = !place && s.phoneFollows != null && bp !== 'mobile' ? src.layout[bpName].z + 1 : Math.max(0, ...s.blocks.map((b) => b.layout[bpName].z)) + 1;
+      copy.layout[bpName].z = !place && bornHere(s) && bp !== 'mobile' ? src.layout[bpName].z + 1 : Math.max(0, ...s.blocks.map((b) => b.layout[bpName].z)) + 1;
       s.rows[bpName] = Math.max(s.rows[bpName], copy.layout[bpName].area[2] - 1);
     }
     s.blocks.push(copy);
@@ -9000,7 +9024,7 @@ function onSectionClick(e) {
   if (act === 'valign') { if (v !== s.valign && s.height === 'custom' && s.customHeight != null) s.flat = true; if (v !== 'middle' && s.height !== 'custom' && !s.flat) s.gutter = true; s.valign = v; }
   if (act === 'bgWidth') s.bgWidth = v;
   // Restack from Desktop: one step, and the section's own phone places stand, so the commit doesn't take it as a hand move.
-  if (act === 'restack') { if (bp !== 'mobile' || s.phoneFollows !== false) return; restackFromDesktop(s); renderSectionDom(s.id); commit(before, 'Restacked the phone layout from desktop', false, before, s.id); return; }
+  if (act === 'restack') { if (bp === 'mobile') letPhoneFollow(s.id); return; }
   // With sections picked together, every picked one takes it in the same step (section-multi.js).
   if (act === 'pasteStyle' && copiedStyle) { for (const x of sectionMulti?.pasteTargets(s) || [s]) { pasteSectionStyle(x, copiedStyle); if (x !== s) renderSectionDom(x.id); } customGap = false; panelFlat = null; heightShown = null; }
   if (act === 'theme') s.theme = v;
@@ -9623,7 +9647,7 @@ function renderSectionPanel() {
   themeColors = themeColors || readThemeColors();
   const top = sectionPanel.scrollTop, keep = panelKeyed ? keptControl(sectionPanel) : null;
   const shownAs = panelFlat === s.id && s.flat && s.height === 'custom' ? { ...s, height: 'small', customHeight: undefined } : s;
-  sectionPanel.innerHTML = sectionPanelHtml(shownAs, { tab: sectionTab, bp, gapKind: gapKind(s), fill: fillScreen(s), minRows: Math.max(1, ...s.blocks.map((b) => b.layout[bp].area[2] - 1)), restack: bp === 'mobile' && s.phoneFollows === false, themes: THEMES, themeColors, view: secView, more: secMore, filterOpen, tipOpen, styleCopied: !!copiedStyle, anims: animatedBlocks(s, (b) => lay(b).z).map((b) => ({ id: b.id, label: layerLabel(b), animations: animRowsOf(b) })) });
+  sectionPanel.innerHTML = sectionPanelHtml(shownAs, { tab: sectionTab, bp, gapKind: gapKind(s), fill: fillScreen(s), minRows: Math.max(1, ...s.blocks.map((b) => b.layout[bp].area[2] - 1)), restack: bp === 'mobile' && mayRestack(s), themes: THEMES, themeColors, view: secView, more: secMore, filterOpen, tipOpen, styleCopied: !!copiedStyle, anims: animatedBlocks(s, (b) => lay(b).z).map((b) => ({ id: b.id, label: layerLabel(b), animations: animRowsOf(b) })) });
   sectionPanel.hidden = false;
   sectionPanel.scrollTop = top;
   const [range, field] = sectionPanel.querySelectorAll('.sp-custom-height input');
@@ -10168,6 +10192,7 @@ function addPicked(type, sid, cell, box) {
   if (!addBlock(sid, type, after)) { closeAddMenu(); return; }
   recentBlocks.add(type);
   if (phone) { s.rows.mobile = phone.rows; for (const [o, a] of phone.areas) o.layout.mobile.area = a; }
+  if (phone && s.phoneAsked && s.phoneFollows) { s.phoneFollows = false; s.phoneStop = 'move'; } // drawn there by hand
   if (other) { s.rows[hide] = other.rows; for (const [o, a] of other.areas) o.layout[hide].area = a; B(sid, sel.bid).layout[hide].hidden = true; }
   // Opened by a Cmd+drag box: the block fills it in this view, a Text's rows grown to its words (draw-add.js).
   if (box) { lay(B(sid, sel.bid)).area = box; landedPast = false; growRows(s); if (bp === 'desktop' && s.phoneFollows) followDesktopEdit(s); }
@@ -12529,6 +12554,7 @@ function replacePage(next, label, keepLayout = false) {
     ruleForget(); renderAll();
     throw error;
   }
+  askedAbout.clear(); // another page: its author has not been asked
   commit(before, label, false, keepLayout ? JSON.stringify(next) : before);
 }
 $('reset').addEventListener('click', () => replacePage(startModel(), page ? 'Reset to the imported page' : 'Reset to the demo page'));
@@ -12675,6 +12701,7 @@ function setBp(next, keep = false, auto = false) {
   if (shapeUi?.kind === 'anchor') closeShapePop();
   if (editing) finishTextEdit();
   if (gesture) cancelGesture();
+  removedNote.drop(); // the offer is for a desktop edit
   const place = keep ? readPlace(doc, sel && blockEl(sel.bid)) : null;
   bp = next; if (!auto) keepView(page, bp); // a reload opens this view again (model-key.js)
   setLiveView(bp);
@@ -12727,6 +12754,7 @@ function setPreview(on) {
   }
   const redraw = !on && !!previewScripts?.leave(); // the phone menu closes while Preview still holds it
   if (!on) { stopPageMotion(); if (doc) playSiteAnim(doc, null, false); }
+  if (on) removedNote.drop(); // nothing changes the page from Preview
   document.body.classList.toggle('is-preview', on);
   doc?.body.classList.toggle('is-preview', on);
   canvasKeys(doc); // the header's links and the blocks' fields take Tab in Preview only
@@ -12933,7 +12961,7 @@ function boot() {
   bindLightboxCaption(doc);
   bindPhonePrefix(doc);
   // Edit Footer and Done Editing Footer: the selection and the hovered section let go, the canvas drawn again (footer-edit.js).
-  bindFooterEdit(doc, () => { if (editing) finishTextEdit(); hoverSid = null; select(null); renderAll(); placeChrome(); });
+  bindFooterEdit(doc, () => { if (editing) finishTextEdit(); removedNote.drop(); hoverSid = null; select(null); renderAll(); placeChrome(); });
   // The rule's Add Section, Add from List, Duplicate, Move Up, Move Down and Remove for the footer's sections, one undo step each (footer-sections.js).
   bindFooterSections(doc, { on: footerEditing, model: () => model, act: (act, sid, btn) => {
     if (editing) finishTextEdit();
@@ -13075,7 +13103,7 @@ function boot() {
     load(next) {
       model = JSON.parse(JSON.stringify(next));
       ruleForget(); // a loaded page's rules hold its values (render.js ruleValues)
-      editSectionOpened.clear();
+      editSectionOpened.clear(); askedAbout.clear();
       tabOfType.clear(); // as a fresh browser: no tab remembered
       trash.clear(); sectionsRemoved.clear(); // a loaded page has no Removed list
       undoStack.length = 0;
