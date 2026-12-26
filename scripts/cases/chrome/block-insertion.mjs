@@ -19,15 +19,15 @@ const block = (id, desktop, mobile) => ({ id, layout: { desktop: { area: desktop
 export const fixture = () => ({ id: 's', rows: { desktop: 6, mobile: 6 }, blocks: [
   block('title', [1, 2, 4, 15], [1, 2, 3, 10]), block('words', [4, 2, 7, 15], [3, 2, 7, 10]),
 ] });
-const followMove = (bp) => new Function('bp', 'followPairs', ...Object.keys(phone),
-  method('phoneFollowsMove') + '\nreturn phoneFollowsMove;')(bp, followPairs, ...Object.values(phone));
+const followMove = (bp) => new Function('bp', 'sel', 'placing', 'followPairs', ...Object.keys(phone),
+  method('phoneFollowsMove') + '\nreturn phoneFollowsMove;')(bp, null, { has: () => true }, followPairs, ...Object.values(phone));
 export const pick = (s, name, bid = null, { bp: view = 'desktop', cell = null, box = null, path = 'menu', canvas = {} } = {}) => {
   const bp = view === 'phone' ? 'mobile' : view;
   const noop = () => {}, steps = [];
   let focused = 0, followed = 0;
   const deps = {
     ...phone, ...rows, LAST_LINE, placeAtCell, cell, box, path, lay: (b) => b.layout[bp], landedPast: false, model: { sections: [s] }, S: () => s, B: (_, id) => s.blocks.find((b) => b.id === id),
-    sayHeld: noop, sayLocked: noop, document: {}, LOCK_NOTE: 'locked', note: noop, updateUi: noop,
+    sayHeld: noop, sayLocked: noop, document: {}, LOCK_NOTE: 'locked', placing: new WeakSet(), note: noop, updateUi: noop,
     ADD_TYPES: [['Text', 8, 2, () => ({ type: 'text' })], ['Line', 4, 1, () => ({ type: 'line' })],
       ['Quote', ...STANDINS.Quote, () => ({ label: 'Quote' })], ['Image', 6, 6, () => ({ type: 'image' })], ['Wide', 24, 3, () => ({ type: 'shape' })]],
     PHONE_ROWS: {}, NEW_ALIGN: {}, bp, sel: bid && { sid: 's', bid },

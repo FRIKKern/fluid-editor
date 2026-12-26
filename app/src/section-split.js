@@ -47,6 +47,7 @@ export function mergeNext(a, b) {
   add.forEach((x) => down(x, by));
   out.rows.desktop = a.rows.desktop + b.rows.desktop;
   out.blocks = [...out.blocks, ...add];
+  if (b.phoneByHand) out.phoneByHand = true; // a phone arranged by hand stays so (phone-order.js)
   stack(out, [...phoneStack(out.blocks.slice(0, a.blocks.length)), ...phoneStack(add)]);
   return out;
 }

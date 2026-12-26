@@ -1,0 +1,229 @@
+// A2. A desktop move or insert takes its place on the phone, in a section made here (phoneFollows) and in a saved one
+// (no mark). The order is main's recorded rule, written out here as read from main's own run. Each step is undone and
+// redone. Phones arranged by hand stay. Runs the editor's own functions (undo-move.mjs), no browser.
+import { readFileSync } from 'node:fs';
+import { editor, said } from './undo-move.mjs';
+import { demoModel } from '../../../app/src/demo.js';
+import { keyAreas, moveAcross } from '../../../app/src/drag-across.js';
+import { parseSectionCss } from '../../lib/parse.mjs';
+import * as phone from '../../../app/src/phone-order.js';
+
+const text = (o) => JSON.stringify(o);
+const reads = (s) => [...s.blocks].sort((a, b) => a.layout.mobile.area[0] - b.layout.mobile.area[0]).map((b) => b.id).join(' ');
+const places = (s, ids) => ids.map((id) => s.blocks.find((b) => b.id === id).layout.mobile.area.join('/')).join(' ');
+// One stack from row 1 with no empty row, and the section's rows hold it.
+const packed = (s) => {
+  const stack = s.blocks.map((b) => b.layout.mobile.area).sort((a, b) => a[0] - b[0]);
+  return stack.every((a, k) => a[0] === (k ? stack[k - 1][2] : 1)) && s.rows.mobile >= stack.at(-1)[2] - 1;
+};
+
+// [id, desktop area], in the order the rule gives, which is the phone's at the start. A phone block is as high as its desktop one.
+const LAYOUTS = {
+  'one column': [['a', [5, 2, 8, 14]], ['b', [12, 2, 15, 14]], ['c', [19, 2, 22, 14]]],
+  'two columns': [['l1', [5, 2, 8, 12]], ['l2', [12, 2, 15, 12]], ['r1', [5, 14, 8, 24]], ['r2', [12, 14, 15, 24]]],
+  'columns over a wide block': [['l1', [5, 2, 8, 12]], ['l2', [12, 2, 15, 12]], ['r1', [5, 14, 8, 24]], ['r2', [12, 14, 15, 24]], ['w', [19, 2, 22, 24]]],
+  'one-row line first': [['line', [5, 2, 6, 14]], ['b', [12, 2, 15, 14]], ['c', [19, 2, 22, 14]]],
+};
+function section(layout, flags = {}) {
+  let row = 1;
+  const blocks = LAYOUTS[layout].map(([id, area]) => {
+    const at = row;
+    row += area[2] - area[0];
+    return { id, type: 'text', layout: { desktop: { area: [...area], z: 1 }, mobile: { area: [at, 2, row, 10], z: 1 } } };
+  });
+  return { id: 's', rows: { desktop: 24, mobile: row - 1 }, ...flags, blocks };
+}
+const block = (s, id) => s.blocks.find((b) => b.id === id);
+// An editor on the section, with the two edits as steps of their own.
+function open(s, view = 'desktop') {
+  const e = editor({ sections: [s, section('one column')].map((x, k) => (k ? { ...x, id: 'other' } : x)) }, view);
+  const at = () => e.model().sections[0], json = () => text(e.model());
+  const step = (change) => { const before = json(); change(at()); e.commit(before, 'Edit'); };
+  return { e, at, json, step,
+    move: (id, area) => { e.select({ sid: 's', bid: id }); step((s) => { block(s, id).layout[view === 'desktop' ? 'desktop' : 'mobile'].area = area; }); },
+    insert: (id, after) => step((s) => {
+      e.addBlock('s', 'Text', view === 'desktop' ? (after ? [after] : []) : null);
+      s.blocks.at(-1).id = id;
+      e.select({ sid: 's', bid: id });
+    }) };
+}
+
+// The last text is the saved section's order where it differs: the line does not turn last, and only the moved block moves.
+const CASES = [
+  ['one column', 'move the first block last', (o) => o.move('a', [23, 2, 26, 14]), 'b c a'],
+  ['one column', 'move the last block first', (o) => o.move('c', [1, 2, 4, 14]), 'c a b'],
+  ['one column', 'move the last block to the middle', (o) => o.move('c', [8, 2, 11, 14]), 'a c b'],
+  ['one column', 'three moves in a row', (o) => { o.move('a', [23, 2, 26, 14]); o.move('c', [1, 2, 4, 14]); o.move('b', [27, 2, 30, 14]); }, 'c a b'],
+  ['one column', 'insert after the first block', (o) => o.insert('new', 'a'), 'a new b c'],
+  ['one column', 'insert after the middle block', (o) => o.insert('new', 'b'), 'a b new c'],
+  ['one column', 'insert with nothing selected', (o) => o.insert('new'), 'a b c new'],
+  ['one column', 'three inserts in a row', (o) => { o.insert('n1'); o.insert('n2', 'a'); o.insert('n3', 'b'); }, 'a n2 b n3 c n1'],
+  ['two columns', 'move one block one column right', (o) => o.move('r2', [12, 15, 15, 25]), 'l1 l2 r1 r2'],
+  ['two columns', 'move the last block first', (o) => o.move('r2', [1, 14, 4, 24]), 'l1 l2 r2 r1'],
+  ['two columns', 'insert after the first block', (o) => o.insert('new', 'l1'), 'l1 new l2 r1 r2'],
+  ['two columns', 'insert with nothing selected', (o) => o.insert('new'), 'l1 l2 new r1 r2'],
+  ['columns over a wide block', 'move the wide block between the rows', (o) => o.move('w', [8, 2, 11, 24]), 'l1 r1 w l2 r2', 'l1 l2 r1 w r2'],
+  ['one-row line first', 'move the last block one column right', (o) => o.move('c', [19, 3, 22, 15]), 'b c line', 'line b c'],
+];
+
+export default ({ errors }) => {
+  const check = (ok, what) => { if (!ok) errors.push('Phone order: ' + what); };
+  for (const made of [true, false]) {
+    const wrong = [], undone = [];
+    for (const [layout, action, act, rule, saved] of CASES) {
+      const o = open(section(layout, made ? { phoneFollows: true } : {})), start = o.json(), want = made ? rule : saved ?? rule;
+      act(o);
+      const got = reads(o.at()), end = o.json(), steps = o.e.undoStack.length;
+      if (got !== want || (!made && !packed(o.at()))) wrong.push(`${layout}, ${action}: want ${want}, phone reads ${got}`);
+      for (let k = 0; k < steps; k++) o.e.undo();
+      const back = o.json();
+      for (let k = 0; k < steps; k++) o.e.redo();
+      if (!steps || back !== start || o.json() !== end) undone.push(`${layout}, ${action}`);
+    }
+    const kind = made ? 'section made here' : 'saved section';
+    check(!wrong.length, `${kind}: ${wrong.length} of ${CASES.length} wrong\n  ${wrong.join('\n  ')}`);
+    check(!undone.length, `${kind}, undo and redo: ${undone.length} of ${CASES.length} differ: ${undone.join('; ')}`);
+  }
+  kinds(check);
+  byHand(check);
+  phoneEdits(check);
+  stored(check);
+};
+
+const area = (id, a) => (s) => { block(s, id).layout.mobile.area = a; };
+const put = (id, values) => (s) => { Object.assign(block(s, id), values); };
+// Every sign, stored on an old page or a new one, that someone arranged the phone.
+const HAND = {
+  inset: area('b', [4, 3, 7, 9]), gap: area('c', [8, 2, 11, 10]), 'spare rows': (s) => { s.rows.mobile = 14; },
+  'two columns': (s) => { area('a', [1, 2, 4, 6])(s); area('b', [1, 6, 4, 10])(s); area('c', [4, 2, 7, 10])(s); },
+  'another order': (s) => { area('a', [4, 2, 7, 10])(s); area('b', [1, 2, 4, 10])(s); },
+  'another stacking order': (s) => { block(s, 'a').layout.mobile.z = 5; },
+  'a lock': put('b', { locked: true }), 'a lock in a stack': put('b', { children: [{ id: 'k', locked: true }] }),
+  'hidden on the phone': (s) => { block(s, 'b').layout.mobile.hidden = true; }, 'hidden on desktop': (s) => { block(s, 'b').layout.desktop.hidden = true; },
+  'a pin': (s) => { block(s, 'b').layout.mobile.sticky = { anchor: 'top', offset: 0 }; }, 'a pin taken off': (s) => { block(s, 'b').layout.mobile.unpinned = { anchor: 'top', offset: 0 }; },
+  'a phone animation': put('b', { animations: [{ phone: {} }] }),
+  ...Object.fromEntries(['designMobile', 'btnMobile', 'formMobile', 'socialMobile'].map((k) => [k, put('b', { [k]: { align: 'left' } })])),
+  waveMobile: put('b', { waveMobile: 0 }), animPhoneGone: put('b', { animPhoneGone: true }),
+  ...Object.fromEntries([['phoneByHand', true], ['phoneEdited', true], ['phoneStop', 'move'], ['phoneMode', 'manual'], ['bgFocalMobile', { x: 0, y: 0 }]].map(([k, v]) => [k, (s) => { s[k] = v; }])),
+};
+
+// The three kinds, by one desktop move: automatic follows and says so; arranged by hand stays and says nothing; arranged
+// by hand with no trace, the same byte for byte as an automatic one, follows as that one does.
+function kinds(check) {
+  const move = (s) => { said.length = 0; const o = open(s); o.move('a', [23, 2, 26, 14]); return [reads(o.at()), said.join()].join('; '); };
+  const automatic = section('one column'), twin = section('one column');
+  area('a', [4, 2, 7, 10])(twin); area('b', [1, 2, 4, 10])(twin); // an older editor, which left no mark
+  area('a', [1, 2, 4, 10])(twin); area('b', [4, 2, 7, 10])(twin);
+  check(text(twin) === text(automatic) && move(twin) === 'b c a; Also moved on the phone', 'a phone the same as the automatic stack follows');
+  check(move(automatic) === 'b c a; Also moved on the phone', 'an automatic phone follows, and the note says so');
+  for (const [name, arrange] of Object.entries(HAND)) {
+    const s = section('one column');
+    arrange(s);
+    const was = reads(s), got = move(s);
+    check(got === was + '; ', `${name}: arranged by hand, it moved: ${got}`);
+  }
+  // No note for a nudge that keeps the phone's order, nor for a block that is only added.
+  said.length = 0;
+  const o = open(section('one column'));
+  o.move('b', [12, 3, 15, 15]);
+  o.insert('new', 'a');
+  check(!said.length, 'a nudge and an insert say nothing, got ' + said.join());
+}
+
+// Arranged by hand: a move, inserts and Restack in the next section leave each phone place as it was.
+function byHand(check) {
+  for (const [name, arrange] of Object.entries(HAND)) {
+    const s = section('one column');
+    arrange(s);
+    const o = open(s), ids = ['a', 'b', 'c'], was = places(s, ids), low = Math.max(...s.blocks.map((b) => b.layout.mobile.area[2]));
+    o.move('a', [23, 2, 26, 14]);
+    o.insert('n1', 'b');
+    o.insert('n2');
+    o.e.model().sections[1].phoneByHand = true;
+    const before = o.json();
+    phone.restackFromDesktop(o.e.model().sections[1]);
+    o.e.commit(before, 'Restack', false, before, 'other');
+    check(places(o.at(), ids) === was, `${name}: the hand-arranged phone moved, ${was} became ${places(o.at(), ids)}`);
+    check(places(o.at(), ['n1', 'n2']) === `${low}/2/${low + 2}/10 ${low + 2}/2/${low + 4}/10`, `${name}: a new block goes below the others`);
+  }
+  // Where only the moved block was placed the stack is no longer the rule's, so the next edit finds it arranged by hand.
+  const o = open(section('columns over a wide block'));
+  o.move('w', [8, 2, 11, 24]);
+  o.move('r2', [1, 14, 4, 24]);
+  check(reads(o.at()) === 'l1 l2 r1 w r2', 'after a placed wide block the phone stays, got ' + reads(o.at()));
+}
+
+function phoneEdits(check) {
+  // A hand move marks the section and one undo takes the mark away. Later the desktop matches the phone: still by hand.
+  const o = open(section('one column'), 'mobile'), start = o.json();
+  o.step((s) => { block(s, 'a').layout.mobile.area = [4, 2, 7, 10]; block(s, 'b').layout.mobile.area = [1, 2, 4, 10]; });
+  check(o.at().phoneByHand === true && !('phoneFollows' in o.at()), 'a hand move on the phone is recorded');
+  const marked = o.json();
+  o.e.undo();
+  check(o.json() === start, 'undo of the first hand move takes the mark away');
+  o.e.redo();
+  check(o.json() === marked, 'redo of the first hand move brings the mark back');
+  const next = open(JSON.parse(text(o.at())));
+  next.move('a', [16, 2, 19, 14]);
+  next.move('c', [1, 2, 4, 14]);
+  check(reads(next.at()) === 'b a c', 'a marked section stays when the desktop comes to match it, got ' + reads(next.at()));
+  phone.restackFromDesktop(next.at());
+  check(reads(next.at()) === 'c b a' && phone.savedStack(next.at()) && !('phoneByHand' in next.at()) && !('phoneFollows' in next.at()), 'Restack makes a saved section automatic again');
+  // A text that grew in the phone view pushed the blocks below: nobody moved one.
+  const grown = open(section('one column'), 'mobile');
+  grown.step((s) => { block(s, 'a').layout.mobile.area = [1, 2, 6, 10]; block(s, 'b').layout.mobile.area = [6, 2, 9, 10]; block(s, 'c').layout.mobile.area = [9, 2, 12, 10]; });
+  check(!('phoneByHand' in grown.at()), 'text growing on the phone is no hand move');
+  // A block moved in from another section, by the key and by a drop: below its own column on the phone, not last.
+  for (const way of ['key', 'drop']) {
+    const a = open(section('two columns')), other = a.e.model().sections[1];
+    other.blocks.forEach((b) => { b.id = 'x' + b.id; });
+    const from = a.json(), pick = { sid: 'other', bid: 'xa' };
+    a.e.select(pick);
+    if (way === 'key') a.e.keyAcross(-1);
+    else {
+      moveAcross(['xa'], keyAreas(['xa'], other, a.at()), other, a.at());
+      a.e.dropAcross({ ...pick, before: from, more: [], across: { sid: 's' } });
+    }
+    check(reads(a.at()) === 'l1 l2 xa r1 r2', `a block from another section by ${way}: ${reads(a.at())}`);
+    a.e.undo();
+    check(a.json() === from, `undo of a block from another section by ${way}`);
+  }
+  // Insert in the phone view: the others keep their order, one stack with no empty row, and no mark.
+  for (const layout of Object.keys(LAYOUTS)) {
+    const p = open(section(layout), 'mobile'), was = reads(p.at());
+    p.insert('new');
+    check(reads(p.at()).split(' ').filter((id) => id !== 'new').join(' ') === was && packed(p.at()) && !p.at().phoneByHand, `${layout}: an insert in the phone view restacks the page`);
+  }
+}
+
+// Every section stored in the repo: opened and saved with no edit it comes out the same, byte for byte, and one that is not
+// automatic keeps every phone place through a desktop move and an insert.
+function stored(check) {
+  const root = new URL('../../../fixtures/', import.meta.url), json = (f) => JSON.parse(readFileSync(new URL(f, root), 'utf8'));
+  const css = json('index.json').map((f) => readFileSync(new URL(f.file, root), 'utf8'));
+  for (const page of ['about', 'contact', 'demo-page', 'home', 'services']) css.push(...json(`oracle/${page}.json`).sections.map((s) => s.css));
+  const states = [...css.map((c) => c && parseSectionCss(c)).filter(Boolean), ...demoModel().sections];
+  for (const layout of Object.keys(LAYOUTS)) for (const flags of [{ phoneFollows: true }, { phoneFollows: false, phoneStop: 'move', phoneEdited: true }, { phoneByHand: true }]) states.push(section(layout, flags));
+  let marked = 0, automatic = 0, several = 0, hand = 0;
+  for (const state of states) {
+    const saved = text(state);
+    for (const view of ['desktop', 'mobile']) {
+      const o = open(JSON.parse(saved), view);
+      phone.savedStack(o.at());
+      o.e.commit(o.json(), 'Saved');
+      check(text(o.at()) === saved && !o.e.undoStack.length, `${state.id}: opened and saved without a change it differs`);
+    }
+    if (state.phoneFollows != null || state.phoneByHand) { marked++; continue; }
+    if (phone.savedStack(state)) { automatic++; if (state.blocks.length > 1) several++; continue; }
+    if (!state.blocks.length || !state.blocks.every((b) => b.layout.mobile && b.layout.desktop)) continue;
+    hand++;
+    const ids = state.blocks.map((b) => b.id), [r, c, end, right] = state.blocks[0].layout.desktop.area;
+    for (const act of [(o) => o.move(ids[0], [r + 40, c, end + 40, right]), (o) => o.insert('new')]) {
+      const o = open({ ...JSON.parse(saved), id: 's' });
+      act(o);
+      check(o.e.undoStack.length === 1 && places(o.at(), ids) === places(state, ids), `${state.id}: a phone arranged by hand moved`);
+    }
+  }
+  check(automatic && hand, `the stored sections hold ${automatic} automatic and ${hand} by hand`);
+  console.log(`phone order: ${states.length} stored sections unchanged by open and save; ${automatic} of ${states.length - marked} without a mark read as automatic (${several} with 2 or more blocks); ${hand} by hand kept every phone place`);
+}
