@@ -50,11 +50,11 @@ Run `npm run check` for 37 fast local guards (Python 3 parses the README artwork
 <details><summary>News · the latest two reports</summary>
 
 <!-- news:start -->
+**Monday 28 December.** A quiet Monday with one merge: Sunday’s recap reached the README. Nothing in the editor changed. [The full day](docs/news/2026-12-28.md)
+- **News:** Open the recap for 27 December from the project front page. ([#2423](https://github.com/FRIKKern/fluid-editor/pull/2423))
+
 **Sunday 27 December.** A quiet Sunday with one merge: Saturday’s recap reached the README. Nothing in the editor changed. [The full day](docs/news/2026-12-27.md)
 - **News:** Open the recap for 26 December from the project front page. ([#2422](https://github.com/FRIKKern/fluid-editor/pull/2422))
-
-**Saturday 26 December.** A quiet Saturday with one merge: Friday’s recap reached the README. Nothing in the editor changed. [The full day](docs/news/2026-12-26.md)
-- **News:** Open the recap for 25 December from the project front page. ([#2421](https://github.com/FRIKKern/fluid-editor/pull/2421))
 <!-- news:end -->
 
 </details>
