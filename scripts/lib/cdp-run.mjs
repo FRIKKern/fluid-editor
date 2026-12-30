@@ -1,61 +1,82 @@
-// One call against a headless Chrome over the DevTools protocol, for scripts/lib/cmux.mjs when
-// the surface is "cdp:<port>". Runs as its own process so callers stay synchronous.
-// argv[2] is JSON: { port, op, frame?, ... }
+// Calls against a headless Chrome over the DevTools protocol, for scripts/lib/cmux.mjs when the surface is "cdp:<port>".
+// Two ways in, one copy of each op: cmux.mjs runs this file as a worker thread that answers call after call on one
+// connection, and `node scripts/lib/cdp-run.mjs '<json>'` makes one call and ends (the narrow op lives that way).
+// A call is JSON: { port, op, frame?, ... }
 //   eval js | wait js timeoutSec | goto url | reload | viewport w h | screenshot file
 //   click sel | dblclick sel | hover sel | press key | presses keys gapMs | fill sel text | dialog accept
 //   mouse type x y buttons mods | moves points gapMs held keep | wheel x y dy | drag from to steps holdMs mods pointerType
 //   touch from to steps holdMs stamped | narrow w h (the background half of a viewport under 500px)
-//   print js (eval under print media; the override ends with this call's connection)
+//   print js (eval under print media; the override ends with this call's session)
 //   media features js [url] (eval under emulated media features, on url opened under them when given)
 // `gesture: true` runs an eval as a user's gesture would, so what it does counts as the visitor's press (a play() is allowed).
 // `frame` is a selector for a same-origin iframe: js and selectors run inside it, and x, y are
 // in its coordinates. Input events always go to the top page, so they are shifted by the frame's box.
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { isMainThread, workerData } from 'node:worker_threads';
 import { isClipKey, CLIP_EVENTS, STUBBED_JS, ARM_JS, fireJs, refusal } from './clip-guard.mjs';
 import { assertBrowserAllowed } from './no-browser.mjs';
 
-const cmd = JSON.parse(process.argv[2]);
 // Every op, and whether it brings the tab to front first: a tab behind another is hidden, it stops answering input,
 // and the editor stops booting. An op not named here is refused, never run as nothing.
 const OPS = { eval: 0, wait: 0, goto: 1, reload: 0, narrow: 0, viewport: 1, screenshot: 0, click: 1, dblclick: 1, hover: 1,
   press: 1, presses: 1, fill: 1, dialog: 0, mouse: 1, moves: 1, wheel: 1, touch: 1, drag: 1, print: 0, media: 0, noscript: 1 };
-if (!Object.hasOwn(OPS, cmd.op)) { console.error(`unknown cdp op ${JSON.stringify(cmd.op)}`); process.exit(1); }
-const base = `http://127.0.0.1:${cmd.port}`;
-// No Chrome on the port, or one that goes away mid-call: fail at once, naming the port, never hang the caller.
-const gone = `no headless Chrome on port ${cmd.port}`;
-const fail = (why) => { console.error(why); process.exit(1); };
-const getJson = async (path, opts) => { try { return await (await fetch(`${base}${path}`, opts)).json(); } catch { fail(gone); } };
-const list = await getJson('/json/list');
-// A stray chrome:// tab must never become the page we drive.
-let page = list.find((t) => t.type === 'page' && !t.url.startsWith('chrome://'));
-// No page yet: a new tab is a window on whatever Chrome holds the port, so a machine marked no-browser refuses first
-// (no-browser.mjs). Driving a page that is already there opens nothing.
-if (!page) {
-  try { assertBrowserAllowed(); } catch (e) { fail(e.message); }
-  page = await getJson('/json/new?about:blank', { method: 'PUT' });
-}
-const ws = new WebSocket(page.webSocketDebuggerUrl);
-await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; }).catch(() => fail(gone));
-let seq = 0;
+// The call being run. One at a time, and run() sets each of these afresh.
+let cmd, page, session, contexts;
+// The connection to Chrome itself, kept from call to call. Each call attaches a session of its own to the page and
+// detaches it at the end, so Chrome undoes all the call turned on (media, scripts off, held dialogs) and none of it
+// reaches the next call.
+let ws, seq = 0;
 const pending = new Map();
-const contexts = [];
-const closed = () => new Error(`headless Chrome on port ${cmd.port} closed the connection`);
-const send = (method, params = {}) => new Promise((res, rej) => {
+// No Chrome on the port, or one that goes away mid-call: fail at once, naming the port, never hang the caller.
+const gone = () => new Error(`no headless Chrome on port ${cmd.port}`);
+const closed = () => new Error(`headless Chrome on port ${cmd.port} closed the connection during ${cmd.op}`);
+const getJson = async (path, opts) => { try { return await (await fetch(`http://127.0.0.1:${cmd.port}${path}`, opts)).json(); } catch { throw gone(); } };
+const request = (method, params, sessionId) => new Promise((res, rej) => {
   if (ws.readyState > WebSocket.OPEN) return rej(closed());
-  const id = ++seq; pending.set(id, { res, rej }); ws.send(JSON.stringify({ id, method, params }));
+  const id = ++seq; pending.set(id, { res, rej }); ws.send(JSON.stringify({ id, sessionId, method, params }));
 });
-ws.addEventListener('close', () => { for (const { rej } of pending.values()) rej(closed()); pending.clear(); });
-ws.onmessage = (m) => {
-  const msg = JSON.parse(m.data);
-  if (msg.id && pending.has(msg.id)) { pending.get(msg.id).res(msg); pending.delete(msg.id); }
-  if (msg.method === 'Runtime.executionContextCreated') contexts.push(msg.params.context);
-  // Leaving a dirty page raises "Leave site?". Going ahead discards the edits: it never saves.
-  if (msg.method === 'Page.javascriptDialogOpening' && msg.params.type === 'beforeunload') send('Page.handleJavaScriptDialog', { accept: true }).catch(() => {});
-};
+const send = (method, params = {}) => (session ? request(method, params, session) : Promise.reject(closed()));
+// The connection closed, or the page did: nothing sent will be answered.
+const lost = () => { session = undefined; for (const { rej } of pending.values()) rej(closed()); pending.clear(); };
+async function connect() {
+  if (ws?.readyState === WebSocket.OPEN) return;
+  const { webSocketDebuggerUrl } = await getJson('/json/version');
+  const mine = ws = new WebSocket(webSocketDebuggerUrl);
+  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; }).catch(() => { throw gone(); });
+  ws.onclose = () => { if (ws === mine) lost(); };
+  ws.onmessage = (m) => {
+    const msg = JSON.parse(m.data);
+    if (msg.id && pending.has(msg.id)) { pending.get(msg.id).res(msg); pending.delete(msg.id); }
+    if (msg.method === 'Target.detachedFromTarget' && msg.params.sessionId === session) lost();
+    if (msg.sessionId !== session) return;
+    if (msg.method === 'Runtime.executionContextCreated') contexts.push(msg.params.context);
+    // Leaving a dirty page raises "Leave site?". Going ahead discards the edits: it never saves.
+    if (msg.method === 'Page.javascriptDialogOpening' && msg.params.type === 'beforeunload') send('Page.handleJavaScriptDialog', { accept: true }).catch(() => {});
+  };
+}
+async function run(command) {
+  cmd = command;
+  if (!Object.hasOwn(OPS, cmd.op)) throw new Error(`unknown cdp op ${JSON.stringify(cmd.op)}`);
+  const list = await getJson('/json/list');
+  // A stray chrome:// tab must never become the page we drive.
+  page = list.find((t) => t.type === 'page' && !t.url.startsWith('chrome://'));
+  // No page yet: a new tab is a window on whatever Chrome holds the port, so a machine marked no-browser refuses first
+  // (no-browser.mjs). Driving a page that is already there opens nothing.
+  if (!page) { assertBrowserAllowed(); page = await getJson('/json/new?about:blank', { method: 'PUT' }); }
+  await connect();
+  contexts = []; frameContext.id = undefined;
+  session = (await request('Target.attachToTarget', { targetId: page.id, flatten: true })).result?.sessionId;
+  if (!session) throw gone();
+  try { return await perform(); } finally {
+    const mine = session; session = undefined;
+    if (mine) await request('Target.detachFromTarget', { sessionId: mine }).catch(() => {});
+  }
+}
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// The JS context of the selected frame, found once per process.
+// The JS context of the selected frame, found once per call.
 async function frameContext() {
   if (!cmd.frame) return undefined;
   if (frameContext.id) return frameContext.id;
@@ -146,11 +167,11 @@ async function fill(sel, text) {
   if (text) await send('Input.insertText', { text }); else await press('Delete');
 }
 
-let out = '';
-try {
+async function perform() {
+  let out = '';
   if (OPS[cmd.op]) await send('Page.bringToFront');
   if (cmd.op === 'eval') { const v = await evaluate(cmd.js); out = typeof v === 'string' ? v : JSON.stringify(v ?? null); }
-  // media: emulate CSS media features (e.g. prefers-reduced-motion) for this one evaluation; the override ends with the connection.
+  // media: emulate CSS media features (e.g. prefers-reduced-motion) for this one evaluation; the override ends with the call's session.
   // With cmd.url the page is opened under the override first, so scripts that read the feature as the page loads see it too.
   if (cmd.op === 'media') {
     await send('Emulation.setEmulatedMedia', { features: cmd.features });
@@ -173,10 +194,10 @@ try {
   if (cmd.op === 'goto') { await send('Page.enable'); await send('Network.setCacheDisabled', { cacheDisabled: true }); await send('Page.navigate', { url: cmd.url }); await sleep(150); await settle(); }
   if (cmd.op === 'reload') { await send('Page.enable'); await send('Page.reload', { ignoreCache: true }); await sleep(150); await settle(); }
   if (cmd.op === 'narrow') {
-    // Runs on its own in the background: an emulation override lasts only as long as its connection.
+    // Runs on its own in the background: an emulation override lasts only as long as its session. Held like a request
+    // nobody answers, so it ends when the page or Chrome goes (lost).
     await send('Emulation.setDeviceMetricsOverride', { width: cmd.w, height: cmd.h, deviceScaleFactor: 1, mobile: false });
-    ws.onclose = () => process.exit(0);
-    await new Promise(() => {});
+    await new Promise((res) => pending.set(++seq, { rej: res }));
   }
   if (cmd.op === 'viewport') {
     const dir = `/tmp/fluid-editor-viewport-${cmd.port}`;
@@ -195,13 +216,13 @@ try {
     // Chrome's window is at least 500px wide, so narrower sizes are emulated by a background process.
     if (cmd.w < 500) {
       mkdirSync(dir, { recursive: true });
-      const child = spawn(process.execPath, [process.argv[1], JSON.stringify({ port: cmd.port, op: 'narrow', w: cmd.w, h: cmd.h })], { detached: true, stdio: 'ignore' });
+      const child = spawn(process.execPath, [fileURLToPath(import.meta.url), JSON.stringify({ port: cmd.port, op: 'narrow', w: cmd.w, h: cmd.h })], { detached: true, stdio: 'ignore' });
       child.unref();
       writeFileSync(narrowPid, String(child.pid));
       const end = Date.now() + 5000;
       while (Date.now() < end && (await evaluateIn(undefined, 'innerWidth')) !== cmd.w) await sleep(50);
       if ((await evaluateIn(undefined, 'innerWidth')) !== cmd.w) throw new Error(`could not emulate ${cmd.w}px`);
-      ws.close(); process.exit(0);
+      return out;
     }
     // Window bounds persist after this connection closes. The window includes Chrome's own frame, and the page's inner
     // size follows a new window size some time later: a fixed 250 ms wait read a stale size on a CI runner and left the
@@ -294,6 +315,20 @@ try {
     await sleep(cmd.holdMs ?? 150);
     await mouseEvent('mouseReleased', b, { button: 'left', clickCount: 1, mods: at(steps) });
   }
-} catch (e) { console.error(String(e.message || e)); ws.close(); process.exit(1); }
-ws.close();
-process.stdout.write(out);
+  return out;
+}
+
+if (isMainThread) {
+  try { process.stdout.write(await run(JSON.parse(process.argv[2]))); } catch (e) { console.error(String(e.message || e)); process.exit(1); }
+  ws.close();
+} else {
+  // cmux.mjs's cdp() posts a call and sleeps until `done` turns 1. The answer is on the port by then.
+  const { port, done } = workerData;
+  port.on('message', async (json) => {
+    let answer;
+    try { answer = { out: await run(JSON.parse(json)) }; } catch (e) { answer = { err: String(e.message || e) }; }
+    port.postMessage(answer);
+    Atomics.store(done, 0, 1);
+    Atomics.notify(done, 0);
+  });
+}
