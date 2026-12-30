@@ -1,7 +1,7 @@
 // Z3: replays a finding's rowWalk and rowPath steps in our Layers panel with the real mouse and compares
 // each px: where the row would land, the other rows' order, and how far the ghost has moved. The oracle's
 // blue slot takes a moment to arrive, so its place is read from the rows that made way.
-import { evalJs, goto, pause, mouse, browser, viewport } from './cmux.mjs';
+import { evalJs, goto, pause, mouse, browser, viewport, waitFor } from './cmux.mjs';
 import { BASE } from './base.mjs';
 
 // A frame of the oracle's seen list: [rows top to bottom, * for the slot; the ghost's y from where it was
@@ -74,7 +74,11 @@ const onTime = (want, have, { lo, hi }) => want === null || have === null || (ha
 // end: a drop that holds the page 100 ms fails on that, a slot or ghost late after the first frame on its start.
 const fromFirst = (moved, t) => { const out = { ...moved }; for (const k of Object.keys(out)) if (k.endsWith(' at') && out[k] !== null) out[k] -= t; return out; };
 
+// A let-go row's ghost flies home for 250 ms. A press before it has gone would read that ghost as its own.
+const ghostGone = (S) => waitFor(S, `!document.querySelector('.lp-ghost')`, 5);
+
 async function frames(S, label, dy, pre, drop) {
+  ghostGone(S);
   const [cx, cy] = place(S, label);
   mouse(S, 'move', cx, cy); mouse(S, 'down', cx, cy, { buttons: 1 }); await pause(40);
   let y = 0;
@@ -91,6 +95,7 @@ async function frames(S, label, dy, pre, drop) {
 }
 
 async function walk(S, label, path, drop) {
+  ghostGone(S);
   const [cx, cy, top] = place(S, label);
   mouse(S, 'move', cx, cy); mouse(S, 'down', cx, cy, { buttons: 1 }); await pause(40);
   const out = []; let x = 0, y = 0;
