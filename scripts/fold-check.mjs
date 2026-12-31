@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, browser, drag } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { foldRanges } from '../app/src/code-fold.js';
-const CASES = 194; // the rows fold-check runs: scripts/lib/cases-count.mjs
+const CASES = 196; // the rows fold-check runs: scripts/lib/cases-count.mjs
 
 if (!process.env.FLUID_SURFACE) throw new Error('set FLUID_SURFACE');
 const S = process.env.FLUID_SURFACE;
@@ -14,6 +14,10 @@ const read = (name) => JSON.parse(readFileSync(new URL(`../parity/findings/${nam
 const F = read('CAP-T10FOLD'), F3 = read('CAP-T10FOLD3'), F5 = read('CAP-T10FOLD5'), F6 = read('CAP-T10FOLD6'), F7 = read('CAP-T10FOLD7'), F8 = read('CAP-T10FOLD8');
 let pass = 0, total = 0;
 const results = [];
+// Keep the rows already read even if a later press throws. CI rejects a partial count against CASES.
+process.once('exit', () => {
+  writeFileSync(new URL('../parity/fold-check.json', import.meta.url), `${JSON.stringify({ check: 'folding', pass, total, results }, null, 2)}\n`);
+});
 const add = (what, ok, detail) => { total++; if (ok) pass++; results.push({ what, ok }); console.log(`${what.padEnd(44)} ${ok ? 'match' : `DIFF ${detail}`}`); };
 const norm = (s) => String(s).replace(/\s+/g, ' ').replace(/> </g, '><').trim();
 
@@ -247,7 +251,72 @@ await press(PH);
 }
 await setCode(''); await setCode('a {\n}\nb'); await press(CHEV);
 await setMode('plain'); add('A fold outlasts changing Mode', shown().text === F7.reads['mode change with a fold'].codeText, shown().text);
+// Revert Block (block-revert.js) while the field has the focus: its press leaves the focus there, so the saved text goes into
+// that same field. The page's Undo never does: it lets go of the field first (editor.js leaveField), and the panel is drawn
+// anew. Another fold then starts from the saved text, so Meta+z and Meta+Shift+z leave every line of it (ours). With a block
+// selected the card with Revert Block shows while Edit Section is open. Check what is actually under the pointer.
+{
+  const REVERT = '#section-chrome [data-sc="revert-block"]';
+  evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)), at = (area) => ({ area, z: 1, justify: 'flex-start', align: 'flex-start' });
+    const sec = (id, n, blocks) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: n, mobile: n }, blocks });
+    fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [sec('a', 8, []), sec('s', 30, [{ id: 'm', type: 'markdown', text: ${JSON.stringify(T)}, layout: { desktop: at([2, 2, 8, 10]), mobile: at([1, 2, 7, 10]) } }])] }); await sleep(300);
+    document.getElementById('save').click(); await sleep(600); const c = document.getElementById('changes-toggle'); if (c.getAttribute('aria-checked') !== 'true') c.click(); await sleep(150);
+    fe.select('s', 'm'); await sleep(150); document.querySelector('#block-toolbar button[data-tb="edit"]').click(); await sleep(200); return 'true'; })()`);
+  await key('Alt+Shift+E'); await key('Enter'); await pause(250);
+  evalJs(S, `(() => { const W = document.getElementById('site-frame').contentWindow; W.scrollBy({ top: W.document.querySelector('section[data-section-id="s"]').getBoundingClientRect().top, behavior: 'instant' }); return 'true'; })()`); await pause(300);
+  await press(CHEV); await press(ROW, 1); await key('Home'); await key('Q'); await pause(600);
+  const watchPress = async (selector, field) => {
+    const f = document.querySelector(field), frame = document.getElementById('site-frame'), W = frame.contentWindow;
+    const describe = (e) => e && { tag: e.tagName, id: e.id, cls: e.className, sc: e.dataset.sc ?? null };
+    const read = () => {
+      const button = document.querySelector(selector), r = button?.getBoundingClientRect();
+      const point = r && [r.left + r.width / 2, r.top + r.height / 2], hit = point && document.elementFromPoint(...point);
+      return { box: r ? [r.left, r.top, r.width, r.height] : null, point, hit: describe(hit), onButton: !!hit && button.contains(hit),
+        covered: !!hit?.closest('#section-panel'), focus: describe(document.activeElement), inField: document.activeElement === f, scroll: W.scrollY };
+    };
+    const initial = read();
+    if (initial.covered) {
+      // Edit Section keeps its last top within the section's content band (sectionPanelScrolled). Bring the
+      // band's top just below the button, then scroll back. The card follows the section back up, the panel stays.
+      const wrapper = W.document.querySelector('section[data-section-id="s"] > .content-wrapper');
+      const below = initial.box[1] + initial.box[3] + 12;
+      const painted = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      W.scrollBy({ top: frame.getBoundingClientRect().top + wrapper.getBoundingClientRect().top - below, behavior: 'instant' });
+      await painted();
+      W.scrollTo({ top: initial.scroll, behavior: 'instant' });
+      await painted();
+    }
+    // Watch this button, not its parent: a replacement between down and up must not count as a click.
+    const button = document.querySelector(selector), events = [], record = (e) => events.push(e.type);
+    button?.addEventListener('mousedown', record, { once: true });
+    button?.addEventListener('mouseup', record, { once: true });
+    button?.addEventListener('click', record, { once: true });
+    window.foldPress = () => {
+      const current = document.querySelector(field);
+      return { events, after: read(), sameButton: !!button && document.querySelector(selector) === button,
+        same: !!f && current === f, field: current?.value, text: fe.model.sections[1].blocks[0].text };
+    };
+    return JSON.stringify({ typed: fe.model.sections[1].blocks[0].text, coveredAt: initial.covered ? initial : undefined, before: read() });
+  };
+  const probe = evalJs(S, `(${watchPress})('${REVERT}', '${FIELD}')`);
+  console.log('Revert Block before', JSON.stringify(probe));
+  const { before, typed } = probe;
+  if (before.onButton) { drag(S, before.point, before.point, { steps: 1, holdMs: 30 }); await pause(220); }
+  const put = evalJs(S, `(() => { const result = window.foldPress(); delete window.foldPress; return JSON.stringify(result); })()`);
+  console.log('Revert Block after', JSON.stringify(put));
+  const restored = typed === '# a\nb\nc\nQ# d' && before.inField && before.onButton && put.events.join() === 'mousedown,mouseup,click'
+    && put.same && put.after.inField && put.field === T && put.text === T;
+  add('Revert Block: the saved text, same field', restored, JSON.stringify([probe, put]));
+  const next = 'Then a fold, Meta+z: every line stays';
+  if (!restored || !boxOf(CHEV)) add(next, false, restored ? 'no Fold line after Revert Block' : 'Revert Block failed');
+  else {
+    const text = () => evalJs(S, `JSON.stringify(fe.model.sections[1].blocks[0].text)`);
+    await press(CHEV); await press(ROW, 1); await key('Meta+z'); await pause(200); const undone = text();
+    await key('Meta+Shift+z'); await pause(200); const redone = text();
+    add(next, undone === T && redone === T && shown().text === '# a…\n# d', JSON.stringify([undone, redone, shown().text]));
+  }
+  evalJs(S, `(() => { fe.select(null); localStorage.clear(); sessionStorage.clear(); return 'true'; })()`);
+}
 
 console.log(`Folding: ${pass} of ${total} checks match`);
-writeFileSync(new URL('../parity/fold-check.json', import.meta.url), `${JSON.stringify({ check: 'folding', pass, total, results }, null, 2)}\n`);
-if (!total || pass !== total) process.exitCode = 1;
+if (total !== CASES || pass !== total) process.exitCode = 1;

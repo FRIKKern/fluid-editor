@@ -1,7 +1,7 @@
 {
   "check": "folding",
-  "pass": 194,
-  "total": 194,
+  "pass": 196,
+  "total": 196,
   "results": [
     {
       "what": "Chevrons: blank before next heading",
@@ -777,6 +777,14 @@
     },
     {
       "what": "A fold outlasts changing Mode",
+      "ok": true
+    },
+    {
+      "what": "Revert Block: the saved text, same field",
+      "ok": true
+    },
+    {
+      "what": "Then a fold, Meta+z: every line stays",
       "ok": true
     }
   ]
