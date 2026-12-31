@@ -62,20 +62,34 @@ function page(type, html, added = false) {
       field = newField(valueOf(blockPanelHtml({}, 'Content', { kind: type, html: text, mode: 'html', as: 'code' }, type === 'embed' ? 'embed-data' : null)));
     },
     clearTimeout: (id) => { timers = timers.filter((x) => x.id !== id); }, setTimeout: (go, ms) => { timers.push({ id: ++n, at: now + ms, go }); return n; },
-    ...Object.fromEntries(['renderSectionDom', 'fitRows', 'mdLines', 'paintMdBar', 'placeBlockPanel', 'rowsNow', 'note', 'updateUi', 'finishTextEdit'].map((k) => [k, () => {}])),
+    ...Object.fromEntries(['renderSectionDom', 'fitRows', 'mdLines', 'paintMdBar', 'placeBlockPanel', 'rowsNow', 'note', 'finishTextEdit'].map((k) => [k, () => {}])),
   };
   const run = new Function(...Object.keys(deps), `"use strict";
     let model = model0, codeBefore = null, codeIdle = 0, codeCommit = false;
     const steps = [], S = (sid) => model.sections.find((s) => s.id === sid), B = (sid, bid) => S(sid).blocks.find((b) => b.id === bid);
-    const draw = () => { const b = sel && B(sel.sid, sel.bid); if (!b) { blockPanel.hidden = true; return; }\n${parts.panel}\n${parts.keep}\n anew(b.html);\n${parts.adopt}\n }, renderAll = draw;
-    const commit = (before) => { if (JSON.stringify(model) === before) return; steps.push(before); draw(); };
+    const draw = () => {
+      blockPanel.hidden = !sel || sel.bid !== blockPanel.dataset.bid || !!sel.more?.length;
+      if (blockPanel.hidden) return;
+      const b = B(sel.sid, sel.bid);
+      ${parts.panel}\n${parts.keep}\n anew(b.html);\n${parts.adopt}
+    };
+    const updateUi = () => {
+      // Like renderPanel and the toolbar, read the selection at commit time, before renderAll can repair it.
+      if (sel) for (const id of [sel.bid, ...(sel.more || [])]) {
+        if (!B(sel.sid, id)) throw new Error('commit still has a removed block selected: ' + id);
+      }
+      draw();
+    }, renderAll = updateUi;
+    const commit = (before) => { if (JSON.stringify(model) === before) return; steps.push(before); updateUi(); };
     ${parts.caret}\n${parts.leave}\n${parts.revert}\n${parts.embed}\n${parts.input}\n${parts.keys}
     let undoClosedLink = null;
     const undo = () => { const held = leaveField(); model = JSON.parse(steps.pop()); draw(); backToField(held); };
     ${parts.button}
     draw();
     const foldedKey = (f, e) => { ${parts.foldedKey} };
-    return { codeStep, revertSection, revertBlockAt, foldedKey, block: () => B('s', 'm'), html: () => B('s', 'm').html };`)(...Object.values(deps));
+    return { codeStep, revertSection, revertBlockAt, foldedKey, block: () => B('s', 'm'), html: () => B('s', 'm').html,
+      blocks: () => S('s').blocks, selected: () => sel, cardOpen: () => !blockPanel.hidden,
+      pick(bid, ...more) { sel = { sid: 's', bid, more }; updateUi(); } };`)(...Object.values(deps));
   step = run.codeStep;
   return {
     ...run, press: () => { field.focus(); field.setSelectionRange(field.value.length, field.value.length); }, leave: () => field.blur(),
@@ -116,11 +130,23 @@ function page(type, html, added = false) {
 export default ({ errors }) => {
   const text = '\n\nWords & <notes>';
   if (valueOf(blockPanelHtml({}, 'Content', { kind: 'markdown', text })) !== text) errors.push('Markdown: lost a leading line break or changed the text');
+  // The saved Code block can be selected alone with its card open, or in a group with new blocks in either order.
+  for (const ids of [['a'], ['a', 'b'], ['a', 'm'], ['m', 'a'], ['m']]) {
+    const p = page('code', 'Saved');
+    p.blocks().push({ id: 'a', type: 'shape' }, { id: 'b', type: 'text' });
+    p.press(); p.key('Q'); p.wait();
+    const keep = ids.length === 1 && ids[0] === 'm';
+    if (!keep) p.pick(...ids);
+    p.revertSection('s');
+    if (p.blocks().length !== 1 || p.block()?.html !== 'Saved' || (keep ? p.selected()?.bid !== 'm' : p.selected() !== null))
+      errors.push(`Revert Section with ${ids} selected: expected only the saved Code block and no selection containing a removed block`);
+    if (keep && (!p.cardOpen() || !p.held() || p.shown() !== 'Saved')) errors.push('Revert Section: the surviving Code card should stay open with the saved text and focus');
+  }
   const actions = [['Revert Block', (p) => p.revertBlockAt('s', 'm')], ['Revert Section', (p) => p.revertSection('s')]];
   for (const type of ['code', 'embed']) for (const [name, act] of actions) {
     const added = page(type, 'New', true);
     added.press(); act(added);
-    if (added.block() || !added.onUndo()) errors.push(`${type}: ${name} of a new block should leave focus on Undo`);
+    if (added.block() || added.selected() || added.cardOpen() || !added.onUndo()) errors.push(`${type}: ${name} of a new block should close the card and leave focus on Undo`);
     // more: a letter typed right before the press, so its own undo step is not taken yet.
     for (const more of ['', 'Z']) {
       const saved = more ? '\nWords' : 'Words', p = page(type, saved);

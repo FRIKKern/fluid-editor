@@ -1639,7 +1639,7 @@ function revertSection(sid) {
   const elsewhere = new Set(model.sections.filter((o) => o.id !== sid).flatMap((o) => o.blocks.map((b) => b.id)));
   back.blocks = back.blocks.filter((b) => !elsewhere.has(b.id));
   model.sections[k] = back;
-  finishRevert(before, `Reverted ${sid} to the last Save`, field);
+  finishRevert(sid, before, `Reverted ${sid} to the last Save`, field);
 }
 // Revert Block (block-revert.js): one ringed block, or a removed one, back as at the last Save in this view, one undo step
 // named for the block. As with Revert Section, the phone order does not run on it.
@@ -1652,8 +1652,7 @@ function revertBlockAt(sid, bid) {
   if (editing) finishTextEdit();
   const b = next[k].blocks.find((x) => x.id === bid) || B(sid, bid), before = JSON.stringify(model);
   model.sections[k] = next[k];
-  if (sel?.sid === sid && [sel.bid, ...(sel.more || [])].some((id) => !B(sid, id))) sel = null;
-  finishRevert(before, `Reverted ${b ? layerLabel(b) : 'Block'}`, field);
+  finishRevert(sid, before, `Reverted ${b ? layerLabel(b) : 'Block'}`, field);
 }
 const codeField = () => !blockPanel.hidden && blockPanel.querySelector('textarea[data-content="code"], textarea[data-content="embedHtml"]');
 function startRevert(sid, bid = sel?.bid) {
@@ -1664,7 +1663,9 @@ function startRevert(sid, bid = sel?.bid) {
 // Both commit and renderAll draw the panel. Ignore focus and start without the old folds or their history,
 // even when the saved code is identical and only a setting changed.
 let revertingCode = false;
-function finishRevert(before, label, field) {
+function finishRevert(sid, before, label, field) {
+  // commit reads the selection before renderAll can drop blocks that disappeared.
+  if (sel?.sid === sid && [sel.bid, ...(sel.more || [])].some((id) => !B(sid, id))) sel = null;
   const after = JSON.stringify(model), fresh = !!field && before !== after;
   const focused = fresh && blockPanel.contains(document.activeElement);
   revertingCode = fresh;

@@ -20,7 +20,8 @@ import { lineCol } from '../app/src/code-goto.js';
 import { colourAt as cssColourAt, recolour } from '../app/src/code-colors.js';
 import { detectMode } from '../app/src/code-detect.js';
 import { formatCode, formatRange } from '../app/src/code-format.js';
-const CASES = 1284; // the rows code-check runs: scripts/lib/cases-count.mjs
+import { UNDO_TOAST_MS } from '../app/src/undo-toast.js';
+const CASES = 1336; // 1257 + 27 text + 27 controls and message + 1 removal + 8 each for Undo, Redo and typing
 const CODE_FONT_CASES = 618; // the rows --fonts runs (npm run code-font-check): scripts/lib/cases-count.mjs
 
 const FULL = process.argv.includes('--full'), FONTS = process.argv.includes('--fonts');
@@ -1449,15 +1450,24 @@ const controls = {
   tab: '[data-btab="Content"]', fold: '.bp-code',
 };
 const fromControls = (type, names) => names.flatMap((name) => ['revert-block', 'revert-section'].map((action) => [type, action, true, null, name]));
-if (FULL) for (const [type, action, more, history, control] of [
+const revertMessage = 'Cmd+Z and Ctrl+Z can’t undo Revert in this field. Use the page’s Undo button.';
+// Start fresh for typing. An intervening Undo would hide the message before the key.
+const afterRevert = [];
+for (const type of ['code', 'embed']) for (const action of ['revert-block', 'revert-section']) {
+  for (const fold of [false, true]) for (const after of ['buttons', 'typing']) afterRevert.push([type, action, false, null, null, { after, fold }]);
+}
+if (FULL) for (const [type, action, more, history, control, { added, after, fold } = {}] of [
   ['code', 'revert-block', false], ['code', 'revert-block', true], ['embed', 'revert-section', true],
   ['code', 'revert-block', false, 'retype'], ['code', 'revert-section', false, 'retype'],
   ['embed', 'revert-block', false, 'redo'], ['embed', 'revert-section', false, 'unfold'],
   ...fromControls('code', ['source', 'plainSource', 'mode', 'expand', 'tab', 'fold']),
   ...fromControls('embed', ['back', 'expand', 'tab', 'fold']),
+  ['code', 'revert-section', false, null, null, { added: true }],
+  ...afterRevert,
 ]) {
-  const saved = history || control ? '<div>\nHei\n</div>ABC' : more ? '\nWords' : 'Words', field = type === 'code' ? CODE_FIELD : 'textarea[data-content="embedHtml"]';
-  const folded = control && control !== 'plainSource';
+  const saved = after ? '<div>\nKeep these words\n</div>Last line' : history || control ? '<div>\nHei\n</div>ABC' : more ? '\nWords' : 'Words';
+  const field = type === 'code' ? CODE_FIELD : 'textarea[data-content="embedHtml"]';
+  const folded = fold || (control && control !== 'plainSource');
   evalJs(S, `(() => { localStorage.clear(); sessionStorage.clear(); return 'true'; })()`); goto(S, `${BASE}/index.html`); await pause(2000);
   const key = async (k, ms = 100) => { browser(S, 'press', k); await pause(ms); };
   // A press on the middle of what q finds; false when something else lies there.
@@ -1468,10 +1478,26 @@ if (FULL) for (const [type, action, more, history, control] of [
   };
   evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)), at = (area) => ({ area, z: 1, justify: 'flex-start', align: 'flex-start' });
     const sec = (id, n, blocks) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: n, mobile: n }, blocks });
-    fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [sec('a', 8, []), sec('s', 30, [{ id: 'm', type: '${type}', ${type === 'embed' ? "embedAs: 'code'," : ''} html: ${JSON.stringify(saved)}, layout: { desktop: at([2, 2, 8, 10]), mobile: at([1, 2, 7, 10]) } }])] }); await sleep(300);
+    fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [sec('a', 8, []), sec('s', 30, ${!!added} ? [] : [{ id: 'm', type: '${type}', ${type === 'embed' ? "embedAs: 'code'," : ''} html: ${JSON.stringify(saved)}, layout: { desktop: at([2, 2, 8, 10]), mobile: at([1, 2, 7, 10]) } }])] }); await sleep(300);
+    if (${!!added}) return 'true';
     document.getElementById('save').click(); await sleep(600); const c = document.getElementById('changes-toggle'); if (c.getAttribute('aria-checked') !== 'true') c.click(); await sleep(150);
     fe.select('s', 'm'); await sleep(150); document.querySelector('#block-toolbar button[data-tb="edit"]').click(); await sleep(200); return 'true'; })()`);
   const hit = [], got = [], want = [];
+  const scrollToSection = async () => {
+    evalJs(S, `(() => { const W = document.getElementById('site-frame').contentWindow; W.scrollBy({ top: W.document.querySelector('section[data-section-id="s"]').getBoundingClientRect().top, behavior: 'instant' }); return 'true'; })()`); await pause(300);
+  };
+  if (added) {
+    hit.push(await press('#save')); await pause(400);
+    hit.push(await press('#view-toggle'), await press('#changes-toggle'));
+    hit.push(evalJs(S, `JSON.stringify(!fe.isDirty() && document.getElementById('changes-toggle').getAttribute('aria-checked') === 'true')`));
+    await key('Escape');
+    await scrollToSection();
+    mouse(S, 'move', 800, 300); await pause(300);
+    hit.push(await press('#section-chrome [data-sc="add-block"]'));
+    for (const char of 'code') await key(char);
+    await key('Enter', 400);
+    hit.push(await press('#block-toolbar button[data-tb="edit"]'));
+  }
   if (history && type === 'code') {
     hit.push(await press('#block-panel .bp-code-source .sp-switch'));
     // Alt+Shift+E is a page shortcut. Leave the checkbox by pressing the plain text beside it.
@@ -1485,28 +1511,38 @@ if (FULL) for (const [type, action, more, history, control] of [
   if (history) { got.push(setting()); want.push(type === 'code' ? true : 'D'); }
   if (type === 'embed') hit.push(await press('#block-panel [data-embed="data"]'));
   await key('Alt+Shift+E'); await key('Enter', 300);
-  evalJs(S, `(() => { const W = document.getElementById('site-frame').contentWindow; W.scrollBy({ top: W.document.querySelector('section[data-section-id="s"]').getBoundingClientRect().top, behavior: 'instant' }); return 'true'; })()`); await pause(300);
+  await scrollToSection();
   if (history || (folded && control !== 'fold')) hit.push(await press('#block-panel .bp-code-chev[data-fold]'));
   hit.push(await press('#block-panel .bp-code-l:last-child'));
+  // Score only the field and model strings here. A missing notice or a missed focus has its own row.
+  const texts = [], expected = [];
+  const recordText = (state, text) => { texts.push(state.slice(0, 2)); expected.push([text, text]); };
   const readField = (text, focused = true) => {
     const state = evalJs(S, `(() => { const f = document.querySelector('#block-panel ${field}'); return JSON.stringify([f?.value, fe.model.sections[1].blocks[0].html, !!f && document.activeElement === f]); })()`);
-    got.push(focused ? state : state.slice(0, 2));
-    want.push(focused ? [text, text, true] : [text, text]);
+    recordText(state, text);
+    if (focused) hit.push(state[2]);
   };
-  const readFold = () => evalJs(S, `(async () => { const { fullOf, foldsOf } = await import('/src/code-fold.js'), f = document.querySelector('#block-panel ${field}');
-    return JSON.stringify([fullOf(f), fe.model.sections[1].blocks[0].html, foldsOf(f)?.tops.length ?? 0, document.activeElement === f]); })()`);
+  const readFold = (text, count = 1, focused = true) => {
+    const state = evalJs(S, `(async () => { const { fullOf, foldsOf } = await import('/src/code-fold.js'), f = document.querySelector('#block-panel ${field}');
+      return JSON.stringify([fullOf(f), fe.model.sections[1].blocks[0].html, foldsOf(f)?.tops.length ?? 0, document.activeElement === f]); })()`);
+    recordText(state, text);
+    got.push(state.slice(2)); want.push([count, focused]);
+  };
   await key('End');
-  if (history) {
-    got.push(readFold()); want.push([saved, saved, 1, true]);
+  if (after) {
+    await key('Space'); await key('n'); await key('e'); await key('w', 600);
+    readFold(saved + ' new', fold ? 1 : 0);
+  } else if (history) {
+    readFold(saved);
     if (history === 'redo') {
-      await key('Q'); got.push(readFold()); want.push([saved + 'Q', saved + 'Q', 1, true]);
+      await key('Q'); readFold(saved + 'Q');
       await key('Meta+z', 600);
     } else {
-      await key('Backspace'); got.push(readFold()); want.push([saved.slice(0, -1), saved.slice(0, -1), 1, true]);
+      await key('Backspace'); readFold(saved.slice(0, -1));
       await key('C', 1000);
     }
     if (history === 'unfold') await key('Meta+Alt+Shift+]');
-    got.push(readFold()); want.push([saved, saved, history === 'unfold' ? 0 : 1, true]);
+    readFold(saved, history === 'unfold' ? 0 : 1);
   } else if (control) {
     await key('Q', 1000);
     // Shift+Tab reaches Expand without opening it and Back without leaving Embed data.
@@ -1516,14 +1552,22 @@ if (FULL) for (const [type, action, more, history, control] of [
     if (control === 'expand' || control === 'back' || control === 'mode') await key('Shift+Tab');
     if (control === 'back' || control === 'mode') await key('Shift+Tab');
     if (control === 'mode') await key('Shift+Tab');
-    got.push(readFold()); want.push([saved + 'Q', saved + 'Q', folded ? 1 : 0, false]);
+    readFold(saved + 'Q', folded ? 1 : 0, false);
     if (control === 'source' || control === 'plainSource') { got.push(setting()); want.push(true); }
-  } else {
+  } else if (!added) {
     await key('Q', 600); await key('Z'); readField(saved + 'QZ');
   }
   // As in fold-check, move the section panel clear if needed and watch one physical press on this button.
-  const watchPress = async (selector, field, from) => {
+  const watchPress = async (selector, field, from, added) => {
     const f = document.querySelector(field), frame = document.getElementById('site-frame'), W = frame.contentWindow;
+    // A failed redraw can leave the old block on screen even after the model has dropped it.
+    const removal = () => {
+      const section = W.document.querySelector('section[data-section-id="s"]');
+      return { blocks: fe.model.sections[1].blocks.map((b) => b.id), selected: fe.selIds,
+        drawn: section && [...section.querySelectorAll('.fe-block')].map((el) => el.dataset.blockId),
+        card: !document.getElementById('block-panel').hidden, editing: !document.getElementById('section-panel').hidden,
+        undo: document.activeElement === document.getElementById('undo') };
+    };
     const describe = (e) => e && { tag: e.tagName, id: e.id, cls: e.className, sc: e.dataset.sc ?? null };
     const read = () => {
       const button = document.querySelector(selector), r = button?.getBoundingClientRect();
@@ -1545,24 +1589,70 @@ if (FULL) for (const [type, action, more, history, control] of [
     }
     // Watch this button, not its parent: a replacement between down and up must not count as a click.
     const button = document.querySelector(selector), events = [], record = (e) => events.push(e.type);
+    const errors = [], onError = (e) => errors.push(e.message);
+    window.addEventListener('error', onError);
     button?.addEventListener('mousedown', record, { once: true });
     button?.addEventListener('mouseup', record, { once: true });
     button?.addEventListener('click', record, { once: true });
     window.foldPress = () => {
+      window.removeEventListener('error', onError);
       const current = document.querySelector(field);
-      return { events, after: read(), sameButton: !!button && document.querySelector(selector) === button,
-        same: !!f && current === f, field: current?.value, message: document.querySelector('.undo-toast:not([hidden]) span')?.textContent, text: fe.model.sections[1].blocks[0].html };
+      return { events, errors, after: read(), removal: added && removal(), sameButton: !!button && document.querySelector(selector) === button,
+        same: !!f && current === f, field: current?.value, message: document.querySelector('.undo-toast:not([hidden]) span')?.textContent, text: fe.model.sections[1].blocks[0]?.html };
     };
-    return JSON.stringify({ typed: fe.model.sections[1].blocks[0].html, coveredAt: initial.covered ? initial : undefined, before: read() });
+    return JSON.stringify({ typed: fe.model.sections[1].blocks[0]?.html, removal: added && removal(), coveredAt: initial.covered ? initial : undefined, before: read() });
   };
-  const probe = evalJs(S, `(${watchPress})('#section-chrome [data-sc="${action}"]', '#block-panel ${field}', '#block-panel ${controls[control] || field}')`);
+  const probe = evalJs(S, `(${watchPress})('#section-chrome [data-sc="${action}"]', '#block-panel ${field}', '#block-panel ${controls[control] || field}', ${!!added})`);
   console.log(type, action, 'before', JSON.stringify(probe));
   const { before } = probe;
+  const pressedAt = Date.now();
   if (before.onButton) { drag(S, before.point, before.point, { steps: 1, holdMs: 30 }); await pause(220); }
   const put = evalJs(S, `(() => { const result = window.foldPress(); delete window.foldPress; return JSON.stringify(result); })()`);
   console.log(type, action, 'after', JSON.stringify(put));
-  hit.push(before.onButton && before.atStart && put.events.join() === 'mousedown,mouseup,click' && !put.same && put.after.inField);
-  got.push(put.message); want.push('Cmd+Z and Ctrl+Z can’t undo Revert in this field. Use the page’s Undo button.');
+  hit.push(before.onButton && before.atStart && put.events.join() === 'mousedown,mouseup,click' && !put.errors.length);
+  if (added) {
+    const was = probe.removal, now = put.removal;
+    const id = was.blocks[0];
+    add('Revert Section removes the new Code block from the canvas and focuses Undo',
+      hit.every(Boolean) && was.card && was.editing && was.blocks.length === 1 && was.selected[0] === id && was.drawn?.includes(id)
+      && !now.blocks.length && !now.selected.length && now.drawn?.length === 0 && !now.card && now.undo,
+      JSON.stringify({ hit, was, now, errors: put.errors }));
+    evalJs(S, `(() => { localStorage.clear(); sessionStorage.clear(); return 'true'; })()`);
+    continue;
+  }
+  hit.push(!put.same && put.after.inField);
+  if (after) {
+    const name = `${type} ${action} from ${fold ? 'folded' : 'open'} field`;
+    // These fixtures are plain HTML. Compare all of it, including the words inside the fold, in three places.
+    const readPage = () => evalJs(S, `(() => {
+      const f = document.querySelector('#block-panel ${field}'), d = document.getElementById('site-frame').contentDocument;
+      const box = d.querySelector('.fe-block[data-block-id="m"] .sqs-${type}-container');
+      return JSON.stringify({ field: f?.getClientRects().length ? f.value : null, model: fe.model.sections[1].blocks[0]?.html,
+        canvas: box?.getClientRects().length ? box.innerHTML : null, notice: !!document.querySelector('.undo-toast:not([hidden])') });
+    })()`);
+    const matches = (state, text) => state.field === text && state.model === text && state.canvas === text;
+    const reverted = readPage();
+    const ready = hit.every(Boolean) && JSON.stringify(texts) === JSON.stringify(expected) && JSON.stringify(got) === JSON.stringify(want)
+      && probe.typed === saved + ' new' && matches(reverted, saved);
+    const detail = { hit, texts, expected, got, want, reverted };
+    if (after === 'buttons') {
+      const undo = await press('#undo:enabled'), undone = readPage();
+      const restored = undo && matches(undone, saved + ' new');
+      add(`${name}: page Undo restores every saved and typed word`, ready && restored, JSON.stringify({ ...detail, undo, undone }));
+      const redo = await press('#redo:enabled'), redone = readPage();
+      add(`${name}: page Redo restores the reverted text`, ready && restored && redo && matches(redone, saved),
+        JSON.stringify({ ...detail, undo, undone, redo, redone }));
+    } else {
+      await key('R', 700); // the page records a typing step after 400 ms
+      const typed = readPage(), elapsed = Date.now() - pressedAt;
+      add(`${name}: typing hides the Undo message`, ready && put.message === revertMessage && reverted.notice
+        && matches(typed, saved + 'R') && !typed.notice && elapsed < UNDO_TOAST_MS,
+        JSON.stringify({ ...detail, message: put.message, typed, elapsed }));
+    }
+    evalJs(S, `(() => { fe.select(null); localStorage.clear(); sessionStorage.clear(); return 'true'; })()`);
+    continue;
+  }
+  got.push(put.message); want.push(revertMessage);
   if (history || control) { got.push(setting()); want.push(type === 'code' ? false : ''); }
   readField(saved);
   const redoKey = undoKey === 'Meta+z' ? 'Meta+Shift+z' : 'Control+Shift+z';
@@ -1583,7 +1673,9 @@ if (FULL) for (const [type, action, more, history, control] of [
     hit.push(await press('#undo')); readField(saved + (control ? 'Q' : 'QZ'), false);
     if (control === 'source' || control === 'plainSource') { got.push(setting()); want.push(true); }
   }
-  add(`${type} ${action} from ${control || 'field'}, Cmd+Z and Ctrl+Z, ${history || (more ? 'type and press Undo twice' : 'press Undo once')}`, hit.every(Boolean) && JSON.stringify(got) === JSON.stringify(want), JSON.stringify({ hit, got, want }));
+  const name = `${type} ${action} from ${control || 'field'}, Cmd+Z and Ctrl+Z, ${history || (more ? 'type and press Undo twice' : 'press Undo once')}`;
+  add(`${name}: field and block text`, texts.length > 0 && JSON.stringify(texts) === JSON.stringify(expected), JSON.stringify({ texts, expected }));
+  add(`${name}: controls, focus and Undo message`, hit.every(Boolean) && JSON.stringify(got) === JSON.stringify(want), JSON.stringify({ hit, got, want }));
   evalJs(S, `(() => { fe.select(null); localStorage.clear(); sessionStorage.clear(); return 'true'; })()`);
 }
 console.log(`Code and embed: ${pass} of ${total} checks match${known.length ? `, ${known.length} named known miss (Linux font)` : ''}`);
