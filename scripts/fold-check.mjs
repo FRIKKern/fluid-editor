@@ -3,10 +3,10 @@
 // Keys and presses are real input.
 // Usage: FLUID_SURFACE=cdp:<port> npm run fold-check. About a minute.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, ensureVisible, browser, drag } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, ensureVisible, browser, drag, moves } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { foldRanges } from '../app/src/code-fold.js';
-const CASES = 194; // the rows fold-check runs: scripts/lib/cases-count.mjs
+const CASES = 208; // the rows fold-check runs: scripts/lib/cases-count.mjs
 
 if (!process.env.FLUID_SURFACE) throw new Error('set FLUID_SURFACE');
 const S = process.env.FLUID_SURFACE;
@@ -247,6 +247,45 @@ await press(PH);
 }
 await setCode(''); await setCode('a {\n}\nb'); await press(CHEV);
 await setMode('plain'); add('A fold outlasts changing Mode', shown().text === F7.reads['mode change with a fold'].codeText, shown().text);
+// A marked part dragged with the mouse takes the lines under its fold along (ours, a drag was not read). Only the button and
+// the moves are sent: the browser starts the drag, fills it and drops it. More cases, on a stand-in field:
+// scripts/cases/chrome/drag-keeps-folded-lines.mjs.
+{
+  evalJs(S, `(() => { window.dragSeen = []; for (const type of ['dragstart', 'drop']) document.addEventListener(type, (e) => { if (e.isTrusted && e.target === document.querySelector('${FIELD}')) dragSeen.push(type); }, true); return 'true'; })()`);
+  // The box of a letter as it is drawn: [left, middle, width].
+  const letter = (row, n) => evalJs(S, `(() => { const walk = document.createTreeWalker([...document.querySelectorAll('${ROW}')].at(${row}), NodeFilter.SHOW_TEXT), r = document.createRange(); let left = ${n}; for (let t = walk.nextNode(); t; t = walk.nextNode()) { if (left < t.length) { r.setStart(t, left); r.setEnd(t, left + 1); const q = r.getBoundingClientRect(); return JSON.stringify([q.left, q.top + q.height / 2, q.width]); } left -= t.length; } return 'null'; })()`);
+  const field = () => evalJs(S, `(async () => { const { fullOf } = await import('/src/code-fold.js'); const f = document.querySelector('${FIELD}'), b = fe.model.sections[1].blocks.at(-1); return JSON.stringify({ value: f.value, full: fullOf(f), block: f.dataset.content === 'code' ? b.html : b.text, marked: f.value.slice(f.selectionStart, f.selectionEnd), seen: dragSeen }); })()`);
+  // row: the first row of the part, marked by keys from its start. to: 'end' or 'start' of the text. undo: Meta+z after it.
+  const dragged = async (name, { row, keys, marked, to, want, undo = true }) => {
+    await press(ROW, row); await key('Home'); for (const k of keys) await key(k);
+    const was = field(), [x, y, w] = letter(row, 2), [ex, ey] = to === 'end' ? letter(-1, 0) : letter(0, 0);
+    const from = [x + w / 2, y], at = to === 'end' ? [ex + 200, ey] : [ex + 1, ey];
+    evalJs(S, `(() => { dragSeen = []; return 'true'; })()`);
+    // The first gap lets a Mac take the press as a drag, not as a new selection; the last point twice, so the drop has settled there.
+    moves(S, [from, [from[0] + 8, from[1]], [(from[0] + at[0]) / 2, (from[1] + at[1]) / 2], at, at], { gapMs: 200, held: true });
+    await pause(300);
+    const now = field();
+    console.log(`  ${name}: ${JSON.stringify({ was, now })}`);
+    add(`${name}: the browser dragged it`, was.marked === marked && now.seen.join() === 'dragstart,drop', `marked ${JSON.stringify(was.marked)}, saw ${now.seen.join() || 'no drag'}`);
+    add(`${name}: every line, once`, now.value === want && now.full === want && now.block === want, `want ${JSON.stringify(want)} got ${JSON.stringify(now)}`);
+    if (!undo) return;
+    await key('Meta+z'); await pause(250);
+    const back = field();
+    add(`${name}: one Meta+z, the fold shut again`, back.value === was.value && back.full === was.full && back.block === was.full, `want ${JSON.stringify(was)} got ${JSON.stringify(back)}`);
+  };
+  const D = '# a\nb\nc\n# d\nen\nto\ntre', DOWN = 'Shift+ArrowDown', FN = 'function a() {\n  b;\n}\nc;\nd;';
+  const folded = async (type, text, chev) => { await fresh(type); if (type === 'Code') await setMode('javascript'); await setCode(text); if (chev !== undefined) await press(CHEV, chev); };
+  await folded('Markdown', D, 0);
+  await dragged('A fold dragged to the end', { row: 0, keys: [DOWN], marked: '# a\u3000\n', to: 'end', want: '# d\nen\nto\ntre# a\nb\nc\n' });
+  await folded('Markdown', D, 1);
+  await dragged('A fold dragged to the start', { row: 3, keys: ['Shift+End'], marked: '# d\u3000', to: 'start', want: '# d\nen\nto\ntre# a\nb\nc\n' });
+  await folded('Markdown', D);
+  await dragged('Nothing folded, dragged to the end', { row: 0, keys: [DOWN, DOWN, DOWN], marked: '# a\nb\nc\n', to: 'end', want: '# d\nen\nto\ntre# a\nb\nc\n', undo: false });
+  await folded('Code', FN, 0);
+  await dragged('Code: a function and its line break', { row: 0, keys: [DOWN], marked: 'function a() {\u3000}\n', to: 'end', want: 'c;\nd;function a() {\n  b;\n}\n' });
+  await folded('Code', FN, 0);
+  await dragged('Code: a function to its brace', { row: 0, keys: ['Shift+End'], marked: 'function a() {\u3000}', to: 'end', want: '\nc;\nd;function a() {\n  b;\n}' });
+}
 
 console.log(`Folding: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/fold-check.json', import.meta.url), `${JSON.stringify({ check: 'folding', pass, total, results }, null, 2)}\n`);
