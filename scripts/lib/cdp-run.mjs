@@ -89,12 +89,14 @@ async function frameContext() {
   if (!ctx) throw new Error(`no JS context in ${cmd.frame}`);
   return (frameContext.id = ctx.id);
 }
-async function evaluateIn(contextId, js) {
+// call: a function is called, not only named. Chrome gives any function by value as {}, which reads as true.
+async function evaluateIn(contextId, js, call = false) {
   const r = await send('Runtime.evaluate', { expression: js, awaitPromise: true, returnByValue: true, ...(cmd.gesture && { userGesture: true }), ...(contextId && { contextId }) });
   if (r.result?.exceptionDetails) throw new Error(`js_error: ${r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text}`);
+  if (call && r.result?.result?.type === 'function') return evaluateIn(contextId, `(${js})()`);
   return r.result?.result?.value;
 }
-const evaluate = async (js) => evaluateIn(await frameContext(), js);
+const evaluate = async (js, call) => evaluateIn(await frameContext(), js, call);
 async function settle(timeoutSec = 30) {
   const end = Date.now() + timeoutSec * 1000;
   while (Date.now() < end) { try { if (await evaluateIn(undefined, 'document.readyState') === 'complete') return; } catch {} await sleep(100); }
@@ -187,7 +189,7 @@ async function perform() {
   }
   if (cmd.op === 'wait') {
     const end = Date.now() + (cmd.timeoutSec || 45) * 1000; let ok = false;
-    while (!ok && Date.now() < end) { try { ok = !!(await evaluate(cmd.js)); } catch {} if (!ok) await sleep(200); }
+    while (!ok && Date.now() < end) { try { ok = !!(await evaluate(cmd.js, true)); } catch {} if (!ok) await sleep(200); }
     if (!ok) throw new Error('timeout: Condition not met before timeout');
   }
   // Never serve a cached script: the dev server may have restarted from another checkout.

@@ -30,6 +30,9 @@ function standIn() {
     if (js === 'SILENT') return null;
     if (js === 'PAGE') { sessions.delete(sessionId); return { method: 'Target.detachedFromTarget', params: { sessionId } }; }
     if (js === 'NOPAGE') page = false;
+    if (/^\(\) => (LATER|NEVER)$/.test(js)) return { result: { result: { type: 'function', value: {} } } }; // as Chrome gives a function by value
+    if (js === '(() => NEVER)()' || js === 'NOTYET') return { result: { result: { type: 'boolean', value: false } } };
+    if (js === '(() => LATER)()') return { result: { result: { type: 'boolean', value: log.evals.filter((x) => x === js).length > 2 } } };
     if (js === 'THROW') return { result: { exceptionDetails: { text: 'Uncaught', exception: { description: 'Error: boom' } } } };
     const value = { MEDIA: held('media') ?? 'screen', innerWidth: held('width') ?? 1600, NAME: `  ${workerData.name}\n`, HALF: 'a\ud800b' }[js]
       ?? (js.includes('#save') ? { x: 5, y: 5, label: 'save', host: HOST } : 1);
@@ -75,7 +78,7 @@ function standIn() {
 }
 if (!isMainThread) standIn();
 else {
-  const { browser, cdp, evalJs, viewport } = await import('./lib/cmux.mjs');
+  const { browser, cdp, evalJs, viewport, waitFor } = await import('./lib/cmux.mjs');
   const said = (worker) => new Promise((r) => worker.once('message', r));
   const chrome = async (name, port = 0) => {
     const worker = new Worker(new URL(import.meta.url), { workerData: { name, port } });
@@ -102,6 +105,13 @@ else {
   is('the text comes back trimmed, and a lone half of a pair as a process would print it', cdp(a.surface, { op: 'eval', js: 'NAME' }) === 'a' && cdp(a.surface, { op: 'eval', js: 'HALF' }) === 'a\ufffdb');
   const print = cdp(a.surface, { op: 'print', js: 'MEDIA' }), after = evalJs(a.surface, 'MEDIA');
   is('print media holds for its own call only', print === 'print' && after === 'screen', { print, after });
+
+  // A wait given a function calls it and waits for what it says.
+  waitFor(a.surface, '() => LATER', 5);
+  log = await a.log();
+  is('a wait given a function calls it, again until it says yes', log.evals.filter((js) => js === '(() => LATER)()').length === 3, log.evals);
+  const never = ['() => NEVER', 'NOTYET'].map((js) => fails(() => waitFor(a.surface, js, 1)).stderr);
+  is('  and fails at its limit when it never does, as a plain condition does', never.every((s) => s === 'timeout: Condition not met before timeout\n'), never);
 
   // Failures: the fields callers read, and the call after.
   let before = await a.log();
@@ -165,6 +175,6 @@ else {
   is('no page on a machine marked no-browser: refused, no tab asked for', /Nettleseren startes ikke her/.test(e.stderr) && !(await a.log()).asked.some((q) => q.startsWith('PUT')), e);
 
   rmSync(tmp, { recursive: true, force: true });
-  console.log(`check-cdp-one-connection: ${pass} of ${total} pass (holds 24)`);
-  process.exit(pass === total && total === 24 ? 0 : 1);
+  console.log(`check-cdp-one-connection: ${pass} of ${total} pass (holds 26)`);
+  process.exit(pass === total && total === 26 ? 0 : 1);
 }
