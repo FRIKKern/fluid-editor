@@ -265,8 +265,8 @@ await setMode('plain'); add('A fold outlasts changing Mode', shown().text === F7
   await key('Alt+Shift+E'); await key('Enter'); await pause(250);
   evalJs(S, `(() => { const W = document.getElementById('site-frame').contentWindow; W.scrollBy({ top: W.document.querySelector('section[data-section-id="s"]').getBoundingClientRect().top, behavior: 'instant' }); return 'true'; })()`); await pause(300);
   await press(CHEV); await press(ROW, 1); await key('Home'); await key('Q'); await pause(600);
-  const watchPress = (selector, field) => {
-    const f = document.querySelector(field), W = document.getElementById('site-frame').contentWindow;
+  const watchPress = async (selector, field) => {
+    const f = document.querySelector(field), frame = document.getElementById('site-frame'), W = frame.contentWindow;
     const describe = (e) => e && { tag: e.tagName, id: e.id, cls: e.className, sc: e.dataset.sc ?? null };
     const read = () => {
       const button = document.querySelector(selector), r = button?.getBoundingClientRect();
@@ -274,6 +274,18 @@ await setMode('plain'); add('A fold outlasts changing Mode', shown().text === F7
       return { box: r ? [r.left, r.top, r.width, r.height] : null, point, hit: describe(hit), onButton: !!hit && button.contains(hit),
         covered: !!hit?.closest('#section-panel'), focus: describe(document.activeElement), inField: document.activeElement === f, scroll: W.scrollY };
     };
+    const initial = read();
+    if (initial.covered) {
+      // Edit Section keeps its last top within the section's content band (sectionPanelScrolled). Bring the
+      // band's top just below the button, then scroll back. The card follows the section back up, the panel stays.
+      const wrapper = W.document.querySelector('section[data-section-id="s"] > .content-wrapper');
+      const below = initial.box[1] + initial.box[3] + 12;
+      const painted = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      W.scrollBy({ top: frame.getBoundingClientRect().top + wrapper.getBoundingClientRect().top - below, behavior: 'instant' });
+      await painted();
+      W.scrollTo({ top: initial.scroll, behavior: 'instant' });
+      await painted();
+    }
     // Watch this button, not its parent: a replacement between down and up must not count as a click.
     const button = document.querySelector(selector), events = [], record = (e) => events.push(e.type);
     button?.addEventListener('mousedown', record, { once: true });
@@ -284,7 +296,7 @@ await setMode('plain'); add('A fold outlasts changing Mode', shown().text === F7
       return { events, after: read(), sameButton: !!button && document.querySelector(selector) === button,
         same: !!f && current === f, field: current?.value, text: fe.model.sections[1].blocks[0].text };
     };
-    return JSON.stringify({ typed: fe.model.sections[1].blocks[0].text, before: read() });
+    return JSON.stringify({ typed: fe.model.sections[1].blocks[0].text, coveredAt: initial.covered ? initial : undefined, before: read() });
   };
   const probe = evalJs(S, `(${watchPress})('${REVERT}', '${FIELD}')`);
   console.log('Revert Block before', JSON.stringify(probe));
