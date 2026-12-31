@@ -277,7 +277,7 @@ await setMode('plain'); add('A fold outlasts changing Mode', shown().text === F7
   const folded = async (type, text, chev) => { await fresh(type); if (type === 'Code') await setMode('javascript'); await setCode(text); if (chev !== undefined) await press(CHEV, chev); };
   await folded('Markdown', D, 0);
   await dragged('A fold dragged to the end', { row: 0, keys: [DOWN], marked: '# a\u3000\n', to: 'end', want: '# d\nen\nto\ntre# a\nb\nc\n' });
-  await folded('Markdown', D, 1);
+  await folded('Markdown', D, 2); // the chevrons: # a, the paragraph b, # d, the paragraph en
   await dragged('A fold dragged to the start', { row: 3, keys: ['Shift+End'], marked: '# d\u3000', to: 'start', want: '# d\nen\nto\ntre# a\nb\nc\n' });
   await folded('Markdown', D);
   await dragged('Nothing folded, dragged to the end', { row: 0, keys: [DOWN, DOWN, DOWN], marked: '# a\nb\nc\n', to: 'end', want: '# d\nen\nto\ntre# a\nb\nc\n', undo: false });
