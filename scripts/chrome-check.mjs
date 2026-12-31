@@ -2594,13 +2594,16 @@ if (part('preview-links')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(
     if (!el) return 'null'; W.scrollTo(0, 0); el.scrollIntoView({ block: 'center', behavior: 'instant' }); await new Promise((res) => setTimeout(res, 300));
     const r = el.getBoundingClientRect(), fr = f.getBoundingClientRect(); return JSON.stringify([fr.left + r.left + r.width / 2, fr.top + r.top + r.height / 2]); })()`);
   const button = `d.querySelector('.fe-block[data-block-id="${set.bid}"] a')`;
+  // The glide is over when the canvas has stood still for 10 frames; 5 s at most, and the reading after it judges.
+  const still = () => evalJs(S, `(async () => { const W = document.getElementById('site-frame').contentWindow, end = performance.now() + 5000;
+    for (let y = NaN, same = 0; same < 10 && performance.now() < end; y = W.scrollY) { await new Promise((res) => requestAnimationFrame(res)); same = W.scrollY === y ? same + 1 : 0; } return 1; })()`);
   const press = async (at) => { if (!at) return; mouse(S, 'move', at[0], at[1]); await pause(40); mouse(S, 'down', at[0], at[1], { buttons: 1 }); await pause(30); mouse(S, 'up', at[0], at[1]); };
   const read = () => evalJs(S, `(() => { const f = document.getElementById('site-frame'), d = f.contentDocument, n = document.querySelector('#stage .preview-link-note');
     const top = d.querySelector('section[data-section-id="${set.sid}"]')?.getBoundingClientRect().top;
     return JSON.stringify({ top: top == null ? null : Math.round(top * 10) / 10, scroll: f.contentWindow.scrollY, note: n ? n.textContent : null,
       buttons: n ? [...n.querySelectorAll('button')].map((x) => x.textContent) : [], search: location.search, preview: document.body.classList.contains('is-preview') }); })()`);
   evalJs(S, `(() => { document.getElementById('preview').click(); return 1; })()`); await pause(400);
-  await press(spot(button)); await pause(600); const glided = read();
+  await press(spot(button)); await pause(600); still(); const glided = read();
   await press(spot(`d.querySelector('#header a[href="/about"]') || d.querySelector('a[href="/about"]')`)); await pause(300); const asked = read();
   evalJs(S, `(() => { document.querySelector('#stage .preview-link-note [data-stay]')?.click(); document.getElementById('preview').click(); return 1; })()`); await pause(400);
   const at = spot(button), before = read(); await press(at); await pause(600); const editing = read();
