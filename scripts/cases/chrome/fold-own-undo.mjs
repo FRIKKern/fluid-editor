@@ -126,6 +126,11 @@ export default ({ errors }) => {
     run('a pause of 0.8 s', (f) => { type(f, 'ab'); now += 800; type(f, 'cd'); }, [`${TEXT}ab`, TEXT]);
     run('Enter and letters', (f) => type(f, 'ab\ncd'), [`${TEXT}ab`, TEXT]);
     run('a composed letter and letters', (f) => { put(f, 'é', 'insertCompositionText'); type(f, 'te'); }, [TEXT]);
+    // One letter to the eye can be several code points, and a composition hands over as many letters as it holds.
+    for (const [what, text, way] of [['a heart with its selector', '❤️', 'insertText'], ['a flag', '🇳🇴', 'insertText'], ['a thumb with a skin tone', '👍🏽', 'insertText'], ['a family', '👨‍👩‍👧', 'insertText'], ['e and its accent apart', 'e\u0301', 'insertText'],
+      ['two letters composed', 'かん', 'insertCompositionText'], ["a letter composed in Safari", 'é', 'insertFromComposition'], ['two letters composed in Safari', 'かん', 'insertFromComposition']])
+      run(`${what} and letters`, (f) => { put(f, text, way); type(f, 'te'); }, [TEXT]);
+    run('a word at once and letters', (f) => { put(f, 'hello', 'insertText'); type(f, 'te'); }, [`${TEXT}hello`, TEXT]);
     run("Enter in a list, its mark, and letters", (f) => { type(f, '\n- a'); now += 5000; press(mdEnter)(f); type(f, 'bc'); }, [`${TEXT}\n- a`, TEXT]);
     run('letters over a marked part', (f) => { last(f, 1); type(f, 'xy'); }, [`${TEXT.slice(0, -1)}x`, TEXT]);
     early('letters, fold, letter', [...TEXT].map((c) => (f) => put(f, c, c === '\n' ? 'insertLineBreak' : 'insertText')).concat(shut, key('x')), ['# a\nb\nc\n# d', '# a\nb\nc', '# a\nb', '# a', '']);
@@ -137,22 +142,30 @@ export default ({ errors }) => {
       if (at < 0 || end < 0 || from > at) throw new Error(`editor.js has no listener beginning ${j(first)}`);
       return src.slice(from, end + 5);
     };
+    // A step draws the panel anew, and there a Markdown field in focus is given the block's text (renderBlockPanel).
+    const lines = src.split('\n'), first = lines.findIndex((l) => l.startsWith('  const mdField = ')), panel = lines.slice(first, first + 3).join('\n');
+    if (first < 0 || !panel.includes('mdField.value = ') || !panel.includes('if (codeCommit) return;')) throw new Error('editor.js gives a Markdown field its text somewhere else now');
     const page = (what, code, content, block, key2) => {
       let on = null, timers = [], n = 0;
       const steps = [], b = { ...block, [key2]: '' }, model = b, t = { tagName: 'INPUT', value: '', dataset: { content }, isContentEditable: false, closest: () => t };
-      const deps = { blockPanel: { addEventListener: (_, h) => { on = h; } }, sel: {}, B: () => b, model, document: { activeElement: t }, STANDIN_FIELDS: '', rowsNow: () => 0, fullOf: (f) => f.value, quoteOf: () => ({}),
-        cleanMessage: () => '', refitStandin: (_, change) => change(), embedHtmlIn: () => {}, renderSectionDom: () => {}, fitRows: () => {}, mdLines: () => {}, paintMdBar: () => {}, placeBlockPanel: () => {},
-        commit: (before) => steps.push([JSON.parse(before)[key2], b[key2]]), clearTimeout: (id) => { timers = timers.filter((x) => x.id !== id); }, setTimeout: (go, ms) => { timers.push({ id: ++n, at: now + ms, go }); return n; } };
-      new Function(...Object.keys(deps), `"use strict"; let codeBefore = null, codeIdle = 0, codeCommit = false, quoteBefore = null, standinIdle = 0;\n${code}`)(...Object.values(deps));
+      const deps = { blockPanel: { addEventListener: (_, h) => { on = h; }, querySelector: () => t }, sel: {}, b, B: () => b, model, document: { activeElement: t }, STANDIN_FIELDS: '', rowsNow: () => 0, fullOf: (f) => f.value, quoteOf: () => ({}),
+        cleanMessage: () => '', refitStandin: (_, change) => change(), embedHtmlIn: () => {}, renderSectionDom: () => {}, fitRows: () => {}, mdLines: () => {}, paintMdBar: () => {}, placeBlockPanel: () => {}, dropFolds: () => {},
+        note: (before) => steps.push([JSON.parse(before)[key2], b[key2]]), clearTimeout: (id) => { timers = timers.filter((x) => x.id !== id); }, setTimeout: (go, ms) => { timers.push({ id: ++n, at: now + ms, go }); return n; } };
+      const draw = new Function(...Object.keys(deps), `"use strict"; let codeBefore = null, codeIdle = 0, codeCommit = false, quoteBefore = null, standinIdle = 0;
+        const redraw = () => {\n${panel}\n};
+        const commit = (before) => { note(before); redraw(); };\n${code}\nreturn redraw;`)(...Object.values(deps));
       const wait = (ms) => { now += ms; const due = timers.filter((x) => x.at <= now); timers = timers.filter((x) => x.at > now); for (const x of due) x.go(); };
       const add = (text, inputType) => { t.value += text; on({ target: t, inputType, data: text }); wait(100); };
       add('a', 'insertText'); add('b', 'insertText'); add('one two', 'insertFromPaste'); add('x', 'insertText'); add('y', 'insertText'); wait(5000);
       want(`${what}: the page's steps for ab, a paste and xy`, j(steps), j([['', 'ab'], ['ab', 'abone two'], ['abone two', 'abone twoxy']]));
+      want(`${what}: the field after ab, a paste and xy`, t.value, 'abone twoxy');
+      // The page's own undo, with the field still in focus: a Markdown field shows the older text.
+      if (content === 'markdown') { b[key2] = 'ab'; draw(); want(`${what}: the field after the page's undo`, t.value, 'ab'); }
     };
     const code = listener("blockPanel.addEventListener('input', (e) => {\n  const f = e.target.closest('textarea[data-content=\"code\"]", 'const codeStep = ');
     page('a Code block', code, 'code', { type: 'code' }, 'html');
     page('a Markdown block', code, 'markdown', { type: 'markdown' }, 'text');
     page('a Newsletter', listener("blockPanel.addEventListener('input', (e) => {\n  const t = e.target.closest(STANDIN_FIELDS)"), 'nlTitle', { standin: 'newsletter' }, 'nlTitle');
-    if (rows < 140) say(`only ${rows} answers read`);
+    if (rows < 150) say(`only ${rows} answers read`);
   } finally { Date.now = realNow; }
 };
