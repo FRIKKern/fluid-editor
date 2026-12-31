@@ -497,9 +497,9 @@ const leaveField = () => {
   // Intensity on the desktop; CAP-T12RANGEUNDO.json S, T and P: Item Spacing, Text Size's range, Wave Intensity in the phone view). So does Thickness's (CAP-T12THICKJOIN.json).
   const r = document.activeElement?.closest?.('#block-panel input[type="range"][data-scr-range], #block-panel input[type="range"][data-design="strokePx"]');
   if (r) return { q: r.dataset.scrRange ? `input[type="range"][data-scr-range="${r.dataset.scrRange}"]` : 'input[type="range"][data-design="strokePx"]', text: null, range: true };
-  // A Code or Markdown block's field the same (ours, not read): held, it kept the text undone away on show, and the next
+  // A Code, Embed data or Markdown field the same (ours, not read): held, it kept the text undone away on show, and the next
   // key wrote it back. Its blur takes typing not yet a step as one first (the field's change), so the Undo takes that.
-  const c = document.activeElement?.closest?.('#block-panel textarea[data-content="code"], #block-panel textarea[data-content="markdown"]');
+  const c = document.activeElement?.closest?.('#block-panel textarea[data-content="code"], #block-panel textarea[data-content="embedHtml"], #block-panel textarea[data-content="markdown"]');
   if (c) { const q = `textarea[data-content="${c.dataset.content}"]`; c.blur(); return { q, text: null }; }
   const f = document.activeElement?.closest?.('#block-panel input[data-afield], #block-panel input[type="text"][data-design]');
   if (!f) return null;
@@ -1635,12 +1635,11 @@ function revertSection(sid) {
   const back = changes.savedSection(sid), k = model.sections.findIndex((o) => o.id === sid);
   if (!back || k < 0) return;
   if (editing) finishTextEdit();
-  const before = JSON.stringify(model);
+  const field = startRevert(sid), before = JSON.stringify(model);
   const elsewhere = new Set(model.sections.filter((o) => o.id !== sid).flatMap((o) => o.blocks.map((b) => b.id)));
   back.blocks = back.blocks.filter((b) => !elsewhere.has(b.id));
   model.sections[k] = back;
-  commit(before, `Reverted ${sid} to the last Save`, false, JSON.stringify(model));
-  renderAll();
+  finishRevert(before, `Reverted ${sid} to the last Save`, field);
 }
 // Revert Block (block-revert.js): one ringed block, or a removed one, back as at the last Save in this view, one undo step
 // named for the block. As with Revert Section, the phone order does not run on it.
@@ -1648,14 +1647,36 @@ function revertBlockAt(sid, bid) {
   const k = model.sections.findIndex((o) => o.id === sid), back = changes.savedSection(sid);
   if (k < 0 || !bid) return;
   if (B(sid, bid) && anyLocked([B(sid, bid)])) { note(sayLocked()); updateUi(); return; }
-  const next = revertBlock(model.sections, back ? [back] : [], sid, bid, bp);
+  const field = startRevert(sid, bid), next = revertBlock(model.sections, back ? [back] : [], sid, bid, bp);
   if (next === model.sections) return;
   if (editing) finishTextEdit();
   const b = next[k].blocks.find((x) => x.id === bid) || B(sid, bid), before = JSON.stringify(model);
   model.sections[k] = next[k];
   if (sel?.sid === sid && [sel.bid, ...(sel.more || [])].some((id) => !B(sid, id))) sel = null;
-  commit(before, `Reverted ${b ? layerLabel(b) : 'Block'}`, false, JSON.stringify(model));
-  renderAll();
+  finishRevert(before, `Reverted ${b ? layerLabel(b) : 'Block'}`, field);
+}
+const codeField = () => !blockPanel.hidden && blockPanel.querySelector('textarea[data-content="code"], textarea[data-content="embedHtml"]');
+function startRevert(sid, bid = sel?.bid) {
+  const field = codeField();
+  if (field) codeStep(field); // finish pending typing even when the value is back where it started
+  return sel?.sid === sid && blockPanel.dataset.bid === bid && field;
+}
+// Both commit and renderAll draw the panel. Ignore focus and start without the old folds or their history,
+// even when the saved code is identical and only a setting changed.
+let revertingCode = false;
+function finishRevert(before, label, field) {
+  const after = JSON.stringify(model), fresh = !!field && before !== after;
+  const focused = fresh && blockPanel.contains(document.activeElement);
+  revertingCode = fresh;
+  try {
+    commit(before, label, false, after);
+    renderAll();
+  } finally { revertingCode = false; }
+  if (!fresh) return;
+  const next = codeField();
+  if (focused && next) caretAtEnd(next);
+  if (focused && !next) undoButton.focus(); // reverting a new block removes it
+  if (next) removedNote.show('Cmd+Z and Ctrl+Z can’t undo Revert in this field. Use the page’s Undo button.');
 }
 // Reading order (reading-order.js): Match Layout and Alt+Arrow on a number set the section's blocks order, one undo step. Only the
 // order changes, so the phone places stay as they are (base: the model after it).
@@ -3173,7 +3194,7 @@ function renderBlockPanel() {
   const mdField = b.type === 'markdown' && blockPanel.querySelector('textarea[data-content="markdown"]');
   if (codeCommit) return; // the field's own text changed nothing else here, and a redraw would take a press on Mode from under it
   if (mdField && mdField === document.activeElement && fullOf(mdField) !== (b.text || '')) { dropFolds(mdField); mdField.value = b.text || ''; mdLines(mdField); paintMdBar(mdField); } // undo with the field still in focus
-  if (blockPanel.contains(document.activeElement) && document.activeElement.matches('[data-content],[data-hot],[data-compare],[data-afield],[data-ff-field],[data-ff-opt],[data-ff-post],[data-form-lbtext],.bp-rt')) return; // keep a field being typed in
+  if (!revertingCode && blockPanel.contains(document.activeElement) && document.activeElement.matches('[data-content],[data-hot],[data-compare],[data-afield],[data-ff-field],[data-ff-opt],[data-ff-post],[data-form-lbtext],.bp-rt')) return; // keep a field being typed in
   const shape = b.type === 'shape' && b.standin !== 'quote' && b.standin !== 'newsletter' && !standinPanelOf(b) ? { radius: cornerFor(b, bp).first, stretch: b.stretch !== false, shape: b.shape, corners: shownCorners(b), color: shapeFill(b, bp) || themeInk(b, 'fill'), paint: gradOn(b) ? gradientCss(b.gradient) : null, strokeInk: themeInk(b, 'stroke') } : null;
   const image = b.type === 'image' ? { layout: b.imageLayout, mode: b.mode || 'fill', shapeId: b.imageShape || 'circle', src: b.empty ? '' : b.src || '', focal: b.focal, aspect: b.aspect, corner: cornerFor(b, bp).first, corners: shownCorners(b), empty: !!b.empty, stretch: !!b.stretch, overlay: !!b.overlay, overlayColor: shapeColorOf(b, 'overlay'), blendName: BLEND_MODES.find((m) => blendValue(m) === (b.overlayBlend || 'normal')), lightbox: !!b.lightbox, lens: !!b.lens, lensStrength: Number(b.lensStrength) || 2, lensSize: b.lensSize || 'M', themeName: b.lightboxTheme === 'light' ? 'Light Overlay' : 'Dark Overlay', fxView, fxOpen, effect: b.effect } : null;
   const stack = b.type === 'stack' ? { ...stackAxes(b, bp), gap: b.gap ?? 20, gapOpen: stackGapOpen, pad: b.padding, four: !!b.padFour } : null;
@@ -3181,7 +3202,7 @@ function renderBlockPanel() {
   const kid = kidBox ? { ...kidSize(b, bp), open: kidSizeOpen, noHug: b.type === 'shape' && b.stretch !== false, fixed: { w: `${Math.round(kidBox.width)}px`, h: `${Math.round(kidBox.height)}px` } } : null;
   const buttonView = b.type !== 'button' ? null : bp === 'mobile' && b.btnMobile ? b.btnMobile : { fit: b.fit, align: b.halign };
   const button = buttonView ? { style: b.buttonStyle || 'primary', fit: !!buttonView.fit, align: buttonView.align || 'center', icon: b.btnIcon, iconAt: b.btnIconAt } : null;
-  const lookWas = blockPanel.dataset.bid === b.id && !blockPanel.hidden ? blockPanel.querySelector('.bp-code.is-look textarea') : null;
+  const lookWas = !revertingCode && blockPanel.dataset.bid === b.id && !blockPanel.hidden ? blockPanel.querySelector('.bp-code.is-look textarea') : null;
   const lookKeep = lookWas && { value: fullOf(lookWas), folds: foldsOf(lookWas), start: lookWas.selectionStart, end: lookWas.selectionEnd, dir: lookWas.selectionDirection, top: lookWas.scrollTop };
   const dShown = { ...designFor(b, bp), scaleLinked: scaleLinked(b, 'design'), textCols: b.type === 'text' && bp !== 'mobile' }; if (blockPanel.hidden || !dShown.stroke || !thickOn(b)) thickCustom = null;
   if (!blendOpen) blendPrev.end();
