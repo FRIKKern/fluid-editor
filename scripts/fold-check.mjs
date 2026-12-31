@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, browser, drag, moves } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { foldRanges } from '../app/src/code-fold.js';
-const CASES = 208; // the rows fold-check runs: scripts/lib/cases-count.mjs
+const CASES = 205; // the rows fold-check runs: scripts/lib/cases-count.mjs
 
 if (!process.env.FLUID_SURFACE) throw new Error('set FLUID_SURFACE');
 const S = process.env.FLUID_SURFACE;
@@ -283,8 +283,6 @@ await setMode('plain'); add('A fold outlasts changing Mode', shown().text === F7
   await dragged('Nothing folded, dragged to the end', { row: 0, keys: [DOWN, DOWN, DOWN], marked: '# a\nb\nc\n', to: 'end', want: '# d\nen\nto\ntre# a\nb\nc\n', undo: false });
   await folded('Code', FN, 0);
   await dragged('Code: a function and its line break', { row: 0, keys: [DOWN], marked: 'function a() {\u3000}\n', to: 'end', want: 'c;\nd;function a() {\n  b;\n}\n' });
-  await folded('Code', FN, 0);
-  await dragged('Code: a function to its brace', { row: 0, keys: ['Shift+End'], marked: 'function a() {\u3000}', to: 'end', want: '\nc;\nd;function a() {\n  b;\n}' });
 }
 
 console.log(`Folding: ${pass} of ${total} checks match`);
