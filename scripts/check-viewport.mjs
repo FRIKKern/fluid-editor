@@ -19,7 +19,6 @@ function standIn({ lagMs, held, frame = 87 }) {
     sock.write(Buffer.concat([head, body]));
   };
   const answer = ({ method, params }) => {
-    if (method === 'Target.attachToTarget') return { sessionId: 'S' };
     if (method === 'Browser.getWindowForTarget') return { windowId: 1, bounds: { ...s.bounds } };
     if (method === 'Browser.getWindowBounds') return { bounds: { ...s.bounds } };
     if (method === 'Browser.setWindowBounds') {
@@ -37,7 +36,7 @@ function standIn({ lagMs, held, frame = 87 }) {
   const server = createServer((req, res) => {
     const { port } = server.address();
     res.setHeader('content-type', 'application/json');
-    res.end(JSON.stringify(req.url === '/json/version' ? { webSocketDebuggerUrl: `ws://127.0.0.1:${port}/devtools/browser/B` } : [{ id: 'P', type: 'page', url: 'about:blank' }]));
+    res.end(JSON.stringify([{ id: 'P', type: 'page', url: 'about:blank', webSocketDebuggerUrl: `ws://127.0.0.1:${port}/devtools/page/P` }]));
   });
   server.on('upgrade', (req, sock) => {
     const accept = createHash('sha1').update(req.headers['sec-websocket-key'] + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
