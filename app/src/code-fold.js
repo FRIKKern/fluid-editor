@@ -463,11 +463,14 @@ function shift(st, a, b, text) {
 }
 // One edit of the real text, which keys can take back. Letters typed in a run are one step, and join only a step that was
 // typed: a paste, a drop or a press of a button is a step of its own, and the letter after it starts the next. way is the
-// input event's inputType. Typed is one letter, or Enter with the mark or indent it carries on; more at once is not.
-const TYPED = /^insert(Text|LineBreak|CompositionText)$/, ENTER = /^\n[ \t>]*(([-*+]|\d{1,9}[.)])[ \t]+(\[ \][ \t]+)?)?$/;
+// input event's inputType. Typed is one letter as the eye counts them, a composition however many it hands over, or Enter
+// with the mark or indent it carries on; more at once is not.
+const TYPED = /^insert(Text|LineBreak)$/, COMPOSED = /^insert(CompositionText|FromComposition)$/, ENTER = /^\n[ \t>]*(([-*+]|\d{1,9}[.)])[ \t]+(\[ \][ \t]+)?)?$/;
+const letters = Intl.Segmenter && new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+const oneLetter = (text) => (letters ? [...letters.segment(text)] : [...text]).length === 1;
 function edit(st, a, b, text, way = 'insertText') {
   const removed = st.full.slice(a, b), was = st.undo.at(-1), now = Date.now(), before = { text: st.full, folds: [...st.folds] };
-  const typed = TYPED.test(way) && ([...text].length === 1 || ENTER.test(text));
+  const typed = COMPOSED.test(way) || (TYPED.test(way) && (oneLetter(text) || ENTER.test(text)));
   shift(st, a, b, text);
   st.redo = [];
   // Text dragged to another place in the field comes as two events, out and in: one step, taken back whole.
