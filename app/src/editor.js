@@ -6117,7 +6117,8 @@ for (const root of [blockPanel, codeModal, expandRoot()]) { // expandRoot: the v
     if ((e.key === 'z' || e.key === 'Z') && (e.metaKey || e.ctrlKey)) { e.preventDefault(); e.stopPropagation(); foldUndo(f, e.shiftKey); foldChanged(f); return; }
     if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.metaKey && !e.ctrlKey && !e.altKey && foldArrow(f, e.key === 'ArrowRight', e.shiftKey)) { e.preventDefault(); paintCode(f); }
   }, true);
-  // Copying takes the hidden lines too.
+  // Copying takes the hidden lines too, and so does a drag, which the browser fills with what shows (ours, a drag was not read).
+  root.addEventListener('dragstart', (e) => { const f = lookField(e), text = f && foldCopy(f); if (text != null) e.dataTransfer.setData('text/plain', text); });
   root.addEventListener('copy', (e) => { const f = lookField(e), text = f && foldCopy(f); if (text != null) { e.preventDefault(); e.clipboardData.setData('text/plain', text); } });
   root.addEventListener('cut', (e) => { const f = lookField(e), text = f && foldCopy(f); if (text != null) { e.preventDefault(); e.clipboardData.setData('text/plain', text); foldCut(f); foldChanged(f); } });
   // The field's own change never fires for an edit written from here.
