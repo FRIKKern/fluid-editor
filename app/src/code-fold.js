@@ -461,25 +461,34 @@ function shift(st, a, b, text) {
     .filter((q) => full.slice(q.from, q.to).includes('\n'));
   st.full = full;
 }
-// One edit of the real text, which keys can take back. Letters typed in a run are one step.
-function edit(st, a, b, text) {
-  const removed = st.full.slice(a, b), was = st.undo.at(-1), now = Date.now();
+// One edit of the real text, which keys can take back. Letters typed in a run are one step, and join only a step that was
+// typed: a paste, a drop or a press of a button is a step of its own, and the letter after it starts the next. way is the
+// input event's inputType. Typed is one letter as the eye counts them, a composition however many it hands over, or Enter
+// with the mark or indent it carries on; more at once is not.
+const TYPED = /^insert(Text|LineBreak)$/, COMPOSED = /^insert(CompositionText|FromComposition)$/, ENTER = /^\n[ \t>]*(([-*+]|\d{1,9}[.)])[ \t]+(\[ \][ \t]+)?)?$/;
+const letters = Intl.Segmenter && new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+const oneLetter = (text) => (letters ? [...letters.segment(text)] : [...text]).length === 1;
+function edit(st, a, b, text, way = 'insertText') {
+  const removed = st.full.slice(a, b), was = st.undo.at(-1), now = Date.now(), before = { text: st.full, folds: [...st.folds] };
+  const typed = COMPOSED.test(way) || (TYPED.test(way) && (oneLetter(text) || ENTER.test(text)));
   shift(st, a, b, text);
   st.redo = [];
-  if (was && !removed && !was.removed && text.length === 1 && text !== '\n' && a === was.at + was.text.length && now - was.time < 800) { was.text += text; was.time = now; return; }
-  st.undo.push({ at: a, removed, text, time: now });
+  // Text dragged to another place in the field comes as two events, out and in: one step, taken back whole.
+  if (way === 'insertFromDrop' && was?.drag && now - was.time < 800) { Object.assign(was, { text, whole: was.drag, after: { text: st.full, folds: [...st.folds] }, drag: null }); return; }
+  if (was?.typed && typed && !removed && !was.removed && text.length === 1 && text !== '\n' && a === was.at + was.text.length && now - was.time < 800) { was.text += text; was.time = now; return; }
+  st.undo.push({ at: a, removed, text, time: now, typed, drag: way === 'deleteByDrag' ? before : null });
 }
 // A fold rewrites the field's value, which ends the field's own undo, so what was typed before the first fold is kept here.
 // Meta+Z in the field still takes it back, and a fold stays (CAP-T10UNDO.json).
 const early = new WeakMap();
-function noteEarly(f) {
+function noteEarly(f, way) {
   const h = early.get(f) ?? { full: f.defaultValue, folds: [], undo: [], redo: [] }, old = h.full, now = f.value;
   early.set(f, h);
   if (old === now) return h;
   let a = 0, b = old.length, c = now.length;
   while (a < b && a < c && old[a] === now[a]) a++;
   while (b > a && c > a && old[b - 1] === now[c - 1]) { b--; c--; }
-  edit(h, a, b, now.slice(a, c));
+  edit(h, a, b, now.slice(a, c), way);
   return h;
 }
 export function toggleFold(f, from, to) {
@@ -571,10 +580,10 @@ export function foldDelete(f, forward) {
   return true;
 }
 export function noteSelection(f) { const st = states.get(f); if (st) st.before = [f.selectionStart, f.selectionEnd]; }
-// The field changed by itself: carry that change over to the real text.
-export function syncFolds(f) {
+// The field changed by itself: carry that change over to the real text. way: its input event's inputType.
+export function syncFolds(f, way) {
   const st = states.get(f);
-  if (!st) { noteEarly(f); return; }
+  if (!st) { noteEarly(f, way); return; }
   if (f.value === st.vis) return;
   const old = st.vis, now = f.value, [s, e] = st.before ?? [0, 0];
   st.before = null;
@@ -588,7 +597,7 @@ export function syncFolds(f) {
     while (b > a && c > a && old[b - 1] === now[c - 1]) { b--; c--; }
   }
   const text = now.slice(a, now.length - (old.length - b)), from = toReal(st, a);
-  edit(st, from, toReal(st, b), text);
+  edit(st, from, toReal(st, b), text, way);
   reveal(st);
   // A fold the edit touched has opened, so the field shows more now.
   if (st.vis !== now) { f.value = st.vis; const at = toVis(st, from + text.length); f.setSelectionRange(at, at); }

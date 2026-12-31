@@ -3168,8 +3168,8 @@ function renderBlockPanel() {
   if ((b.type !== 'form' && b.standin !== 'newsletter') || blockPanel.dataset.bid !== b.id) ffView = null; else if (ffOpen() && !(ffField(b) && (!ffView.startsWith('ff-opt:') || followOf(ffField(b), ffView.split(':')[2]).length))) ffView = 'ff-list'; // undo can take the field away
   showFormPost(b);
   const mdField = b.type === 'markdown' && blockPanel.querySelector('textarea[data-content="markdown"]');
-  if (mdField && mdField === document.activeElement && fullOf(mdField) !== (b.text || '')) { dropFolds(mdField); mdField.value = b.text || ''; mdLines(mdField); paintMdBar(mdField); } // undo with the field still in focus
   if (codeCommit) return; // the field's own text changed nothing else here, and a redraw would take a press on Mode from under it
+  if (mdField && mdField === document.activeElement && fullOf(mdField) !== (b.text || '')) { dropFolds(mdField); mdField.value = b.text || ''; mdLines(mdField); paintMdBar(mdField); } // undo with the field still in focus
   if (blockPanel.contains(document.activeElement) && document.activeElement.matches('[data-content],[data-hot],[data-compare],[data-afield],[data-ff-field],[data-ff-opt],[data-ff-post],[data-form-lbtext],.bp-rt')) return; // keep a field being typed in
   const shape = b.type === 'shape' && b.standin !== 'quote' && b.standin !== 'newsletter' && !standinPanelOf(b) ? { radius: cornerFor(b, bp).first, stretch: b.stretch !== false, shape: b.shape, corners: shownCorners(b), color: shapeFill(b, bp) || themeInk(b, 'fill'), paint: gradOn(b) ? gradientCss(b.gradient) : null, strokeInk: themeInk(b, 'stroke') } : null;
   const image = b.type === 'image' ? { layout: b.imageLayout, mode: b.mode || 'fill', shapeId: b.imageShape || 'circle', src: b.empty ? '' : b.src || '', focal: b.focal, aspect: b.aspect, corner: cornerFor(b, bp).first, corners: shownCorners(b), empty: !!b.empty, stretch: !!b.stretch, overlay: !!b.overlay, overlayColor: shapeColorOf(b, 'overlay'), blendName: BLEND_MODES.find((m) => blendValue(m) === (b.overlayBlend || 'normal')), lightbox: !!b.lightbox, lens: !!b.lens, lensStrength: Number(b.lensStrength) || 2, lensSize: b.lensSize || 'M', themeName: b.lightboxTheme === 'light' ? 'Light Overlay' : 'Dark Overlay', fxView, fxOpen, effect: b.effect } : null;
@@ -4486,7 +4486,9 @@ let quoteBefore = null, standinIdle = 0;
 blockPanel.addEventListener('input', (e) => {
   const t = e.target.closest(STANDIN_FIELDS);
   if (!t || !sel) return;
-  const b = B(sel.sid, sel.bid);
+  const b = B(sel.sid, sel.bid), idles = b.standin === 'newsletter' && t.tagName === 'INPUT', pasted = idles && e.inputType === 'insertFromPaste';
+  const step = () => { if (quoteBefore == null || document.activeElement !== t) return; const before = quoteBefore; quoteBefore = null; t.dataset.idled = '1'; commit(before, 'Newsletter changed'); };
+  if (pasted) step();
   quoteBefore ??= JSON.stringify(model);
   const key = t.dataset.content, value = t.isContentEditable ? cleanMessage(t) : t.value;
   const removeCaption = key === 'source' && quoteOf(b).source && !value;
@@ -4494,9 +4496,9 @@ blockPanel.addEventListener('input', (e) => {
   // A pause in typing ends an undo step: the text so far is one step, what is typed after it the next (CAP-T12NLREADS1.json,
   // CAP-T12NLREADS2.json, CAP-T12NLGAP.json, Newsletter's Title and Button Text: keys 500 or 700 ms apart are one step, 1000 or
   // 1300 ms apart two; emptying the field does not split it). 850 ms, between the reads, is inferred, as is Form Name; the
-  // rich text boxes and Quote were not read.
+  // rich text boxes and Quote were not read. A paste is a step of its own (ours, not read).
   clearTimeout(standinIdle);
-  if (b.standin === 'newsletter' && t.tagName === 'INPUT') standinIdle = setTimeout(() => { if (quoteBefore == null || document.activeElement !== t) return; const before = quoteBefore; quoteBefore = null; t.dataset.idled = '1'; commit(before, 'Newsletter changed'); }, 850);
+  if (pasted) step(); else if (idles) standinIdle = setTimeout(step, 850);
 });
 // After such a step the field may be left with the text it had when it was entered, which fires no change: the rest commits here.
 blockPanel.addEventListener('focusout', (e) => { const t = e.target; if (!t.dataset?.idled) return; delete t.dataset.idled; clearTimeout(standinIdle); if (quoteBefore != null) t.dispatchEvent(new Event('change', { bubbles: true })); });
@@ -6094,7 +6096,7 @@ for (const root of [blockPanel, codeModal, expandRoot()]) { // expandRoot: the v
     const way = /^delete\w*(Forward|Backward)$/.exec(e.inputType)?.[1];
     if (way && foldDelete(f, way === 'Forward')) { e.preventDefault(); foldChanged(f); }
   });
-  root.addEventListener('input', (e) => { const f = lookField(e); if (f) syncFolds(f); }, true);
+  root.addEventListener('input', (e) => { const f = lookField(e); if (f) syncFolds(f, e.inputType); }, true);
   root.addEventListener('keydown', (e) => {
     const f = lookField(e);
     // Cmd+Alt+[ folds at the caret and Cmd+Alt+] opens it (code-fold.js); Cmd+[ and Cmd+] stay indent (code-keys.js).
@@ -6123,10 +6125,12 @@ for (const root of [blockPanel, codeModal, expandRoot()]) { // expandRoot: the v
 }
 for (const root of [blockPanel, codeModal, expandRoot()]) root.addEventListener('scroll', (e) => { if (e.target.matches?.('.bp-code.is-look textarea')) scrollCode(e.target); }, true);
 blockPanel.addEventListener('click', (e) => { if (sel && e.target.closest('[data-code-expand]')) openCodeModal(B(sel.sid, sel.bid)); });
+const codeStep = (f) => { clearTimeout(codeIdle); if (codeBefore != null) { codeCommit = true; commit(codeBefore, f.dataset.content === 'code' ? 'Code changed' : f.dataset.content === 'markdown' ? 'Markdown changed' : 'Embed data changed'); } codeCommit = false; codeBefore = null; };
 blockPanel.addEventListener('input', (e) => {
   const f = e.target.closest('textarea[data-content="code"], textarea[data-content="embedHtml"], textarea[data-content="markdown"]');
   if (!f || !sel) return;
-  const b = B(sel.sid, sel.bid);
+  const b = B(sel.sid, sel.bid), pasted = e.inputType === 'insertFromPaste'; // a step of its own (ours, a paste was not read)
+  if (pasted) codeStep(f);
   codeBefore ??= JSON.stringify(model);
   const was = rowsNow(b);
   if (f.dataset.content === 'code') b.html = fullOf(f);
@@ -6136,14 +6140,15 @@ blockPanel.addEventListener('input', (e) => {
   fitRows(b, was);
   // A pause in the typing ends a step of the page's undo (CAP-T10STEPS.json, CAP-T10STEPS2.json; 400 ms lies inside what those show).
   clearTimeout(codeIdle);
-  codeIdle = setTimeout(() => { if (codeBefore == null) return; codeCommit = true; commit(codeBefore, f.dataset.content === 'code' ? 'Code changed' : f.dataset.content === 'markdown' ? 'Markdown changed' : 'Embed data changed'); codeCommit = false; codeBefore = null; }, 400);
+  codeIdle = setTimeout(() => codeStep(f), 400);
   mdLines(f);
   if (f.dataset.content === 'markdown') paintMdBar(f);
   placeBlockPanel();
+  if (pasted) codeStep(f);
 });
 blockPanel.addEventListener('change', (e) => {
   const f = e.target.closest('[data-content="code"], [data-content="embedHtml"], [data-content="markdown"]');
-  if (f) { codeCommit = true; if (codeBefore != null) commit(codeBefore, f.dataset.content === 'code' ? 'Code changed' : f.dataset.content === 'markdown' ? 'Markdown changed' : 'Embed data changed'); codeCommit = false; codeBefore = null; return; }
+  if (f) { codeStep(f); return; }
   const c = e.target.closest('[data-content="codeMode"], [data-content="showSource"], [data-content="embedUrl"], [data-content="description"]');
   if (!c || !sel) return;
   const b = B(sel.sid, sel.bid), before = JSON.stringify(model), was = rowsNow(b);
@@ -6194,6 +6199,7 @@ blockPanel.addEventListener('paste', (e) => {
   const before = JSON.stringify(model), rows = rowsNow(b);
   codeGuess = { bid: b.id, mode: was, showSource: !!b.showSource };
   f.setRangeText(text, 0, f.value.length, 'end');
+  syncFolds(f, 'insertFromPaste');
   b.html = text;
   if (mode === 'html') delete b.codeMode; else b.codeMode = mode;
   if (!['html', 'markdown'].includes(mode)) b.showSource = true;
