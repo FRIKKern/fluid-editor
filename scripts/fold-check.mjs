@@ -14,6 +14,10 @@ const read = (name) => JSON.parse(readFileSync(new URL(`../parity/findings/${nam
 const F = read('CAP-T10FOLD'), F3 = read('CAP-T10FOLD3'), F5 = read('CAP-T10FOLD5'), F6 = read('CAP-T10FOLD6'), F7 = read('CAP-T10FOLD7'), F8 = read('CAP-T10FOLD8');
 let pass = 0, total = 0;
 const results = [];
+// Keep the rows already read even if a later press throws. CI rejects a partial count against CASES.
+process.once('exit', () => {
+  writeFileSync(new URL('../parity/fold-check.json', import.meta.url), `${JSON.stringify({ check: 'folding', pass, total, results }, null, 2)}\n`);
+});
 const add = (what, ok, detail) => { total++; if (ok) pass++; results.push({ what, ok }); console.log(`${what.padEnd(44)} ${ok ? 'match' : `DIFF ${detail}`}`); };
 const norm = (s) => String(s).replace(/\s+/g, ' ').replace(/> </g, '><').trim();
 
@@ -250,7 +254,7 @@ await setMode('plain'); add('A fold outlasts changing Mode', shown().text === F7
 // Revert Block (block-revert.js) while the field has the focus: its press leaves the focus there, so the saved text goes into
 // that same field. The page's Undo never does: it lets go of the field first (editor.js leaveField), and the panel is drawn
 // anew. Another fold then starts from the saved text, so Meta+z and Meta+Shift+z leave every line of it (ours). With a block
-// selected the card with Revert Block shows while Edit Section is open; the page is scrolled so that panel is clear of it.
+// selected the card with Revert Block shows while Edit Section is open. Check what is actually under the pointer.
 {
   const REVERT = '#section-chrome [data-sc="revert-block"]';
   evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)), at = (area) => ({ area, z: 1, justify: 'flex-start', align: 'flex-start' });
@@ -261,17 +265,46 @@ await setMode('plain'); add('A fold outlasts changing Mode', shown().text === F7
   await key('Alt+Shift+E'); await key('Enter'); await pause(250);
   evalJs(S, `(() => { const W = document.getElementById('site-frame').contentWindow; W.scrollBy({ top: W.document.querySelector('section[data-section-id="s"]').getBoundingClientRect().top, behavior: 'instant' }); return 'true'; })()`); await pause(300);
   await press(CHEV); await press(ROW, 1); await key('Home'); await key('Q'); await pause(600);
-  const typed = evalJs(S, `(() => { const f = document.querySelector('${FIELD}'); f.sameNode = true; return JSON.stringify(fe.model.sections[1].blocks[0].text); })()`);
-  if (boxOf(REVERT)) await press(REVERT);
-  const now = () => evalJs(S, `(() => { const f = document.querySelector('${FIELD}'); return JSON.stringify({ same: f.sameNode === true, focus: document.activeElement === f, field: f.value, text: fe.model.sections[1].blocks[0].text }); })()`);
-  const put = now();
-  add('Revert Block: the saved text, same field', typed === '# a\nb\nc\nQ# d' && put.same && put.focus && put.field === T && put.text === T, JSON.stringify([typed, put]));
-  await press(CHEV); await press(ROW, 1); await key('Meta+z'); await pause(200); const undone = now().text;
-  await key('Meta+Shift+z'); await pause(200); const redone = now().text;
-  add('Then a fold, Meta+z: every line stays', put.text === T && undone === T && redone === T && shown().text === '# a…\n# d', JSON.stringify([undone, redone, shown().text]));
+  const watchPress = (selector, field) => {
+    const f = document.querySelector(field), W = document.getElementById('site-frame').contentWindow;
+    const describe = (e) => e && { tag: e.tagName, id: e.id, cls: e.className, sc: e.dataset.sc ?? null };
+    const read = () => {
+      const button = document.querySelector(selector), r = button?.getBoundingClientRect();
+      const point = r && [r.left + r.width / 2, r.top + r.height / 2], hit = point && document.elementFromPoint(...point);
+      return { box: r ? [r.left, r.top, r.width, r.height] : null, point, hit: describe(hit), onButton: !!hit && button.contains(hit),
+        covered: !!hit?.closest('#section-panel'), focus: describe(document.activeElement), inField: document.activeElement === f, scroll: W.scrollY };
+    };
+    // Watch this button, not its parent: a replacement between down and up must not count as a click.
+    const button = document.querySelector(selector), events = [], record = (e) => events.push(e.type);
+    button?.addEventListener('mousedown', record, { once: true });
+    button?.addEventListener('mouseup', record, { once: true });
+    button?.addEventListener('click', record, { once: true });
+    window.foldPress = () => {
+      const current = document.querySelector(field);
+      return { events, after: read(), sameButton: !!button && document.querySelector(selector) === button,
+        same: !!f && current === f, field: current?.value, text: fe.model.sections[1].blocks[0].text };
+    };
+    return JSON.stringify({ typed: fe.model.sections[1].blocks[0].text, before: read() });
+  };
+  const probe = evalJs(S, `(${watchPress})('${REVERT}', '${FIELD}')`);
+  console.log('Revert Block before', JSON.stringify(probe));
+  const { before, typed } = probe;
+  if (before.onButton) { drag(S, before.point, before.point, { steps: 1, holdMs: 30 }); await pause(220); }
+  const put = evalJs(S, `(() => { const result = window.foldPress(); delete window.foldPress; return JSON.stringify(result); })()`);
+  console.log('Revert Block after', JSON.stringify(put));
+  const restored = typed === '# a\nb\nc\nQ# d' && before.inField && before.onButton && put.events.join() === 'mousedown,mouseup,click'
+    && put.same && put.after.inField && put.field === T && put.text === T;
+  add('Revert Block: the saved text, same field', restored, JSON.stringify([probe, put]));
+  const next = 'Then a fold, Meta+z: every line stays';
+  if (!restored || !boxOf(CHEV)) add(next, false, restored ? 'no Fold line after Revert Block' : 'Revert Block failed');
+  else {
+    const text = () => evalJs(S, `JSON.stringify(fe.model.sections[1].blocks[0].text)`);
+    await press(CHEV); await press(ROW, 1); await key('Meta+z'); await pause(200); const undone = text();
+    await key('Meta+Shift+z'); await pause(200); const redone = text();
+    add(next, undone === T && redone === T && shown().text === '# a…\n# d', JSON.stringify([undone, redone, shown().text]));
+  }
   evalJs(S, `(() => { fe.select(null); localStorage.clear(); sessionStorage.clear(); return 'true'; })()`);
 }
 
 console.log(`Folding: ${pass} of ${total} checks match`);
-writeFileSync(new URL('../parity/fold-check.json', import.meta.url), `${JSON.stringify({ check: 'folding', pass, total, results }, null, 2)}\n`);
-if (!total || pass !== total) process.exitCode = 1;
+if (total !== CASES || pass !== total) process.exitCode = 1;
