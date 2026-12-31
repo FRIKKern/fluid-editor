@@ -1,7 +1,5 @@
 // Drives a cmux browser surface: run JS in the page, wait for a condition, reload.
 import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
-import { MessageChannel, receiveMessageOnPort, SHARE_ENV, Worker } from 'node:worker_threads';
 import { assertBrowserAllowed } from './no-browser.mjs';
 
 // A cmux browser tab is a window on this machine: refused where it is marked no-browser (no-browser.mjs).
@@ -23,36 +21,11 @@ function run(args, timeout = 60000) {
 
 // A surface named "cdp:<port>" is a headless Chrome (scripts/headless.mjs), driven over the
 // DevTools protocol by scripts/lib/cdp-run.mjs; everything else is a cmux browser tab.
-// One thread per port runs cdp-run.mjs and keeps its connection to Chrome for the whole run. Callers stay synchronous:
-// cdp() posts the call and sleeps until the answer is there or its time is out.
 const isCdp = (s) => String(s).startsWith('cdp:');
 const frames = new Map(); // the iframe each cdp surface is in, like `cmux browser frame`
-const CDP_RUN = new URL('./cdp-run.mjs', import.meta.url);
-const links = new Map(); // port -> { worker, port, done }
-function linkTo(port) {
-  if (links.has(port)) return links.get(port);
-  const { port1, port2 } = new MessageChannel(), done = new Int32Array(new SharedArrayBuffer(4));
-  // SHARE_ENV: a variable set or dropped for one call (ORACLE_ALLOW_SAVE) counts for that call, as it did in a process of its own.
-  const worker = new Worker(CDP_RUN, { workerData: { port: port2, done }, transferList: [port2], env: SHARE_ENV, execArgv: [] });
-  worker.unref();
-  links.set(port, { worker, port: port1, done });
-  return links.get(port);
-}
-// Fails as execFileSync did when each call was a process: stderr and status 1 for a refusal, ETIMEDOUT and no stderr for
-// a call that ran out of time. That one's thread is stopped, so nothing of it goes on, and the next call connects anew.
 export function cdp(surface, cmd, timeout = 120000) {
-  const port = Number(String(surface).slice(4)), link = linkTo(port);
-  const json = JSON.stringify({ port, frame: frames.get(surface), ...cmd });
-  Atomics.store(link.done, 0, 0);
-  link.port.postMessage(json);
-  if (Atomics.wait(link.done, 0, 0, timeout) === 'timed-out') {
-    links.delete(port);
-    link.worker.terminate();
-    throw Object.assign(new Error(`headless Chrome on port ${port} gave no answer to ${cmd.op} in ${timeout / 1000} s`), { code: 'ETIMEDOUT', status: null, signal: 'SIGTERM', stdout: '', stderr: '' });
-  }
-  const { out, err } = receiveMessageOnPort(link.port).message;
-  if (err !== undefined) throw Object.assign(new Error(`Command failed: ${process.execPath} ${fileURLToPath(CDP_RUN)} ${json}\n${err}\n`), { status: 1, signal: null, stdout: '', stderr: `${err}\n` });
-  return out.toWellFormed().trim(); // well formed, as text read from a process is
+  const port = Number(String(surface).slice(4));
+  return execFileSync(process.execPath, [new URL('./cdp-run.mjs', import.meta.url).pathname, JSON.stringify({ port, frame: frames.get(surface), ...cmd })], { encoding: 'utf8', timeout, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 }
 
 // `cmux browser <op> ...` on either kind of surface: click, dblclick, hover, press, fill, frame,
