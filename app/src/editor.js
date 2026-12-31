@@ -3194,7 +3194,7 @@ function renderBlockPanel() {
   showFormPost(b);
   const mdField = b.type === 'markdown' && blockPanel.querySelector('textarea[data-content="markdown"]');
   if (codeCommit) return; // the field's own text changed nothing else here, and a redraw would take a press on Mode from under it
-  if (mdField && mdField === document.activeElement && fullOf(mdField) !== (b.text || '')) { dropFolds(mdField); mdField.value = b.text || ''; mdLines(mdField); paintMdBar(mdField); } // undo with the field still in focus
+  if (mdField && mdField === document.activeElement && fullOf(mdField) !== (b.text || '')) { mdField.value = b.text || ''; dropFolds(mdField, mdField.value); mdLines(mdField); paintMdBar(mdField); } // Revert Block, pressed with the field in focus; Undo lets go of the field first (leaveField)
   if (!revertingCode && blockPanel.contains(document.activeElement) && document.activeElement.matches('[data-content],[data-hot],[data-compare],[data-afield],[data-ff-field],[data-ff-opt],[data-ff-post],[data-form-lbtext],.bp-rt')) return; // keep a field being typed in
   const shape = b.type === 'shape' && b.standin !== 'quote' && b.standin !== 'newsletter' && !standinPanelOf(b) ? { radius: cornerFor(b, bp).first, stretch: b.stretch !== false, shape: b.shape, corners: shownCorners(b), color: shapeFill(b, bp) || themeInk(b, 'fill'), paint: gradOn(b) ? gradientCss(b.gradient) : null, strokeInk: themeInk(b, 'stroke') } : null;
   const image = b.type === 'image' ? { layout: b.imageLayout, mode: b.mode || 'fill', shapeId: b.imageShape || 'circle', src: b.empty ? '' : b.src || '', focal: b.focal, aspect: b.aspect, corner: cornerFor(b, bp).first, corners: shownCorners(b), empty: !!b.empty, stretch: !!b.stretch, overlay: !!b.overlay, overlayColor: shapeColorOf(b, 'overlay'), blendName: BLEND_MODES.find((m) => blendValue(m) === (b.overlayBlend || 'normal')), lightbox: !!b.lightbox, lens: !!b.lens, lensStrength: Number(b.lensStrength) || 2, lensSize: b.lensSize || 'M', themeName: b.lightboxTheme === 'light' ? 'Light Overlay' : 'Dark Overlay', fxView, fxOpen, effect: b.effect } : null;
@@ -6013,7 +6013,7 @@ function closeCodeModal() {
       commit(before, 'Markdown changed');
     }
     const f = blockPanel.querySelector('textarea[data-content="markdown"]');
-    if (f) { if (d.html !== textWas) f.setSelectionRange(d.html.length, d.html.length); else if (fullOf(f) !== (b.text || '')) { dropFolds(f); f.value = b.text || ''; } mdLines(f); f.focus(); paintMdBar(f); } // new text from the view: the caret ends it (CAP-T10FOLD5.json)
+    if (f) { if (d.html !== textWas) f.setSelectionRange(d.html.length, d.html.length); else if (fullOf(f) !== (b.text || '')) { f.value = b.text || ''; dropFolds(f, f.value); } mdLines(f); f.focus(); paintMdBar(f); } // new text from the view: the caret ends it (CAP-T10FOLD5.json)
     return;
   }
   if (b?.type === 'embed' && d.embed) setEmbedHtml(b, d.html);

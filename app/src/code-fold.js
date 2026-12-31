@@ -510,7 +510,11 @@ export function showRange(f, a, b) {
   st.folds = st.folds.filter((q) => !(q.from < b && q.to > a));
   show(f, st, a, b);
 }
-export function dropFolds(f) { states.delete(f); }
+export function dropFolds(f, restored) {
+  states.delete(f);
+  // Revert Block writes the saved text into the field. The steps kept here are places in the text it had, so they go too.
+  if (restored !== undefined) early.set(f, { full: restored, folds: [], undo: [], redo: [] });
+}
 // Another field shows the same text now: the panel drawn anew, or the view's Mode changed.
 export function adoptFolds(f, st) { if (st) { states.set(f, st); reveal(st); f.value = st.vis; } }
 // A row for each line showing, for paintCode: its first real line and its coloured HTML, with each fold's placeholder.
