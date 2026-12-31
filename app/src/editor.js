@@ -3046,7 +3046,10 @@ function onPaste(e) {
     }
   }
   // Cmd+Shift+V takes the plain half only: a paragraph per line, none of the copied formatting (paste.js plainPaste).
+  const was = ed.ce.innerHTML;
   insertPaste(doc, ed.ce, win.getSelection(), cleanPaste(doc, plainPaste() ? '' : dt.getData('text/html'), dt.getData('text/plain')), dt.getData('text/plain'));
+  // A step of its own, as in the other fields: the text before it ends one, and what comes next starts one (ours, a paste was not read).
+  if (ed.ce.innerHTML !== was) { if (!ed.atMark) textStep(ed, ed.prevHtml, ed.prevArea); ed.stepNext = true; }
   onTextInput();
 }
 
