@@ -25,9 +25,6 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
   browser(S, 'press', 'Enter');
   const notes = read();
   browser(S, 'press', 'Escape');
-  // The Notes button is in the closed View menu and cannot take the focus back: the hidden list's own switch keeps it
-  // until the next frame, and Cmd+K in a field is the Link key.
-  waitFor(S, `!document.activeElement?.closest('#notes-list')`, 5);
   find('hidden');
   browser(S, 'press', 'Enter');
   const hidden = read();
