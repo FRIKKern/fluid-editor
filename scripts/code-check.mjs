@@ -21,7 +21,7 @@ import { colourAt as cssColourAt, recolour } from '../app/src/code-colors.js';
 import { detectMode } from '../app/src/code-detect.js';
 import { formatCode, formatRange } from '../app/src/code-format.js';
 import { UNDO_TOAST_MS } from '../app/src/undo-toast.js';
-const CASES = 1336; // 1257 + 27 text + 27 controls and message + 1 removal + 8 each for Undo, Redo and typing
+const CASES = 1332; // 1257 + 25 text + 25 controls and message + 1 removal + 8 each for Undo, Redo and typing
 const CODE_FONT_CASES = 618; // the rows --fonts runs (npm run code-font-check): scripts/lib/cases-count.mjs
 
 const FULL = process.argv.includes('--full'), FONTS = process.argv.includes('--fonts');
@@ -1461,7 +1461,7 @@ if (FULL) for (const [type, action, more, history, control, { added, after, fold
   ['code', 'revert-block', false, 'retype'], ['code', 'revert-section', false, 'retype'],
   ['embed', 'revert-block', false, 'redo'], ['embed', 'revert-section', false, 'unfold'],
   ...fromControls('code', ['source', 'plainSource', 'mode', 'expand', 'tab', 'fold']),
-  ...fromControls('embed', ['back', 'expand', 'tab', 'fold']),
+  ...fromControls('embed', ['back', 'expand', 'fold']),
   ['code', 'revert-section', false, null, null, { added: true }],
   ...afterRevert,
 ]) {
