@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, browser, drag } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { foldRanges } from '../app/src/code-fold.js';
-const CASES = 194; // the rows fold-check runs: scripts/lib/cases-count.mjs
+const CASES = 196; // the rows fold-check runs: scripts/lib/cases-count.mjs
 
 if (!process.env.FLUID_SURFACE) throw new Error('set FLUID_SURFACE');
 const S = process.env.FLUID_SURFACE;
@@ -247,6 +247,30 @@ await press(PH);
 }
 await setCode(''); await setCode('a {\n}\nb'); await press(CHEV);
 await setMode('plain'); add('A fold outlasts changing Mode', shown().text === F7.reads['mode change with a fold'].codeText, shown().text);
+// Revert Block (block-revert.js) while the field has the focus: its press leaves the focus there, so the saved text goes into
+// that same field. The page's Undo never does: it lets go of the field first (editor.js leaveField), and the panel is drawn
+// anew. Another fold then starts from the saved text, so Meta+z and Meta+Shift+z leave every line of it (ours). With a block
+// selected the card with Revert Block shows while Edit Section is open; the page is scrolled so that panel is clear of it.
+{
+  const REVERT = '#section-chrome [data-sc="revert-block"]';
+  evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)), at = (area) => ({ area, z: 1, justify: 'flex-start', align: 'flex-start' });
+    const sec = (id, n, blocks) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: n, mobile: n }, blocks });
+    fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [sec('a', 8, []), sec('s', 30, [{ id: 'm', type: 'markdown', text: ${JSON.stringify(T)}, layout: { desktop: at([2, 2, 8, 10]), mobile: at([1, 2, 7, 10]) } }])] }); await sleep(300);
+    document.getElementById('save').click(); await sleep(600); const c = document.getElementById('changes-toggle'); if (c.getAttribute('aria-checked') !== 'true') c.click(); await sleep(150);
+    fe.select('s', 'm'); await sleep(150); document.querySelector('#block-toolbar button[data-tb="edit"]').click(); await sleep(200); return 'true'; })()`);
+  await key('Alt+Shift+E'); await key('Enter'); await pause(250);
+  evalJs(S, `(() => { const W = document.getElementById('site-frame').contentWindow; W.scrollBy({ top: W.document.querySelector('section[data-section-id="s"]').getBoundingClientRect().top, behavior: 'instant' }); return 'true'; })()`); await pause(300);
+  await press(CHEV); await press(ROW, 1); await key('Home'); await key('Q'); await pause(600);
+  const typed = evalJs(S, `(() => { const f = document.querySelector('${FIELD}'); f.sameNode = true; return JSON.stringify(fe.model.sections[1].blocks[0].text); })()`);
+  if (boxOf(REVERT)) await press(REVERT);
+  const now = () => evalJs(S, `(() => { const f = document.querySelector('${FIELD}'); return JSON.stringify({ same: f.sameNode === true, focus: document.activeElement === f, field: f.value, text: fe.model.sections[1].blocks[0].text }); })()`);
+  const put = now();
+  add('Revert Block: the saved text, same field', typed === '# a\nb\nc\nQ# d' && put.same && put.focus && put.field === T && put.text === T, JSON.stringify([typed, put]));
+  await press(CHEV); await press(ROW, 1); await key('Meta+z'); await pause(200); const undone = now().text;
+  await key('Meta+Shift+z'); await pause(200); const redone = now().text;
+  add('Then a fold, Meta+z: every line stays', put.text === T && undone === T && redone === T && shown().text === '# a…\n# d', JSON.stringify([undone, redone, shown().text]));
+  evalJs(S, `(() => { fe.select(null); localStorage.clear(); sessionStorage.clear(); return 'true'; })()`);
+}
 
 console.log(`Folding: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/fold-check.json', import.meta.url), `${JSON.stringify({ check: 'folding', pass, total, results }, null, 2)}\n`);

@@ -145,6 +145,19 @@ export default ({ errors }) => {
     // A step draws the panel anew, and there a Markdown field in focus is given the block's text (renderBlockPanel).
     const lines = src.split('\n'), first = lines.findIndex((l) => l.startsWith('  const mdField = ')), panel = lines.slice(first, first + 3).join('\n');
     if (first < 0 || !panel.includes('mdField.value = ') || !panel.includes('if (codeCommit) return;')) throw new Error('editor.js gives a Markdown field its text somewhere else now');
+    // Revert Block puts the saved text back in the same Markdown field. Another fold must not replay the edit it replaced.
+    const restore = new Function('blockPanel', 'document', 'b', 'codeCommit', 'fullOf', 'dropFolds', 'mdLines', 'paintMdBar', panel);
+    for (const restored of [TEXT, TEXT + ' from the page']) {
+      const f = field(TEXT);
+      shut(f); caret(f, 0); paste('extra\n')(f);
+      restore({ querySelector: () => f }, { activeElement: f }, { type: 'markdown', text: restored }, false, fullOf, fold.dropFolds, () => {}, () => {});
+      want('the page restores its text', fullOf(f), restored);
+      shut(f); toEnd(f); type(f, 'x');
+      want('one undo takes only the new letter', undo(f), restored);
+      want('another undo leaves every line in place', undo(f), restored);
+      want('redo brings back only the new letter', redo(f), restored + 'x');
+      want('another redo leaves the removed paste out', redo(f), restored + 'x');
+    }
     const page = (what, code, content, block, key2) => {
       let on = null, timers = [], n = 0;
       const steps = [], b = { ...block, [key2]: '' }, model = b, t = { tagName: 'INPUT', value: '', dataset: { content }, isContentEditable: false, closest: () => t };
