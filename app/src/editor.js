@@ -93,7 +93,7 @@ import { pageRoutes } from './page-list.js';
 import { onLinkMenuKey } from './link-menu-keys.js';
 import { lockStart } from './position-shape.js';
 import { eventFormHref } from './calendar-link.js';
-import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, stoppedMove, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop, bornHere, keepsOwn, canRestack, asksToFollow, phoneSwapped } from './phone-order.js';
+import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, stoppedMove, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop, bornHere, keepsOwn, canRestack, showsRestack, asksToFollow, phoneSwapped } from './phone-order.js';
 import { followPairs } from './phone-follow-pairs.js';
 import { wasFinder } from './phone-rows-was.js';
 import { hasId, hasItem, hasPickedId } from './group-has.js';
@@ -9679,7 +9679,7 @@ function renderSectionPanel() {
   themeColors = themeColors || readThemeColors();
   const top = sectionPanel.scrollTop, keep = panelKeyed ? keptControl(sectionPanel) : null;
   const shownAs = panelFlat === s.id && s.flat && s.height === 'custom' ? { ...s, height: 'small', customHeight: undefined } : s;
-  sectionPanel.innerHTML = sectionPanelHtml(shownAs, { tab: sectionTab, bp, gapKind: gapKind(s), fill: fillScreen(s), minRows: Math.max(1, ...s.blocks.map((b) => b.layout[bp].area[2] - 1)), restack: bp === 'mobile' && mayRestack(s), themes: THEMES, themeColors, view: secView, more: secMore, filterOpen, tipOpen, styleCopied: !!copiedStyle, anims: animatedBlocks(s, (b) => lay(b).z).map((b) => ({ id: b.id, label: layerLabel(b), animations: animRowsOf(b) })) });
+  sectionPanel.innerHTML = sectionPanelHtml(shownAs, { tab: sectionTab, bp, gapKind: gapKind(s), fill: fillScreen(s), minRows: Math.max(1, ...s.blocks.map((b) => b.layout[bp].area[2] - 1)), restack: bp === 'mobile' && mayRestack(s) && showsRestack(s), themes: THEMES, themeColors, view: secView, more: secMore, filterOpen, tipOpen, styleCopied: !!copiedStyle, anims: animatedBlocks(s, (b) => lay(b).z).map((b) => ({ id: b.id, label: layerLabel(b), animations: animRowsOf(b) })) });
   sectionPanel.hidden = false;
   sectionPanel.scrollTop = top;
   const [range, field] = sectionPanel.querySelectorAll('.sp-custom-height input');

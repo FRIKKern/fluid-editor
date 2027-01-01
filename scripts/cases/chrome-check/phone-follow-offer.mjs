@@ -93,7 +93,12 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
   load();
   await pull('a', 13);
   await width(390);
-  const opened = await press('#section-chrome [data-sc="edit"]') || (evalJs(S, `(() => { document.querySelector('#section-chrome [data-sc="edit"]')?.click(); return 1; })()`), true);
+  // The dragged block is still selected, and the section's card shows with no block selected and the pointer over the section.
+  browser(S, 'press', 'Escape');
+  const over = evalJs(S, `(() => { const f = document.getElementById('site-frame'), r = f.getBoundingClientRect(), q = f.contentDocument.querySelector('section[data-section-id="s"]').getBoundingClientRect(); return JSON.stringify([r.left + q.left + q.width * 0.3, r.top + q.top + Math.min(q.height - 20, 160)]); })()`);
+  mouse(S, 'move', over[0] - 6, over[1] - 6); mouse(S, 'move', over[0], over[1]);
+  await pause(400);
+  const opened = await press('#section-chrome [data-sc="edit"]');
   await pause(500);
   const button = evalJs(S, `(() => { const b = document.querySelector('[data-sact="restack"]'); b?.scrollIntoView({ block: 'center' }); return JSON.stringify(b ? { text: b.textContent, wide: Math.round(b.getBoundingClientRect().width), tall: Math.round(b.getBoundingClientRect().height) } : null); })()`);
   shot('390-edit-section');

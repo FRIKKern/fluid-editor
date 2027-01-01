@@ -32,6 +32,7 @@ export default ({ errors }) => {
   again(check);
   note(check);
   views(check);
+  button(check);
   marks(check);
   remaining(check);
   untouched(check);
@@ -149,6 +150,21 @@ function views(check) {
   const asked = new Set(['s']);
   run('(' + source.match(/^    load\(next\) \{[\s\S]*?^    \}/m)[0].replace('    load(next)', 'function load(next)') + ')({ sections: [] });', { JSON, askedAbout: asked, undoStack: [], redoStack: [] });
   check(!asked.size, 'a loaded page is asked about afresh');
+}
+
+// Edit Section's Restack from Desktop, by the line in editor.js that decides it.
+function button(check) {
+  const source = readFileSync(new URL('../../../app/src/editor.js', import.meta.url), 'utf8');
+  const line = source.match(/^const mayRestack = .*$/m)[0], when = source.match(/, restack: (.*?), themes: THEMES/)[1];
+  const shows = (s, bp = 'mobile', model = { sections: [s] }) => new Function('s', 'bp', 'model', 'phone', `const { canRestack, showsRestack } = phone; ${line} return ${when};`)(s, bp, model, phone);
+  const same = saved(), other = saved();
+  block(other, 'a').layout.desktop.area = LAST;
+  const before = text(other);
+  check(!shows(same), 'a saved section with the same order on the phone and the desktop shows no Restack');
+  check(shows(other) && text(other) === before, 'a saved section whose phone has another order shows Restack, and showing it changes nothing');
+  check(!shows(other, 'desktop'), 'no Restack in the desktop view');
+  check(shows(saved({ phoneFollows: false })), 'a phone that stopped following shows Restack, as before');
+  check(!shows({ ...other, locked: true }) && !shows(other, 'mobile', { sections: [], footer: [other] }), 'no Restack in a locked section or on a saved footer');
 }
 
 // phoneAsked goes wherever phoneFollows goes, and is set by the press alone.

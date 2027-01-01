@@ -965,6 +965,9 @@ export const canRestack = (s) => !s.locked && (s.phoneFollows === false
   || (s.phoneFollows == null && s.blocks.length > 0 && s.blocks.every((b) => b.layout?.mobile?.area && b.layout.desktop?.area && !still(b))));
 const order = (s) => stackOf(s.blocks).map((b) => b.id).join();
 const restacked = (s) => { const c = structuredClone(s); restackFromDesktop(c); return order(c); };
+// Edit Section shows Restack from Desktop on a phone that stopped following, and on a saved section only when the press
+// would change the order. Where the two already agree there is nothing to press.
+export const showsRestack = (s) => s.phoneFollows === false || restacked(s) !== order(s);
 // Whether to ask: a desktop edit moved or added a block on a saved section, and its phone now has another order than Restack
 // would give.
 export function asksToFollow(s, was) {
