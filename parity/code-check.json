@@ -1,7 +1,7 @@
 {
   "check": "code and embed panels",
-  "pass": 1240,
-  "total": 1257,
+  "pass": 1315,
+  "total": 1332,
   "results": [
     {
       "what": "Opens on Content",
@@ -5046,6 +5046,306 @@
     },
     {
       "what": "Copy: puts the code on the clipboard",
+      "ok": true
+    },
+    {
+      "what": "code revert-block from field, Cmd+Z and Ctrl+Z, press Undo once: field and block text",
+      "ok": true
+    },
+    {
+      "what": "code revert-block from field, Cmd+Z and Ctrl+Z, press Undo once: controls, focus and Undo message",
+      "ok": true
+    },
+    {
+      "what": "code revert-block from field, Cmd+Z and Ctrl+Z, type and press Undo twice: field and block text",
+      "ok": true
+    },
+    {
+      "what": "code revert-block from field, Cmd+Z and Ctrl+Z, type and press Undo twice: controls, focus and Undo message",
+      "ok": true
+    },
+    {
+      "what": "embed revert-section from field, Cmd+Z and Ctrl+Z, type and press Undo twice: field and block text",
+      "ok": true
+    },
+    {
+      "what": "embed revert-section from field, Cmd+Z and Ctrl+Z, type and press Undo twice: controls, focus and Undo message",
+      "ok": true
+    },
+    {
+      "what": "code revert-block from field, Cmd+Z and Ctrl+Z, retype: field and block text",
+      "ok": true
+    },
+    {
+      "what": "code revert-block from field, Cmd+Z and Ctrl+Z, retype: controls, focus and Undo message",
+      "ok": true
+    },
+    {
+      "what": "code revert-section from field, Cmd+Z and Ctrl+Z, retype: field and block text",
+      "ok": true
+    },
+    {
+      "what": "code revert-section from field, Cmd+Z and Ctrl+Z, retype: controls, focus and Undo message",
+      "ok": true
+    },
+    {
+      "what": "embed revert-block from field, Cmd+Z and Ctrl+Z, redo: field and block text",
+      "ok": true
+    },
+    {
+      "what": "embed revert-block from field, Cmd+Z and Ctrl+Z, redo: controls, focus and Undo message",
+      "ok": true
+    },
+    {
+      "what": "embed revert-section from field, Cmd+Z and Ctrl+Z, unfold: field and block text",
+      "ok": true
+    },
+    {
+      "what": "embed revert-section from field, Cmd+Z and Ctrl+Z, unfold: controls, focus and Undo message",
+      "ok": true
+    },
+    {
+      "what": "code revert-block from source, Cmd+Z and Ctrl+Z, type and press Undo twice: field and block text",
+      "ok": true
+    },
+    {
+      "what": "code revert-block from source, Cmd+Z and Ctrl+Z, type and press Undo twice: controls, focus and Undo message",
+      "ok": true
+    },
+    {
+      "what": "code revert-section from source, Cmd+Z and Ctrl+Z, type and press Undo twice: field and block text",
+      "ok": true
+    },
+    {
+      "what": "code revert-section from source, Cmd+Z and Ctrl+Z, type and press Undo twice: controls, focus and Undo message",
+      "ok": true
+    },
+    {
+      "what": "code revert-block from plainSource, Cmd+Z and Ctrl+Z, type and press Undo twice: field and block text",
+      "ok": true
+    },
+    {
+      "what": "code revert-block from plainSource, Cmd+Z and Ctrl+Z, type and press Undo twice: controls, focus and Undo message",
+      "ok": true
+    },
+    {
+      "what": "code revert-section from plainSource, Cmd+Z and Ctrl+Z, type and press Undo twice: field and block text",
+      "ok": true
+    },
+    {
+      "what": "code revert-section from plainSource, Cmd+Z and Ctrl+Z, type and press Undo twice: controls, focus and Undo message",
+      "ok": true
+    },
+    {
+      "what": "code revert-block from mode, Cmd+Z and Ctrl+Z, type and press Undo twice: field and block text",
+      "ok": true
+    },
+    {
+      "what": "code revert-block from mode, Cmd+Z and Ctrl+Z, type and press Undo twice: controls, focus and Undo message",
+      "ok": true
+    },
+    {
+      "what": "code revert-section from mode, Cmd+Z and Ctrl+Z, type and press Undo twice: field and block text",
+      "ok": true
+    },
+    {
+      "what": "code revert-section from mode, Cmd+Z and Ctrl+Z, type and press Undo twice: controls, focus and Undo message",
+      "ok": true
+    },
+    {
+      "what": "code revert-block from expand, Cmd+Z and Ctrl+Z, type and press Undo twice: field and block text",
+      "ok": true
+    },
+    {
+      "what": "code revert-block from expand, Cmd+Z and Ctrl+Z, type and press Undo twice: controls, focus and Undo message",
+      "ok": true
+    },
+    {
+      "what": "code revert-section from expand, Cmd+Z and Ctrl+Z, type and press Undo twice: field and block text",
+      "ok": true
+    },
+    {
+      "what": "code revert-section from expand, Cmd+Z and Ctrl+Z, type and press Undo twice: controls, focus and Undo message",
+      "ok": true
+    },
+    {
+      "what": "code revert-block from tab, Cmd+Z and Ctrl+Z, type and press Undo twice: field and block text",
+      "ok": true
+    },
+    {
+      "what": "code revert-block from tab, Cmd+Z and Ctrl+Z, type and press Undo twice: controls, focus and Undo message",
+      "ok": true
+    },
+    {
+      "what": "code revert-section from tab, Cmd+Z and Ctrl+Z, type and press Undo twice: field and block text",
+      "ok": true
+    },
+    {
+      "what": "code revert-section from tab, Cmd+Z and Ctrl+Z, type and press Undo twice: controls, focus and Undo message",
+      "ok": true
+    },
+    {
+      "what": "code revert-block from fold, Cmd+Z and Ctrl+Z, type and press Undo twice: field and block text",
+      "ok": true
+    },
+    {
+      "what": "code revert-block from fold, Cmd+Z and Ctrl+Z, type and press Undo twice: controls, focus and Undo message",
+      "ok": true
+    },
+    {
+      "what": "code revert-section from fold, Cmd+Z and Ctrl+Z, type and press Undo twice: field and block text",
+      "ok": true
+    },
+    {
+      "what": "code revert-section from fold, Cmd+Z and Ctrl+Z, type and press Undo twice: controls, focus and Undo message",
+      "ok": true
+    },
+    {
+      "what": "embed revert-block from back, Cmd+Z and Ctrl+Z, type and press Undo twice: field and block text",
+      "ok": true
+    },
+    {
+      "what": "embed revert-block from back, Cmd+Z and Ctrl+Z, type and press Undo twice: controls, focus and Undo message",
+      "ok": true
+    },
+    {
+      "what": "embed revert-section from back, Cmd+Z and Ctrl+Z, type and press Undo twice: field and block text",
+      "ok": true
+    },
+    {
+      "what": "embed revert-section from back, Cmd+Z and Ctrl+Z, type and press Undo twice: controls, focus and Undo message",
+      "ok": true
+    },
+    {
+      "what": "embed revert-block from expand, Cmd+Z and Ctrl+Z, type and press Undo twice: field and block text",
+      "ok": true
+    },
+    {
+      "what": "embed revert-block from expand, Cmd+Z and Ctrl+Z, type and press Undo twice: controls, focus and Undo message",
+      "ok": true
+    },
+    {
+      "what": "embed revert-section from expand, Cmd+Z and Ctrl+Z, type and press Undo twice: field and block text",
+      "ok": true
+    },
+    {
+      "what": "embed revert-section from expand, Cmd+Z and Ctrl+Z, type and press Undo twice: controls, focus and Undo message",
+      "ok": true
+    },
+    {
+      "what": "embed revert-block from fold, Cmd+Z and Ctrl+Z, type and press Undo twice: field and block text",
+      "ok": true
+    },
+    {
+      "what": "embed revert-block from fold, Cmd+Z and Ctrl+Z, type and press Undo twice: controls, focus and Undo message",
+      "ok": true
+    },
+    {
+      "what": "embed revert-section from fold, Cmd+Z and Ctrl+Z, type and press Undo twice: field and block text",
+      "ok": true
+    },
+    {
+      "what": "embed revert-section from fold, Cmd+Z and Ctrl+Z, type and press Undo twice: controls, focus and Undo message",
+      "ok": true
+    },
+    {
+      "what": "Revert Section removes the new Code block from the canvas and focuses Undo",
+      "ok": true
+    },
+    {
+      "what": "code revert-block from open field: page Undo restores every saved and typed word",
+      "ok": true
+    },
+    {
+      "what": "code revert-block from open field: page Redo restores the reverted text",
+      "ok": true
+    },
+    {
+      "what": "code revert-block from open field: typing hides the Undo message",
+      "ok": true
+    },
+    {
+      "what": "code revert-block from folded field: page Undo restores every saved and typed word",
+      "ok": true
+    },
+    {
+      "what": "code revert-block from folded field: page Redo restores the reverted text",
+      "ok": true
+    },
+    {
+      "what": "code revert-block from folded field: typing hides the Undo message",
+      "ok": true
+    },
+    {
+      "what": "code revert-section from open field: page Undo restores every saved and typed word",
+      "ok": true
+    },
+    {
+      "what": "code revert-section from open field: page Redo restores the reverted text",
+      "ok": true
+    },
+    {
+      "what": "code revert-section from open field: typing hides the Undo message",
+      "ok": true
+    },
+    {
+      "what": "code revert-section from folded field: page Undo restores every saved and typed word",
+      "ok": true
+    },
+    {
+      "what": "code revert-section from folded field: page Redo restores the reverted text",
+      "ok": true
+    },
+    {
+      "what": "code revert-section from folded field: typing hides the Undo message",
+      "ok": true
+    },
+    {
+      "what": "embed revert-block from open field: page Undo restores every saved and typed word",
+      "ok": true
+    },
+    {
+      "what": "embed revert-block from open field: page Redo restores the reverted text",
+      "ok": true
+    },
+    {
+      "what": "embed revert-block from open field: typing hides the Undo message",
+      "ok": true
+    },
+    {
+      "what": "embed revert-block from folded field: page Undo restores every saved and typed word",
+      "ok": true
+    },
+    {
+      "what": "embed revert-block from folded field: page Redo restores the reverted text",
+      "ok": true
+    },
+    {
+      "what": "embed revert-block from folded field: typing hides the Undo message",
+      "ok": true
+    },
+    {
+      "what": "embed revert-section from open field: page Undo restores every saved and typed word",
+      "ok": true
+    },
+    {
+      "what": "embed revert-section from open field: page Redo restores the reverted text",
+      "ok": true
+    },
+    {
+      "what": "embed revert-section from open field: typing hides the Undo message",
+      "ok": true
+    },
+    {
+      "what": "embed revert-section from folded field: page Undo restores every saved and typed word",
+      "ok": true
+    },
+    {
+      "what": "embed revert-section from folded field: page Redo restores the reverted text",
+      "ok": true
+    },
+    {
+      "what": "embed revert-section from folded field: typing hides the Undo message",
       "ok": true
     }
   ],

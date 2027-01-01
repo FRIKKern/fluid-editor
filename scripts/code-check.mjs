@@ -20,7 +20,8 @@ import { lineCol } from '../app/src/code-goto.js';
 import { colourAt as cssColourAt, recolour } from '../app/src/code-colors.js';
 import { detectMode } from '../app/src/code-detect.js';
 import { formatCode, formatRange } from '../app/src/code-format.js';
-const CASES = 1257; // the rows code-check runs: scripts/lib/cases-count.mjs
+import { UNDO_TOAST_MS } from '../app/src/undo-toast.js';
+const CASES = 1332; // 1257 + 25 text + 25 controls and message + 1 removal + 8 each for Undo, Redo and typing
 const CODE_FONT_CASES = 618; // the rows --fonts runs (npm run code-font-check): scripts/lib/cases-count.mjs
 
 const FULL = process.argv.includes('--full'), FONTS = process.argv.includes('--fonts');
@@ -135,6 +136,7 @@ add('Embed data has Expand (ours)', evalJs(S, `(() => { document.querySelector('
 
 const setText = async (sel, text, through) => { evalJs(S, `(() => { const t = document.querySelector('#block-panel ${sel}'); t.focus(); t.select(); if (${!!through} || !${JSON.stringify(text)}) document.execCommand('delete'); if (${JSON.stringify(text)}) { t.select(); document.execCommand('insertText', false, ${JSON.stringify(text)}); } return 'true'; })()`); await pause(120); };
 const CODE_FIELD = 'textarea[data-content="code"]';
+const undoKey = evalJs(S, `(() => JSON.stringify(/mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform || '') ? 'Meta+z' : 'Control+z'))()`);
 const fresh = (type, extra) => { evalJs(S, `(async () => { const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 40, mobile: 40 }; fe.setBp('desktop'); fe.load(next); await new Promise((res) => setTimeout(res, 200)); return 'true'; })()`); return start(type, extra); };
 const areasOf = (id) => evalJs(S, `(() => { const l = fe.model.sections[1].blocks.find((x) => x.id === '${id}').layout; return JSON.stringify([l.desktop.area.join('/'), l.mobile.area.join('/')]); })()`);
 const toEmbedData = `document.querySelector('#block-panel [data-embed="code"]').click(); document.querySelector('#block-panel [data-embed="data"]').click();`;
@@ -437,7 +439,6 @@ add('Go to: lineCol of a, bc at 3 is [2, 2]', lineCol('a\nbc', 3).join() === '2,
 {
   add('css colour swatch: #abc stays short, same case', recolour(cssColourAt('a{color:#ABC}', 10, 'css'), '#112233') === '#123' && recolour(cssColourAt('p{color:rgba(1, 2, 3, .5)}', 12, 'css'), '#00ff00') === 'rgba(0, 255, 0, .5)', 'no');
   const id = start('code', `html: 'a { color: #ff0000; }', codeMode: 'css',`);
-  const undoKey = evalJs(S, `(() => JSON.stringify(/mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform || '') ? 'Meta+z' : 'Control+z'))()`);
   const swatch = (x) => evalJs(S, `(async () => { const t = document.querySelector('#code-modal textarea'); t.focus(); t.setSelectionRange(${x}, ${x}); t.dispatchEvent(new Event('keyup', { bubbles: true })); await new Promise((r) => setTimeout(r, 150)); const w = document.querySelector('#code-modal .code-swatch'); return JSON.stringify({ shown: !!w && !w.hidden && w.getBoundingClientRect().width > 0, bg: w ? getComputedStyle(w).backgroundColor : null, code: t.value }); })()`);
   evalJs(S, `(async () => { document.querySelector('#block-panel [data-code-expand]').click(); await new Promise((r) => setTimeout(r, 200)); return 'true'; })()`);
   const s1 = swatch(14);
@@ -1440,6 +1441,242 @@ for (const n of 'ABCDE') {
   const got = evalJs(S, `(async () => JSON.stringify({ text: await navigator.clipboard.readText(), label: document.querySelector('#block-copy-probe .code-copy-button')?.textContent }))()`);
   add('Copy: puts the code on the clipboard', got.text === 'a\nb' && got.label === 'Copied', JSON.stringify(got));
   goto(S, `${BASE}/index.html`); await pause(1500);
+}
+// Ours: Cmd+Z stays in the fresh field after a revert. Page Undo takes the revert back in one press, or two after typing on.
+// With a block selected the card with Revert Block shows while Edit Section is open (Alt+Shift+E, Enter).
+const controls = {
+  source: 'input[data-content="showSource"]', plainSource: 'input[data-content="showSource"]',
+  mode: 'select[data-content="codeMode"]', expand: '[data-code-expand]', back: '[data-embed="back"]',
+  tab: '[data-btab="Content"]', fold: '.bp-code',
+};
+const fromControls = (type, names) => names.flatMap((name) => ['revert-block', 'revert-section'].map((action) => [type, action, true, null, name]));
+const revertMessage = 'Cmd+Z and Ctrl+Z can’t undo Revert in this field. Use the page’s Undo button.';
+// Start fresh for typing. An intervening Undo would hide the message before the key.
+const afterRevert = [];
+for (const type of ['code', 'embed']) for (const action of ['revert-block', 'revert-section']) {
+  for (const fold of [false, true]) for (const after of ['buttons', 'typing']) afterRevert.push([type, action, false, null, null, { after, fold }]);
+}
+if (FULL) for (const [type, action, more, history, control, { added, after, fold } = {}] of [
+  ['code', 'revert-block', false], ['code', 'revert-block', true], ['embed', 'revert-section', true],
+  ['code', 'revert-block', false, 'retype'], ['code', 'revert-section', false, 'retype'],
+  ['embed', 'revert-block', false, 'redo'], ['embed', 'revert-section', false, 'unfold'],
+  ...fromControls('code', ['source', 'plainSource', 'mode', 'expand', 'tab', 'fold']),
+  ...fromControls('embed', ['back', 'expand', 'fold']),
+  ['code', 'revert-section', false, null, null, { added: true }],
+  ...afterRevert,
+]) {
+  const saved = after ? '<div>\nKeep these words\n</div>Last line' : history || control ? '<div>\nHei\n</div>ABC' : more ? '\nWords' : 'Words';
+  const field = type === 'code' ? CODE_FIELD : 'textarea[data-content="embedHtml"]';
+  const folded = fold || (control && control !== 'plainSource');
+  evalJs(S, `(() => { localStorage.clear(); sessionStorage.clear(); return 'true'; })()`); goto(S, `${BASE}/index.html`); await pause(2000);
+  const key = async (k, ms = 100) => { browser(S, 'press', k); await pause(ms); };
+  // A press on the middle of what q finds; false when something else lies there.
+  const press = async (q) => {
+    const at = evalJs(S, `(() => { const e = document.querySelector(${JSON.stringify(q)}); if (!e) return 'null'; const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, t = document.elementFromPoint(x, y), box = e.closest('.bp-code') || e; return JSON.stringify([x, y, !!t && box.contains(t)]); })()`);
+    if (at?.[2]) { drag(S, at.slice(0, 2), at.slice(0, 2), { steps: 1, holdMs: 30 }); await pause(250); }
+    return !!at?.[2];
+  };
+  evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)), at = (area) => ({ area, z: 1, justify: 'flex-start', align: 'flex-start' });
+    const sec = (id, n, blocks) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: n, mobile: n }, blocks });
+    fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [sec('a', 8, []), sec('s', 30, ${!!added} ? [] : [{ id: 'm', type: '${type}', ${type === 'embed' ? "embedAs: 'code'," : ''} html: ${JSON.stringify(saved)}, layout: { desktop: at([2, 2, 8, 10]), mobile: at([1, 2, 7, 10]) } }])] }); await sleep(300);
+    if (${!!added}) return 'true';
+    document.getElementById('save').click(); await sleep(600); const c = document.getElementById('changes-toggle'); if (c.getAttribute('aria-checked') !== 'true') c.click(); await sleep(150);
+    fe.select('s', 'm'); await sleep(150); document.querySelector('#block-toolbar button[data-tb="edit"]').click(); await sleep(200); return 'true'; })()`);
+  const hit = [], got = [], want = [];
+  const scrollToSection = async () => {
+    evalJs(S, `(() => { const W = document.getElementById('site-frame').contentWindow; W.scrollBy({ top: W.document.querySelector('section[data-section-id="s"]').getBoundingClientRect().top, behavior: 'instant' }); return 'true'; })()`); await pause(300);
+  };
+  if (added) {
+    hit.push(await press('#save')); await pause(400);
+    hit.push(await press('#view-toggle'), await press('#changes-toggle'));
+    hit.push(evalJs(S, `JSON.stringify(!fe.isDirty() && document.getElementById('changes-toggle').getAttribute('aria-checked') === 'true')`));
+    await key('Escape');
+    await scrollToSection();
+    mouse(S, 'move', 800, 300); await pause(300);
+    hit.push(await press('#section-chrome [data-sc="add-block"]'));
+    for (const char of 'code') await key(char);
+    await key('Enter', 400);
+    hit.push(await press('#block-toolbar button[data-tb="edit"]'));
+  }
+  if (history && type === 'code') {
+    hit.push(await press('#block-panel .bp-code-source .sp-switch'));
+    // Alt+Shift+E is a page shortcut. Leave the checkbox by pressing the plain text beside it.
+    hit.push(await press('#block-panel .bp-code-source .sp-label'));
+  }
+  if (history && type === 'embed') {
+    browser(S, 'click', '#block-panel textarea[data-content="description"]'); // scroll the last field into view
+    await key('D'); await key('Shift+Tab');
+  }
+  const setting = () => evalJs(S, `(() => { const b = fe.model.sections[1].blocks[0]; return JSON.stringify(b.type === 'code' ? !!b.showSource : b.description || ''); })()`);
+  if (history) { got.push(setting()); want.push(type === 'code' ? true : 'D'); }
+  if (type === 'embed') hit.push(await press('#block-panel [data-embed="data"]'));
+  await key('Alt+Shift+E'); await key('Enter', 300);
+  await scrollToSection();
+  if (history || (folded && control !== 'fold')) hit.push(await press('#block-panel .bp-code-chev[data-fold]'));
+  hit.push(await press('#block-panel .bp-code-l:last-child'));
+  // Score only the field and model strings here. A missing notice or a missed focus has its own row.
+  const texts = [], expected = [];
+  const recordText = (state, text) => { texts.push(state.slice(0, 2)); expected.push([text, text]); };
+  const readField = (text, focused = true) => {
+    const state = evalJs(S, `(() => { const f = document.querySelector('#block-panel ${field}'); return JSON.stringify([f?.value, fe.model.sections[1].blocks[0].html, !!f && document.activeElement === f]); })()`);
+    recordText(state, text);
+    if (focused) hit.push(state[2]);
+  };
+  const readFold = (text, count = 1, focused = true) => {
+    const state = evalJs(S, `(async () => { const { fullOf, foldsOf } = await import('/src/code-fold.js'), f = document.querySelector('#block-panel ${field}');
+      return JSON.stringify([fullOf(f), fe.model.sections[1].blocks[0].html, foldsOf(f)?.tops.length ?? 0, document.activeElement === f]); })()`);
+    recordText(state, text);
+    got.push(state.slice(2)); want.push([count, focused]);
+  };
+  await key('End');
+  if (after) {
+    await key('Space'); await key('n'); await key('e'); await key('w', 600);
+    readFold(saved + ' new', fold ? 1 : 0);
+  } else if (history) {
+    readFold(saved);
+    if (history === 'redo') {
+      await key('Q'); readFold(saved + 'Q');
+      await key('Meta+z', 600);
+    } else {
+      await key('Backspace'); readFold(saved.slice(0, -1));
+      await key('C', 1000);
+    }
+    if (history === 'unfold') await key('Meta+Alt+Shift+]');
+    readFold(saved, history === 'unfold' ? 0 : 1);
+  } else if (control) {
+    await key('Q', 1000);
+    // Shift+Tab reaches Expand without opening it and Back without leaving Embed data.
+    if (control === 'source' || control === 'plainSource') hit.push(await press('#block-panel .bp-code-source .sp-switch'));
+    if (control === 'fold') hit.push(await press('#block-panel .bp-code-chev[data-fold]'));
+    if (control === 'tab') hit.push(await press('#block-panel [data-btab="Content"]'));
+    if (control === 'expand' || control === 'back' || control === 'mode') await key('Shift+Tab');
+    if (control === 'back' || control === 'mode') await key('Shift+Tab');
+    if (control === 'mode') await key('Shift+Tab');
+    readFold(saved + 'Q', folded ? 1 : 0, false);
+    if (control === 'source' || control === 'plainSource') { got.push(setting()); want.push(true); }
+  } else if (!added) {
+    await key('Q', 600); await key('Z'); readField(saved + 'QZ');
+  }
+  // As in fold-check, move the section panel clear if needed and watch one physical press on this button.
+  const watchPress = async (selector, field, from, added) => {
+    const f = document.querySelector(field), frame = document.getElementById('site-frame'), W = frame.contentWindow;
+    // A failed redraw can leave the old block on screen even after the model has dropped it.
+    const removal = () => {
+      const section = W.document.querySelector('section[data-section-id="s"]');
+      return { blocks: fe.model.sections[1].blocks.map((b) => b.id), selected: fe.selIds,
+        drawn: section && [...section.querySelectorAll('.fe-block')].map((el) => el.dataset.blockId),
+        card: !document.getElementById('block-panel').hidden, editing: !document.getElementById('section-panel').hidden,
+        undo: document.activeElement === document.getElementById('undo') };
+    };
+    const describe = (e) => e && { tag: e.tagName, id: e.id, cls: e.className, sc: e.dataset.sc ?? null };
+    const read = () => {
+      const button = document.querySelector(selector), r = button?.getBoundingClientRect();
+      const point = r && [r.left + r.width / 2, r.top + r.height / 2], hit = point && document.elementFromPoint(...point);
+      return { box: r ? [r.left, r.top, r.width, r.height] : null, point, hit: describe(hit), onButton: !!hit && button.contains(hit),
+        covered: !!hit?.closest('#section-panel'), focus: describe(document.activeElement), atStart: document.activeElement === document.querySelector(from), inField: document.activeElement === document.querySelector(field), scroll: W.scrollY };
+    };
+    const initial = read();
+    if (initial.covered) {
+      // Edit Section keeps its last top within the section's content band (sectionPanelScrolled). Bring the
+      // band's top just below the button, then scroll back. The card follows the section back up, the panel stays.
+      const wrapper = W.document.querySelector('section[data-section-id="s"] > .content-wrapper');
+      const below = initial.box[1] + initial.box[3] + 12;
+      const painted = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      W.scrollBy({ top: frame.getBoundingClientRect().top + wrapper.getBoundingClientRect().top - below, behavior: 'instant' });
+      await painted();
+      W.scrollTo({ top: initial.scroll, behavior: 'instant' });
+      await painted();
+    }
+    // Watch this button, not its parent: a replacement between down and up must not count as a click.
+    const button = document.querySelector(selector), events = [], record = (e) => events.push(e.type);
+    const errors = [], onError = (e) => errors.push(e.message);
+    window.addEventListener('error', onError);
+    button?.addEventListener('mousedown', record, { once: true });
+    button?.addEventListener('mouseup', record, { once: true });
+    button?.addEventListener('click', record, { once: true });
+    window.foldPress = () => {
+      window.removeEventListener('error', onError);
+      const current = document.querySelector(field);
+      return { events, errors, after: read(), removal: added && removal(), sameButton: !!button && document.querySelector(selector) === button,
+        same: !!f && current === f, field: current?.value, message: document.querySelector('.undo-toast:not([hidden]) span')?.textContent, text: fe.model.sections[1].blocks[0]?.html };
+    };
+    return JSON.stringify({ typed: fe.model.sections[1].blocks[0]?.html, removal: added && removal(), coveredAt: initial.covered ? initial : undefined, before: read() });
+  };
+  const probe = evalJs(S, `(${watchPress})('#section-chrome [data-sc="${action}"]', '#block-panel ${field}', '#block-panel ${controls[control] || field}', ${!!added})`);
+  console.log(type, action, 'before', JSON.stringify(probe));
+  const { before } = probe;
+  const pressedAt = Date.now();
+  if (before.onButton) { drag(S, before.point, before.point, { steps: 1, holdMs: 30 }); await pause(220); }
+  const put = evalJs(S, `(() => { const result = window.foldPress(); delete window.foldPress; return JSON.stringify(result); })()`);
+  console.log(type, action, 'after', JSON.stringify(put));
+  hit.push(before.onButton && before.atStart && put.events.join() === 'mousedown,mouseup,click' && !put.errors.length);
+  if (added) {
+    const was = probe.removal, now = put.removal;
+    const id = was.blocks[0];
+    add('Revert Section removes the new Code block from the canvas and focuses Undo',
+      hit.every(Boolean) && was.card && was.editing && was.blocks.length === 1 && was.selected[0] === id && was.drawn?.includes(id)
+      && !now.blocks.length && !now.selected.length && now.drawn?.length === 0 && !now.card && now.undo,
+      JSON.stringify({ hit, was, now, errors: put.errors }));
+    evalJs(S, `(() => { localStorage.clear(); sessionStorage.clear(); return 'true'; })()`);
+    continue;
+  }
+  hit.push(!put.same && put.after.inField);
+  if (after) {
+    const name = `${type} ${action} from ${fold ? 'folded' : 'open'} field`;
+    // These fixtures are plain HTML. Compare all of it, including the words inside the fold, in three places.
+    const readPage = () => evalJs(S, `(() => {
+      const f = document.querySelector('#block-panel ${field}'), d = document.getElementById('site-frame').contentDocument;
+      const box = d.querySelector('.fe-block[data-block-id="m"] .sqs-${type}-container');
+      return JSON.stringify({ field: f?.getClientRects().length ? f.value : null, model: fe.model.sections[1].blocks[0]?.html,
+        canvas: box?.getClientRects().length ? box.innerHTML : null, notice: !!document.querySelector('.undo-toast:not([hidden])') });
+    })()`);
+    const matches = (state, text) => state.field === text && state.model === text && state.canvas === text;
+    const reverted = readPage();
+    const ready = hit.every(Boolean) && JSON.stringify(texts) === JSON.stringify(expected) && JSON.stringify(got) === JSON.stringify(want)
+      && probe.typed === saved + ' new' && matches(reverted, saved);
+    const detail = { hit, texts, expected, got, want, reverted };
+    if (after === 'buttons') {
+      const undo = await press('#undo:enabled'), undone = readPage();
+      const restored = undo && matches(undone, saved + ' new');
+      add(`${name}: page Undo restores every saved and typed word`, ready && restored, JSON.stringify({ ...detail, undo, undone }));
+      const redo = await press('#redo:enabled'), redone = readPage();
+      add(`${name}: page Redo restores the reverted text`, ready && restored && redo && matches(redone, saved),
+        JSON.stringify({ ...detail, undo, undone, redo, redone }));
+    } else {
+      await key('R', 700); // the page records a typing step after 400 ms
+      const typed = readPage(), elapsed = Date.now() - pressedAt;
+      add(`${name}: typing hides the Undo message`, ready && put.message === revertMessage && reverted.notice
+        && matches(typed, saved + 'R') && !typed.notice && elapsed < UNDO_TOAST_MS,
+        JSON.stringify({ ...detail, message: put.message, typed, elapsed }));
+    }
+    evalJs(S, `(() => { fe.select(null); localStorage.clear(); sessionStorage.clear(); return 'true'; })()`);
+    continue;
+  }
+  got.push(put.message); want.push(revertMessage);
+  if (history || control) { got.push(setting()); want.push(type === 'code' ? false : ''); }
+  readField(saved);
+  const redoKey = undoKey === 'Meta+z' ? 'Meta+Shift+z' : 'Control+Shift+z';
+  if (history === 'redo') { await key(redoKey); readField(saved); }
+  await key('Meta+z', 300); readField(saved);
+  await key('Control+z'); readField(saved);
+  if (history) {
+    await key(undoKey); readField(saved);
+    await key(redoKey); readField(saved);
+    await key('R'); readField(saved + 'R');
+    await key(undoKey); readField(saved);
+    await key(undoKey); readField(saved);
+  } else {
+    if (more) {
+      await key('R', 600); readField(saved + 'R');
+      hit.push(await press('#undo')); readField(saved, false);
+    }
+    hit.push(await press('#undo')); readField(saved + (control ? 'Q' : 'QZ'), false);
+    if (control === 'source' || control === 'plainSource') { got.push(setting()); want.push(true); }
+  }
+  const name = `${type} ${action} from ${control || 'field'}, Cmd+Z and Ctrl+Z, ${history || (more ? 'type and press Undo twice' : 'press Undo once')}`;
+  add(`${name}: field and block text`, texts.length > 0 && JSON.stringify(texts) === JSON.stringify(expected), JSON.stringify({ texts, expected }));
+  add(`${name}: controls, focus and Undo message`, hit.every(Boolean) && JSON.stringify(got) === JSON.stringify(want), JSON.stringify({ hit, got, want }));
+  evalJs(S, `(() => { fe.select(null); localStorage.clear(); sessionStorage.clear(); return 'true'; })()`);
 }
 console.log(`Code and embed: ${pass} of ${total} checks match${known.length ? `, ${known.length} named known miss (Linux font)` : ''}`);
 if (FULL) writeFileSync(new URL('../parity/code-check.json', import.meta.url), JSON.stringify({ check: 'code and embed panels', pass, total, results, ...(known.length && { known }) }, null, 2) + '\n');

@@ -521,9 +521,9 @@ const leaveField = () => {
   // Intensity on the desktop; CAP-T12RANGEUNDO.json S, T and P: Item Spacing, Text Size's range, Wave Intensity in the phone view). So does Thickness's (CAP-T12THICKJOIN.json).
   const r = document.activeElement?.closest?.('#block-panel input[type="range"][data-scr-range], #block-panel input[type="range"][data-design="strokePx"]');
   if (r) return { q: r.dataset.scrRange ? `input[type="range"][data-scr-range="${r.dataset.scrRange}"]` : 'input[type="range"][data-design="strokePx"]', text: null, range: true };
-  // A Code or Markdown block's field the same (ours, not read): held, it kept the text undone away on show, and the next
+  // A Code, Embed data or Markdown field the same (ours, not read): held, it kept the text undone away on show, and the next
   // key wrote it back. Its blur takes typing not yet a step as one first (the field's change), so the Undo takes that.
-  const c = document.activeElement?.closest?.('#block-panel textarea[data-content="code"], #block-panel textarea[data-content="markdown"]');
+  const c = document.activeElement?.closest?.('#block-panel textarea[data-content="code"], #block-panel textarea[data-content="embedHtml"], #block-panel textarea[data-content="markdown"]');
   if (c) { const q = `textarea[data-content="${c.dataset.content}"]`; c.blur(); return { q, text: null }; }
   const f = document.activeElement?.closest?.('#block-panel input[data-afield], #block-panel input[type="text"][data-design]');
   if (!f) return null;
@@ -1659,12 +1659,11 @@ function revertSection(sid) {
   const back = changes.savedSection(sid), k = model.sections.findIndex((o) => o.id === sid);
   if (!back || k < 0) return;
   if (editing) finishTextEdit();
-  const before = JSON.stringify(model);
+  const field = startRevert(sid), before = JSON.stringify(model);
   const elsewhere = new Set(model.sections.filter((o) => o.id !== sid).flatMap((o) => o.blocks.map((b) => b.id)));
   back.blocks = back.blocks.filter((b) => !elsewhere.has(b.id));
   model.sections[k] = back;
-  commit(before, `Reverted ${sid} to the last Save`, false, JSON.stringify(model));
-  renderAll();
+  finishRevert(sid, before, `Reverted ${sid} to the last Save`, field);
 }
 // Revert Block (block-revert.js): one ringed block, or a removed one, back as at the last Save in this view, one undo step
 // named for the block. As with Revert Section, the phone order does not run on it.
@@ -1672,14 +1671,37 @@ function revertBlockAt(sid, bid) {
   const k = model.sections.findIndex((o) => o.id === sid), back = changes.savedSection(sid);
   if (k < 0 || !bid) return;
   if (B(sid, bid) && anyLocked([B(sid, bid)])) { note(sayLocked()); updateUi(); return; }
-  const next = revertBlock(model.sections, back ? [back] : [], sid, bid, bp);
+  const field = startRevert(sid, bid), next = revertBlock(model.sections, back ? [back] : [], sid, bid, bp);
   if (next === model.sections) return;
   if (editing) finishTextEdit();
   const b = next[k].blocks.find((x) => x.id === bid) || B(sid, bid), before = JSON.stringify(model);
   model.sections[k] = next[k];
+  finishRevert(sid, before, `Reverted ${b ? layerLabel(b) : 'Block'}`, field);
+}
+const codeField = () => !blockPanel.hidden && blockPanel.querySelector('textarea[data-content="code"], textarea[data-content="embedHtml"]');
+function startRevert(sid, bid = sel?.bid) {
+  const field = codeField();
+  if (field) codeStep(field); // finish pending typing even when the value is back where it started
+  return sel?.sid === sid && blockPanel.dataset.bid === bid && field;
+}
+// Both commit and renderAll draw the panel. Ignore focus and start without the old folds or their history,
+// even when the saved code is identical and only a setting changed.
+let revertingCode = false;
+function finishRevert(sid, before, label, field) {
+  // commit reads the selection before renderAll can drop blocks that disappeared.
   if (sel?.sid === sid && [sel.bid, ...(sel.more || [])].some((id) => !B(sid, id))) sel = null;
-  commit(before, `Reverted ${b ? layerLabel(b) : 'Block'}`, false, JSON.stringify(model));
-  renderAll();
+  const after = JSON.stringify(model), fresh = !!field && before !== after;
+  const focused = fresh && blockPanel.contains(document.activeElement);
+  revertingCode = fresh;
+  try {
+    commit(before, label, false, after);
+    renderAll();
+  } finally { revertingCode = false; }
+  if (!fresh) return;
+  const next = codeField();
+  if (focused && next) caretAtEnd(next);
+  if (focused && !next) undoButton.focus(); // reverting a new block removes it
+  if (next) removedNote.show('Cmd+Z and Ctrl+Z can’t undo Revert in this field. Use the page’s Undo button.');
 }
 // Reading order (reading-order.js): Match Layout and Alt+Arrow on a number set the section's blocks order, one undo step. Only the
 // order changes, so the phone places stay as they are (base: the model after it).
@@ -3070,7 +3092,10 @@ function onPaste(e) {
     }
   }
   // Cmd+Shift+V takes the plain half only: a paragraph per line, none of the copied formatting (paste.js plainPaste).
+  const was = ed.ce.innerHTML;
   insertPaste(doc, ed.ce, win.getSelection(), cleanPaste(doc, plainPaste() ? '' : dt.getData('text/html'), dt.getData('text/plain')), dt.getData('text/plain'));
+  // A step of its own, as in the other fields: the text before it ends one, and what comes next starts one (ours, a paste was not read).
+  if (ed.ce.innerHTML !== was) { if (!ed.atMark) textStep(ed, ed.prevHtml, ed.prevArea); ed.stepNext = true; }
   onTextInput();
 }
 
@@ -3192,9 +3217,9 @@ function renderBlockPanel() {
   if ((b.type !== 'form' && b.standin !== 'newsletter') || blockPanel.dataset.bid !== b.id) ffView = null; else if (ffOpen() && !(ffField(b) && (!ffView.startsWith('ff-opt:') || followOf(ffField(b), ffView.split(':')[2]).length))) ffView = 'ff-list'; // undo can take the field away
   showFormPost(b);
   const mdField = b.type === 'markdown' && blockPanel.querySelector('textarea[data-content="markdown"]');
-  if (mdField && mdField === document.activeElement && fullOf(mdField) !== (b.text || '')) { dropFolds(mdField); mdField.value = b.text || ''; mdLines(mdField); paintMdBar(mdField); } // undo with the field still in focus
   if (codeCommit) return; // the field's own text changed nothing else here, and a redraw would take a press on Mode from under it
-  if (blockPanel.contains(document.activeElement) && document.activeElement.matches('[data-content],[data-hot],[data-compare],[data-afield],[data-ff-field],[data-ff-opt],[data-ff-post],[data-form-lbtext],.bp-rt')) return; // keep a field being typed in
+  if (mdField && mdField === document.activeElement && fullOf(mdField) !== (b.text || '')) { mdField.value = b.text || ''; dropFolds(mdField, mdField.value); mdLines(mdField); paintMdBar(mdField); } // Revert Block, pressed with the field in focus; Undo lets go of the field first (leaveField)
+  if (!revertingCode && blockPanel.contains(document.activeElement) && document.activeElement.matches('[data-content],[data-hot],[data-compare],[data-afield],[data-ff-field],[data-ff-opt],[data-ff-post],[data-form-lbtext],.bp-rt')) return; // keep a field being typed in
   const shape = b.type === 'shape' && b.standin !== 'quote' && b.standin !== 'newsletter' && !standinPanelOf(b) ? { radius: cornerFor(b, bp).first, stretch: b.stretch !== false, shape: b.shape, corners: shownCorners(b), color: shapeFill(b, bp) || themeInk(b, 'fill'), paint: gradOn(b) ? gradientCss(b.gradient) : null, strokeInk: themeInk(b, 'stroke') } : null;
   const image = b.type === 'image' ? { layout: b.imageLayout, mode: b.mode || 'fill', shapeId: b.imageShape || 'circle', src: b.empty ? '' : b.src || '', focal: b.focal, aspect: b.aspect, corner: cornerFor(b, bp).first, corners: shownCorners(b), empty: !!b.empty, stretch: !!b.stretch, overlay: !!b.overlay, overlayColor: shapeColorOf(b, 'overlay'), blendName: BLEND_MODES.find((m) => blendValue(m) === (b.overlayBlend || 'normal')), lightbox: !!b.lightbox, lens: !!b.lens, lensStrength: Number(b.lensStrength) || 2, lensSize: b.lensSize || 'M', themeName: b.lightboxTheme === 'light' ? 'Light Overlay' : 'Dark Overlay', fxView, fxOpen, effect: b.effect } : null;
   const stack = b.type === 'stack' ? { ...stackAxes(b, bp), gap: b.gap ?? 20, gapOpen: stackGapOpen, pad: b.padding, four: !!b.padFour } : null;
@@ -3202,7 +3227,7 @@ function renderBlockPanel() {
   const kid = kidBox ? { ...kidSize(b, bp), open: kidSizeOpen, noHug: b.type === 'shape' && b.stretch !== false, fixed: { w: `${Math.round(kidBox.width)}px`, h: `${Math.round(kidBox.height)}px` } } : null;
   const buttonView = b.type !== 'button' ? null : bp === 'mobile' && b.btnMobile ? b.btnMobile : { fit: b.fit, align: b.halign };
   const button = buttonView ? { style: b.buttonStyle || 'primary', fit: !!buttonView.fit, align: buttonView.align || 'center', icon: b.btnIcon, iconAt: b.btnIconAt } : null;
-  const lookWas = blockPanel.dataset.bid === b.id && !blockPanel.hidden ? blockPanel.querySelector('.bp-code.is-look textarea') : null;
+  const lookWas = !revertingCode && blockPanel.dataset.bid === b.id && !blockPanel.hidden ? blockPanel.querySelector('.bp-code.is-look textarea') : null;
   const lookKeep = lookWas && { value: fullOf(lookWas), folds: foldsOf(lookWas), start: lookWas.selectionStart, end: lookWas.selectionEnd, dir: lookWas.selectionDirection, top: lookWas.scrollTop };
   const dShown = { ...designFor(b, bp), scaleLinked: scaleLinked(b, 'design'), textCols: b.type === 'text' && bp !== 'mobile' }; if (blockPanel.hidden || !dShown.stroke || !thickOn(b)) thickCustom = null;
   if (!blendOpen) blendPrev.end();
@@ -4510,7 +4535,9 @@ let quoteBefore = null, standinIdle = 0;
 blockPanel.addEventListener('input', (e) => {
   const t = e.target.closest(STANDIN_FIELDS);
   if (!t || !sel) return;
-  const b = B(sel.sid, sel.bid);
+  const b = B(sel.sid, sel.bid), idles = b.standin === 'newsletter' && t.tagName === 'INPUT', pasted = idles && e.inputType === 'insertFromPaste';
+  const step = () => { if (quoteBefore == null || document.activeElement !== t) return; const before = quoteBefore; quoteBefore = null; t.dataset.idled = '1'; commit(before, 'Newsletter changed'); };
+  if (pasted) step();
   quoteBefore ??= JSON.stringify(model);
   const key = t.dataset.content, value = t.isContentEditable ? cleanMessage(t) : t.value;
   const removeCaption = key === 'source' && quoteOf(b).source && !value;
@@ -4518,9 +4545,9 @@ blockPanel.addEventListener('input', (e) => {
   // A pause in typing ends an undo step: the text so far is one step, what is typed after it the next (CAP-T12NLREADS1.json,
   // CAP-T12NLREADS2.json, CAP-T12NLGAP.json, Newsletter's Title and Button Text: keys 500 or 700 ms apart are one step, 1000 or
   // 1300 ms apart two; emptying the field does not split it). 850 ms, between the reads, is inferred, as is Form Name; the
-  // rich text boxes and Quote were not read.
+  // rich text boxes and Quote were not read. A paste is a step of its own (ours, not read).
   clearTimeout(standinIdle);
-  if (b.standin === 'newsletter' && t.tagName === 'INPUT') standinIdle = setTimeout(() => { if (quoteBefore == null || document.activeElement !== t) return; const before = quoteBefore; quoteBefore = null; t.dataset.idled = '1'; commit(before, 'Newsletter changed'); }, 850);
+  if (pasted) step(); else if (idles) standinIdle = setTimeout(step, 850);
 });
 // After such a step the field may be left with the text it had when it was entered, which fires no change: the rest commits here.
 blockPanel.addEventListener('focusout', (e) => { const t = e.target; if (!t.dataset?.idled) return; delete t.dataset.idled; clearTimeout(standinIdle); if (quoteBefore != null) t.dispatchEvent(new Event('change', { bubbles: true })); });
@@ -6010,7 +6037,7 @@ function closeCodeModal() {
       commit(before, 'Markdown changed');
     }
     const f = blockPanel.querySelector('textarea[data-content="markdown"]');
-    if (f) { if (d.html !== textWas) f.setSelectionRange(d.html.length, d.html.length); else if (fullOf(f) !== (b.text || '')) { dropFolds(f); f.value = b.text || ''; } mdLines(f); f.focus(); paintMdBar(f); } // new text from the view: the caret ends it (CAP-T10FOLD5.json)
+    if (f) { if (d.html !== textWas) f.setSelectionRange(d.html.length, d.html.length); else if (fullOf(f) !== (b.text || '')) { f.value = b.text || ''; dropFolds(f, f.value); } mdLines(f); f.focus(); paintMdBar(f); } // new text from the view: the caret ends it (CAP-T10FOLD5.json)
     return;
   }
   if (b?.type === 'embed' && d.embed) setEmbedHtml(b, d.html);
@@ -6118,7 +6145,7 @@ for (const root of [blockPanel, codeModal, expandRoot()]) { // expandRoot: the v
     const way = /^delete\w*(Forward|Backward)$/.exec(e.inputType)?.[1];
     if (way && foldDelete(f, way === 'Forward')) { e.preventDefault(); foldChanged(f); }
   });
-  root.addEventListener('input', (e) => { const f = lookField(e); if (f) syncFolds(f); }, true);
+  root.addEventListener('input', (e) => { const f = lookField(e); if (f) syncFolds(f, e.inputType); }, true);
   root.addEventListener('keydown', (e) => {
     const f = lookField(e);
     // Cmd+Alt+[ folds at the caret and Cmd+Alt+] opens it (code-fold.js); Cmd+[ and Cmd+] stay indent (code-keys.js).
@@ -6139,7 +6166,8 @@ for (const root of [blockPanel, codeModal, expandRoot()]) { // expandRoot: the v
     if ((e.key === 'z' || e.key === 'Z') && (e.metaKey || e.ctrlKey)) { e.preventDefault(); e.stopPropagation(); foldUndo(f, e.shiftKey); foldChanged(f); return; }
     if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.metaKey && !e.ctrlKey && !e.altKey && foldArrow(f, e.key === 'ArrowRight', e.shiftKey)) { e.preventDefault(); paintCode(f); }
   }, true);
-  // Copying takes the hidden lines too.
+  // Copying takes the hidden lines too, and so does a drag, which the browser fills with what shows (ours, a drag was not read).
+  root.addEventListener('dragstart', (e) => { const f = lookField(e), text = f && foldCopy(f); if (text != null) e.dataTransfer.setData('text/plain', text); });
   root.addEventListener('copy', (e) => { const f = lookField(e), text = f && foldCopy(f); if (text != null) { e.preventDefault(); e.clipboardData.setData('text/plain', text); } });
   root.addEventListener('cut', (e) => { const f = lookField(e), text = f && foldCopy(f); if (text != null) { e.preventDefault(); e.clipboardData.setData('text/plain', text); foldCut(f); foldChanged(f); } });
   // The field's own change never fires for an edit written from here.
@@ -6147,10 +6175,12 @@ for (const root of [blockPanel, codeModal, expandRoot()]) { // expandRoot: the v
 }
 for (const root of [blockPanel, codeModal, expandRoot()]) root.addEventListener('scroll', (e) => { if (e.target.matches?.('.bp-code.is-look textarea')) scrollCode(e.target); }, true);
 blockPanel.addEventListener('click', (e) => { if (sel && e.target.closest('[data-code-expand]')) openCodeModal(B(sel.sid, sel.bid)); });
+const codeStep = (f) => { clearTimeout(codeIdle); if (codeBefore != null) { codeCommit = true; commit(codeBefore, f.dataset.content === 'code' ? 'Code changed' : f.dataset.content === 'markdown' ? 'Markdown changed' : 'Embed data changed'); } codeCommit = false; codeBefore = null; };
 blockPanel.addEventListener('input', (e) => {
   const f = e.target.closest('textarea[data-content="code"], textarea[data-content="embedHtml"], textarea[data-content="markdown"]');
   if (!f || !sel) return;
-  const b = B(sel.sid, sel.bid);
+  const b = B(sel.sid, sel.bid), pasted = e.inputType === 'insertFromPaste'; // a step of its own (ours, a paste was not read)
+  if (pasted) codeStep(f);
   codeBefore ??= JSON.stringify(model);
   const was = rowsNow(b);
   if (f.dataset.content === 'code') b.html = fullOf(f);
@@ -6160,14 +6190,15 @@ blockPanel.addEventListener('input', (e) => {
   fitRows(b, was);
   // A pause in the typing ends a step of the page's undo (CAP-T10STEPS.json, CAP-T10STEPS2.json; 400 ms lies inside what those show).
   clearTimeout(codeIdle);
-  codeIdle = setTimeout(() => { if (codeBefore == null) return; codeCommit = true; commit(codeBefore, f.dataset.content === 'code' ? 'Code changed' : f.dataset.content === 'markdown' ? 'Markdown changed' : 'Embed data changed'); codeCommit = false; codeBefore = null; }, 400);
+  codeIdle = setTimeout(() => codeStep(f), 400);
   mdLines(f);
   if (f.dataset.content === 'markdown') paintMdBar(f);
   placeBlockPanel();
+  if (pasted) codeStep(f);
 });
 blockPanel.addEventListener('change', (e) => {
   const f = e.target.closest('[data-content="code"], [data-content="embedHtml"], [data-content="markdown"]');
-  if (f) { codeCommit = true; if (codeBefore != null) commit(codeBefore, f.dataset.content === 'code' ? 'Code changed' : f.dataset.content === 'markdown' ? 'Markdown changed' : 'Embed data changed'); codeCommit = false; codeBefore = null; return; }
+  if (f) { codeStep(f); return; }
   const c = e.target.closest('[data-content="codeMode"], [data-content="showSource"], [data-content="embedUrl"], [data-content="description"]');
   if (!c || !sel) return;
   const b = B(sel.sid, sel.bid), before = JSON.stringify(model), was = rowsNow(b);
@@ -6218,6 +6249,7 @@ blockPanel.addEventListener('paste', (e) => {
   const before = JSON.stringify(model), rows = rowsNow(b);
   codeGuess = { bid: b.id, mode: was, showSource: !!b.showSource };
   f.setRangeText(text, 0, f.value.length, 'end');
+  syncFolds(f, 'insertFromPaste');
   b.html = text;
   if (mode === 'html') delete b.codeMode; else b.codeMode = mode;
   if (!['html', 'markdown'].includes(mode)) b.showSource = true;
