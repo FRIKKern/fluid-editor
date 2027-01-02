@@ -50,12 +50,12 @@ Run `npm run check` for 37 fast local guards (Python 3 parses the README artwork
 <details><summary>News · the latest two reports</summary>
 
 <!-- news:start -->
+**Friday 1 January.** A quiet New Year’s Day with one merge: Thursday’s recap reached the README. Nothing in the editor changed. [The full day](docs/news/2027-01-01.md)
+- **News:** Open the recap for 31 December from the project front page. ([#2434](https://github.com/FRIKKern/fluid-editor/pull/2434))
+
 **Thursday 31 December.** Undo is more exact in Fluid Editor. A paste is now its own step in Code, Markdown and Text blocks, and dragging a folded part takes its hidden lines along. After Revert Block or Revert Section, a Code, Markdown or Embed data field shows the saved text, and Undo in the field no longer cuts into it. All of it is on main. [The full day](docs/news/2026-12-31.md)
 - **Paste and drag:** Undo a paste without losing the words around it, and move a folded part with everything in it. ([#2428](https://github.com/FRIKKern/fluid-editor/pull/2428), [#2431](https://github.com/FRIKKern/fluid-editor/pull/2431), [#2430](https://github.com/FRIKKern/fluid-editor/pull/2430))
 - **Revert:** The field follows the block back to the saved text, and the page’s Undo button can still take the revert back. ([#2432](https://github.com/FRIKKern/fluid-editor/pull/2432), [#2433](https://github.com/FRIKKern/fluid-editor/pull/2433))
-
-**Wednesday 30 December.** A quiet Wednesday with one merge: Tuesday’s recap reached the README. Nothing in the editor changed. [The full day](docs/news/2026-12-30.md)
-- **News:** Open the recap for 29 December from the project front page. ([#2425](https://github.com/FRIKKern/fluid-editor/pull/2425))
 <!-- news:end -->
 
 </details>
