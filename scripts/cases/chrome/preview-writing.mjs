@@ -40,7 +40,7 @@ function transition(src, { bold = true, backwards = false, changed = false } = {
       removeEventListener: noop, createRange: () => ({ selectNodeContents: noop, collapse: noop }) },
     KeyboardEvent: class {}, setTimeout: (fn, ms) => { if (!ms) deferred.push(fn); }, TEXT_SAVE: 565,
     $: () => ({ setAttribute: noop }), layersPanel: { hidden: true }, txPreview: { end: noop },
-    grid: redraw, hiddenShow: redraw, animMarks: redraw, deskWidth: device, previewDevice: device, previewOutputs: device, previewLinks: { close: noop },
+    grid: redraw, hiddenShow: redraw, animMarks: redraw, removedNote: { drop: noop }, deskWidth: device, previewDevice: device, previewOutputs: device, previewLinks: { close: noop },
     measure: () => ({ rowMin: 1 }), textHeight: () => 1, contentRows: () => 1, smartPunctOn: () => false,
   };
   for (const name of `cancelPagePrint stopPageMotion playSiteAnim canvasKeys markCells syncDark pageStatus

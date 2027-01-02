@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1816,
-  "total": 1816,
+  "pass": 1822,
+  "total": 1822,
   "results": [
     {
       "name": "text",
@@ -5547,6 +5547,30 @@
     },
     {
       "name": "phone empty 720: Enter on it keeps Mobile View, the strip says how, the focus stays on the button",
+      "same": true
+    },
+    {
+      "name": "let the phone follow: a dragged below c at 1440 px: the phone stays, and a note inside the canvas offers one press",
+      "same": true
+    },
+    {
+      "name": "let the phone follow: pressed: the phone takes the desktop order in one step, says so, and 390 px draws it",
+      "same": true
+    },
+    {
+      "name": "let the phone follow: undo takes the whole press back, and a second one the move: the page is byte for byte as opened",
+      "same": true
+    },
+    {
+      "name": "let the phone follow: the offer has no time limit, and Enter on it does the same",
+      "same": true
+    },
+    {
+      "name": "let the phone follow: Preview takes the offer away, and the page is as it was",
+      "same": true
+    },
+    {
+      "name": "let the phone follow: 390 px: Edit Section offers Restack from Desktop on a saved section, and a press lets the phone follow",
       "same": true
     },
     {
