@@ -165,6 +165,12 @@ function button(check) {
   check(!shows(other, 'desktop'), 'no Restack in the desktop view');
   check(shows(saved({ phoneFollows: false })), 'a phone that stopped following shows Restack, as before');
   check(!shows({ ...other, locked: true }) && !shows(other, 'mobile', { sections: [], footer: [other] }), 'no Restack in a locked section or on a saved footer');
+  // Restack from Desktop in Mobile View, on a phone with three empty rows at its foot: 12 rows, then 9, then 12 again.
+  const o = open({ ...other, rows: { desktop: 40, mobile: 12 } }, 'mobile'), start = o.json();
+  o.e.letPhoneFollow('s');
+  check(reads(o.at()) === 'b c a' && o.at().rows.mobile === 9 && o.e.undoStack.length === 1, 'Restack gives the desktop order and takes the empty rows away, 12 to 9, in one step');
+  o.e.undo();
+  check(reads(o.at()) === 'a b c' && o.at().rows.mobile === 12 && o.json() === start, 'one undo brings back both the order and the row count, 9 to 12');
 }
 
 // phoneAsked goes wherever phoneFollows goes, and is set by the press alone.
